@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matts Skills – Landkarte</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f3ec; --paper:#fffdf8; --ink:#1d1b17; --ink2:#5b564c; --line:#d9d2c3; --soft:#ece6d8;
+  --accent:#2f4bd1; --hl:#e8590c; --hlsoft:#fff1e6;
+  --k-voraussetzung:#be123c; --k-hauptfluss:#2f4bd1; --k-umweg:#0f766e; --k-auffahrt:#c2410c;
+  --k-pflege:#4d7c0f; --k-vokabular:#7c3aed; --k-einzel:#57534e; --k-router:#0369a1;
+  --serif:"Fraunces", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --mono:"IBM Plex Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+  --shadow:0 1px 2px rgba(0,0,0,.05), 0 6px 20px rgba(60,50,30,.07);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16151a; --paper:#1f1e24; --ink:#ece8df; --ink2:#a8a29a; --line:#3a3842; --soft:#2a2930;
+    --accent:#8ea2ff; --hl:#ff9a52; --hlsoft:#3a2a1e;
+    --k-voraussetzung:#fb7185; --k-hauptfluss:#8ea2ff; --k-umweg:#2dd4bf; --k-auffahrt:#fb923c;
+    --k-pflege:#a3e635; --k-vokabular:#c4b5fd; --k-einzel:#d6d3d1; --k-router:#7dd3fc;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16151a; --paper:#1f1e24; --ink:#ece8df; --ink2:#a8a29a; --line:#3a3842; --soft:#2a2930;
+  --accent:#8ea2ff; --hl:#ff9a52; --hlsoft:#3a2a1e;
+  --k-voraussetzung:#fb7185; --k-hauptfluss:#8ea2ff; --k-umweg:#2dd4bf; --k-auffahrt:#fb923c;
+  --k-pflege:#a3e635; --k-vokabular:#c4b5fd; --k-einzel:#d6d3d1; --k-router:#7dd3fc;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:.92em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:16px;height:54px}
+header.top .brand{font-family:var(--serif);font-weight:700;font-size:18px;white-space:nowrap}
+.sites{display:flex;gap:2px;background:var(--soft);border-radius:10px;padding:3px;flex:none}.sites a{font:600 14px var(--sans);color:var(--ink2);text-decoration:none;padding:5px 12px;border-radius:8px}.sites a[aria-current=page]{background:var(--paper);color:var(--ink);box-shadow:var(--shadow)}.sites a:hover{color:var(--ink)}
+@media (max-width:640px){@media (max-width:640px){.sites a{padding:5px 6px;font-size:12.5px}.themebtn{font-size:12px;padding:6px 6px}}@media (max-width:400px){.themebtn{display:none}}@media (max-width:640px){.sites a{padding:5px 6px;font-size:12.5px}.themebtn{font-size:12px;padding:6px 6px}}@media (max-width:400px){.themebtn{display:none}}@media (max-width:640px){header.top nav.toc{display:none}}nav.toc{display:none}.sites a{padding:5px 8px;font-size:13px}.themebtn{padding:6px 8px}header.top .wrap{gap:8px;justify-content:space-between}}nav.toc{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+nav.toc a{color:var(--ink2);text-decoration:none;font-size:14px;padding:6px 10px;border-radius:8px;white-space:nowrap}
+nav.toc a:hover{background:var(--soft);color:var(--ink)}
+.themebtn{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 10px;font:500 13px var(--sans);cursor:pointer;white-space:nowrap}
+
+.hero{padding:48px 0 24px}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+h1{font-family:var(--serif);font-weight:700;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:10px 0 14px;letter-spacing:-.01em}
+h2{font-family:var(--serif);font-weight:700;font-size:clamp(24px,3.2vw,32px);margin:0 0 6px;letter-spacing:-.005em}
+h3{font-size:17px;margin:0 0 6px}
+.lead{font-size:18px;color:var(--ink2);max-width:760px;margin:0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:28px}
+.fact{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+.fact b{display:block;font-family:var(--serif);font-size:22px;margin-bottom:2px}
+.fact span{color:var(--ink2);font-size:14.5px}
+
+section.block{padding:44px 0 12px;scroll-margin-top:60px}
+.sub{color:var(--ink2);margin:0 0 20px;max-width:780px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+
+/* Wegweiser */
+.guide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px}
+@media (max-width:860px){.guide{grid-template-columns:1fr}}
+.qbox{padding:22px}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;min-height:26px}
+.crumb{font-size:12.5px;background:var(--soft);border-radius:999px;padding:3px 10px;color:var(--ink2)}
+.qtitle{font-family:var(--serif);font-size:22px;font-weight:700;margin:0 0 6px}
+.qhelp{color:var(--ink2);font-size:14.5px;margin:0 0 14px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px 14px;font:500 15px var(--sans);cursor:pointer;transition:border-color .15s,transform .15s,background .15s}
+.opt:hover,.opt:focus-visible{border-color:var(--accent);background:var(--paper);outline:none;transform:translateX(2px)}
+.opt .arrow{margin-left:auto;color:var(--ink2);font-family:var(--mono)}
+.qnav{display:flex;gap:8px;margin-top:16px}
+.btn{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 14px;font:500 14px var(--sans);cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#111}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.primary{color:#111}}
+.result{padding:22px;min-height:100%}
+.result .empty{color:var(--ink2);display:flex;flex-direction:column;gap:10px;height:100%;justify-content:center;align-items:flex-start}
+.result .empty .big{font-family:var(--serif);font-size:22px;color:var(--ink)}
+.steps{list-style:none;margin:14px 0 0;padding:0;counter-reset:s}
+.steps li{position:relative;padding:10px 12px 10px 48px;border-radius:12px;margin-bottom:6px;background:var(--bg);border:1px solid var(--line);counter-increment:s}
+.steps li::before{content:counter(s);position:absolute;left:12px;top:10px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--paper);font:600 12px/24px var(--mono);text-align:center}
+.steps li.opt-step{border-style:dashed}
+.steps li.opt-step::before{background:var(--k-umweg)}
+.steps .sk{font-family:var(--mono);font-weight:600;color:var(--accent);cursor:pointer;background:none;border:0;padding:0;font-size:14.5px}
+.steps .sk:hover{text-decoration:underline}
+.steps .n{display:block;color:var(--ink2);font-size:14px;margin-top:2px}
+.warnline{margin-top:12px;padding:10px 12px;border-left:3px solid var(--hl);background:var(--hlsoft);border-radius:0 10px 10px 0;font-size:14.5px}
+
+/* Landkarte */
+.pathbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 12px;font:500 13.5px var(--sans);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.mapcard{padding:10px;overflow-x:auto}
+#map{display:block;width:100%;min-width:900px;height:auto}
+.mapnote{font-size:13.5px;color:var(--ink2);margin:10px 4px 0}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:12px 4px 0;font-size:13px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+#map .node rect{fill:var(--paper);stroke:var(--line);stroke-width:1.2;transition:opacity .2s,stroke .2s}
+#map .node .bar{stroke:none}
+#map .node text{fill:var(--ink);pointer-events:none}
+#map .node .lbl{font:600 13px var(--mono)}
+#map .node .sl{font:400 10.5px var(--sans);fill:var(--ink2)}
+#map .node{cursor:pointer;transition:opacity .2s}
+#map .node:hover rect.box,#map .node:focus-visible rect.box{stroke:var(--accent);stroke-width:2}
+#map .node:focus{outline:none}
+#map .node.q rect.box{stroke-dasharray:5 4;fill:var(--bg)}
+#map .node.start rect.box{fill:var(--ink)}
+#map .node.start .lbl{fill:var(--paper)}
+#map .edge{fill:none;stroke:var(--ink2);stroke-width:1.4;opacity:.75;transition:opacity .2s,stroke .2s}
+#map .edge.dash{stroke-dasharray:5 5}
+#map .elabel{font:500 11px var(--sans);fill:var(--ink2)}
+#map .grp{fill:none;stroke:var(--line);stroke-dasharray:3 4;stroke-width:1.2}
+#map .grptxt{font:600 10.5px var(--mono);fill:var(--ink2);letter-spacing:.06em;text-transform:uppercase}
+#map .band{fill:var(--soft);stroke:none}
+#map.focus .node{opacity:.22}
+#map.focus .edge,#map.focus .elabel{opacity:.12}
+#map.focus .node.on{opacity:1}
+#map.focus .node.on rect.box{stroke:var(--hl);stroke-width:2.4}
+#map.focus .edge.on{opacity:1;stroke:var(--hl);stroke-width:2.6}
+#map .node.sel rect.box{stroke:var(--accent);stroke-width:2.6}
+
+/* Phasengrenzen */
+.pb{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
+@media (max-width:860px){.pb{grid-template-columns:1fr}}
+.tree{padding:20px}
+.tq{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:12px;border:1px solid transparent;transition:background .2s,opacity .2s}
+.tq .num{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--ink2);font:600 13px/26px var(--mono);text-align:center;color:var(--ink2)}
+.tq.active{background:var(--bg);border-color:var(--line)}
+.tq.active .num{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.tq.done{opacity:.55}
+.tq.later{opacity:.35}
+.tq .qt{font-weight:600}
+.tq .qd{font-size:14px;color:var(--ink2);margin-top:2px}
+.tq .yn{display:none;gap:8px;margin-top:10px}
+.tq.active .yn{display:flex}
+.outcomes{padding:20px;display:flex;flex-direction:column;gap:8px}
+.oc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;transition:all .25s;background:var(--bg)}
+.oc b{font-family:var(--mono)}
+.oc p{margin:4px 0 0;font-size:14px;color:var(--ink2)}
+.oc.win{border-color:var(--hl);background:var(--hlsoft);box-shadow:0 0 0 3px color-mix(in srgb,var(--hl) 25%,transparent)}
+.oc.lose{opacity:.4}
+table.src{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:4px}
+table.src th,table.src td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+table.src th{font-weight:600;color:var(--ink2);font-size:13px}
+@media (max-width:600px){table.src{font-size:13px}table.src th,table.src td{padding:6px 5px}}
+
+/* Katalog */
+.filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}
+.search{flex:1 1 220px;min-width:0;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 12px;font:15px var(--sans)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.sc{text-align:left;cursor:pointer;padding:16px 16px 14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);font:inherit;position:relative;overflow:hidden;transition:transform .15s,border-color .15s;box-shadow:var(--shadow)}
+.sc:hover,.sc:focus-visible{transform:translateY(-2px);border-color:var(--accent);outline:none}
+.sc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--kc)}
+.sc .nm{font:600 15px var(--mono);word-break:break-word}
+.sc .kt{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--kc);margin-bottom:6px}
+.sc .ds{font-size:14.5px;color:var(--ink2);margin-top:6px}
+.nores{color:var(--ink2);padding:20px 0}
+
+/* Hygiene */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.cols .card{padding:18px}
+.cols ul{margin:8px 0 0;padding-left:18px}
+.cols li{margin-bottom:6px}
+.zone{margin-top:12px}
+.zonebar{height:16px;border-radius:999px;background:linear-gradient(90deg,var(--k-pflege) 0 75%,var(--hl) 75% 100%);opacity:.85}
+.zonelbl{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--ink2);margin-top:4px}
+
+.muted{color:var(--ink2)}
+details.more{padding:16px 18px}
+details.more summary{cursor:pointer;font-weight:600}
+details.more ul{margin:10px 0 0;padding-left:18px;columns:2;column-gap:28px}
+@media (max-width:600px){details.more ul{columns:1}}
+footer{padding:40px 0 60px;color:var(--ink2);font-size:13.5px}
+
+/* Detail-Panel */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.scrim.open{opacity:1;pointer-events:auto}
+aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--paper);border-left:1px solid var(--line);z-index:50;transform:translateX(100%);transition:transform .25s ease;overflow-y:auto;box-shadow:-10px 0 40px rgba(0,0,0,.15)}
+aside.drawer.open{transform:none}
+.dhead{position:sticky;top:0;background:var(--paper);padding:18px 20px 12px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.dhead .kt{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.dhead h3{font:600 20px var(--mono);margin:4px 0 0;word-break:break-word}
+.dhead .x{margin-left:auto;flex:none}
+.dbody{padding:16px 20px 30px}
+.dbody .kurz{font-size:16.5px;margin:0 0 14px}
+.dbody h4{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin:18px 0 6px}
+.dbody ul{margin:0;padding-left:18px}
+.dbody li{margin-bottom:5px}
+.dbody p{margin:0}
+.calls{display:flex;flex-wrap:wrap;gap:6px}
+.calls button{font:600 13px var(--mono);border:1px solid var(--line);background:var(--bg);color:var(--accent);border-radius:999px;padding:4px 10px;cursor:pointer}
+.calls button:hover{border-color:var(--accent)}
+.cmd{display:inline-block;font:600 14px var(--mono);background:var(--soft);padding:4px 10px;border-radius:8px}
+.srcpath{font:12px var(--mono);color:var(--ink2);word-break:break-all}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="sites" role="navigation" aria-label="Seite wählen"><a href="matt-skills-anleitung.html" aria-current="page">Matt</a><a href="thade-setup-anleitung.html">Thade</a><a href="duell-matt-thade.html">Duell</a><a href="skillset-ranking.html">Ranking</a><a href="vergleichslauf.html">Lauf</a></div>
+    <nav class="toc" aria-label="Inhalt">
+      <a href="#wegweiser">Wegweiser</a>
+      <a href="#landkarte">Landkarte</a>
+      <a href="#phasen">Phasengrenzen</a>
+      <a href="#kontext">Kontext</a>
+      <a href="#katalog">Katalog</a>
+    </nav>
+    <button class="themebtn" id="themeBtn" type="button">Hell / Dunkel</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">mattpocock-skills 1.3.1 · 27 Skills · Stand 08.11.2026</div>
+    <h1>Welcher Skill, wann, in welcher Reihenfolge.</h1>
+    <p class="lead">Eine Hauptstrecke von der Idee bis zum ausgelieferten Code, drei Auffahrten, die auf sie münden, und eine Handvoll Einzelwerkzeuge daneben. Jede Karte und jeder Knoten ist anklickbar.</p>
+    <div class="facts">
+      <div class="fact"><b>Erst schärfen, dann bauen</b><span><code>/grill-with-docs</code> befragt dich, bis die Idee klar ist, und schreibt Begriffe und Entscheidungen mit.</span></div>
+      <div class="fact"><b>Groß wird zerlegt</b><span>Mehrere Sitzungen: <code>/to-spec</code>, dann <code>/to-tickets</code>, dann je Ticket <code>/implement</code>.</span></div>
+      <div class="fact"><b>Gebaut wird testgetrieben</b><span><code>/tdd</code> in kleinen Rot-Grün-Schritten, geprüft von <code>/code-review</code>, abgeschlossen mit <code>/retro</code>.</span></div>
+    </div>
+  </section>
+
+  <section class="block" id="wegweiser">
+    <h2>Wegweiser</h2>
+    <p class="sub">Beantworte ein paar Fragen. Am Ende steht die Abfolge der Skills für deine Lage, und die Landkarte zeigt den Weg.</p>
+    <div class="guide">
+      <div class="card qbox" id="qbox"></div>
+      <div class="card result" id="result">
+        <div class="empty"><div class="big">Hier erscheint dein Weg.</div><div>Links die erste Frage beantworten.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="landkarte">
+    <h2>Landkarte</h2>
+    <p class="sub">Die Hauptstrecke läuft von links nach rechts. Gestrichelte Knoten sind Weichen, keine Skills. Einen Weg wählen hebt ihn hervor; ein Klick auf einen Knoten öffnet die Details.</p>
+    <div class="pathbar" id="pathbar"></div>
+    <div class="card mapcard">
+      <svg id="map" viewBox="0 0 1100 665" role="img" aria-label="Landkarte der Skills"></svg>
+    </div>
+    <div class="legend" id="legend"></div>
+    <p class="mapnote">Auf dem Handy seitlich wischen, um die ganze Karte zu sehen.</p>
+  </section>
+
+  <section class="block" id="phasen">
+    <h2>Phasengrenzen</h2>
+    <p class="sub">Eine Phase endet, wenn du denkst: „ok, damit sind wir durch“. Nur an dieser Grenze stellt sich die Frage, wie es weitergeht. Mitten in einer Phase gibt es nur zwei Züge: weitermachen oder den Rest an Subagenten verteilen. Die Fragen gelten von oben nach unten, das erste Ja gewinnt.</p>
+    <div class="pb">
+      <div class="card tree" id="tree"></div>
+      <div class="card outcomes" id="outcomes"></div>
+    </div>
+    <div class="card" style="padding:18px;margin-top:14px">
+      <h3>Warum „Weitermachen“ zuerst kommt</h3>
+      <p class="muted" style="margin:0 0 8px">Jeder andere Zug ersetzt die Sitzung, wie sie war (Primärquelle), durch eine Zusammenfassung (Sekundärquelle).</p>
+      <div style="overflow-x:auto"><table class="src">
+        <thead><tr><th>Quelle</th><th>Information</th><th>Rauschen</th><th>Spielraum</th></tr></thead>
+        <tbody>
+          <tr><td>Primär (Weitermachen)</td><td>vollständig</td><td>viel</td><td>wenig</td></tr>
+          <tr><td>Sekundär (<code>/compact</code>, <code>/handoff</code>)</td><td>verlustbehaftet</td><td>weniger</td><td>viel</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="block" id="kontext">
+    <h2>Kontext-Hygiene</h2>
+    <p class="sub">Wie lange ein Kontextfenster offen bleibt, entscheidet mit über die Qualität.</p>
+    <div class="cols">
+      <div class="card">
+        <h3>Ein Fenster bis zu den Tickets</h3>
+        <ul>
+          <li>Befragung, Spec und Tickets in <b>einem</b> Kontextfenster.</li>
+          <li>Nicht leeren oder verdichten vor <code>/to-tickets</code>.</li>
+          <li>So bauen alle drei auf denselben Überlegungen auf.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Jedes Ticket frisch</h3>
+        <ul>
+          <li><code>/implement</code> startet je Ticket mit leerem Fenster (<code>/clear</code> dazwischen).</li>
+          <li>Das Ticket ist in sich geschlossen; der Kontext des letzten ist entbehrlich.</li>
+          <li><code>/retro</code> läuft in der Sitzung, auf die sie zurückblickt, vor dem Leeren.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Die „Smart Zone“</h3>
+        <p class="muted" style="margin:6px 0 0">Bis etwa 150k Tokens denkt das Modell scharf. Naht die Grenze vor <code>/to-tickets</code>: an der nächsten Phasengrenze <code>/compact</code>, nicht verschlechtert weitermachen.</p>
+        <div class="zone"><div class="zonebar"></div><div class="zonelbl"><span>0</span><span>~150k scharf</span><span>danach nachlassend</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="katalog">
+    <h2>Katalog</h2>
+    <p class="sub">Alle 27 Skills aus dem Plugin, nach Rolle gefiltert.</p>
+    <div class="filters" id="filters"><input class="search" id="search" type="search" placeholder="Suchen, z. B. Test, Bug, Spec …" aria-label="Skills durchsuchen"></div>
+    <div class="grid" id="grid"></div>
+    <div class="card" style="margin-top:16px">
+      <details class="more">
+        <summary>Nicht installiert: Skills in den Ordnern <code>in-progress/</code> und <code>misc/</code></summary>
+        <p class="muted" style="margin:8px 0 0">Liegen im Plugin-Ordner, stehen aber nicht im Plugin-Manifest und sind damit nicht aufrufbar.</p>
+        <ul>
+          <li><code>chief-of-staff</code>: langes Ziel in einer Sitzung über Subagenten verfolgen (in Arbeit)</li>
+          <li><code>claude-handoff</code>: Gespräch an einen frischen Hintergrund-Agenten übergeben (in Arbeit)</li>
+          <li><code>loop-me</code>: Befragung zu Specs für eigene Abläufe (in Arbeit)</li>
+          <li><code>setup-ts-deep-modules</code>: dependency-cruiser für tiefe Module in TypeScript (in Arbeit)</li>
+          <li><code>writing-fragments</code>, <code>writing-beats</code>, <code>writing-shape</code>: Schreiben in drei Stufen (in Arbeit)</li>
+          <li><code>git-guardrails-claude-code</code>: Hooks gegen gefährliche Git-Befehle (Sonstiges)</li>
+          <li><code>setup-pre-commit</code>: Husky, lint-staged, Typecheck, Tests (Sonstiges)</li>
+          <li><code>migrate-to-shoehorn</code>: <code>as</code>-Casts in Tests ersetzen (Sonstiges)</li>
+          <li><code>scaffold-exercises</code>: Übungsstrukturen für Kurse (Sonstiges)</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  Quelle: die SKILL.md-Dateien und <code>ask-matt/PHASE-BOUNDARIES.md</code> unter
+  <span class="mono">~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/1.3.1/skills/</span>.
+  Repository: <a href="https://github.com/mattpocock/skills">github.com/mattpocock/skills</a>. Die Texte hier sind eine deutsche Verdichtung; im Zweifel gilt die SKILL.md.
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="dTitle" role="dialog">
+  <div class="dhead">
+    <div><div class="kt" id="dKat"></div><h3 id="dTitle"></h3></div>
+    <button class="btn x" id="dClose" type="button" aria-label="Schließen">Schließen</button>
+  </div>
+  <div class="dbody" id="dBody"></div>
+</aside>
+
+<script>
+"use strict";
+/* ---------- Daten ---------- */
+const KAT = {
+  voraussetzung:{name:"Voraussetzung", farbe:"--k-voraussetzung"},
+  hauptfluss:{name:"Hauptstrecke", farbe:"--k-hauptfluss"},
+  umweg:{name:"Umweg & Übergabe", farbe:"--k-umweg"},
+  auffahrt:{name:"Auffahrt", farbe:"--k-auffahrt"},
+  pflege:{name:"Codepflege", farbe:"--k-pflege"},
+  vokabular:{name:"Vokabular darunter", farbe:"--k-vokabular"},
+  einzel:{name:"Einzelwerkzeug", farbe:"--k-einzel"},
+  router:{name:"Router", farbe:"--k-router"}
+};
+
+const S = {
+  "setup-matt-pocock-skills":{kat:"voraussetzung",ordner:"engineering",
+    kurz:"Richtet ein Repo einmalig für die Engineering-Skills ein.",
+    was:["Fragt nacheinander: Issue-Tracker (GitHub, GitLab, lokales Markdown oder anderes), Triage-Labels, Ablage von GLOSSARY.md und ADRs.","Erkundet erst das Repo und schlägt die passende Antwort vor.","Zeigt die Entwürfe vor dem Schreiben."],
+    wann:"Vor dem ersten Engineering-Ablauf in einem Repo. Viele Skills verweisen hierher, wenn der Tracker fehlt.",
+    ergebnis:"docs/agents/issue-tracker.md, domain.md, triage-labels.md und ein Abschnitt „## Agent skills“ in CLAUDE.md oder AGENTS.md.",
+    ruft:[]},
+  "grill-with-docs":{kat:"hauptfluss",ordner:"engineering",
+    kurz:"Unerbittliche Befragung, die eine Idee schärft und dabei Glossar und ADRs schreibt.",
+    was:["Ruft grilling (die Befragung) und domain-modeling (die Begriffsarbeit) auf.","Fragt in Runden; zu jeder Frage kommt eine Empfehlung.","Hält geklärte Begriffe sofort in GLOSSARY.md fest, schwer umkehrbare Entscheidungen als ADR."],
+    wann:"Start jeder Idee, sobald ein Arbeitsverzeichnis da ist. Ohne Repo: grill-me.",
+    ergebnis:"Geteiltes Verständnis plus Papierspur: GLOSSARY.md und docs/adr/.",
+    ruft:["grilling","domain-modeling"]},
+  "to-spec":{kat:"hauptfluss",ordner:"engineering",
+    kurz:"Macht aus dem bisherigen Gespräch eine Spec im Issue-Tracker, ohne neue Befragung.",
+    was:["Erkundet das Repo, nutzt die Glossar-Begriffe, respektiert ADRs.","Skizziert die Seams (Teststellen) und stimmt sie mit dir ab: so wenige wie möglich, ideal eine.","Vorlage: Problem, Lösung, lange Liste User Stories, Umsetzungs- und Testentscheidungen, Außerhalb des Umfangs.","Keine Dateipfade und kein Code in der Spec, Ausnahme: entscheidende Schnipsel aus einem Prototyp."],
+    wann:"Nach der Befragung, wenn der Bau mehrere Sitzungen braucht. Auch Ziel von wayfinder.",
+    ergebnis:"Ein Issue mit Label ready-for-agent.",
+    ruft:[]},
+  "to-tickets":{kat:"hauptfluss",ordner:"engineering",
+    kurz:"Zerlegt Spec oder Plan in Tracer-Bullet-Tickets mit Blockier-Kanten.",
+    was:["Jedes Ticket ist ein vertikaler Schnitt durch alle Schichten (Schema, API, UI, Tests), für sich vorführbar, passt in ein frisches Kontextfenster.","Jedes Ticket nennt, welche anderen es blockieren.","Ausnahme breite Umbauten: erst erweitern, dann in Paketen umziehen, zuletzt das Alte entfernen.","Du prüfst Zuschnitt und Kanten, bevor veröffentlicht wird."],
+    wann:"Direkt nach /to-spec, im selben Kontextfenster.",
+    ergebnis:"Lokal je Ticket eine Datei unter .scratch/<feature>/issues/NN-name.md, sonst je Ticket ein Issue mit nativen Blockier-Links.",
+    ruft:[]},
+  "implement":{kat:"hauptfluss",ordner:"engineering",
+    kurz:"Setzt ein Ticket oder eine Spec um: testgetrieben, mit Review, mit Commit.",
+    was:["Holt das Ticket aus dem Tracker und nennt seinen Titel.","Baut mit tdd an den vereinbarten Seams.","Typecheck und einzelne Testdateien laufend, volle Testsuite am Ende.","Danach code-review, dann Commit auf den aktuellen Branch."],
+    wann:"Kleiner Bau: direkt nach der Befragung im selben Fenster. Großer Bau: je Ticket, mit /clear dazwischen.",
+    ergebnis:"Commit mit getestetem, geprüftem Code.",
+    ruft:["tdd","code-review"]},
+  "implement-spec":{kat:"hauptfluss",ordner:"engineering",
+    kurz:"Baut eine ganze Spec in einem Lauf, parallel über Subagenten.",
+    was:["Liest die Tickets als Aufgabengraph; bereit ist immer die „Frontier“, also alles ohne offene Blocker.","Implementierer-Subagenten arbeiten je in eigenem Worktree und rufen tdd auf.","Ein Merger-Subagent führt fertige Arbeit auf einem Integrationsbranch zusammen.","Am Ende ein code-review über den Integrationsbranch; die Befunde behebt ein einzelner Subagent."],
+    wann:"Wenn du den Bau orchestrieren lassen willst, statt jedes Ticket selbst zu steuern.",
+    ergebnis:"Integrationsbranch mit der ganzen Spec, Tickets geschlossen, optional ein PR.",
+    ruft:["tdd","code-review"]},
+  "tdd":{kat:"hauptfluss",ordner:"engineering",
+    kurz:"Testgetrieben bauen: Rot, dann Grün, eine Scheibe nach der anderen.",
+    was:["Tests prüfen Verhalten über öffentliche Schnittstellen, nicht Interna.","Getestet wird nur an vorab mit dir vereinbarten Seams.","Fehlermuster: an die Umsetzung gekoppelte Tests, Tests, die das Ergebnis genauso berechnen wie der Code, und erst alle Tests, dann aller Code.","Refactoring gehört ins Review, nicht in die Rot-Grün-Schleife."],
+    wann:"Innerhalb von implement; allein, wenn du ein konkretes Verhalten ohne Spec testgetrieben bauen willst.",
+    ergebnis:"Code plus Tests, die Umbauten überleben.",
+    ruft:["codebase-design"]},
+  "code-review":{kat:"hauptfluss",ordner:"engineering",
+    kurz:"Prüft einen Diff gegen einen Fixpunkt auf zwei getrennten Achsen.",
+    was:["Achse Standards: die dokumentierten Regeln des Repos, dazu eine feste Liste Code-Smells nach Fowler als Grundlinie.","Achse Spec: Was fehlt, was wurde ungefragt gebaut, was ist falsch umgesetzt.","Beide Achsen laufen parallel als Subagenten und werden bewusst nicht vermischt oder neu gereiht."],
+    wann:"Am Ende von implement; allein für jeden Branch oder PR gegen einen festen Punkt (Commit, Branch, Tag).",
+    ergebnis:"Bericht mit den Abschnitten Standards und Spec.",
+    ruft:[]},
+  "pr":{kat:"hauptfluss",ordner:"engineering",
+    kurz:"Gibt dem PR-Text eine feste Form.",
+    was:["Summary: die kleinste Darstellung, die den Punkt zeigt (Pseudocode, Aufrufbaum, Skizze).","Evidence: vorher und nachher (Screenshot, Ausgabe, Testlauf).","Merge Danger: einseitige oder zweiseitige Tür, Blast Radius (Wirkungsbereich)."],
+    wann:"Der Agent greift selbst danach, sobald er einen PR schreibt.",
+    ergebnis:"Ein knapper PR-Text mit Beleg.",
+    ruft:[]},
+  "retro":{kat:"hauptfluss",ordner:"engineering",
+    kurz:"Rückblick auf eine Sitzung, der die Umgebung des Agenten verbessert, nicht den Code.",
+    was:["Sucht Kandidaten in: Navigation, automatische Prüfungen, Coding-Standards, globale AGENTS.md, Werkzeugkosten, wirkungslose Anweisungen, Informationszugang.","Mechanische Fehler werden zu festen Prüfungen (Linter, Hook, CI).","Ermessensfragen werden Coding-Standards für das Review.","Legt die Vorschläge nach Schwere geordnet vor."],
+    wann:"Nach einem Bau, besonders nach einem schiefgelaufenen; nach einem Bugfix. In derselben Sitzung, vor /clear.",
+    ergebnis:"Priorisierte Liste von Verbesserungen an Umgebung und Regeln.",
+    ruft:["writing-for-agents"]},
+  "prototype":{kat:"umweg",ordner:"engineering",
+    kurz:"Wegwerf-Code, der genau eine Designfrage beantwortet.",
+    was:["Logikfrage: eine HTML-Datei mit freien Knöpfen und geführten Durchläufen durch das Zustandsmodell.","Oberflächenfrage: mehrere grundverschiedene Varianten auf einer Route, umschaltbar per URL-Parameter.","Regeln: klar als Prototyp benannt, mit einem Befehl startbar, ohne Speicherung, ohne Feinschliff, Zustand immer sichtbar.","Danach: Entscheidung in den echten Code, Prototyp auf einen eigenen Branch, Verweis im Issue."],
+    wann:"Wenn sich eine Frage nicht im Gespräch klären lässt. Auf der Hauptstrecke als Umweg, eingerahmt von zwei /handoff.",
+    ergebnis:"Eine Antwort plus der Prototyp als Primärquelle auf einem Branch außerhalb von main.",
+    ruft:[]},
+  "handoff":{kat:"umweg",ordner:"productivity",
+    kurz:"Verdichtet das Gespräch in ein Übergabedokument für einen anderen Agenten.",
+    was:["Speichert im Temp-Ordner des Systems, nicht im Repo.","Enthält einen Abschnitt mit vorgeschlagenen Skills für die nächste Sitzung.","Verweist auf Specs, ADRs, Issues und Commits, statt sie zu kopieren.","Schwärzt Schlüssel, Passwörter und personenbezogene Daten."],
+    wann:"Nur wenn etwas wandert: neuer Harness, neues Verzeichnis, Kollege, oder eine Nebenaufgabe mitten in der Phase. Sonst ist /compact der Standard.",
+    ergebnis:"Eine tragbare Markdown-Datei.",
+    ruft:[]},
+  "triage":{kat:"auffahrt",ordner:"engineering",
+    kurz:"Führt fremde Issues (und auf Wunsch PRs) durch eine Zustandsmaschine bis zum agentenfertigen Auftrag.",
+    was:["Kategorie: bug oder enhancement. Zustand: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix.","Prüft, ob es das schon gibt und ob Ähnliches früher abgelehnt wurde (.out-of-scope/).","Reproduziert den Fehler, bevor befragt wird; befragt nur bei Bedarf.","Jeder Kommentar beginnt mit dem Hinweis, dass ihn die KI bei der Triage erzeugt hat."],
+    wann:"Bugs und Wünsche von anderen stapeln sich. Nicht für Tickets aus /to-tickets: die sind schon agentenfertig.",
+    ergebnis:"Issues mit Agent-Brief, die /implement später aufgreift.",
+    ruft:["grilling","domain-modeling"]},
+  "diagnosing-bugs":{kat:"auffahrt",ordner:"engineering",
+    kurz:"Disziplin für harte Bugs: erst eine Rückkopplungsschleife, dann Theorien.",
+    was:["Phase 1: ein Befehl, der genau bei diesem Fehler rot wird; schnell, deterministisch, ohne Mensch lauffähig. Ohne ihn keine Phase 2.","Phase 2: reproduzieren und auf das Nötigste verkleinern.","Phase 3: drei bis fünf widerlegbare Hypothesen, gereiht, dir vorgelegt.","Phase 4: gezielt messen, eine Variable je Schritt, Debug-Logs mit eindeutigem Präfix.","Phase 5: Regressionstest vor dem Fix, nur an einem passenden Seam. Phase 6: aufräumen."],
+    wann:"Der Fehler widersteht dem ersten Blick, tritt nur manchmal auf, oder kam zwischen zwei bekannten guten Ständen.",
+    ergebnis:"Fix mit Regressionstest. Fehlt ein guter Seam, ist genau das der Befund: dann improve-codebase-architecture. Danach /retro.",
+    ruft:[]},
+  "wayfinder":{kat:"auffahrt",ordner:"engineering",
+    kurz:"Kartiert ein riesiges, nebliges Vorhaben als Entscheidungs-Tickets und löst sie einzeln.",
+    was:["Die Karte ist ein Issue mit Label wayfinder:map: Ziel, Notizen, Entscheidungen bisher, noch Unklares, außerhalb des Umfangs.","Kind-Tickets sind Fragen, keine Bauaufträge: research, prototype, grilling oder task.","Nebel des Krieges: nur kartieren, was schon sichtbar ist; jede Antwort macht neue Tickets möglich.","Liefert Entscheidungen, keine Ergebnisse."],
+    wann:"Greenfield oder ein Feature, das für eine Sitzung zu groß ist und dessen Weg noch nicht sichtbar ist. Nie für ein gut umrissenes Feature.",
+    ergebnis:"Eine geklärte Karte; Übergabe an /to-spec, nicht direkt an /implement.",
+    ruft:["research","prototype","grilling","domain-modeling"]},
+  "improve-codebase-architecture":{kat:"pflege",ordner:"engineering",
+    kurz:"Sucht Stellen, an denen flache Module tiefer werden sollten, und zeigt sie als HTML-Bericht.",
+    was:["Schaut zuerst dorthin, wo sich laut git log zuletzt viel geändert hat.","Ein Subagent erkundet den Code und notiert Reibung; Löschtest: Würde Entfernen Komplexität bündeln oder nur verschieben?","Bericht mit Karten je Kandidat: Dateien, Problem, Lösung, Nutzen, Vorher-Nachher-Bild, Stärke.","Den gewählten Kandidaten befragt er mit grilling; Ablehnungen mit gutem Grund werden auf Wunsch ein ADR."],
+    wann:"Wann immer Zeit für Pflege ist. Ein gewählter Kandidat wird zur Idee für /grill-with-docs.",
+    ergebnis:"HTML-Bericht im Temp-Ordner, dann ein geschärfter Umbauplan.",
+    ruft:["codebase-design","grilling","domain-modeling"]},
+  "domain-modeling":{kat:"vokabular",ordner:"engineering",
+    kurz:"Baut und schärft die Fachsprache des Projekts.",
+    was:["Widerspricht, wenn ein Begriff dem Glossar widerspricht; schlägt für vage Wörter einen genauen Begriff vor.","Prüft Aussagen gegen den Code und testet Begriffe an erfundenen Grenzfällen.","Schreibt geklärte Begriffe sofort in GLOSSARY.md, ohne Umsetzungsdetails.","ADR nur, wenn schwer umkehrbar, ohne Kontext überraschend und Ergebnis einer echten Abwägung."],
+    wann:"Wenn die Wörter das Problem sind, nicht der Ablauf. Läuft in grill-with-docs, triage und wayfinder mit.",
+    ergebnis:"GLOSSARY.md und docs/adr/, angelegt erst bei Bedarf.",
+    ruft:[]},
+  "codebase-design":{kat:"vokabular",ordner:"engineering",
+    kurz:"Gemeinsames Vokabular für tiefe Module.",
+    was:["Begriffe: Modul, Interface, Implementierung, Tiefe, Seam, Adapter, Leverage, Locality.","Tiefes Modul: viel Verhalten hinter einer kleinen Schnittstelle. Flach: die Schnittstelle ist fast so groß wie der Inhalt.","Leverage ist der Gewinn für Aufrufer, Locality der für die Wartung."],
+    wann:"Beim Entwurf der Form eines Moduls. tdd und improve-codebase-architecture greifen darauf zurück.",
+    ergebnis:"Einheitliche Sprache in Entwurf, Tests und Review.",
+    ruft:[]},
+  "grilling":{kat:"einzel",ordner:"productivity",
+    kurz:"Der Befragungs-Baustein unter allen Grill-Skills.",
+    was:["Bildet einen Entscheidungsbaum: jede Entscheidung zieht weitere nach sich.","Fragt in Runden die ganze Frontier ab, also alles, was sich jetzt schon fragen lässt.","Nummerierte Fragen, jeweils mit Empfehlung; wartet dann auf die Antworten.","Fakten sucht der Agent selbst, Entscheidungen triffst du."],
+    wann:"Direkt nur, wenn du die Befragung ohne Hülle willst. Sonst über grill-me oder grill-with-docs.",
+    ergebnis:"Geteiltes Verständnis.",
+    ruft:[]},
+  "grill-me":{kat:"einzel",ordner:"productivity",
+    kurz:"Dieselbe Befragung wie grill-with-docs, ohne Spuren zu hinterlassen.",
+    was:["Ruft nur grilling auf.","Speichert nichts, kein GLOSSARY.md, keine ADRs."],
+    wann:"Ohne Arbeitsverzeichnis: Plan, Konzept, Text. Mit Repo ist grill-with-docs immer die bessere Wahl.",
+    ergebnis:"Ein geschärfter Plan im Gespräch.",
+    ruft:["grilling"]},
+  "research":{kat:"einzel",ordner:"engineering",
+    kurz:"Ein Hintergrund-Agent recherchiert in Primärquellen und schreibt eine Markdown-Datei mit Belegen.",
+    was:["Läuft im Hintergrund, du arbeitest weiter.","Nur Primärquellen: offizielle Dokus, Quellcode, Spezifikationen, Herstellerschnittstellen.","Jede Aussage mit Quelle; Ablage nach der Konvention des Repos."],
+    wann:"Wenn Wissen außerhalb des Repos fehlt. Das Ergebnis fließt in /grill-with-docs.",
+    ergebnis:"Eine belegte Markdown-Datei im Repo.",
+    ruft:[]},
+  "to-questionnaire":{kat:"einzel",ordner:"productivity",
+    kurz:"Macht aus einer Frage, die nur jemand anderes beantworten kann, einen Fragebogen.",
+    was:["Befragt dich nur zum Versand: an wen, und was brauchst du zurück.","Die Fragen im Dokument zielen auf die Lücke zwischen deinem und dem Wissen des Empfängers.","Wichtigstes zuerst, ein Gedanke je Frage, Antwortfeld darunter."],
+    wann:"Wenn das, was dich blockiert, im Kopf einer anderen Person steckt.",
+    ergebnis:"to-questionnaire-<thema>.md im aktuellen Ordner. Antworten gehen in /grill-with-docs oder /to-spec.",
+    ruft:[]},
+  "wizard":{kat:"einzel",ordner:"engineering",
+    kurz:"Erzeugt ein interaktives Bash-Skript für Schritte, die nur ein Mensch erledigen kann.",
+    was:["Öffnet jede URL, sagt genau, was zu klicken und zu kopieren ist, fragt Werte ab.","Schreibt Werte in .env und GitHub-Secrets; Geheimes wird verdeckt eingegeben.","Baut auf einer festen Vorlage (template.sh); der Agent schreibt nur die Stufen.","Wird statisch geprüft (bash -n, shellcheck), nicht selbst ausgeführt."],
+    wann:"Infrastruktur, Zugangsdaten, CI-Secrets, fremde Dashboards, einmalige Migrationen. Der Agent greift selbst danach.",
+    ergebnis:"Ein lauffähiges Skript; nur committet, wenn der Ablauf wiederkehrt.",
+    ruft:[]},
+  "wait-what":{kat:"einzel",ordner:"productivity",
+    kurz:"Die letzte Antwort kam nicht an: noch einmal, einfacher.",
+    was:["Erklärt neu, mit etwas Kontext.","In vereinfachtem technischem Englisch (ASD-STE100).","Mit den Begriffen aus GLOSSARY.md."],
+    wann:"Mitten im Gespräch, auch innerhalb anderer Skills.",
+    ergebnis:"Eine verständliche Neufassung.",
+    ruft:[]},
+  "teach":{kat:"einzel",ordner:"productivity",
+    kurz:"Bringt dir ein Thema über mehrere Sitzungen bei.",
+    was:["Der aktuelle Ordner wird zum Lernraum: MISSION.md, RESOURCES.md, NOTES.md.","Lektionen als einzelne HTML-Dateien in lessons/, Spickzettel in reference/.","Lernprotokolle in learning-records/ steuern die nächsten Schritte.","Setzt auf langfristiges Behalten: Abrufen, Verteilen, Mischen."],
+    wann:"Wenn du etwas wirklich lernen willst, nicht nur nachschlagen.",
+    ergebnis:"Ein wachsender Lernordner.",
+    ruft:[]},
+  "writing-for-agents":{kat:"einzel",ordner:"productivity",
+    kurz:"Nachschlagewerk zum Schreiben von Texten, die Agenten lesen.",
+    was:["Kontextzeiger: Die Formulierung entscheidet, wann ein Agent Material nachlädt.","Zwei Lasten: Kontextlast für den Agenten, kognitive Last für den Menschen.","Informationshierarchie: Schritte oben, Nachschlagewissen ausgelagert.","Jeder Schritt endet mit einem prüfbaren Abschlusskriterium."],
+    wann:"Beim Schreiben oder Ändern von Skills, AGENTS.md oder CLAUDE.md. retro nutzt es.",
+    ergebnis:"Anweisungen, die Agenten verlässlich befolgen.",
+    ruft:[]},
+  "ask-matt":{kat:"router",ordner:"engineering",
+    kurz:"Fragt, welcher Skill oder Ablauf zu deiner Lage passt.",
+    was:["Kennt Hauptstrecke, Auffahrten, Codepflege, Vokabular und Einzelwerkzeuge.","Enthält den Entscheidungsbaum für Phasengrenzen."],
+    wann:"Wenn du nicht weißt, wo du anfangen sollst. Diese Seite ist eine Visualisierung davon.",
+    ergebnis:"Eine Empfehlung für den nächsten Skill.",
+    ruft:[]}
+};
+
+const INFO = {
+  idee:{titel:"Idee",kat:"Start",text:"Du hast eine Idee und willst sie gebaut sehen. Von hier aus läuft die Hauptstrecke."},
+  f1:{titel:"Weiche: alles im Gespräch klärbar?",kat:"Weiche",text:"Braucht eine Frage eine lauffähige Antwort (Zustand, Geschäftslogik, eine Oberfläche, die man sehen muss), geht es über den Umweg: /handoff hinaus, /prototype in eigener Sitzung, /handoff mit dem Ergebnis zurück. Sonst weiter zur nächsten Weiche."},
+  f2:{titel:"Weiche: mehrere Sitzungen?",kat:"Weiche",text:"Ja: /to-spec, dann /to-tickets, dann entweder /implement je Ticket oder /implement-spec für alles. Nein: /implement direkt im selben Kontextfenster."}
+};
+
+/* ---------- Landkarte ---------- */
+const N = [
+  {id:"setup",s:"setup-matt-pocock-skills",x:20,y:24,w:200,h:46,sub:"Voraussetzung, einmal je Repo"},
+  {id:"wayfinder",s:"wayfinder",x:440,y:24,w:150,h:46,sub:"Auffahrt: großes Vorhaben"},
+  {id:"triage",s:"triage",x:760,y:24,w:140,h:46,sub:"Auffahrt: fremde Issues"},
+  {id:"research",s:"research",x:20,y:124,w:120,h:44,sub:"Wissen aus Quellen"},
+  {id:"questionnaire",s:"to-questionnaire",x:150,y:124,w:150,h:44,sub:"Wissen von Menschen"},
+  {id:"idee",info:"idee",x:20,y:234,w:80,h:56,label:"Idee",start:true},
+  {id:"grill",s:"grill-with-docs",x:120,y:234,w:150,h:56,sub:"Idee schärfen"},
+  {id:"f1",info:"f1",x:295,y:234,w:140,h:56,label:"Alles im",label2:"Gespräch klärbar?",q:true},
+  {id:"f2",info:"f2",x:460,y:234,w:120,h:56,label:"Mehrere",label2:"Sitzungen?",q:true},
+  {id:"spec",s:"to-spec",x:610,y:150,w:120,h:56,sub:"Spec schreiben"},
+  {id:"tickets",s:"to-tickets",x:755,y:150,w:130,h:56,sub:"Tickets schneiden"},
+  {id:"implT",s:"implement",x:910,y:118,w:165,h:50,sub:"je Ticket, /clear dazwischen"},
+  {id:"implS",s:"implement-spec",x:910,y:188,w:165,h:50,sub:"alle Tickets, parallel"},
+  {id:"ho1",s:"handoff",x:258,y:388,w:92,h:44,sub:"hinaus"},
+  {id:"proto",s:"prototype",x:368,y:388,w:105,h:44,sub:"Wegwerf-Code"},
+  {id:"ho2",s:"handoff",x:490,y:388,w:92,h:44,sub:"zurück"},
+  {id:"implD",s:"implement",x:610,y:330,w:140,h:56,sub:"im selben Fenster"},
+  {id:"tdd",s:"tdd",x:782,y:330,w:120,h:56,sub:"Rot, dann Grün"},
+  {id:"review",s:"code-review",x:930,y:330,w:145,h:56,sub:"Standards + Spec"},
+  {id:"pr",s:"pr",x:930,y:440,w:145,h:50,sub:"PR-Text mit Beleg"},
+  {id:"retro",s:"retro",x:760,y:440,w:140,h:50,sub:"Umgebung verbessern"},
+  {id:"bugs",s:"diagnosing-bugs",x:910,y:528,w:165,h:50,sub:"Auffahrt: harter Bug"},
+  {id:"improve",s:"improve-codebase-architecture",x:10,y:380,w:200,h:50,sub:"Codepflege"},
+  {id:"dm",s:"domain-modeling",x:330,y:612,w:170,h:38,sub:""},
+  {id:"cd",s:"codebase-design",x:520,y:612,w:170,h:38,sub:""}
+];
+const E = [
+  {a:"idee",b:"grill",p:[[100,262],[120,262]]},
+  {a:"research",b:"grill",p:[[80,168],[80,200],[150,200],[150,234]]},
+  {a:"questionnaire",b:"grill",p:[[225,168],[225,200],[200,200],[200,234]]},
+  {a:"grill",b:"f1",p:[[270,262],[295,262]]},
+  {a:"f1",b:"f2",p:[[435,262],[460,262]],l:"ja",lx:440,ly:255},
+  {a:"f1",b:"ho1",p:[[320,290],[320,340],[304,340],[304,388]],l:"nein",lx:326,ly:322},
+  {a:"ho1",b:"proto",p:[[350,410],[368,410]]},
+  {a:"proto",b:"ho2",p:[[473,410],[490,410]]},
+  {a:"ho2",b:"f1",p:[[536,388],[536,325],[410,325],[410,290]],dash:true},
+  {a:"f2",b:"spec",p:[[580,262],[595,262],[595,178],[610,178]],l:"ja",lx:575,ly:200},
+  {a:"f2",b:"implD",p:[[520,290],[520,358],[610,358]],l:"nein",lx:528,ly:322},
+  {a:"wayfinder",b:"spec",p:[[515,70],[515,100],[670,100],[670,150]]},
+  {a:"spec",b:"tickets",p:[[730,178],[755,178]]},
+  {a:"tickets",b:"implT",p:[[885,170],[897,170],[897,143],[910,143]]},
+  {a:"tickets",b:"implS",p:[[885,186],[897,186],[897,213],[910,213]]},
+  {a:"triage",b:"implT",p:[[830,70],[830,96],[992,96],[992,118]]},
+  {a:"implT",b:"tdd",p:[[1075,143],[1088,143],[1088,300],[842,300],[842,330]]},
+  {a:"implS",b:"tdd",p:[[992,238],[992,300],[842,300],[842,330]]},
+  {a:"implD",b:"tdd",p:[[750,358],[782,358]]},
+  {a:"tdd",b:"review",p:[[902,358],[930,358]]},
+  {a:"review",b:"pr",p:[[1002,386],[1002,440]]},
+  {a:"pr",b:"retro",p:[[930,465],[900,465]]},
+  {a:"bugs",b:"retro",p:[[910,553],[830,553],[830,490]]},
+  {a:"retro",b:"grill",p:[[760,465],[230,465],[230,290]],dash:true,l:"nächster Bau startet aus besserer Umgebung",lx:420,ly:483},
+  {a:"improve",b:"grill",p:[[110,380],[110,320],[150,320],[150,290]]}
+];
+
+const PFADE = {
+  klein:{name:"Kleiner Bau",n:["idee","grill","f1","f2","implD","tdd","review","pr","retro"]},
+  grossT:{name:"Großer Bau, Ticket für Ticket",n:["idee","grill","f1","f2","spec","tickets","implT","tdd","review","pr","retro"]},
+  grossS:{name:"Großer Bau, orchestriert",n:["idee","grill","f1","f2","spec","tickets","implS","tdd","review","pr","retro"]},
+  proto:{name:"Umweg Prototyp",n:["grill","f1","ho1","proto","ho2"]},
+  wayfinder:{name:"Riesiges Vorhaben",n:["wayfinder","spec","tickets","implT","tdd","review","pr","retro"]},
+  triage:{name:"Eingehende Issues",n:["triage","implT","tdd","review","pr","retro"]},
+  bug:{name:"Harter Bug",n:["bugs","retro","improve"]},
+  pflege:{name:"Codepflege",n:["improve","grill","dm","cd"]}
+};
+
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function katFarbe(sid){return sid?`var(${KAT[S[sid].kat].farbe})`:"var(--ink2)";}
+
+function drawMap(){
+  const svg=document.getElementById("map");
+  const defs=el("defs",{},svg);
+  const mk=(id,col)=>{const m=el("marker",{id,viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"7",markerHeight:"7",orient:"auto-start-reverse"},defs);el("path",{d:"M0,0 L10,5 L0,10 z",fill:col},m);};
+  mk("ah","var(--ink2)");mk("ahOn","var(--hl)");
+  // Gruppen
+  el("rect",{class:"band",x:770,y:316,width:318,height:84,rx:14},svg);
+  el("text",{class:"grptxt",x:780,y:312},svg).textContent="Bauen";
+  el("rect",{class:"grp",x:248,y:372,width:344,height:72,rx:12},svg);
+  el("text",{class:"grptxt",x:584,y:366,"text-anchor":"end"},svg).textContent="Umweg: Prototyp in eigener Sitzung";
+  el("rect",{class:"band",x:10,y:596,width:1080,height:64,rx:14},svg);
+  el("text",{class:"grptxt",x:24,y:632},svg).textContent="Vokabular darunter";
+  el("text",{class:"grptxt",x:710,y:636},svg).textContent="laufen in vielen Skills mit";
+  el("text",{class:"grptxt",x:20,y:116},svg).textContent="Zubringer";
+  // Kanten
+  E.forEach((e,i)=>{
+    const d="M"+e.p.map(q=>q.join(",")).join(" L");
+    const path=el("path",{d,class:"edge"+(e.dash?" dash":""),"marker-end":"url(#ah)","data-a":e.a,"data-b":e.b},svg);
+    e.el=path;
+    if(e.l){const t=el("text",{class:"elabel",x:e.lx,y:e.ly},svg);t.textContent=e.l;e.lel=t;}
+  });
+  // Knoten
+  N.forEach(n=>{
+    const g=el("g",{class:"node"+(n.q?" q":"")+(n.start?" start":""),tabindex:"0",role:"button","data-id":n.id},svg);
+    const sid=n.s;
+    const lbl=n.label||sid;
+    g.setAttribute("aria-label",(n.label?n.label+" "+(n.label2||""):sid));
+    el("rect",{class:"box",x:n.x,y:n.y,width:n.w,height:n.h,rx:10},g);
+    if(sid){el("rect",{class:"bar",x:n.x,y:n.y+8,width:4,height:n.h-16,rx:2,fill:katFarbe(sid)},g);}
+    const cx=n.x+n.w/2;
+    if(n.label2){
+      const t1=el("text",{class:"lbl",x:cx,y:n.y+n.h/2-4,"text-anchor":"middle",style:"font-family:var(--sans);font-size:12px"},g);t1.textContent=n.label;
+      const t2=el("text",{class:"lbl",x:cx,y:n.y+n.h/2+12,"text-anchor":"middle",style:"font-family:var(--sans);font-size:12px"},g);t2.textContent=n.label2;
+    } else if(n.sub){
+      const t1=el("text",{class:"lbl",x:cx,y:n.y+n.h/2-3,"text-anchor":"middle"},g);t1.textContent=lbl;
+      const t2=el("text",{class:"sl",x:cx,y:n.y+n.h/2+12,"text-anchor":"middle"},g);t2.textContent=n.sub;
+    } else {
+      const t1=el("text",{class:"lbl",x:cx,y:n.y+n.h/2+4.5,"text-anchor":"middle"},g);t1.textContent=lbl;
+    }
+    g.addEventListener("click",()=>openNode(n));
+    g.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();openNode(n);}});
+    n.el=g;
+  });
+  fitTexts();
+}
+function fitTexts(){
+  N.forEach(n=>{
+    n.el.querySelectorAll("text").forEach(t=>{
+      let fs=parseFloat(getComputedStyle(t).fontSize)||12;
+      let guard=0;
+      while(t.getComputedTextLength()>n.w-16 && fs>7 && guard<30){fs-=0.5;t.style.fontSize=fs+"px";guard++;}
+    });
+  });
+}
+function openNode(n){
+  N.forEach(m=>m.el.classList.toggle("sel",m===n));
+  if(n.s) openSkill(n.s); else openInfo(n.info);
+}
+let aktiverPfad=null;
+function highlight(nodes){
+  const svg=document.getElementById("map");
+  if(!nodes){svg.classList.remove("focus");N.forEach(n=>n.el.classList.remove("on"));E.forEach(e=>{e.el.classList.remove("on");e.el.setAttribute("marker-end","url(#ah)");});return;}
+  const set=new Set(nodes);
+  svg.classList.add("focus");
+  N.forEach(n=>n.el.classList.toggle("on",set.has(n.id)));
+  E.forEach(e=>{const on=set.has(e.a)&&set.has(e.b);e.el.classList.toggle("on",on);e.el.setAttribute("marker-end",on?"url(#ahOn)":"url(#ah)");if(e.lel)e.lel.style.opacity=on?1:"";});
+}
+function drawPathbar(){
+  const bar=document.getElementById("pathbar");
+  const mk=(key,name)=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=name;b.dataset.key=key;b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>setPfad(aktiverPfad===key?null:key));bar.appendChild(b);};
+  mk("__alle","Alles zeigen");
+  Object.entries(PFADE).forEach(([k,p])=>mk(k,p.name));
+  setPfad(null);
+}
+function setPfad(key,extraNodes){
+  aktiverPfad=key&&key!=="__alle"?key:null;
+  document.querySelectorAll("#pathbar .chip").forEach(c=>c.setAttribute("aria-pressed",String(c.dataset.key===(aktiverPfad||"__alle"))));
+  if(!aktiverPfad){highlight(null);return;}
+  highlight(PFADE[aktiverPfad].n.concat(extraNodes||[]));
+}
+function drawLegend(){
+  const lg=document.getElementById("legend");
+  Object.values(KAT).forEach(k=>{const s=document.createElement("span");s.innerHTML=`<i style="background:var(${k.farbe})"></i>${k.name}`;lg.appendChild(s);});
+  const s=document.createElement("span");s.innerHTML=`<i style="border:1.5px dashed var(--ink2);background:transparent"></i>Weiche`;lg.appendChild(s);
+}
+
+/* ---------- Detail-Panel ---------- */
+const drawer=document.getElementById("drawer"),scrim=document.getElementById("scrim");
+let lastFocus=null;
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function openSkill(id){
+  const s=S[id];if(!s)return;
+  const k=KAT[s.kat];
+  document.getElementById("dKat").textContent=k.name;
+  document.getElementById("dKat").style.color=`var(${k.farbe})`;
+  document.getElementById("dTitle").textContent=id;
+  const body=document.getElementById("dBody");
+  let h=`<p class="kurz">${esc(s.kurz)}</p><span class="cmd">/${esc(id)}</span>`;
+  h+=`<h4>Was es tut</h4><ul>${s.was.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`;
+  h+=`<h4>Wann</h4><p>${esc(s.wann)}</p>`;
+  h+=`<h4>Ergebnis</h4><p>${esc(s.ergebnis)}</p>`;
+  const nutzer=Object.entries(S).filter(([o,x])=>x.ruft.includes(id)).map(([o])=>o);
+  if(s.ruft.length) h+=`<h4>Ruft auf</h4><div class="calls">${s.ruft.map(r=>`<button type="button" data-sk="${r}">${r}</button>`).join("")}</div>`;
+  if(nutzer.length) h+=`<h4>Wird aufgerufen von</h4><div class="calls">${nutzer.map(r=>`<button type="button" data-sk="${r}">${r}</button>`).join("")}</div>`;
+  h+=`<h4>Quelle</h4><div class="srcpath">skills/${s.ordner}/${esc(id)}/SKILL.md</div>`;
+  body.innerHTML=h;
+  body.querySelectorAll("[data-sk]").forEach(b=>b.addEventListener("click",()=>openSkill(b.dataset.sk)));
+  showDrawer();
+}
+function openInfo(key){
+  const i=INFO[key];
+  document.getElementById("dKat").textContent=i.kat;
+  document.getElementById("dKat").style.color="var(--ink2)";
+  document.getElementById("dTitle").textContent=i.titel;
+  document.getElementById("dBody").innerHTML=`<p class="kurz">${esc(i.text)}</p>`;
+  showDrawer();
+}
+function showDrawer(){
+  if(!drawer.classList.contains("open")) lastFocus=document.activeElement;
+  drawer.classList.add("open");scrim.classList.add("open");drawer.setAttribute("aria-hidden","false");
+  document.getElementById("dClose").focus({preventScroll:true});
+}
+function closeDrawer(){
+  drawer.classList.remove("open");scrim.classList.remove("open");drawer.setAttribute("aria-hidden","true");
+  N.forEach(m=>m.el&&m.el.classList.remove("sel"));
+  if(lastFocus&&lastFocus.focus) lastFocus.focus({preventScroll:true});
+}
+document.getElementById("dClose").addEventListener("click",closeDrawer);
+scrim.addEventListener("click",closeDrawer);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawer.classList.contains("open"))closeDrawer();});
+
+/* ---------- Wegweiser ---------- */
+const FRAGEN = {
+  start:{t:"Was liegt vor dir?",o:[
+    {t:"Eine Idee, die gebaut werden soll",n:"repo"},
+    {t:"Ein riesiges Vorhaben, der Weg ist noch neblig",z:"wayfinder"},
+    {t:"Etwas ist kaputt",z:"bug"},
+    {t:"Bugs und Wünsche von anderen stapeln sich",z:"triage"},
+    {t:"Der Code soll besser werden, ohne neues Feature",z:"pflege"},
+    {t:"Mir fehlt Wissen für eine Entscheidung",n:"wissen"},
+    {t:"Ein Schritt, den nur ein Mensch erledigen kann",z:"wizard"},
+    {t:"Etwas anderes",n:"sonst"}]},
+  repo:{t:"Arbeitest du in einem Arbeitsverzeichnis (Repo)?",o:[
+    {t:"Ja",n:"proto"},
+    {t:"Nein, es geht um Plan, Konzept oder Text",z:"ohneRepo"}]},
+  proto:{t:"Lassen sich alle offenen Fragen im Gespräch klären?",h:"Nein heißt: Manche Antwort muss man sehen oder ausprobieren, etwa ein Zustandsmodell, Geschäftslogik oder eine Oberfläche.",o:[
+    {t:"Ja",n:"umfang",set:{proto:false}},
+    {t:"Nein, ich muss etwas ausprobieren",n:"umfang",set:{proto:true}}]},
+  umfang:{t:"Passt der Bau in eine Sitzung?",o:[
+    {t:"Ja",z:"klein"},
+    {t:"Nein, er braucht mehrere Sitzungen",n:"steuer"}]},
+  steuer:{t:"Wie sollen die Tickets abgearbeitet werden?",o:[
+    {t:"Ich steuere jedes Ticket selbst",z:"grossT"},
+    {t:"Der Agent orchestriert alles in einem Lauf",z:"grossS"}]},
+  wissen:{t:"Wo steckt das fehlende Wissen?",o:[
+    {t:"In Dokus, Quellcode oder Schnittstellen",z:"research"},
+    {t:"Im Kopf einer anderen Person",z:"fragebogen"}]},
+  sonst:{t:"Worum geht es?",o:[
+    {t:"Ich will ein Thema gründlich lernen",z:"teach"},
+    {t:"Ich schreibe einen Skill, eine AGENTS.md oder CLAUDE.md",z:"schreiben"},
+    {t:"Die letzte Antwort des Agenten habe ich nicht verstanden",z:"waitwhat"},
+    {t:"Ich will nur einen Branch oder PR prüfen lassen",z:"review"},
+    {t:"Ich will ein Verhalten testgetrieben bauen, ohne Spec",z:"tdd"}]}
+};
+const DETOUR=[
+  {s:"handoff",n:"Übergabe hinaus: Der Prototyp lebt in eigenem Verzeichnis, neue Sitzung gegen diese Datei.",opt:1},
+  {s:"prototype",n:"Die Frage mit Wegwerf-Code beantworten.",opt:1},
+  {s:"handoff",n:"Übergabe zurück: Erkenntnis im ursprünglichen Ideen-Faden referenzieren.",opt:1}
+];
+const ZIELE = {
+  klein:{t:"Kleiner Bau im selben Fenster",pfad:"klein",s:[
+    {s:"setup-matt-pocock-skills",n:"Nur falls das Repo noch nicht eingerichtet ist.",opt:1},
+    {s:"grill-with-docs",n:"Idee schärfen; Begriffe und Entscheidungen landen im Repo."},
+    "DETOUR",
+    {s:"implement",n:"Direkt hier, im selben Kontextfenster. Baut mit tdd, prüft mit code-review, committet."},
+    {s:"pr",n:"Greift der Agent selbst, wenn ein PR entsteht."},
+    {s:"retro",n:"Vor dem Leeren des Fensters: Was soll die Umgebung beim nächsten Mal besser machen?"}]},
+  grossT:{t:"Großer Bau, Ticket für Ticket",pfad:"grossT",s:[
+    {s:"setup-matt-pocock-skills",n:"Nur falls das Repo noch nicht eingerichtet ist.",opt:1},
+    {s:"grill-with-docs",n:"Idee schärfen."},
+    "DETOUR",
+    {s:"to-spec",n:"Synthese des Gesprächs zur Spec im Tracker. Keine neue Befragung."},
+    {s:"to-tickets",n:"Tracer-Bullet-Tickets mit Blockier-Kanten. Bis hierhin ein einziges Kontextfenster."},
+    {s:"implement",n:"Je Ticket, Blocker zuerst, /clear zwischen den Tickets."},
+    {s:"pr",n:"Der Agent formt den PR-Text."},
+    {s:"retro",n:"Rückblick in der Sitzung selbst oder über das Sitzungsprotokoll."}],
+    warn:"Befragung, Spec und Tickets nicht durch /clear oder /compact trennen, solange die Smart Zone (~150k Tokens) reicht."},
+  grossS:{t:"Großer Bau, orchestriert",pfad:"grossS",s:[
+    {s:"setup-matt-pocock-skills",n:"Nur falls das Repo noch nicht eingerichtet ist.",opt:1},
+    {s:"grill-with-docs",n:"Idee schärfen."},
+    "DETOUR",
+    {s:"to-spec",n:"Spec im Tracker."},
+    {s:"to-tickets",n:"Tickets mit Blockier-Kanten, also ein Aufgabengraph."},
+    {s:"implement-spec",n:"Parallele Subagenten in eigenen Worktrees, ein Integrationsbranch, ein code-review am Ende."},
+    {s:"pr",n:"Draft-PR wird bereit zum Review."},
+    {s:"retro",n:"Rückblick."}],
+    warn:"Befragung, Spec und Tickets nicht durch /clear oder /compact trennen, solange die Smart Zone (~150k Tokens) reicht."},
+  wayfinder:{t:"Riesiges, nebliges Vorhaben",pfad:"wayfinder",s:[
+    {s:"wayfinder",n:"Karte aus Entscheidungs-Tickets; je Ticket eine Entscheidung, bis der Weg klar ist."},
+    {s:"to-spec",n:"Bündelt die verlinkten Entscheidungen zu einem baubaren Plan."},
+    {s:"to-tickets",n:"Wie gewohnt."},
+    {s:"implement",n:"Je Ticket, oder implement-spec für alles."},
+    {s:"retro",n:"Rückblick."}],
+    warn:"Nicht für ein gut umrissenes Feature: dann grill-with-docs. Und von der Karte nicht direkt zu /implement springen, außer das Vorhaben erwies sich als klein."},
+  bug:{t:"Harter Bug",pfad:"bug",s:[
+    {s:"diagnosing-bugs",n:"Erst ein Befehl, der genau bei diesem Fehler rot wird. Dann reproduzieren, Hypothesen, messen, Fix mit Regressionstest."},
+    {s:"retro",n:"In derselben Sitzung: Was hätte den Bug verhindert?"},
+    {s:"improve-codebase-architecture",n:"Nur wenn sich kein guter Seam für den Regressionstest fand.",opt:1}]},
+  triage:{t:"Eingehende Issues",pfad:"triage",s:[
+    {s:"triage",n:"Kategorie und Zustand vergeben, reproduzieren, bei Bedarf befragen, Agent-Brief schreiben."},
+    {s:"implement",n:"Holt sich später Issues mit ready-for-agent."},
+    {s:"retro",n:"Rückblick nach dem Bau."}],
+    warn:"Nur für Issues, die du nicht selbst erzeugt hast. Tickets aus /to-tickets sind schon agentenfertig."},
+  pflege:{t:"Codepflege",pfad:"pflege",s:[
+    {s:"improve-codebase-architecture",n:"HTML-Bericht mit Kandidaten zum Vertiefen; du wählst einen."},
+    {s:"grill-with-docs",n:"Der gewählte Kandidat wird zur Idee und läuft weiter über die Hauptstrecke."},
+    {s:"codebase-design",n:"Vokabular für die Form des neuen Moduls.",opt:1}]},
+  research:{t:"Wissen aus Quellen holen",nodes:["research","grill"],s:[
+    {s:"research",n:"Hintergrund-Agent, Primärquellen, belegte Markdown-Datei. Du arbeitest weiter."},
+    {s:"grill-with-docs",n:"Die Datei fließt in die Befragung ein."}]},
+  fragebogen:{t:"Wissen von einer Person holen",nodes:["questionnaire","grill","spec"],s:[
+    {s:"to-questionnaire",n:"Befragt dich nur zum Versand: an wen, was brauchst du zurück."},
+    {s:"grill-with-docs",n:"Die Antworten gehen hier hinein, oder direkt in /to-spec."}]},
+  wizard:{t:"Schritt nur für Menschen",nodes:[],s:[
+    {s:"wizard",n:"Erzeugt ein Bash-Skript, das dich durch URLs, Werte und Secrets führt."}],
+    warn:"Nur für Schritte, die der Agent nicht selbst kann. Der Agent greift von allein danach."},
+  ohneRepo:{t:"Plan ohne Repo schärfen",nodes:[],s:[
+    {s:"grill-me",n:"Dieselbe Befragung wie grill-with-docs, speichert aber nichts."}]},
+  teach:{t:"Ein Thema lernen",nodes:[],s:[{s:"teach",n:"Der aktuelle Ordner wird zum Lernraum für mehrere Sitzungen."}]},
+  schreiben:{t:"Für Agenten schreiben",nodes:[],s:[{s:"writing-for-agents",n:"Kontextzeiger, Informationshierarchie, Abschlusskriterien."}]},
+  waitwhat:{t:"Antwort nicht angekommen",nodes:[],s:[{s:"wait-what",n:"Neu erklärt, einfacher, mit Glossar-Begriffen."}]},
+  review:{t:"Nur prüfen",nodes:["review"],s:[{s:"code-review",n:"Zwei Achsen gegen einen festen Punkt (Commit, Branch, Tag)."}]},
+  tdd:{t:"Testgetrieben ohne Spec",nodes:["tdd"],s:[{s:"tdd",n:"Seams vereinbaren, dann eine Rot-Grün-Scheibe nach der anderen."}]}
+};
+let verlauf=[],zustand={};
+function renderFrage(){
+  const box=document.getElementById("qbox");
+  const cur=verlauf.length?verlauf[verlauf.length-1]:{key:"start"};
+  const f=FRAGEN[cur.key];
+  const crumbs=verlauf.slice(0,-1).map(v=>`<span class="crumb">${esc(v.antwort||"")}</span>`).join("");
+  box.innerHTML=`<div class="crumbs">${crumbs||'<span class="crumb">Schritt 1</span>'}</div>
+    <div class="qtitle">${esc(f.t)}</div>${f.h?`<p class="qhelp">${esc(f.h)}</p>`:'<p class="qhelp"></p>'}
+    <div class="opts">${f.o.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${esc(o.t)}<span class="arrow">&rarr;</span></button>`).join("")}</div>
+    <div class="qnav">${verlauf.length>1?'<button class="btn" type="button" id="qBack">Zurück</button>':""}${verlauf.length>1||document.getElementById("result").dataset.has?'<button class="btn" type="button" id="qReset">Neu starten</button>':""}</div>`;
+  box.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>waehle(f.o[+b.dataset.i])));
+  const back=document.getElementById("qBack");if(back)back.addEventListener("click",()=>{verlauf.pop();if(verlauf.length)verlauf[verlauf.length-1].antwort=null;renderFrage();});
+  const rs=document.getElementById("qReset");if(rs)rs.addEventListener("click",reset);
+}
+function waehle(o){
+  if(!verlauf.length) verlauf.push({key:"start"});
+  verlauf[verlauf.length-1].antwort=o.t;
+  if(o.set) Object.assign(zustand,o.set);
+  if(o.n){verlauf.push({key:o.n});renderFrage();}
+  else {zeigeZiel(o.z);renderFrageNachZiel();}
+}
+function renderFrageNachZiel(){
+  const box=document.getElementById("qbox");
+  const crumbs=verlauf.map(v=>v.antwort?`<span class="crumb">${esc(v.antwort)}</span>`:"").join("");
+  box.innerHTML=`<div class="crumbs">${crumbs}</div><div class="qtitle">Fertig.</div><p class="qhelp">Rechts steht der Weg. Ein Klick auf einen Skill öffnet seine Details.</p>
+    <div class="qnav"><button class="btn" type="button" id="qBack">Letzte Antwort ändern</button><button class="btn" type="button" id="qReset">Neu starten</button></div>`;
+  document.getElementById("qBack").addEventListener("click",()=>{verlauf[verlauf.length-1].antwort=null;renderFrage();});
+  document.getElementById("qReset").addEventListener("click",reset);
+}
+function reset(){verlauf=[];zustand={};const r=document.getElementById("result");delete r.dataset.has;r.innerHTML='<div class="empty"><div class="big">Hier erscheint dein Weg.</div><div>Links die erste Frage beantworten.</div></div>';setPfad(null);renderFrage();}
+function zeigeZiel(key){
+  const z=ZIELE[key];
+  const schritte=[];
+  z.s.forEach(x=>{if(x==="DETOUR"){if(zustand.proto)DETOUR.forEach(d=>schritte.push(d));}else schritte.push(x);});
+  const r=document.getElementById("result");r.dataset.has="1";
+  let h=`<div class="eyebrow">Dein Weg</div><div class="qtitle" style="margin-top:4px">${esc(z.t)}</div><ol class="steps">`;
+  schritte.forEach(st=>{h+=`<li class="${st.opt?"opt-step":""}"><button class="sk" type="button" data-sk="${st.s}">/${esc(st.s)}</button>${st.opt?' <span class="muted" style="font-size:13px">(bei Bedarf)</span>':""}<span class="n">${esc(st.n)}</span></li>`;});
+  h+=`</ol>`;
+  if(z.warn) h+=`<div class="warnline">${esc(z.warn)}</div>`;
+  const hatKarte=z.pfad||(z.nodes&&z.nodes.length);
+  if(hatKarte) h+=`<div class="qnav"><button class="btn primary" type="button" id="zuKarte">Auf der Landkarte zeigen</button></div>`;
+  r.innerHTML=h;
+  r.querySelectorAll("[data-sk]").forEach(b=>b.addEventListener("click",()=>openSkill(b.dataset.sk)));
+  const extra=zustand.proto&&z.pfad&&["klein","grossT","grossS"].includes(z.pfad)?["ho1","proto","ho2"]:[];
+  if(z.pfad) setPfad(z.pfad,extra);
+  else if(z.nodes&&z.nodes.length){aktiverPfad="__custom";document.querySelectorAll("#pathbar .chip").forEach(c=>c.setAttribute("aria-pressed","false"));highlight(z.nodes);}
+  else setPfad(null);
+  const zk=document.getElementById("zuKarte");if(zk)zk.addEventListener("click",()=>document.getElementById("landkarte").scrollIntoView());
+}
+
+/* ---------- Phasengrenzen ---------- */
+const PB_Q=[
+  {t:"Kannst du in dieser Sitzung weitermachen?",d:"Ja, wenn die nächste Phase diese als Primärquelle braucht (Befragung zu Umsetzung ist der Standardfall) oder genug Smart Zone (~150k Tokens) übrig ist.",win:0},
+  {t:"Ist der bisherige Kontext für das Nächste egal?",d:"Erkundung, Entscheidungen, Sackgassen: alles entbehrlich? Vorsicht, der Fehler ist einseitig: Gelöschter relevanter Kontext nimmt das Warum mit.",win:1},
+  {t:"Wandert die Arbeit?",d:"Neuer Harness, neues Verzeichnis oder Repo, ein Kollege, oder eine Nebenaufgabe mitten in der Phase. Sonst nichts.",win:2},
+  {t:"Läuft die Aufgabe ohne dich?",d:"Eng genug umrissen, um ohne Steuerung zu laufen. Standardfall: automatisches Review eines Diffs.",win:3}
+];
+const PB_O=[
+  {b:"Weitermachen",p:"Kostet nichts, verliert nichts. Deshalb zuerst ausschließen."},
+  {b:"/clear",p:"Billigster Zug: leert das Fenster sofort. Die alte Sitzung bleibt fortsetzbar."},
+  {b:"/handoff",p:"Kauft Tragbarkeit: eine Datei, die mitreist."},
+  {b:"Subagent",p:"Eigenes Fenster, Bericht zurück. Diese Sitzung bleibt unberührt."},
+  {b:"/compact",p:"Der Standard am Ende des Baums, mit Anweisung: „/compact wir testen jetzt diesen Bereich“."}
+];
+let pbStep=0,pbWin=null;
+function renderPB(){
+  const tree=document.getElementById("tree");
+  let h="";
+  PB_Q.forEach((q,i)=>{
+    const cls=pbWin!==null?(i<pbStep?"done":i===pbStep&&pbWin===q.win?"active":"later"):(i<pbStep?"done":i===pbStep?"active":"later");
+    h+=`<div class="tq ${cls}"><div class="num">${i+1}</div><div><div class="qt">${esc(q.t)}</div><div class="qd">${esc(q.d)}</div>
+      <div class="yn">${pbWin===null?`<button class="btn primary" type="button" data-yn="ja">Ja</button><button class="btn" type="button" data-yn="nein">Nein</button>`:""}</div></div></div>`;
+  });
+  h+=`<div class="tq ${pbWin===4?"active":"later"}"><div class="num">5</div><div><div class="qt">Sonst</div><div class="qd">Relevanter Kontext, gleicher Harness, gleiches Verzeichnis, du bleibst dabei.</div></div></div>`;
+  h+=`<div class="qnav" style="margin-left:12px"><button class="btn" type="button" id="pbReset">Von vorn</button></div>`;
+  tree.innerHTML=h;
+  tree.querySelectorAll("[data-yn]").forEach(b=>b.addEventListener("click",()=>{
+    if(b.dataset.yn==="ja"){pbWin=PB_Q[pbStep].win;}
+    else {pbStep++; if(pbStep>=PB_Q.length){pbWin=4;}}
+    renderPB();
+  }));
+  document.getElementById("pbReset").addEventListener("click",()=>{pbStep=0;pbWin=null;renderPB();});
+  const oc=document.getElementById("outcomes");
+  oc.innerHTML=`<div class="eyebrow" style="margin-bottom:4px">Fünf Züge an der Grenze</div>`+PB_O.map((o,i)=>`<div class="oc ${pbWin===null?"":pbWin===i?"win":"lose"}"><b>${esc(o.b)}</b><p>${esc(o.p)}</p></div>`).join("");
+}
+
+/* ---------- Katalog ---------- */
+let filterKat="alle";
+function drawFilters(){
+  const f=document.getElementById("filters");
+  const mk=(key,name)=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=name;b.dataset.k=key;b.addEventListener("click",()=>{filterKat=key;updFilter();drawGrid();});f.insertBefore(b,document.getElementById("search"));};
+  mk("alle","Alle");Object.entries(KAT).forEach(([k,v])=>mk(k,v.name));
+  updFilter();
+  document.getElementById("search").addEventListener("input",drawGrid);
+}
+function updFilter(){document.querySelectorAll("#filters .chip").forEach(c=>c.setAttribute("aria-pressed",String(c.dataset.k===filterKat)));}
+const ORDER=["voraussetzung","hauptfluss","umweg","auffahrt","pflege","vokabular","einzel","router"];
+function drawGrid(){
+  const q=document.getElementById("search").value.trim().toLowerCase();
+  const g=document.getElementById("grid");
+  const items=Object.entries(S).filter(([id,s])=>(filterKat==="alle"||s.kat===filterKat)&&(!q||(id+" "+s.kurz+" "+s.was.join(" ")+" "+s.wann).toLowerCase().includes(q)))
+    .sort((a,b)=>ORDER.indexOf(a[1].kat)-ORDER.indexOf(b[1].kat));
+  g.innerHTML=items.length?items.map(([id,s])=>`<button class="sc" type="button" data-sk="${id}" style="--kc:var(${KAT[s.kat].farbe})"><div class="kt">${KAT[s.kat].name}</div><div class="nm">/${esc(id)}</div><div class="ds">${esc(s.kurz)}</div></button>`).join(""):`<div class="nores">Nichts gefunden.</div>`;
+  g.querySelectorAll("[data-sk]").forEach(b=>b.addEventListener("click",()=>openSkill(b.dataset.sk)));
+}
+
+/* ---------- Theme ---------- */
+(function(){
+  const root=document.documentElement;
+  try{const t=localStorage.getItem("skills-theme");if(t)root.dataset.theme=t;}catch(e){}
+  document.getElementById("themeBtn").addEventListener("click",()=>{
+    const dunkelJetzt=root.dataset.theme?root.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme=dunkelJetzt?"light":"dark";
+    try{localStorage.setItem("skills-theme",root.dataset.theme);}catch(e){}
+  });
+})();
+
+drawMap();drawPathbar();drawLegend();renderFrage();renderPB();drawFilters();drawGrid();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTexts);
+</script>
+</body>
+</html>

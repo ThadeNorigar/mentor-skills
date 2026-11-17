@@ -1,0 +1,48 @@
+# mentor-skills
+
+Agentenunabhängiges Skillset (offener `SKILL.md`-Standard) für **C-Level-Selbstcoaching**
+und einen **persönlichen Assistenten**. Vorbild in Aufbau und Verteilung:
+[mattpocock/skills](https://github.com/mattpocock/skills). Zielgruppe: Führungskräfte
+mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbstermächtigung).
+
+**Stand:** Konzeptphase. Es gibt noch keinen Skill. Einstieg: `docs/handoff/` (neueste
+Datei), danach die Wayfinder-Karte in Beads (`bd list -l wayfinder:map`).
+
+## Aufbau (geplant, siehe ADR 0001)
+
+- `skills/basis/`: in beiden Plugins (Wegweiser, Setup, Vorlagen, Skill-Katalog, Datenschutz)
+- `skills/coach/`: Coaching-Kern
+- `skills/assistent/`: persönlicher Assistent, bindet vorhandene Skills ein
+- `docs/research/`: Recherchen mit Quellen, `docs/adr/`: Entscheidungen, `GLOSSARY.md`: Begriffe
+
+## Harte Regeln
+
+- **Keine fremden Marken als Namen:** nicht „DISG“, „DiSC“, „Insights“, „persolog“, keine
+  Insights-Farbnamen (ADR 0004).
+- **Kein lizenziertes Material aus Mentor** (`~/SoftwareProjects/Mentor`): keine TTI-/Insights-
+  Fragen oder Textbausteine, kein NewWork-Kartenset, keine Personendaten (`ground_truth.json`).
+  Methoden nur in eigenen Worten.
+- **Keine Personendaten in Beispielen und Tests.** Erfundene Personen.
+- Skills schreiben nach `/writing-for-agents`.
+
+## Agent skills
+
+### Issue tracker
+
+Aufgaben liegen in Beads (`bd`), Präfix `mentor-skills-`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Die fünf Standard-Rollen, Label = Rollenname. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` und `docs/adr/` im Wurzelverzeichnis. See `docs/agents/domain.md`.
+
+## Git und Beads-Abgleich: Profil Team-maintainer
+
+Dieses Repo wählt ausdrücklich das Profil **Team-maintainer** aus dem Beads-Block oben.
+Das Profil „Conservative“ gilt hier nicht. Agenten committen, pushen (`git push`) und
+gleichen Beads ab (`bd dolt push`) selbst, sobald die Tests grün sind, ohne eigene
+Rückfrage. Dabei nur die eigenen Änderungen committen (`git add -p` oder pfadgenau),
+nie Force-Push. Ein Deploy auf Prod braucht weiterhin eine ausdrückliche Freigabe.
