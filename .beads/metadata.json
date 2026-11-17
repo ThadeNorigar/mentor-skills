@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "mentor_skills",
+  "project_id": "c36ec527-c329-46ce-bcb6-915434cc109c"
+}
