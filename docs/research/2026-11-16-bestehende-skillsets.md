@@ -6,7 +6,7 @@ Stand 16.11.2026, Web-Recherche durch Hilfsagenten. Sterne und Lizenzen zum Zeit
 
 | Repo | Sterne / Lizenz | Was es kann | Nähe zum Ziel |
 |---|---|---|---|
-| [magnus919/agent-skills › life-coach](https://github.com/magnus919/agent-skills/tree/main/life-coach) | ? / keine Lizenz sichtbar | Coaching-Schleife; Grenzen zu Therapie, Krise, Recht; `references/` (Sicherheit, Datenschutz, Onboarding), Vorlagen, Evals | hoch für Leitplanken |
+| [magnus919/agent-skills › life-coach](https://github.com/magnus919/agent-skills/tree/main/life-coach) | MIT (`LICENSE.md` im Repo-Wurzelverzeichnis, korrigiert 18.11.2026, siehe Branch `research/lizenz-life-coach`) | Coaching-Schleife; Grenzen zu Therapie, Krise, Recht; `references/` (Sicherheit, Datenschutz, Onboarding), Vorlagen, Evals | hoch für Leitplanken |
 | [jasonge27/guided-journaling-skill](https://github.com/jasonge27/guided-journaling-skill) | 5 / MIT | Tagebuch mit 4 Modi; `/save`, `/history`; `sessions/session_JJJJ-MM-TT_journal.md` | mittel, Muster fürs Tagebuch |
 | [promptmetrics/coach-skill](https://github.com/promptmetrics/coach-skill) | 1 / MIT | Schwierige Gespräche: Lage, Muster, Rollenspiel, Nachbesprechung, Growth-Log | mittel für Vorbereitung |
 | [koreyba/Claude-Skill-Developmental-Coach](https://github.com/koreyba/Claude-Skill-Developmental-Coach/) | 22 / MIT | Spiral Dynamics, Ich-Stufen; Ablage in Notion | gering bis mittel |
@@ -37,5 +37,5 @@ Quelle: [Repo](https://github.com/mattpocock/skills), lokal `~/.claude/plugins/c
 ## Fazit
 
 Nicht forken, nach Vorlage selbst bauen. Gerüst und Verteilung von Matt (Confidence 90 %),
-Leitplanken angelehnt an magnus919 (Lizenz klären), Tagebuch-Format von guided-journaling,
+Leitplanken angelehnt an magnus919 (MIT, Herkunft nennen), Tagebuch-Format von guided-journaling,
 Vorbereitung angelehnt an promptmetrics.
