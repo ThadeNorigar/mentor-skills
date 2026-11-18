@@ -7,7 +7,7 @@ Nicht entschieden, sondern Ausgangsmaterial für `/wayfinder`. Namen sind Arbeit
 
 | Skill | Art | Was | Herkunft |
 |---|---|---|---|
-| `/ask-adrian` | Nutzer | Wegweiser: welcher Skill, welche Reihenfolge (Gegenstück zu `ask-matt`) | bauen |
+| `/ask-mentor` | Nutzer | Wegweiser: welcher Skill, welche Reihenfolge (Gegenstück zu `ask-matt`) | bauen |
 | `/setup` | Nutzer | Ablage, Office-Werkzeug, Vorlagen, Bibliothek, Sprache abfragen; Ablage-Anleitungen schreiben (ADR 0003) | bauen |
 | `/vorlagen` | Nutzer | Vorlagen aufnehmen und sauber ablegen, in `vorlagen.md` vermerken | bauen |
 | `/skill-katalog` | Nutzer | Fremd-Skills kennen, empfehlen, Installation je Agent führen (ADR 0006) | bauen + gepflegte Liste |
@@ -44,7 +44,7 @@ Schleife `/check-in` (wöchentlich), `/review` (Quartal), `/retro`.
 Auffahrten: Gespräch steht an → `/rollenspiel`; Scheitern trotz Vorsatz → `/muster`;
 großer Umbruch → `/umbruch`.
 
-Vorschlag Version 1 (8): `/setup`, `/ask-adrian`, `gegenwind`, `/standort`,
+Vorschlag Version 1 (8): `/setup`, `/ask-mentor`, `gegenwind`, `/standort`,
 `/entwicklungsplan`, `/check-in`, `/rollenspiel`, `/stakeholder-umfrage`.
 
 ## Assistent

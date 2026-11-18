@@ -1,7 +1,6 @@
 # 0007 Gegenwind und fremder Blick sind Pflicht
 
-**Status:** vorgeschlagen, 17.11.2026 (aus der Recherche; Adrian hat nicht widersprochen, aber
-nicht ausdrücklich bestätigt)
+**Status:** angenommen, 18.11.2026 (Adrian), vorgeschlagen am 17.11.2026 aus der Recherche
 
 ## Kontext
 

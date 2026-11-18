@@ -8,7 +8,7 @@ Begriffe, wie sie in Skills, Beads und Doku verwendet werden. Synonyme in „Nic
 | **Coach** | Das Plugin `mentor-skills-coach` und seine Haltung: fragt, fordert, widerspricht. Kein Mensch. | Mentor (Name der App), Berater |
 | **Assistent** | Das Plugin `mentor-skills-assistent`: Mail, Daten, Präsentation, Medien, KI-Zugang. Bindet vorhandene Skills ein. | Chief of Staff |
 | **Basis** | Skills, die in beiden Plugins stecken (Wegweiser, Setup, Vorlagen, Skill-Katalog, Datenschutz). | Core, Common |
-| **Wegweiser** | Der Skill, der sagt, welcher Skill zur Lage passt (Gegenstück zu `ask-matt`). Arbeitstitel `/ask-adrian`. | Router, Hilfe |
+| **Wegweiser** | Der Skill, der sagt, welcher Skill zur Lage passt (Gegenstück zu `ask-matt`). Name `/ask-mentor` (ADR 0008). | Router, Hilfe |
 | **Ablage** | Der vom Nutzer gewählte Ort für seinen Coaching-Verlauf (Markdown-Ordner, Obsidian, Outline, Notion …). Beschrieben in einer Ablage-Anleitung. | Vault, Speicher, Backend |
 | **Ablage-Anleitung** | Vom Setup geschriebene Prosa-Datei „so legst du hier ab“, die alle Skills lesen (Muster: Matts `issue-tracker.md`). | Adapter, Konfig |
 | **Gegenwind** | Grundhaltung und Modell-Skill: Selbstbilder hinterfragen statt bestätigen. | Grilling (das ist Matts Begriff) |
