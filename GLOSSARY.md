@@ -9,7 +9,8 @@ Begriffe, wie sie in Skills, Beads und Doku verwendet werden. Synonyme in „Nic
 | **Assistent** | Das Plugin `mentor-skills-assistent`: Mail, Daten, Präsentation, Medien, KI-Zugang. Bindet vorhandene Skills ein. | Chief of Staff |
 | **Agent** | Das Programm, das die Skills ausführt und mit dem Nutzer spricht (z. B. Claude Code, Codex CLI, Gemini CLI, ChatGPT, Le Chat). Wählt ein Modell. | Tool, KI, Bot |
 | **Modell-Anbieter** | Wer das Sprachmodell betreibt, mit dem der Agent arbeitet (z. B. Anthropic, OpenAI, Mistral, IONOS; auch über AWS Bedrock oder Azure). Entscheidet über Datenschutz. | KI, Provider |
-| **Einstiegsberatung** | Hilfe vor dem Setup: welcher Agent mit welchem Modell-Anbieter auf welchem Datenschutzniveau zum Nutzer passt. Form noch offen (Wayfinder-Ticket). | KI-Beratung, Onboarding |
+| **Einstiegsberatung** | Öffentliche Seite vor dem Setup, die mit vier Fragen zu genau einem Paket führt und es einrichten hilft (ADR 0009). | KI-Beratung, Onboarding |
+| **Paket** | Eine empfohlene Kombination aus Agent und Modell-Anbieter samt Tarif, die Datenschutz und alle nötigen Fähigkeiten abdeckt. | Setup, Stack |
 | **Basis** | Skills, die in beiden Plugins stecken (Wegweiser, Setup, Vorlagen, Skill-Katalog, Datenschutz). | Core, Common |
 | **Wegweiser** | Der Skill, der sagt, welcher Skill zur Lage passt (Gegenstück zu `ask-matt`). Name `/ask-mentor` (ADR 0008). | Router, Hilfe |
 | **Ablage** | Der vom Nutzer gewählte Ort für seinen Coaching-Verlauf (Markdown-Ordner, Obsidian, Outline, Notion …). Beschrieben in einer Ablage-Anleitung. | Vault, Speicher, Backend |
