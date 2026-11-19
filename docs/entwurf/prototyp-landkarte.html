@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYP Skill-Landkarte</title>
+<!--
+  PROTOTYP, Wegwerf-Code. Ticket mentor-skills-nm6.1 „Landkarte-Prototyp für den Skill-Katalog“.
+  Frage: Wie soll die Skill-Landkarte aussehen, damit Adrian daran Version 1 auswählen kann?
+  Drei Varianten, umschaltbar über ?variant=A|B|C und die Leiste unten (oder Pfeiltasten).
+  Daten: docs/entwurf/skill-katalog.md, Arbeitstitel. Klick auf einen Skill: Details und V1 an/aus.
+  Nichts wird gespeichert.
+-->
+<style>
+:root{
+  --bg:#f6f4ef; --card:#fff; --ink:#1d1d1b; --muted:#6b6862; --line:#d9d4c9;
+  --basis:#5b6c8f; --coach:#b4552d; --assi:#2f7d6a; --v1:#e0b100;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+  padding:10px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header.top h1{font-size:17px;margin:0}
+.tag{font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:#1d1d1b;color:#fff;padding:2px 6px;border-radius:3px}
+.legend{display:flex;gap:12px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:16px;max-width:1400px;margin:0 auto 90px}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+aside{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;align-self:start;position:sticky;top:64px}
+aside h2{font-size:14px;margin:0 0 6px}
+aside ol{margin:4px 0 12px 18px;padding:0;font-size:13px}
+aside .detail{border-top:1px solid var(--line);padding-top:10px;margin-top:10px;font-size:13px}
+aside .detail h3{margin:0 0 4px;font-size:15px}
+.btn{border:1px solid var(--ink);background:var(--card);border-radius:5px;padding:5px 10px;cursor:pointer;font:inherit;font-size:13px}
+.btn.on{background:var(--v1);border-color:var(--v1)}
+.skill{cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--c,#999);border-radius:999px;
+  padding:3px 10px;background:var(--card);font-size:13px;margin:3px;cursor:pointer;white-space:nowrap}
+.chip.v1{box-shadow:0 0 0 3px var(--v1)}
+.chip .m{font-size:10px;color:var(--muted)}
+.muted{color:var(--muted)}
+/* Variante A */
+.wg{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px}
+@media (max-width:700px){.wg{grid-template-columns:1fr}}
+.wg .lagen button{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);
+  border-radius:6px;padding:9px 11px;margin-bottom:6px;font:inherit;cursor:pointer}
+.wg .lagen button.akt{border-color:var(--ink);background:#efe9dc}
+.weg{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+.schritt{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.schritt:last-child{border-bottom:0}
+.schritt .n{width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:600}
+.immer{margin-top:14px;font-size:13px;color:var(--muted)}
+/* Variante B und C */
+.svgwrap{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;overflow-x:auto}
+svg text{font-family:inherit}
+svg .st{cursor:pointer}
+svg .st:hover circle,svg .st:hover rect{stroke-width:4}
+.hinweis{font-size:13px;color:var(--muted);margin:8px 4px 0}
+/* Umschalter */
+#sw{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;border-radius:999px;
+  padding:6px 8px;display:flex;align-items:center;gap:6px;box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:10;font-size:14px}
+#sw button{background:#333;color:#fff;border:0;border-radius:999px;width:32px;height:32px;cursor:pointer;font-size:16px}
+#sw span{min-width:230px;text-align:center}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="tag">Prototyp</span>
+  <h1>Skill-Landkarte mentor-skills</h1>
+  <div class="legend">
+    <span><span class="dot" style="background:var(--basis)"></span>Basis</span>
+    <span><span class="dot" style="background:var(--coach)"></span>Coach</span>
+    <span><span class="dot" style="background:var(--assi)"></span>Assistent</span>
+    <span><span class="dot" style="background:var(--v1)"></span>Version 1</span>
+    <span>Modell = läuft von selbst, Nutzer = wird aufgerufen</span>
+  </div>
+</header>
+<main>
+  <section id="view"></section>
+  <aside>
+    <h2>Version 1: <span id="v1n"></span> Skills</h2>
+    <div class="muted" style="font-size:12px">Startstand: Vorschlag aus dem Katalog-Entwurf plus ADR 0007. Klick auf einen Skill schaltet um.</div>
+    <ol id="v1list"></ol>
+    <button class="btn" id="reset">Auf Startstand zurück</button>
+    <div class="detail" id="detail"><span class="muted">Skill anklicken für Details.</span></div>
+  </aside>
+</main>
+<div id="sw"><button id="prev" title="Vorige Variante (Pfeil links)">&#8592;</button><span id="swl"></span><button id="next" title="Nächste Variante (Pfeil rechts)">&#8594;</button></div>
+
+<script>
+// ---------- Daten (Arbeitstitel aus docs/entwurf/skill-katalog.md) ----------
+const S = [
+ // id, name, plugin, art, was, rhythmus, herkunft, vorbild
+ ["ask-mentor","/ask-mentor","basis","Nutzer","Wegweiser: welcher Skill passt zur Lage, in welcher Reihenfolge","bedarf","bauen","ask-matt"],
+ ["setup","/setup","basis","Nutzer","Ablage, Office, Vorlagen, Bibliothek, Sprache abfragen; Ablage-Anleitungen schreiben","einmal","bauen","setup-matt-pocock-skills"],
+ ["vorlagen","/vorlagen","basis","Nutzer","Vorlagen aufnehmen und ablegen","bedarf","bauen","–"],
+ ["skill-katalog","/skill-katalog","basis","Nutzer","Fremd-Skills kennen, empfehlen, Installation führen","bedarf","bauen + Liste","–"],
+ ["datenschutz","datenschutz","basis","Modell","DSGVO-Check vor Verarbeitung","immer","bauen","–"],
+ ["anonymisieren","/anonymisieren","basis","Nutzer","Platzhalter rein, nach der Verarbeitung zurück","bedarf","einbinden (Presidio)","–"],
+ ["gegenwind","gegenwind","coach","Modell","Selbstbilder hinterfragen (ADR 0007)","immer","bauen","grilling"],
+ ["eskalation","Eskalationsregel","coach","Modell","Wann an Menschen verweisen (ADR 0007)","immer","bauen (Leitplanken nach magnus919)","–"],
+ ["selbstbild","selbstbild","coach","Modell","Profil pflegen: Werte, Stärken, Derailer; Entscheidungsjournal","immer","bauen","domain-modeling"],
+ ["standort","/standort","coach","Nutzer","Interview zur Standortbestimmung, Ergebnis: Profil","einmal","bauen","grill-with-docs"],
+ ["vier-stile","/vier-stile","coach","Nutzer","Eigener Fragebogen nach Marston (ADR 0004)","einmal","bauen","–"],
+ ["entwicklungsplan","/entwicklungsplan","coach","Nutzer","1–2 Verhaltensziele, Messkriterien, Review-Termine","quartal","bauen","to-spec"],
+ ["experimente","/experimente","coach","Nutzer","Plan in kleine Verhaltensversuche zerlegen","quartal","bauen","to-tickets"],
+ ["check-in","/check-in","coach","Nutzer","~10 Min.: Vorhaben, Versuch, Ergebnis = Tagebucheintrag","woche","bauen","implement + tdd"],
+ ["review","/review","coach","Nutzer","Halbzeit/Quartal: gegen Werte und gegen Plan","quartal","bauen","code-review"],
+ ["retro","/retro","coach","Nutzer","Rückblick, passt Rhythmus und Fragen an","quartal","bauen","retro"],
+ ["stakeholder-umfrage","/stakeholder-umfrage","coach","Nutzer","Feedforward-Umfrage an andere: der fremde Blick","quartal","bauen","to-questionnaire"],
+ ["rollenspiel","/rollenspiel","coach","Nutzer","Schwieriges Gespräch vorher üben","bedarf","bauen","prototype"],
+ ["muster","/muster","coach","Nutzer","Wiederkehrendes Scheitern, Immunity to Change","bedarf","bauen","diagnosing-bugs"],
+ ["umbruch","/umbruch","coach","Nutzer","Neue Rolle, Nachfolge, erste 90 Tage","bedarf","bauen","wayfinder"],
+ ["eingang","/eingang","coach","Nutzer","Lose Gedanken und Feedback einsortieren","bedarf","bauen","triage"],
+ ["energie-audit","/energie-audit","coach","Nutzer","Lebensrad, Energie, Werte","quartal","bauen","improve-codebase-architecture"],
+ ["bibliothek","/bibliothek","coach","Nutzer","Fachbücher durchsuchen, Auszüge mit Quelle (ADR 0005)","bedarf","einbinden (MCP)","research"],
+ ["lernimpuls","/lernimpuls","coach","Nutzer","Methode beibringen, Impulse in eigenen Worten","bedarf","bauen","teach"],
+ ["report","/report","coach","Nutzer","Logbuch und Quartalsbericht","quartal","bauen","pr"],
+ ["uebergabe","/uebergabe","coach","Nutzer","Stand verdichten, für nächste Sitzung oder menschlichen Coach","bedarf","bauen","handoff"],
+ ["ki-zugang","/ki-zugang","assistent","Nutzer","Schritt für Schritt zu einem DSGVO-tauglichen KI-Schlüssel","einmal","bauen","wizard"],
+ ["mail","/mail","assistent","Nutzer","Mails formulieren, Vorlage und Tonfall","bedarf","einbinden","–"],
+ ["daten","/daten","assistent","Nutzer","Daten analysieren, Diagramme","bedarf","einbinden (xlsx)","–"],
+ ["praesentation","/praesentation","assistent","Nutzer","Folien nach Vorlage","bedarf","einbinden (pptx)","–"],
+ ["dokument","/dokument","assistent","Nutzer","Dokumente nach Vorlage","bedarf","einbinden (docx)","–"],
+ ["medien","/bild /stimme /video","assistent","Nutzer","Medien erzeugen, lokal oder Cloud","bedarf","einbinden, offen","–"],
+ ["meeting","/meeting","assistent","Nutzer","Vor- und Nachbereitung","bedarf","einbinden","–"],
+].map(([id,name,plugin,art,was,rhythmus,herkunft,vorbild])=>({id,name,plugin,art,was,rhythmus,herkunft,vorbild}));
+const BY = Object.fromEntries(S.map(s=>[s.id,s]));
+const FARBE = {basis:"var(--basis)",coach:"var(--coach)",assistent:"var(--assi)"};
+const FARBE_HEX = {basis:"#5b6c8f",coach:"#b4552d",assistent:"#2f7d6a"};
+const START_V1 = ["setup","ask-mentor","gegenwind","standort","entwicklungsplan","check-in","rollenspiel","stakeholder-umfrage","eskalation"];
+let v1 = new Set(START_V1);
+let gewaehlt = null;
+
+// ---------- gemeinsamer Zustand: V1-Liste und Detail ----------
+function renderSeite(){
+  document.getElementById("v1n").textContent = v1.size;
+  document.getElementById("v1list").innerHTML = S.filter(s=>v1.has(s.id))
+    .map(s=>`<li><span class="dot" style="background:${FARBE[s.plugin]}"></span>${s.name}</li>`).join("");
+  const d = document.getElementById("detail");
+  if(!gewaehlt){ d.innerHTML='<span class="muted">Skill anklicken für Details.</span>'; }
+  else{
+    const s = BY[gewaehlt];
+    d.innerHTML = `<h3>${s.name}</h3>
+      <div><span class="dot" style="background:${FARBE[s.plugin]}"></span>${s.plugin} · ${s.art} · ${RHYTHMUS[s.rhythmus]}</div>
+      <p style="margin:6px 0">${s.was}</p>
+      <div class="muted">Herkunft: ${s.herkunft}<br>Vorbild bei Matt: ${s.vorbild}</div>
+      <p><button class="btn ${v1.has(s.id)?'on':''}" id="v1t">${v1.has(s.id)?'In Version 1 (entfernen)':'Zu Version 1 hinzufügen'}</button></p>`;
+    document.getElementById("v1t").onclick=()=>{ toggle(s.id); };
+  }
+}
+function waehle(id){ gewaehlt=id; renderSeite(); }
+function toggle(id){ v1.has(id)?v1.delete(id):v1.add(id); render(); }
+document.getElementById("reset").onclick=()=>{ v1=new Set(START_V1); render(); };
+const RHYTHMUS = {immer:"läuft immer",einmal:"einmalig",woche:"wöchentlich",quartal:"quartalsweise",bedarf:"bei Bedarf"};
+function chip(id){
+  const s=BY[id];
+  return `<span class="chip ${v1.has(id)?'v1':''}" style="--c:${FARBE[s.plugin]}" data-id="${id}">${s.name}<span class="m">${s.art==='Modell'?'Modell':''}</span></span>`;
+}
+
+// ---------- Variante A: Wegweiser (Lage wählen, Weg bekommen) ----------
+const LAGEN = [
+ ["Ich fange an", [["setup","Einmal einrichten: Sprache, Ablage, Office, Vorlagen."],["standort","Interview: Wo stehe ich? Ergebnis ist das Profil."],["vier-stile","Optional: eigener Stil, als Reflexionshilfe."],["stakeholder-umfrage","Den fremden Blick holen, bevor Ziele feststehen."],["entwicklungsplan","1–2 Verhaltensziele mit Messkriterien."],["experimente","Ziele in kleine Versuche zerlegen."]]],
+ ["Die Woche ist rum", [["check-in","10 Minuten: Was war geplant, was passiert, was lerne ich?"],["eingang","Lose Gedanken der Woche einsortieren."]]],
+ ["Das Quartal ist rum", [["review","Gegen Werte und gegen Plan prüfen."],["stakeholder-umfrage","Erneut fragen: Sehen andere eine Veränderung?"],["energie-audit","Energie und Lebensbereiche ansehen."],["retro","Rhythmus und Fragen anpassen."],["report","Quartalsbericht für mich oder einen Coach."]]],
+ ["Ein schwieriges Gespräch steht an", [["rollenspiel","Gespräch vorher üben, mit Gegenwind."],["bibliothek","Optional: Methode aus meinen Fachbüchern holen."]]],
+ ["Ich falle immer wieder zurück", [["muster","Wiederkehrendes Scheitern untersuchen."],["experimente","Neuen, kleineren Versuch ansetzen."]]],
+ ["Neue Rolle oder großer Umbruch", [["umbruch","Erste 90 Tage, Nachfolge, Neuausrichtung."],["standort","Standort neu bestimmen."],["entwicklungsplan","Plan neu schreiben."]]],
+ ["Ich will eine Methode lernen", [["lernimpuls","Methode in eigenen Worten, mit Übung."],["bibliothek","In meinen Büchern nachlesen."]]],
+ ["Ich übergebe an einen menschlichen Coach", [["uebergabe","Stand verdichten."],["report","Verlauf als Bericht."]]],
+ ["Ich brauche KI-Zugang", [["ki-zugang","EU-Region, AVV, Training aus."],["datenschutz","Prüft danach jede Verarbeitung."]]],
+ ["Ich brauche Folien, Mail oder Zahlen", [["skill-katalog","Passende Fremd-Skills installieren."],["vorlagen","Eigene Vorlagen hinterlegen."],["praesentation","Folien nach Vorlage."],["mail","Mail im eigenen Ton."],["daten","Zahlen auswerten."]]],
+ ["Vertrauliches Dokument bearbeiten", [["anonymisieren","Namen und Daten durch Platzhalter ersetzen."],["dokument","Bearbeiten."],["anonymisieren","Platzhalter zurücktauschen."]]],
+];
+let lage = 0;
+function variantA(){
+  const [titel, weg] = LAGEN[lage];
+  return `<div class="wg">
+   <div class="lagen"><div class="muted" style="margin:0 0 6px">Was steht an?</div>
+     ${LAGEN.map((l,i)=>`<button data-lage="${i}" class="${i===lage?'akt':''}">${l[0]}</button>`).join("")}</div>
+   <div class="weg"><div class="muted">/ask-mentor empfiehlt</div><h2 style="margin:2px 0 8px">${titel}</h2>
+     ${weg.map(([id,txt],i)=>`<div class="schritt"><div class="n">${i+1}</div><div>${chip(id)}<div>${txt}</div></div></div>`).join("")}
+     <div class="immer">Läuft dabei immer mit: ${["gegenwind","eskalation","selbstbild","datenschutz"].map(chip).join("")}</div>
+   </div></div>
+   <p class="hinweis">Variante A: Einstieg über die Lage des Nutzers, wie Matts Wegweiser. Der Katalog bleibt unsichtbar, bis eine Lage gewählt ist.</p>`;
+}
+
+// ---------- Variante B: Streckennetz ----------
+function variantB(){
+  const W=1100,H=620;
+  const st=[]; const ln=[];
+  const P=(id,x,y,unten)=>st.push({id,x,y,unten});
+  // Hauptstrecke
+  const haupt=[["setup",80],["standort",220],["stakeholder-umfrage",360],["entwicklungsplan",500],["experimente",640],["check-in",790],["review",930],["retro",1040]];
+  haupt.forEach(([id,x],i)=>P(id,x,250,[1,3,7].includes(i)));
+  ln.push({pts:haupt.map(([_,x])=>[x,250]),c:"#b4552d",w:9});
+  // Schleife check-in -> experimente
+  ln.push({path:"M790 250 C 790 330, 640 330, 640 250",c:"#b4552d",w:5,dash:"8 6"});
+  ln.push({path:"M1040 250 C 1040 140, 500 140, 500 250",c:"#b4552d",w:4,dash:"4 6"});
+  // Abzweig vier-stile
+  P("vier-stile",290,170); ln.push({pts:[[220,250],[290,170]],c:"#b4552d",w:4});
+  // Auffahrten
+  const auf=[["rollenspiel",620,420],["muster",760,420],["umbruch",900,420]];
+  auf.forEach(([id,x,y])=>{P(id,x,y); ln.push({pts:[[x,y],[x<700?640:x<850?790:930,250]],c:"#d48b6a",w:4});});
+  // Werkzeuge (Coach, bei Bedarf)
+  const wz=["eingang","bibliothek","lernimpuls","energie-audit","report","uebergabe"];
+  wz.forEach((id,i)=>P(id,180+i*80,420+ (i%2)*50));
+  ln.push({pts:wz.map((id,i)=>[180+i*80,420+(i%2)*50]),c:"#e0c3b4",w:3});
+  // Basis-Depot links oben
+  const ba=["ask-mentor","vorlagen","skill-katalog","anonymisieren"];
+  ba.forEach((id,i)=>P(id,80+i*110,70));
+  ln.push({pts:ba.map((id,i)=>[80+i*110,70]),c:"#5b6c8f",w:6});
+  ln.push({pts:[[80,70],[80,250]],c:"#5b6c8f",w:6});
+  // Assistent-Linie unten
+  const as=["ki-zugang","mail","daten","praesentation","dokument","medien","meeting"];
+  as.forEach((id,i)=>P(id,120+i*135,570));
+  ln.push({pts:as.map((id,i)=>[120+i*135,570]),c:"#2f7d6a",w:9});
+  const modell=["gegenwind","eskalation","selbstbild","datenschutz"];
+  const svgL = ln.map(l=> l.path
+     ? `<path d="${l.path}" fill="none" stroke="${l.c}" stroke-width="${l.w}" ${l.dash?`stroke-dasharray="${l.dash}"`:""}/>`
+     : `<polyline points="${l.pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${l.c}" stroke-width="${l.w}" stroke-linecap="round" stroke-linejoin="round" ${l.dash?`stroke-dasharray="${l.dash}"`:""}/>`).join("");
+  const svgS = st.map(({id,x,y,unten})=>{const s=BY[id];const on=v1.has(id);
+    return `<g class="st" data-id="${id}"><circle cx="${x}" cy="${y}" r="${on?13:10}" fill="#fff" stroke="${on?'#e0b100':FARBE_HEX[s.plugin]}" stroke-width="${on?6:3}"/>
+     <text x="${x}" y="${y+((y===250&&!unten)||y===70?-20:28)}" text-anchor="middle" font-size="12" font-weight="${on?700:400}">${s.name}</text></g>`;}).join("");
+  const lbl=(x,y,t,c)=>`<text x="${x}" y="${y}" font-size="12" fill="${c}" font-weight="700" letter-spacing=".05em">${t}</text>`;
+  return `<div class="svgwrap"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:820px">
+    ${lbl(20,22,"BASIS-LINIE","#5b6c8f")}${lbl(20,312,"HAUPTSTRECKE COACH","#b4552d")}
+    ${lbl(560,395,"AUFFAHRTEN","#b4552d")}${lbl(150,395,"WERKZEUGE BEI BEDARF","#a07a66")}${lbl(20,535,"ASSISTENT-LINIE","#2f7d6a")}
+    ${lbl(700,135,"Schleife: Quartal","#b4552d")}${lbl(643,337,"Schleife: Woche","#b4552d")}
+    ${svgL}${svgS}</svg>
+    <div style="padding:6px 8px">Fährt überall mit (Modell-Skills): ${modell.map(chip).join("")}</div></div>
+    <p class="hinweis">Variante B: U-Bahn-Plan. Eine Hauptstrecke von /setup bis /retro, Schleifen für Woche und Quartal, Auffahrten für Anlässe, Assistent als eigene Linie.</p>`;
+}
+
+// ---------- Variante C: Rhythmus-Ringe ----------
+function variantC(){
+  const W=920,H=920,cx=460,cy=460;
+  // Band: [key, äußerer Rand, Radius der Pillen, Beschriftung, Drehung]
+  const ringe=[["immer",100,0,"läuft immer",0],["woche",175,140,"wöchentlich",0],["quartal",260,218,"quartalsweise",0.15],["einmal",340,300,"einmalig",-0.1],["bedarf",430,388,"bei Bedarf",0]];
+  let out=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:860px;display:block;margin:auto">`;
+  ringe.slice().reverse().forEach(([k,rand],i)=>{ out+=`<circle cx="${cx}" cy="${cy}" r="${rand}" fill="${i%2?'#faf8f3':'#f1ede4'}" stroke="#d9d4c9"/>`; });
+  ringe.forEach(([k,rand,r,t])=>{ out+=`<text x="${cx}" y="${cy-rand+14}" text-anchor="middle" font-size="11" fill="#6b6862" letter-spacing=".05em">${t.toUpperCase()}</text>`; });
+  const pille=(s,x,y)=>{ const on=v1.has(s.id); const w=s.name.length*7.6+18;
+    return `<g class="st" data-id="${s.id}"><rect x="${x-w/2}" y="${y-12}" width="${w}" height="24" rx="12" fill="#fff" stroke="${on?'#e0b100':FARBE_HEX[s.plugin]}" stroke-width="${on?5:2}"/>
+      <text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="${on?700:400}">${s.name}</text></g>`; };
+  ringe.forEach(([k,rand,r,t,dreh])=>{
+    const items=S.filter(s=>s.rhythmus===k); const n=items.length;
+    items.forEach((s,i)=>{
+      if(k==='immer'){ out+=pille(s,cx,cy-30+i*28); return; }
+      const a=(-Math.PI/2)+(Math.PI*2)*(i+0.5)/n+dreh;
+      out+=pille(s,cx+r*Math.cos(a),cy+r*Math.sin(a));
+    });
+  });
+  out+=`</svg>`;
+  return `<div class="svgwrap">${out}</div>
+   <p class="hinweis">Variante C: Ringe nach Rhythmus. Innen, was immer mitläuft; außen, was selten oder nur bei Anlass kommt. Zeigt die Last für den Nutzer: Wie viel kommt pro Woche, pro Quartal?</p>`;
+}
+
+// ---------- Umschalter ----------
+const VARIANTEN={A:["Wegweiser",variantA],B:["Streckennetz",variantB],C:["Rhythmus-Ringe",variantC]};
+const KEYS=Object.keys(VARIANTEN);
+let VAR=null;
+function aktuell(){ if(VAR) return VAR; let v=null; try{ v=new URLSearchParams(location.search).get("variant"); }catch(e){} return KEYS.includes(v)?v:"A"; }
+function setze(v){ VAR=v; try{ const u=new URL(location.href); u.searchParams.set("variant",v); history.replaceState(null,"",u); }catch(e){} render(); }
+function schritt(d){ const i=KEYS.indexOf(aktuell()); setze(KEYS[(i+d+KEYS.length)%KEYS.length]); }
+document.getElementById("prev").onclick=()=>schritt(-1);
+document.getElementById("next").onclick=()=>schritt(1);
+document.addEventListener("keydown",e=>{ const t=e.target; if(t.closest&&t.closest("input,textarea,[contenteditable]"))return;
+  if(e.key==="ArrowLeft")schritt(-1); if(e.key==="ArrowRight")schritt(1); });
+
+function render(){
+  const v=aktuell();
+  document.getElementById("swl").textContent=`${v} (${VARIANTEN[v][0]})`;
+  document.getElementById("view").innerHTML=VARIANTEN[v][1]();
+  renderSeite();
+}
+document.getElementById("view").addEventListener("click",e=>{
+  const l=e.target.closest("[data-lage]"); if(l){ lage=+l.dataset.lage; render(); return; }
+  const s=e.target.closest("[data-id]"); if(s){ waehle(s.dataset.id); }
+});
+render();
+</script>
+</body>
