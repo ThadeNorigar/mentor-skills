@@ -26,5 +26,7 @@ verfügbar sein. Recherche: `docs/research/2026-11-16-bestehende-skillsets.md`.
 - Portabilität wird im Prototyp in mindestens zwei Agenten geprüft.
 - Geprüft am 19.11.2026 (mentor-skills-nm6.3): `disable-model-invocation` wirkt in Claude Code,
   nicht in OpenCode 1.19.6. Dort sperrt `permission.skill.<name>: deny` in `opencode.json` den
-  Aufruf durch das Modell; die Installation für OpenCode-Pakete setzt das. Skills werden in
+  Aufruf durch das Modell; die Installation für OpenCode-Pakete setzt das. Codex CLI 0.171.0
+  (geprüft 20.11.2026) beachtet nur `allow_implicit_invocation: false` in `agents/openai.yaml`;
+  jeder vom Nutzer aufgerufene Skill trägt beide Felder. Skills werden in
   Doku und Skill-Texten ohne Plugin-Präfix genannt (`/check-in`).
