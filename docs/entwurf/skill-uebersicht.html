@@ -117,24 +117,28 @@ summary::-webkit-details-marker{display:none}
 <details data-s="v1"><summary><span class="n">/stakeholder-umfrage</span><span class="k">Fremden Blick einholen</span><span class="b v1">V1 entschieden</span></summary><div class="d">
 <p><b>Was er tut:</b> Formuliert 2–6 kurze, nach vorn gerichtete Fragen („Was sollte ich mehr tun?“) an Kollegen, Team, Vorgesetzte, verschickt sie über das Werkzeug des Nutzers und wertet die Antworten aus. Einziger Weg zum fremden Blick (ADR 0007).</p></div></details>
 
-<details data-s="off"><summary><span class="n">/standort</span><span class="k">Standortbestimmung, ergibt das Profil</span><span class="b off">offen</span></summary><div class="d">
+<details data-s="v1"><summary><span class="n">/standort</span><span class="k">Standortbestimmung, ergibt das Profil</span><span class="b v1">V1 entschieden</span></summary><div class="d">
 <p><b>Was er tut:</b> Erstes Coaching-Interview, etwa 30 Minuten, eine Frage nach der anderen: Rolle, Ziele, Werte, Stärken, wo es hakt, was unter Druck kippt.</p>
-<p><b>Ergebnis:</b> Profil in der Ablage. <b>Vorbild:</b> grill-with-docs.</p></div></details>
+<p><b>Ergebnis:</b> Profil in der Ablage. <b>Vorbild:</b> grill-with-docs.</p>
+<p><b>Start:</b> nur über /coach oder nach Rückfrage, ob jetzt 30 Minuten passen, nie stillschweigend. Am Ende schreibt er das Profil fort.</p></div></details>
 
-<details data-s="off"><summary><span class="n">/entwicklungsplan</span><span class="k">1–2 Verhaltensziele mit Messpunkten</span><span class="b off">offen</span></summary><div class="d">
-<p><b>Was er tut:</b> Macht aus dem Profil ein bis zwei konkrete Verhaltensziele („in Meetings zuerst fragen, dann reden“), mit Kriterium, woran man Fortschritt merkt, und Terminen zum Nachschauen.</p></div></details>
+<details data-s="v1"><summary><span class="n">/entwicklungsplan</span><span class="k">1–2 Verhaltensziele mit Messpunkten</span><span class="b v1">V1 entschieden</span></summary><div class="d">
+<p><b>Was er tut:</b> Macht aus dem Profil ein bis zwei konkrete Verhaltensziele („in Meetings zuerst fragen, dann reden“), mit Kriterium, woran man Fortschritt merkt, und Terminen zum Nachschauen.</p>
+<p><b>Start:</b> wie /standort nur über /coach oder nach Rückfrage. Legt einen wöchentlichen Kalendertermin für den Check-in an (.ics-Datei oder Kalender aus dem Setup).</p></div></details>
 
-<details data-s="off"><summary><span class="n">/check-in</span><span class="k">Wöchentlich zehn Minuten</span><span class="b off">offen</span></summary><div class="d">
-<p><b>Was er tut:</b> Vier Fragen: Was hattest du dir vorgenommen? Was hast du versucht? Was nimmst du mit? Was nimmst du dir für nächste Woche vor? Schreibt daraus den Tagebucheintrag. Als Probe-Skill schon gebaut und in drei Agenten getestet.</p></div></details>
+<details data-s="v1"><summary><span class="n">/check-in</span><span class="k">Wöchentlich zehn Minuten</span><span class="b v1">V1 entschieden</span></summary><div class="d">
+<p><b>Was er tut:</b> Vier Fragen: Was hattest du dir vorgenommen? Was hast du versucht? Was nimmst du mit? Was nimmst du dir für nächste Woche vor? Schreibt daraus den Tagebucheintrag. Als Probe-Skill schon gebaut und in drei Agenten getestet.</p>
+<p><b>In V1:</b> Das Wochenvorhaben ist ein kleiner Versuch mit Vermutung und Auswertung (die Experimente gehen hier auf). Läuft auch ohne Profil und bietet den Standort dann an. Am Ende schreibt er das Profil fort.</p></div></details>
 
-<details data-s="off"><summary><span class="n">/rollenspiel</span><span class="k">Schwieriges Gespräch vorher üben</span><span class="b off">offen</span></summary><div class="d">
-<p><b>Was er tut:</b> Spielt das Gegenüber (Mitarbeiter mit Kritik, Aufsichtsrat, Kunde), reagiert realistisch, danach Rückmeldung: was wirkte, was nicht, eine Variante zum nochmal Üben.</p></div></details>
+<details data-s="v1"><summary><span class="n">/rollenspiel</span><span class="k">Schwieriges Gespräch vorher üben</span><span class="b v1">V1 entschieden</span></summary><div class="d">
+<p><b>Was er tut:</b> Spielt das Gegenüber (Mitarbeiter mit Kritik, Aufsichtsrat, Kunde), reagiert realistisch, danach Rückmeldung: was wirkte, was nicht, eine Variante zum nochmal Üben.</p>
+<p><b>In V1:</b> Läuft auch ohne Profil und bietet den Standort danach an.</p></div></details>
 
-<details data-s="off"><summary><span class="n">/experimente</span><span class="k">Kleine Verhaltensversuche</span><span class="b off">offen</span></summary><div class="d">
-<p><b>Was er tut:</b> Zerlegt ein Ziel in kleine, befristete Versuche mit Vermutung und Auswertung. Überschneidet sich mit dem Check-in, der jede Woche ein Vorhaben setzt.</p></div></details>
+<details data-s="v1"><summary><span class="n">/experimente</span><span class="k">Kleine Verhaltensversuche</span><span class="b v1">V1, im Check-in</span></summary><div class="d">
+<p><b>Was er tut:</b> Zerlegt ein Ziel in kleine, befristete Versuche mit Vermutung und Auswertung. Kein eigener Skill: geht im Check-in auf, dessen Wochenvorhaben als Versuch formuliert wird (nm6.27).</p></div></details>
 
-<details data-s="off"><summary><span class="n">selbstbild<span class="typ">Hintergrund</span></span><span class="k">Profil fortschreiben</span><span class="b off">offen</span></summary><div class="d">
-<p><b>Was er tut:</b> Hält das Profil aktuell, wenn in Check-ins oder Umfragen Neues auftaucht, und führt ein Entscheidungsjournal mit Pre-Mortem (vorher fragen: woran könnte es scheitern?). Offen: braucht V1 ihn, wenn /standort das Profil anlegt?</p></div></details>
+<details data-s="sp"><summary><span class="n">selbstbild<span class="typ">Hintergrund</span></span><span class="k">Profil fortschreiben</span><span class="b sp">später</span></summary><div class="d">
+<p><b>Was er tut:</b> Hält das Profil aktuell, wenn in Check-ins oder Umfragen Neues auftaucht, und führt ein Entscheidungsjournal mit Pre-Mortem (vorher fragen: woran könnte es scheitern?). Kein eigener Skill in V1: Das Fortschreiben des Profils ist ein Schritt am Ende von /standort, /check-in und /stakeholder-umfrage. Entscheidungsjournal und Pre-Mortem kommen später (nm6.27).</p></div></details>
 
 <details data-s="sp"><summary><span class="n">/vier-stile</span><span class="k">Eigener Fragebogen nach Marston</span><span class="b sp">später</span></summary><div class="d">
 <p><b>Was er tut:</b> Reflexionsfragebogen zu vier Verhaltensstilen, eigene Fragen, nicht validiert. Später wegen Markenrisiko und Aufwand (entschieden 21.11.).</p></div></details>
