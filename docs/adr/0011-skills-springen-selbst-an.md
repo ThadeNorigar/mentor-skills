@@ -1,0 +1,28 @@
+# 0011 Skills springen von selbst an, je Bereich ein Einstieg
+
+**Status:** angenommen, 21.11.2026 (Adrian), Ticket mentor-skills-nm6.2
+
+## Kontext
+
+Der Katalog-Entwurf sah fast nur vom Nutzer aufgerufene Skills vor (`/standort`, `/daten`,
+`/praesentation` …), etwa 30 Befehle. Führungskräfte merken sich keine Befehlsliste. Sie schreiben
+oder sagen, was sie brauchen („Werte mir diese Tabelle aus“).
+
+## Entscheidung
+
+- Skills springen von selbst an, sobald der Nutzer per Text oder Sprache eine passende Aufgabe nennt.
+- Gezielt aufrufbar sind nur drei **Einstiege**: `/setup`, `/assistent`, `/coach`.
+- Das Skillset hat zwei Bereiche, **Assistent** und **Coach**. Der Weg eines neuen Nutzers beginnt
+  beim Assistenten (Arbeitsalltag erleichtern), Coaching folgt.
+- Passt ein Satz zu beiden Bereichen („Morgen habe ich ein schwieriges Gespräch“), fragt der Agent
+  kurz nach: vorbereiten oder üben.
+- Der Wegweiser `/ask-mentor` aus ADR 0008 entfällt als eigener Einstieg; `/assistent` und `/coach`
+  übernehmen seine Rolle in ihrem Bereich.
+
+## Folgen
+
+- Die Beschreibung (`description`) jedes Skills entscheidet, ob er anspringt. Sie wird zum
+  wichtigsten Text eines Skills und muss in Claude Code, Codex und OpenCode getestet werden.
+- Abschaltfelder für den Selbststart (ADR 0002, nm6.3) brauchen nur noch Skills, die nie von selbst
+  anspringen dürfen.
+- Wie fein die Skills hinter den Einstiegen geschnitten werden, klärt eine Recherche.

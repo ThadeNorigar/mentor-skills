@@ -6,14 +6,14 @@ Begriffe, wie sie in Skills, Beads und Doku verwendet werden. Synonyme in „Nic
 |---|---|---|
 | **Nutzer** | Die Führungskraft, die sich mit dem Skillset selbst coacht. | Klient, Coachee, Kunde |
 | **Coach** | Das Plugin `mentor-skills-coach` und seine Haltung: fragt, fordert, widerspricht. Kein Mensch. | Mentor (Name der App), Berater |
-| **Assistent** | Das Plugin `mentor-skills-assistent`: Mail, Daten, Präsentation, Medien, KI-Zugang. Bindet vorhandene Skills ein. | Chief of Staff |
+| **Assistent** | Bereich und Plugin `mentor-skills-assistent`: erleichtert den Arbeitsalltag (Präsentation, Dokumente, Daten, Protokolle, mit KI sprechen lernen). Bindet vorhandene Skills ein. Erster Bereich auf dem Weg eines neuen Nutzers. | Chief of Staff |
 | **Agent** | Das Programm, das die Skills ausführt und mit dem Nutzer spricht (z. B. Claude Code, Codex CLI, Gemini CLI, ChatGPT, Le Chat). Wählt ein Modell. | Tool, KI, Bot |
 | **Modell-Anbieter** | Wer das Sprachmodell betreibt, mit dem der Agent arbeitet (z. B. Anthropic, OpenAI, Mistral, IONOS; auch über AWS Bedrock oder Azure). Entscheidet über Datenschutz. | KI, Provider |
 | **Einstiegsberatung** | Öffentliche Seite vor dem Setup, die mit vier Fragen zu genau einem Paket führt und es einrichten hilft (ADR 0009). | KI-Beratung, Onboarding |
 | **Paket** | Eine empfohlene Kombination aus Agent und Modell-Anbieter samt Tarif, die Datenschutz und alle nötigen Fähigkeiten abdeckt. | Setup, Stack |
 | **Leichter Modus** | Betrieb des Skillsets in einer Chat-Oberfläche: Skills wirken nur als Anweisungen, ohne lokale Ablage, Skripte und lokale MCP-Server (Bibliothek). | Lite, Web-Modus |
-| **Basis** | Skills, die in beiden Plugins stecken (Wegweiser, Setup, Vorlagen, Skill-Katalog, Datenschutz). | Core, Common |
-| **Wegweiser** | Der Skill, der sagt, welcher Skill zur Lage passt (Gegenstück zu `ask-matt`). Name `/ask-mentor` (ADR 0008). | Router, Hilfe |
+| **Basis** | Skills, die in beiden Plugins stecken (Setup mit Vorlagen und Skill-Katalog, KI-Zugang, Datenschutz). | Core, Common |
+| **Einstieg** | Einer der drei Skills, die der Nutzer gezielt aufruft: `/setup`, `/assistent`, `/coach`. Alle anderen Skills springen von selbst an, wenn der Nutzer eine passende Aufgabe nennt (ADR 0011). | Befehl, Wegweiser, Menü |
 | **Ablage** | Der vom Nutzer gewählte Ort für seinen Coaching-Verlauf (Markdown-Ordner, Obsidian, Outline, Notion …). Beschrieben in einer Ablage-Anleitung. | Vault, Speicher, Backend |
 | **Ablage-Anleitung** | Vom Setup geschriebene Prosa-Datei „so legst du hier ab“, die alle Skills lesen (Muster: Matts `issue-tracker.md`). | Adapter, Konfig |
 | **Gegenwind** | Grundhaltung und Modell-Skill: Selbstbilder hinterfragen statt bestätigen. | Grilling (das ist Matts Begriff) |

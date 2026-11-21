@@ -10,7 +10,9 @@ Datei), danach die Wayfinder-Karte in Beads (`bd list -l wayfinder:map`).
 
 ## Aufbau (geplant, siehe ADR 0001)
 
-- `skills/basis/`: in beiden Plugins (Wegweiser, Setup, Vorlagen, Skill-Katalog, Datenschutz)
+- `skills/basis/`: in beiden Plugins (Setup mit Vorlagen und Skill-Katalog, KI-Zugang, Datenschutz)
+- Einstiege: nur `/setup`, `/assistent`, `/coach` ruft der Nutzer auf; alle anderen Skills springen
+  von selbst an (ADR 0011)
 - `skills/coach/`: Coaching-Kern
 - `skills/assistent/`: persönlicher Assistent, bindet vorhandene Skills ein
 - `docs/research/`: Recherchen mit Quellen, `docs/adr/`: Entscheidungen, `GLOSSARY.md`: Begriffe

@@ -1,6 +1,6 @@
 # 0008 Open Source unter MIT, Skills auf Englisch, Wegweiser `/ask-mentor`
 
-**Status:** angenommen, 18.11.2026 (Adrian)
+**Status:** angenommen, 18.11.2026 (Adrian). Der Teil zum Wegweiser `/ask-mentor` ist ersetzt durch ADR 0011.
 
 ## Kontext
 

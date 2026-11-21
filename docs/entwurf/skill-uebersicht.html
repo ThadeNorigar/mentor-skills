@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill-Übersicht</title>
+<style>
+:root{
+  --fg:var(--foreground,#1d1d1f); --mut:var(--muted-foreground,#6b6b70); --bd:var(--border,#d9d9de);
+  --cd:var(--card,#f6f6f8); --ok:var(--success,#1f8a4c); --wa:var(--warning,#b26a00); --in:var(--info,#2f6fd6);
+  --rd:var(--radius,8px); --ff:var(--font-sans,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif); --fm:var(--font-mono,ui-monospace,Consolas,monospace);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fg:var(--foreground,#ececef);--mut:var(--muted-foreground,#9a9aa2);--bd:var(--border,#3a3a40);--cd:var(--card,#1f1f23)}}
+body{font-family:var(--ff);color:var(--fg);margin:0;line-height:1.45;font-size:14px}
+.wrap{max-width:900px;margin:0 auto}
+h2{font-size:15px;margin:22px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--bd)}
+.intro{color:var(--mut);margin:0 0 10px}
+.legend,.filter{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.filter button{font:inherit;font-size:12px;padding:4px 10px;border:1px solid var(--bd);border-radius:999px;background:transparent;color:var(--fg);cursor:pointer}
+.filter button.on{border-color:var(--in);color:var(--in)}
+details{border:1px solid var(--bd);border-radius:var(--rd);margin:6px 0;background:var(--cd)}
+summary{list-style:none;cursor:pointer;padding:9px 12px;display:grid;grid-template-columns:150px 1fr auto;gap:10px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+.n{font-family:var(--fm);font-weight:600;font-size:13px;overflow-wrap:anywhere}
+.k{color:var(--mut)}
+.b{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.v1{color:var(--ok)}.vor{color:var(--in)}.off{color:var(--wa)}.sp{color:var(--mut)}
+.d{padding:0 12px 10px 12px;border-top:1px solid var(--bd)}
+.d p{margin:8px 0}
+.d b{font-weight:600}
+.typ{font-size:11px;color:var(--mut);margin-left:6px;font-weight:400}
+@media (max-width:560px){summary{grid-template-columns:1fr auto}.k{grid-column:1/-1;order:3}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="intro">Alle angedachten Skills, Stand 21.11.2026. Namen sind Arbeitstitel (die englischen Namen klärt ein eigenes Ticket). Aufklappen für Details.</p><p class="intro"><b>Grundregel (ADR 0011):</b> Skills springen von selbst an, sobald der Nutzer per Text eine Aufgabe nennt. Gezielt aufrufbar sind nur drei Einstiege: <b>/setup</b>, <b>/assistent</b>, <b>/coach</b>. Passt ein Satz zu beiden Bereichen, fragt der Agent kurz nach. Der Weg beginnt beim Assistenten.</p>
+<div class="legend"><span class="b v1">V1 entschieden</span><span class="b vor">V1 vorgeschlagen</span><span class="b off">offen</span><span class="b sp">später</span></div>
+<div class="filter" id="f"><button data-s="all" class="on">Alle</button><button data-s="v1">V1 entschieden</button><button data-s="vor">V1 vorgeschlagen</button><button data-s="off">offen</button><button data-s="sp">später</button></div>
+
+<h2>Basis (in beiden Plugins)</h2>
+
+<details data-s="v1"><summary><span class="n">/assistent</span><span class="k">Einstieg Assistent: was kann ich hier?</span><span class="b v1">V1 entschieden</span></summary><div class="d"><p><b>Was er tut:</b> Einstieg in den Bereich Assistent. Zeigt, wobei der Assistent hilft, und nimmt die erste Aufgabe entgegen. Danach reicht normaler Text.</p></div></details>
+<details data-s="v1"><summary><span class="n">/coach</span><span class="k">Einstieg Coach: was kann ich hier?</span><span class="b v1">V1 entschieden</span></summary><div class="d"><p><b>Was er tut:</b> Einstieg in den Bereich Coach. Erklärt den Coaching-Weg und startet den passenden Schritt.</p></div></details>
+<details data-s="sp"><summary><span class="n">/ask-mentor</span><span class="k">Wegweiser: entfällt</span><span class="b sp">entfällt</span></summary><div class="d">
+<p><b>Was er tut:</b> Der Nutzer beschreibt seine Lage in einem Satz („Ich muss morgen dem Vorstand Zahlen zeigen“). Der Wegweiser nennt den passenden Skill und die Reihenfolge, z. B. erst /daten, dann /praesentation. Beim ersten Mal führt er zu /setup.</p><p><b>Entschieden 21.11.:</b> entfällt, /assistent und /coach übernehmen (ADR 0011).</p>
+<p><b>Ergebnis:</b> Eine kurze Empfehlung mit dem nächsten Schritt. <b>Vorbild:</b> ask-matt.</p></div></details>
+
+<details data-s="v1"><summary><span class="n">/setup</span><span class="k">Einrichten: Sprache, Ablage, Werkzeuge</span><span class="b v1">V1 entschieden</span></summary><div class="d">
+<p><b>Was er tut:</b> Fragt einmal ab, wie der Nutzer arbeitet: Sprache, wo sein Verlauf liegen soll (Ordner, Obsidian, Notion, OneNote …), <b>welche Werkzeuge er nutzt</b> (Word, Google Docs, LibreOffice, Excel, Google Sheets, PowerPoint, NotebookLM, OneNote, Teams, Zoom …) und wo seine Vorlagen liegen. Danach richtet er sich darauf ein: schreibt kurze Anleitungen, die alle anderen Skills lesen, und schlägt passende fremde Skills zur Installation vor.</p>
+<p><b>Neu entschieden:</b> Der Agent fragt die Werkzeuge ab und arbeitet danach mit genau diesen. Die Liste aller Varianten wird recherchiert.</p>
+<p><b>Ergebnis:</b> Eingerichteter Arbeitsordner mit Ablage- und Werkzeug-Anleitung.</p></div></details>
+
+<details data-s="v1"><summary><span class="n">/ki-zugang</span><span class="k">Prüft den KI-Zugang auf Datenschutz</span><span class="b v1">V1 entschieden</span></summary><div class="d">
+<p><b>Was er tut:</b> Die Einstiegsberatung auf der Website richtet das Paket ein. Dieser Skill prüft danach im Agenten: läuft das Modell in der EU, gibt es einen Auftragsverarbeitungsvertrag, ist das Training mit Nutzerdaten aus? Wo etwas fehlt, sagt er Schritt für Schritt, was zu tun ist.</p>
+<p><b>Ergebnis:</b> Ampel je Prüfpunkt. <b>Vorbild:</b> wizard.</p></div></details>
+
+<details data-s="v1"><summary><span class="n">datenschutz<span class="typ">Hintergrund</span></span><span class="k">Warnt vor Personendaten</span><span class="b v1">V1 entschieden</span></summary><div class="d">
+<p><b>Was er tut:</b> Läuft unsichtbar mit. Bevor eine Datei, ein Transkript oder eine Tabelle verarbeitet wird, prüft er: stecken Personendaten drin (Namen, Gehälter, Gesundheit)? Darf das an dieses Modell? Wenn nicht, warnt er und schlägt einen Weg vor.</p>
+<p><b>Ergebnis:</b> Hinweis vor der Verarbeitung. Was genau geprüft wird, klärt das Ticket zum Datenschutz-Baustein.</p></div></details>
+
+<details data-s="v1"><summary><span class="n">/vorlagen</span><span class="k">Vorlagen aufnehmen: Teil von /setup</span><span class="b v1">V1, im Setup</span></summary><div class="d">
+<p><b>Was er tut:</b> Der Nutzer gibt seine Firmenvorlage (Folienmaster, Briefbogen, Berichtsformat). Der Skill legt sie ab und merkt sich, wofür sie gilt. /praesentation und /dokument nutzen sie dann automatisch.</p>
+<p><b>Warum V1:</b> Präsentation und Dokument nach Firmenvorlage brauchen ihn. Könnte auch in /setup aufgehen.</p></div></details>
+
+<details data-s="v1"><summary><span class="n">/skill-katalog</span><span class="k">Fremde Skills installieren: Teil von /setup</span><span class="b v1">V1, im Setup</span></summary><div class="d">
+<p><b>Was er tut:</b> Kennt die geprüften fremden Skills (Office-Skills, Daten, Transkription) samt Lizenz. Empfiehlt passend zu den Werkzeugen aus /setup und führt die Installation im jeweiligen Agenten.</p>
+<p><b>Warum V1:</b> Der Assistent bindet fast alles ein, statt es nachzubauen. Könnte auch Teil von /setup sein.</p></div></details>
+
+<details data-s="sp"><summary><span class="n">/anonymisieren</span><span class="k">Namen durch Platzhalter ersetzen</span><span class="b sp">später</span></summary><div class="d">
+<p><b>Was er tut:</b> Ersetzt Namen, Firmen, Orte durch Platzhalter, bevor Text ans Modell geht, und setzt sie danach wieder ein. Kandidat: Presidio.</p>
+<p><b>Warum später:</b> Trefferquote auf deutschen Texten ist nicht gemessen, läuft nicht im leichten Modus (entschieden 21.11.).</p></div></details>
+
+<h2>Assistent</h2>
+
+<details data-s="v1"><summary><span class="n">/praesentation</span><span class="k">Folien nach Vorlage erstellen</span><span class="b v1">V1 entschieden</span></summary><div class="d">
+<p><b>Was er tut:</b> Aus Stichpunkten, einem Dokument oder Zahlen entsteht eine Präsentation in der Firmenvorlage, im Werkzeug aus /setup (PowerPoint, Google Slides, LibreOffice Impress). Fragt nach Publikum, Ziel und Länge, macht erst eine Gliederung zum Abnicken, dann die Folien.</p>
+<p><b>Herkunft:</b> einbinden (pptx-Skill, Apache 2.0) plus eigene Anleitung.</p></div></details>
+
+<details data-s="v1"><summary><span class="n">/dokument</span><span class="k">Berichte und Schreiben nach Vorlage</span><span class="b v1">V1 entschieden</span></summary><div class="d">
+<p><b>Was er tut:</b> Schreibt oder überarbeitet Dokumente (Bericht, Memo, Brief, Konzept) in Word, Google Docs, LibreOffice Writer oder als PDF, je nach /setup. Nutzt die Vorlage, hält den Ton des Nutzers.</p>
+<p><b>Herkunft:</b> einbinden (docx-, pdf-Skill, Apache 2.0; Google und LibreOffice zu recherchieren).</p></div></details>
+
+<details data-s="v1"><summary><span class="n">/daten</span><span class="k">Daten auswerten</span><span class="b v1">V1 entschieden</span></summary><div class="d">
+<p><b>Was er tut:</b> Nimmt eine Tabelle (Excel, Google Sheets, CSV), fragt, was der Nutzer wissen will, rechnet, findet Auffälligkeiten und erklärt sie in einfachen Sätzen. Rechenweg bleibt nachvollziehbar.</p>
+<p><b>Ergebnis:</b> Kurze Auswertung, auf Wunsch weiter an /dashboard oder /praesentation.</p></div></details>
+
+<details data-s="v1"><summary><span class="n">/dashboard</span><span class="k">Interaktives Dashboard zu den Daten</span><span class="b v1">V1 entschieden</span></summary><div class="d">
+<p><b>Was er tut:</b> Baut aus ausgewerteten Daten ein Dashboard zum Klicken und Filtern. <b>Neu entschieden:</b> Er fragt nach der Form, etwa eine HTML-Datei zum Weitergeben oder Diagramme im Tabellenwerkzeug.</p>
+<p><b>Entschieden 21.11.:</b> springt von selbst an, wenn der Nutzer eine Datenfrage stellt oder Daten gibt. Ob eigener Skill oder Teil von /daten, klärt die Recherche zum Zuschnitt.</p></div></details>
+
+<details data-s="v1"><summary><span class="n">/protokoll</span><span class="k">Aufnahme oder Transkript wird Protokoll</span><span class="b v1">V1 entschieden</span></summary><div class="d">
+<p><b>Was er tut:</b> Der Nutzer gibt eine Audioaufnahme, ein Meeting-Transkript (Teams, Zoom) oder eine Sprachnotiz. Der Skill macht Text daraus und daraus ein Protokoll: Ergebnisse, Entscheidungen, Aufgaben mit Verantwortlichem und Termin.</p>
+<p><b>Offen:</b> wo Audio zu Text wird, lokal oder beim Anbieter (Recherche).</p></div></details>
+
+<details data-s="v1"><summary><span class="n">/ki-sprechen</span><span class="k">Lernen, gut mit KI zu sprechen</span><span class="b v1">V1 entschieden</span></summary><div class="d">
+<p><b>Was er tut:</b> Der Manager bringt eine echte Aufgabe mit. Der Skill zeigt daran, wie man der KI Kontext gibt, ein Ziel nennt, nachschärft und Ergebnisse prüft. Dazu: diktieren statt tippen (Win+H unter Windows, Diktierfunktion am Mac), Aufnahmen und Transkripte als Eingabe nutzen.</p>
+<p><b>Ergebnis:</b> Die Aufgabe ist erledigt, und der Nutzer weiß, warum es so besser ging.</p></div></details>
+
+<details data-s="sp"><summary><span class="n">/mail</span><span class="k">Mails formulieren</span><span class="b sp">später</span></summary><div class="d">
+<p><b>Was er tut:</b> Entwirft Mails in Ton und Vorlage des Nutzers, fasst lange Verläufe zusammen. Braucht Zugriff aufs Postfach je Paket. In Runde 2 nicht gewählt.</p></div></details>
+
+<details data-s="sp"><summary><span class="n">/meeting</span><span class="k">Besprechungen vorbereiten</span><span class="b sp">später</span></summary><div class="d">
+<p><b>Was er tut:</b> Vorbereitung aus Kalender und Unterlagen: Ziel, Teilnehmer, offene Punkte. Die Nachbereitung übernimmt in V1 /protokoll.</p></div></details>
+
+<details data-s="sp"><summary><span class="n">/bild, /stimme, /video</span><span class="k">Medien erzeugen</span><span class="b sp">später</span></summary><div class="d">
+<p><b>Was er tut:</b> Bilder, Sprachausgabe, kurze Videos, lokal oder Cloud. Anbieter, Lizenzen und Datenschutz sind offen.</p></div></details>
+
+<h2>Coach</h2>
+
+<details data-s="v1"><summary><span class="n">gegenwind<span class="typ">Hintergrund</span></span><span class="k">Selbstbilder hinterfragen</span><span class="b v1">V1 entschieden</span></summary><div class="d">
+<p><b>Was er tut:</b> Grundhaltung aller Coach-Skills: bestätigt nicht einfach, sondern fragt nach Belegen, spiegelt Widersprüche, benennt Ausreden freundlich. Wie stark, klärt ein eigenes Ticket (ADR 0007).</p></div></details>
+
+<details data-s="v1"><summary><span class="n">Eskalationsregel<span class="typ">Hintergrund</span></span><span class="k">Wann an Menschen verweisen</span><span class="b v1">V1 entschieden</span></summary><div class="d">
+<p><b>Was er tut:</b> Erkennt Krise, psychische Belastung, Sucht, medizinische oder rechtliche Fragen. Hält dann an und verweist an Fachleute, statt weiterzucoachen (ADR 0007).</p></div></details>
+
+<details data-s="v1"><summary><span class="n">/stakeholder-umfrage</span><span class="k">Fremden Blick einholen</span><span class="b v1">V1 entschieden</span></summary><div class="d">
+<p><b>Was er tut:</b> Formuliert 2–6 kurze, nach vorn gerichtete Fragen („Was sollte ich mehr tun?“) an Kollegen, Team, Vorgesetzte, verschickt sie über das Werkzeug des Nutzers und wertet die Antworten aus. Einziger Weg zum fremden Blick (ADR 0007).</p></div></details>
+
+<details data-s="off"><summary><span class="n">/standort</span><span class="k">Standortbestimmung, ergibt das Profil</span><span class="b off">offen</span></summary><div class="d">
+<p><b>Was er tut:</b> Erstes Coaching-Interview, etwa 30 Minuten, eine Frage nach der anderen: Rolle, Ziele, Werte, Stärken, wo es hakt, was unter Druck kippt.</p>
+<p><b>Ergebnis:</b> Profil in der Ablage. <b>Vorbild:</b> grill-with-docs.</p></div></details>
+
+<details data-s="off"><summary><span class="n">/entwicklungsplan</span><span class="k">1–2 Verhaltensziele mit Messpunkten</span><span class="b off">offen</span></summary><div class="d">
+<p><b>Was er tut:</b> Macht aus dem Profil ein bis zwei konkrete Verhaltensziele („in Meetings zuerst fragen, dann reden“), mit Kriterium, woran man Fortschritt merkt, und Terminen zum Nachschauen.</p></div></details>
+
+<details data-s="off"><summary><span class="n">/check-in</span><span class="k">Wöchentlich zehn Minuten</span><span class="b off">offen</span></summary><div class="d">
+<p><b>Was er tut:</b> Vier Fragen: Was hattest du dir vorgenommen? Was hast du versucht? Was nimmst du mit? Was nimmst du dir für nächste Woche vor? Schreibt daraus den Tagebucheintrag. Als Probe-Skill schon gebaut und in drei Agenten getestet.</p></div></details>
+
+<details data-s="off"><summary><span class="n">/rollenspiel</span><span class="k">Schwieriges Gespräch vorher üben</span><span class="b off">offen</span></summary><div class="d">
+<p><b>Was er tut:</b> Spielt das Gegenüber (Mitarbeiter mit Kritik, Aufsichtsrat, Kunde), reagiert realistisch, danach Rückmeldung: was wirkte, was nicht, eine Variante zum nochmal Üben.</p></div></details>
+
+<details data-s="off"><summary><span class="n">/experimente</span><span class="k">Kleine Verhaltensversuche</span><span class="b off">offen</span></summary><div class="d">
+<p><b>Was er tut:</b> Zerlegt ein Ziel in kleine, befristete Versuche mit Vermutung und Auswertung. Überschneidet sich mit dem Check-in, der jede Woche ein Vorhaben setzt.</p></div></details>
+
+<details data-s="off"><summary><span class="n">selbstbild<span class="typ">Hintergrund</span></span><span class="k">Profil fortschreiben</span><span class="b off">offen</span></summary><div class="d">
+<p><b>Was er tut:</b> Hält das Profil aktuell, wenn in Check-ins oder Umfragen Neues auftaucht, und führt ein Entscheidungsjournal mit Pre-Mortem (vorher fragen: woran könnte es scheitern?). Offen: braucht V1 ihn, wenn /standort das Profil anlegt?</p></div></details>
+
+<details data-s="sp"><summary><span class="n">/vier-stile</span><span class="k">Eigener Fragebogen nach Marston</span><span class="b sp">später</span></summary><div class="d">
+<p><b>Was er tut:</b> Reflexionsfragebogen zu vier Verhaltensstilen, eigene Fragen, nicht validiert. Später wegen Markenrisiko und Aufwand (entschieden 21.11.).</p></div></details>
+
+<details data-s="sp"><summary><span class="n">/review</span><span class="k">Quartalsrückblick</span><span class="b sp">später</span></summary><div class="d"><p>Prüft nach einem Quartal gegen Plan und Werte: was erreicht, was verschoben, was neu.</p></div></details>
+<details data-s="sp"><summary><span class="n">/retro</span><span class="k">Rhythmus und Fragen anpassen</span><span class="b sp">später</span></summary><div class="d"><p>Rückblick auf das Coaching selbst: passt der Wochenrhythmus, welche Fragen helfen nicht mehr.</p></div></details>
+<details data-s="sp"><summary><span class="n">/muster</span><span class="k">Wiederkehrendes Scheitern verstehen</span><span class="b sp">später</span></summary><div class="d"><p>Wenn ein Vorsatz immer wieder scheitert: findet die verborgene Gegenabsicht dahinter (Immunity to Change).</p></div></details>
+<details data-s="sp"><summary><span class="n">/umbruch</span><span class="k">Neue Rolle, erste 90 Tage</span><span class="b sp">später</span></summary><div class="d"><p>Begleitet Rollenwechsel, Nachfolge, Beförderung: was zuerst, mit wem reden, woran messen.</p></div></details>
+<details data-s="sp"><summary><span class="n">/eingang</span><span class="k">Lose Gedanken einsortieren</span><span class="b sp">später</span></summary><div class="d"><p>Nimmt Notizen, Feedback, Einfälle auf und ordnet sie dem Plan, dem Profil oder dem Tagebuch zu.</p></div></details>
+<details data-s="sp"><summary><span class="n">/energie-audit</span><span class="k">Lebensrad und Energie</span><span class="b sp">später</span></summary><div class="d"><p>Quartalsweise: wie verteilt sich Kraft auf Arbeit, Familie, Gesundheit, was raubt Energie.</p></div></details>
+<details data-s="sp"><summary><span class="n">/bibliothek</span><span class="k">Eigene Fachbücher durchsuchen</span><span class="b sp">später</span></summary><div class="d"><p>Durchsucht die Bücher des Nutzers lokal und gibt Auszüge mit Quelle (ADR 0005). Braucht lokales Programm, nicht im leichten Modus.</p></div></details>
+<details data-s="sp"><summary><span class="n">/lernimpuls</span><span class="k">Eine Methode beibringen</span><span class="b sp">später</span></summary><div class="d"><p>Erklärt eine Führungsmethode kurz an der Lage des Nutzers, in eigenen Worten.</p></div></details>
+<details data-s="sp"><summary><span class="n">/report</span><span class="k">Logbuch und Quartalsbericht</span><span class="b sp">später</span></summary><div class="d"><p>Fasst Tagebuch und Fortschritt zu einem Bericht zusammen, im Format aus /setup.</p></div></details>
+<details data-s="sp"><summary><span class="n">/uebergabe</span><span class="k">Stand verdichten</span><span class="b sp">später</span></summary><div class="d"><p>Fasst den Stand für die nächste Sitzung oder einen menschlichen Coach zusammen.</p></div></details>
+
+</div>
+<script>
+document.getElementById('f').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+document.querySelectorAll('#f button').forEach(function(x){x.classList.toggle('on',x===b)});
+var s=b.dataset.s;document.querySelectorAll('details').forEach(function(d){d.style.display=(s==='all'||d.dataset.s===s)?'':'none'});});
+</script>
+</body>
+</html>
