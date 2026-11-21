@@ -21,4 +21,4 @@ KI kennt nur die Selbstauskunft und bestätigt zu viel. Recherche:
 
 ## Folgen
 
-- Die Gegenwind-Stärke muss einstellbar sein oder sich am Nutzer kalibrieren (Wayfinder-Frage).
+- Die Gegenwind-Stärke: feste Grundstufe, Belege heben sie, Spiegel als höchste Stufe (ADR 0012).

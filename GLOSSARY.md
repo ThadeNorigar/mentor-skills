@@ -17,6 +17,8 @@ Begriffe, wie sie in Skills, Beads und Doku verwendet werden. Synonyme in „Nic
 | **Ablage** | Der vom Nutzer gewählte Ort für seinen Coaching-Verlauf (Markdown-Ordner, Obsidian, Outline, Notion …). Beschrieben in einer Ablage-Anleitung. | Vault, Speicher, Backend |
 | **Ablage-Anleitung** | Vom Setup geschriebene Prosa-Datei „so legst du hier ab“, die alle Skills lesen (Muster: Matts `issue-tracker.md`). | Adapter, Konfig |
 | **Gegenwind** | Grundhaltung und Modell-Skill: Selbstbilder hinterfragen statt bestätigen. | Grilling (das ist Matts Begriff) |
+| **Grundstufe** | Die feste Stärke des Gegenwinds für alle Nutzer. Nur Belege heben sie, neue Belege senken sie wieder. | Level, Härtegrad |
+| **Spiegel** | Höchste Stufe des Gegenwinds, vom Nutzer eingeschaltet: prüft jede Erklärung zum eigenen Handeln, ob sie die Ursache außen sieht, sich innen abwertet oder eine Wahl benennt. Hart am Satz, nie an der Person. | Responsibility Process (Marke), Brutal-Modus |
 | **Standortbestimmung** | Erstes Interview: wo der Nutzer steht. Ergebnis: Profil. | Assessment, Onboarding |
 | **Profil** | Das wachsende Selbstbild: Werte, Stärken, Vier-Stile-Ergebnis, Derailer. | Persönlichkeitsprofil (zu nah an Markennamen) |
 | **Vier-Stile** | Eigener, nicht validierter Reflexionsfragebogen nach Marstons vier Dimensionen (1928). | DISG, DiSC, Insights, Farben |
