@@ -16,6 +16,7 @@ Begriffe, wie sie in Skills, Beads und Doku verwendet werden. Synonyme in „Nic
 | **Einstieg** | Einer der drei Skills, die der Nutzer gezielt aufruft: `/setup`, `/assistent`, `/coach`. Alle anderen Skills springen von selbst an, wenn der Nutzer eine passende Aufgabe nennt (ADR 0011). | Befehl, Wegweiser, Menü |
 | **Ablage** | Der vom Nutzer gewählte Ort für seinen Coaching-Verlauf (Markdown-Ordner, Obsidian, Outline, Notion …). Beschrieben in einer Ablage-Anleitung. | Vault, Speicher, Backend |
 | **Ablage-Anleitung** | Vom Setup geschriebene Prosa-Datei „so legst du hier ab“, die alle Skills lesen (Muster: Matts `issue-tracker.md`). | Adapter, Konfig |
+| **Datenübergang** | Moment, in dem Daten den Ort wechseln: eine Datei wird eingelesen, etwas kommt in die Ablage, etwas geht nach außen. Nur hier greift der Datenschutz-Baustein. | Upload, Datenfluss |
 | **Gegenwind** | Grundhaltung und Modell-Skill: Selbstbilder hinterfragen statt bestätigen. | Grilling (das ist Matts Begriff) |
 | **Grundstufe** | Die feste Stärke des Gegenwinds für alle Nutzer. Nur Belege heben sie, neue Belege senken sie wieder. | Level, Härtegrad |
 | **Spiegel** | Höchste Stufe des Gegenwinds, vom Nutzer eingeschaltet: prüft jede Erklärung zum eigenen Handeln, ob sie die Ursache außen sieht, sich innen abwertet oder eine Wahl benennt. Hart am Satz, nie an der Person. | Responsibility Process (Marke), Brutal-Modus |
