@@ -30,3 +30,11 @@ verfügbar sein. Recherche: `docs/research/2026-11-16-bestehende-skillsets.md`.
   (geprüft 20.11.2026) beachtet nur `allow_implicit_invocation: false` in `agents/openai.yaml`;
   jeder vom Nutzer aufgerufene Skill trägt beide Felder. Skills werden in
   Doku und Skill-Texten ohne Plugin-Präfix genannt (`/check-in`).
+- Geprüft am 22.11.2026 (mentor-skills-nm6.29): claude.ai nimmt `disable-model-invocation` per
+  ZIP-Upload und per Marketplace an. Ein Aufruf durch das Modell wird dort abgewiesen, der
+  Nutzeraufruf bleibt frei. Der Marketplace verlangt je Plugin einen eigenen Ordner mit
+  `.claude-plugin/plugin.json`; `"source": "./"` mit `skills`-Liste scheitert in claude.ai, obwohl
+  `claude plugin validate` es durchlässt. OpenWork (OpenCode 1.18.33) sperrt mit
+  `permission.skill.<name>: deny` nur das Modell. Goose kennt keine Sperre für Skills; dort werden
+  die Einstiege als Recipes mit `slash_commands` ausgeliefert, in einem eigenen Ordner außerhalb
+  der Recipe-Ordner, die Goose durchsucht.
