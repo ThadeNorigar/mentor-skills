@@ -14,7 +14,8 @@ Begriffe, wie sie in Skills, Beads und Doku verwendet werden. Synonyme in „Nic
 | **Leichter Modus** | Betrieb des Skillsets in einer Chat-Oberfläche: Skills wirken nur als Anweisungen, ohne lokale Ablage, Skripte und lokale MCP-Server (Bibliothek). | Lite, Web-Modus |
 | **Basis** | Skills, die in beiden Plugins stecken (Setup mit Vorlagen und Skill-Katalog, KI-Zugang, Datenschutz). | Core, Common |
 | **Einstieg** | Einer der drei Skills, die der Nutzer gezielt aufruft: `/setup`, `/assistent`, `/coach`. Alle anderen Skills springen von selbst an, wenn der Nutzer eine passende Aufgabe nennt (ADR 0011). | Befehl, Wegweiser, Menü |
-| **Ablage** | Der vom Nutzer gewählte Ort für seinen Coaching-Verlauf (Markdown-Ordner, Obsidian, Outline, Notion …). Beschrieben in einer Ablage-Anleitung. | Vault, Speicher, Backend |
+| **Arbeitsordner** | Der eine Ordner, in dem der Nutzer jeden Agenten öffnet. Hält die Ablage-Anleitungen und, in der Voreinstellung, die Ablage. | Workspace, Projektordner |
+| **Ablage** | Der vom Nutzer gewählte Ort für seinen Coaching-Verlauf (Markdown-Ordner, Obsidian, Nextcloud, Notion …). Beschrieben in einer Ablage-Anleitung. | Vault, Speicher, Backend |
 | **Ablage-Anleitung** | Vom Setup geschriebene Prosa-Datei „so legst du hier ab“, die alle Skills lesen (Muster: Matts `issue-tracker.md`). | Adapter, Konfig |
 | **Datenübergang** | Moment, in dem Daten den Ort wechseln: eine Datei wird eingelesen, etwas kommt in die Ablage, etwas geht nach außen. Nur hier greift der Datenschutz-Baustein. | Upload, Datenfluss |
 | **Gegenwind** | Grundhaltung und Modell-Skill: Selbstbilder hinterfragen statt bestätigen. | Grilling (das ist Matts Begriff) |
