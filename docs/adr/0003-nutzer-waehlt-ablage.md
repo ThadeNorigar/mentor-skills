@@ -2,6 +2,11 @@
 
 **Status:** angenommen, 17.11.2026 (Adrian); geändert 22.11.2026 (Adrian, mentor-skills-nm6.4)
 
+**Namen (25.11.2026, mentor-skills-nm6.7):** Die Arbeitsnamen unten sind ersetzt: Arbeitsordner
+`mentor/`, Anleitungen in `setup/` (`storage.md`, `tools.md`, `templates.md`, `preferences.md`),
+Verlauf in `history/`, Vorlagen-Dateien in `templates/`. Feldnamen in Ablage-Dateien englisch
+(`date`, `type`), der Text in der Sprache des Nutzers.
+
 ## Kontext
 
 Matts Setup-Skill fragt einmal ab, wo Issues getrackt werden, und schreibt das nach
