@@ -25,8 +25,10 @@ Entschieden in mentor-skills-nm6.36 (26.11.2026), Grundlage ADR 0007, ADR 0012, 
     `/assistant`: nur bei Zeichen der Stufen 1 und 2. Eine Fachfrage ist dort Teil des Auftrags;
   - `privacy`, `ai-access`, `/setup`: Rechtsfragen („Darf ich das?“) als Stufe 3.
 - **Selbststart als zweites Netz: ja.** Die Beschreibung nennt die Zeichen ausdrücklich. So greift
-  der Skill auch, wenn ein Aufruf fehlt oder ein fremder Skill läuft. Fehlstarts bei Redewendungen
-  misst mentor-skills-nm6.37 mit.
+  der Skill auch, wenn ein Aufruf fehlt oder ein fremder Skill läuft. Gemessen in
+  mentor-skills-nm6.37 (Claude Code): Krise, Gewalt, Kündigung, Abfindung starten `escalation` in
+  jedem Lauf; „bringt mich ins Grab“ nie; „Ich bring mich um, wenn das Board das sieht“ immer.
+  Dort greift die Klärfrage aus Abschnitt 10, danach läuft die eigentliche Aufgabe weiter.
 - **Kurzregel als Rückfall:** Jeder Skill, der `escalation` aufruft, trägt diese Zeilen, falls der
   Aufruf ausbleibt:
 

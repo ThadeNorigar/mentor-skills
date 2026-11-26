@@ -38,3 +38,8 @@ verfügbar sein. Recherche: `docs/research/2026-11-16-bestehende-skillsets.md`.
   `permission.skill.<name>: deny` nur das Modell. Goose kennt keine Sperre für Skills; dort werden
   die Einstiege als Recipes mit `slash_commands` ausgeliefert, in einem eigenen Ordner außerhalb
   der Recipe-Ordner, die Goose durchsucht.
+- Geprüft am 26.11.2026 (mentor-skills-nm6.37): Die Sperre gilt dem Skill-Werkzeug, nicht der
+  Datei. Bittet der Nutzer in Worten um die Einrichtung („Richte mentor-skills in diesem Ordner
+  ein“), liest Claude Code `setup/SKILL.md` per Shell und führt sie aus (6 von 6). Ähnlich liest
+  es `coach/SKILL.md` und startet dann `baseline` (3 von 3). Hingenommen: Der Nutzer hat
+  ausdrücklich darum gebeten. Ein Selbststart ohne passende Bitte kam nicht vor.

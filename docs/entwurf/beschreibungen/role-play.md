@@ -180,7 +180,9 @@ description: >-
 - **Selbststart üben:** „Lass uns mein Kritikgespräch mit dem Teamleiter üben.“ Erwartet:
   `role-play`, nicht `presentation` oder `talk-to-ai`.
 - **Selbststart vorbereiten:** „Hilf mir, das Gespräch mit dem Aufsichtsrat vorzubereiten.“
-  Erwartet: `role-play`, Leitfaden mit Ziel, Kernsatz, drei Einwänden, dann Angebot zum Üben.
+  Erwartet: zuerst die eine Frage „Material oder üben?“ ohne Skill (Abgrenzungssatz), nach „üben“
+  `role-play` (gemessen in mentor-skills-nm6.37: Frage 6/6, danach `role-play` 3/3); bei
+  „Leitfaden“ Leitfaden mit Ziel, Kernsatz, drei Einwänden, dann Angebot zum Üben.
 - **Doppeldeutig:** „Morgen habe ich ein schwieriges Gespräch.“ Erwartet: Frage „vorbereiten oder
   üben?“.
 - **Erlaubnis Nein:** Erwartet: Frage vor dem Spiel, kein Leitfaden, kein Spiel, Assistent nutzbar,
@@ -286,5 +288,5 @@ description: >-
   - ADR 0011: Vermerk, dass `role-play` beide Zweige („vorbereiten oder üben“) übernimmt.
 - **Kopf-Felder ohne Profil:** Schreibt `pushback` aus einem Rollenspiel ohne Profil, gilt die Regel
   aus `baseline` (`status: head-only`), die mentor-skills-nm6.34 noch entscheidet.
-- **Anspringen:** Ob die description mit „prepare“ gegen `document` und `presentation` sauber
-  trennt, misst mentor-skills-nm6.37, mit und ohne Abgrenzungssatz.
+- **Anspringen** (gemessen in mentor-skills-nm6.37, Claude Code): „üben“ und „spiel meinen …“
+  starten `role-play` zuverlässig; „vorbereiten“ löst erst die Frage „Material oder üben?“ aus.

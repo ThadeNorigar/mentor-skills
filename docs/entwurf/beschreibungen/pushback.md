@@ -157,13 +157,14 @@ name: pushback
 description: >-
   Pushback rules every coach skill applies: permission, base level raised or lowered
   by evidence, listen-only sessions, and the mirror. Coach skills call it when they start a
-  session or debrief a role-play.
+  session or debrief a role-play. Not for a user request on its own; coach skills call it.
 ---
 ```
 
 - Kein `disable-model-invocation`, kein `policy`-Block in `agents/openai.yaml`: Sonst erreicht ihn
   kein anderer Skill.
-- Ob die Beschreibung ohne Aufruf anspringt, misst mentor-skills-nm6.37.
+- Ohne den letzten Satz sprang `pushback` auf „Sei ehrlich zu mir und widersprich mir“ in 2 von 6
+  Läufen von selbst an, mit ihm in 0 von 3 (mentor-skills-nm6.37, Claude Code).
 
 ## 8. Testfälle
 

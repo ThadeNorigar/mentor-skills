@@ -228,14 +228,16 @@ HTML-Dashboard geht.
 ---
 name: data
 description: >-
-  Analyse the user's own data from Excel, Google Sheets or CSV: answer questions about the
-  numbers, spot what stands out and explain it in plain words, or build a dashboard. Use when
-  the user shares a table or asks about their data, e.g. "which region grew most?", "what
-  stands out here?", "make a dashboard from this".
+  Analyse the user's own data from Excel, Google Sheets or CSV, or tables inside a PDF or
+  Word file: answer questions about the numbers, spot what stands out and explain it in plain
+  words, or build a dashboard. Use when the user shares a table or asks about their data, e.g.
+  "which region grew most?", "what stands out here?", "make a dashboard from this".
 ---
 ```
 
-- 317 Zeichen, knapp über der Empfehlung der Zuschnitt-Recherche (unter 300).
+- 354 Zeichen, über der Empfehlung der Zuschnitt-Recherche (unter 300). Der Zusatz zu Tabellen in
+  PDF und Word behebt die Verwechslung mit `document` (mentor-skills-nm6.37: vorher `data` 2 von 6,
+  danach 3 von 3).
 - Als Block (`>-`) geschrieben: Ein Doppelpunkt mit Leerzeichen im einfachen YAML-Wert bricht das
   Frontmatter. Dieselbe Falle steckt in `setup.md` („in this folder: language“).
 - **Leitwort vorn:** data, Excel, Google Sheets, CSV, numbers, dashboard. Die beiläufige Frage
