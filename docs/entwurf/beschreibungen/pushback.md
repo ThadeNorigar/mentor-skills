@@ -25,7 +25,8 @@ Entschieden in mentor-skills-nm6.36 (26.11.2026), Grundlage ADR 0007, ADR 0012, 
     Anlass sofort (mentor-skills-nm6.35).
   - `check-in`: zusätzlich für die Spiegel-Frage alle vier Wochen (Schritt 7).
   - `/coach`: nur für die Erlaubnis, nach der Wahl des Nutzers und nach der Zeitfrage, vor der
-    Übergabe (mentor-skills-nm6.31).
+    Übergabe (mentor-skills-nm6.31). Im freien Gespräch (Coaching-Thema ohne eigenen Skill) ruft
+    `/coach` `pushback` zusätzlich zu Beginn wie ein Coach-Skill.
   - Assistent-Skills rufen `pushback` nie auf.
 - Aufrufzeile im aufrufenden Skill:
 

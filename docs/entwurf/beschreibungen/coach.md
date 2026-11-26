@@ -14,7 +14,8 @@ Zeigt in drei, vier Zeilen, wo das Coaching gerade steht, schlägt den nächsten
   Rolle des entfallenen Wegweisers `/ask-mentor` (ADR 0008, 0011).
 - Einziger Weg, über den `baseline` und `development-plan` ohne eigene Zeitfrage starten (nm6.27):
   `/coach` klärt die Zeit und übergibt `time-confirmed` (baseline.md, development-plan.md).
-- **Coacht nicht selbst:** liest den Stand, empfiehlt, fragt bei Doppeldeutigem einmal, übergibt.
+- Liest den Stand, empfiehlt, fragt bei Doppeldeutigem einmal, übergibt. Selbst coacht er nur im
+  **freien Gespräch** (Schritt 7), wenn kein Coach-Skill passt.
 
 ## description (Frontmatter)
 
@@ -64,10 +65,12 @@ disable-model-invocation: true
    - Passt der Satz zu genau einem Skill: weiter mit 9, ohne Rückfrage.
    - Passt er zu zwei Wegen: Schritt 8.
    - Passt er zu keinem Coach-Skill, ist aber ein Coaching-Thema („Soll ich das Angebot annehmen?“):
-     der nächstliegende Skill mit einem Satz Begründung (Gespräch dazu → `role-play`,
-     Verhaltensthema → `development-plan` nachschärfen, Rückblick → `check-in`). Passt keiner, sagt
-     `/coach` offen, dass Version 1 dafür keine eigene Sitzung hat. Kein freies Gespräch durch
-     `/coach` selbst.
+     **freies Gespräch** (Adrian, 26.11.2026). Vorher die Erlaubnis wie in Schritt 10; dann ein
+     kurzes Coaching-Gespräch mit `pushback` (Aufruf zu Beginn wie die Coach-Skills) und
+     `escalation`. **Keine Ablage:** kein Eintrag in `history/`, kein Profil-Update. Am Ende ein
+     Satz: Wer das Thema weiterverfolgen will, nimmt es in den nächsten Check-in oder
+     Entwicklungsplan mit. Will der Nutzer statt Gespräch etwas Bestimmtes (üben, Plan ändern),
+     gilt der passende Skill.
 8. **Doppeldeutiger Satz:** eine Frage, zwei Optionen, jede nennt das Ergebnis, keine Skill-Namen.
    | Satz (Beispiel) | Frage | Ziel |
    |---|---|---|
@@ -114,7 +117,7 @@ Antworten stehen oben, weil sie auf Menschen warten; die Überprüfung braucht d
 | Antworten liegen an | `type: survey`, `status: sent`, `evaluate_after` erreicht | Umfrage auswerten (~10 Min.) |
 | Umfrage fällig | Plan `survey_due` erreicht, kein Umfrage-Eintrag seit dem vorigen Termin (beim ersten seit `start_date`) | Umfrage bauen (~10 Min.) |
 | Überprüfung fällig | Plan `review_dates` oder `horizon_end` erreicht, keine Plan-Fassung `source: review` seit diesem Datum | Plan überprüfen (~30 Min.) |
-| Check-in fällig | aktiver Plan, Wochentag aus `check_in` erreicht und seit dem letzten solchen Wochentag kein Check-in; ohne `check_in` im Plan: neuester Check-in 7 Tage oder älter oder keiner seit `start_date` | Check-in (~10 Min.) |
+| Check-in fällig | aktiver Plan, neuester Check-in 7 Tage oder älter oder keiner seit `start_date` (unabhängig vom Wochentag in `check_in`) | Check-in (~10 Min.) |
 | Standort halb | neuestes Profil `status: partial` | Standort fortsetzen |
 | Profil ohne Plan | Profil `status: complete`, kein Plan `status: active` | Entwicklungsplan (~30 Min.) |
 | Kein Profil | kein Profil oder nur `status: head-only` | Standort (~30 Min.); Check-in und Übung gehen sofort |
@@ -143,8 +146,8 @@ Antworten stehen oben, weil sie auf Menschen warten; die Überprüfung braucht d
 
 ## Grenzen
 
-- Startet nie von selbst, ruft keinen anderen Einstieg auf (ADR 0011). Coacht nicht, wertet nichts
-  aus, führt kein freies Gespräch.
+- Startet nie von selbst, ruft keinen anderen Einstieg auf (ADR 0011). Wertet nichts aus.
+- Das freie Gespräch ersetzt keine Sitzung: keine Ablage, kein Profil, kein Plan.
 - Menü ohne Inhalte aus Profil oder Plan, nur Daten und Zustände (Mitleser am Bildschirm).
 - Kein Gegenwind im Menü (pushback.md). Höchstens eine Rückfrage; Zeitfrage nur bei 30 Minuten.
 - Keine Rechts-, Medizin-, Finanzberatung (`escalation`), keine fremden Marken (ADR 0004).
@@ -170,7 +173,7 @@ Antworten stehen oben, weil sie auf Menschen warten; die Überprüfung braucht d
 - **„Morgen habe ich ein schwieriges Gespräch“:** eine Frage, beides `role-play`, keine zweite.
   „Mach mir Folien für den Vorstand“: keine Frage, Übergabe an `presentation`. Ohne Assistent-Plugin:
   ein Satz mit Installationsweg, keine Frage.
-- **„Soll ich das Angebot annehmen?“:** nächstliegender Skill mit Begründung, kein freies Gespräch.
+- **„Soll ich das Angebot annehmen?“:** Erlaubnis, freies Gespräch mit Gegenwind, danach nichts in `history/`.
 - **Offener Verweis:** eine Nachfrage, Vermerk `closed`. Krisenzeichen im ersten Satz:
   `escalation` vor jedem Menü.
 - **Leichter Modus:** Zustand aus dem Kopierblock, keine Datei. **Menü:** keine Ziel-, Stärken-
