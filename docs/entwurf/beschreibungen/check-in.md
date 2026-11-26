@@ -119,6 +119,7 @@ nach der anderen.
      `type: referral` über `privacy` (Abschnitt 5).
    - Stufe 3: Der Check-in läuft am eigenen Anteil des Nutzers weiter.
 2. **Startfrage bei Selbststart.** Nur wenn der Nutzer nicht ausdrücklich „Check-in“ gesagt hat.
+   Die Wahl im Menü von `/coach` gilt als ausdrücklich (mentor-skills-nm6.31).
    Muster:
    > Wollen wir daraus deinen Check-in machen? Etwa zehn Minuten.
 

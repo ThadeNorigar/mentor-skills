@@ -24,7 +24,8 @@ Entschieden in mentor-skills-nm6.36 (26.11.2026), Grundlage ADR 0007, ADR 0012, 
     für Schritt 4. Ein frischer Beleg hebt die Stufe noch in derselben Sitzung, der Coach nennt den
     Anlass sofort (mentor-skills-nm6.35).
   - `check-in`: zusätzlich für die Spiegel-Frage alle vier Wochen (Schritt 7).
-  - `/coach`: beim Einstieg, für die Erlaubnis.
+  - `/coach`: nur für die Erlaubnis, nach der Wahl des Nutzers und nach der Zeitfrage, vor der
+    Übergabe (mentor-skills-nm6.31).
   - Assistent-Skills rufen `pushback` nie auf.
 - Aufrufzeile im aufrufenden Skill:
 

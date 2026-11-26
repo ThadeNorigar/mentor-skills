@@ -24,7 +24,8 @@ description: >-
   slides in the user's company template. Use when the user needs slides, a deck or a
   pitch for an upcoming meeting, board session or talk. Not for written reports or
   letters (document) and not for analysing a table (data); if numbers still need
-  analysing, data runs first.
+  analysing, data runs first. Not for rehearsing the Q&A (role-play). If the user only
+  names an upcoming talk without saying what they want, ask once: build slides or rehearse.
 ```
 
 Leitwort: **Folien für einen Anlass** (slides for a talk). Die description zielt auf den Anlass,

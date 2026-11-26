@@ -63,7 +63,9 @@ description: >-
   employee hearing criticism, a negotiating partner, a sceptical board) and debriefs what worked
   and one variant to try again. Use when the user wants to prepare, practise or play through a
   conversation, e.g. "help me prepare my feedback talk" or "play my supervisory board"; not for
-  building slides (presentation) or for learning how to ask the AI (talk-to-ai).
+  building slides (presentation) or for learning how to ask the AI (talk-to-ai). If the user only
+  names an upcoming conversation or talk without saying what they want, ask once: build material
+  or rehearse.
 ---
 ```
 
