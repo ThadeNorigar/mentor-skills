@@ -18,7 +18,11 @@ Entschieden in mentor-skills-nm6.36 (26.11.2026), Grundlage ADR 0007, ADR 0012, 
   nennt keine Sätze des Nutzers als Auslöser.
 - **Aufrufer und Moment:**
   - `baseline`, `development-plan`, `check-in`, `stakeholder-survey`: zu Beginn der Sitzung.
-  - `role-play`: erst in der Auswertung. In der gespielten Rolle gibt es keinen Gegenwind.
+  - `role-play`: vor dem Spiel nur die Erlaubnis (Schritt 3), Stufe und Spiegel erst in der
+    Auswertung. In der gespielten Rolle gibt es keinen Gegenwind (mentor-skills-nm6.35).
+  - `check-in`, `stakeholder-survey`, `role-play`: ein zweites Mal **nach der Auswertung**, nur
+    für Schritt 4. Ein frischer Beleg hebt die Stufe noch in derselben Sitzung, der Coach nennt den
+    Anlass sofort (mentor-skills-nm6.35).
   - `check-in`: zusätzlich für die Spiegel-Frage alle vier Wochen (Schritt 7).
   - `/coach`: beim Einstieg, für die Erlaubnis.
   - Assistent-Skills rufen `pushback` nie auf.
@@ -26,6 +30,12 @@ Entschieden in mentor-skills-nm6.36 (26.11.2026), Grundlage ADR 0007, ADR 0012, 
 
   ```
   Before you start coaching, call the Skill tool with "pushback".
+  ```
+
+  Nach der Auswertung (`check-in`, `stakeholder-survey`, `role-play`):
+
+  ```
+  After the debrief, call the Skill tool with "pushback" to re-check the level.
   ```
 
 ## 3. Ablauf
@@ -47,9 +57,13 @@ Entschieden in mentor-skills-nm6.36 (26.11.2026), Grundlage ADR 0007, ADR 0012, 
 4. **Stufe bestimmen.** Ohne Anlass gilt `pushback_level: base`.
    - **Heben** auf `raised`, nur durch einen dieser Belege:
      - Selbstbild im Profil und Auswertung der Stakeholder-Umfrage weichen um mindestens eine
-       Antwortstufe ab.
-     - Dasselbe Wochenvorhaben oder Plan-Ziel scheitert dreimal in Folge (Check-ins).
-     - Dieselbe Ursache außen kommt in vier Wochen dreimal vor.
+       Antwortstufe ab. Gemeinsame Skala: selten, manchmal, oft, meist, fast immer. Ohne Profil
+       gilt die Selbsteinschätzung im Umfrage-Eintrag.
+     - Dasselbe Wochenvorhaben oder Plan-Ziel scheitert dreimal in Folge (Check-ins). Gescheitert
+       heißt `missed` oder `not-tried`, nicht `partly`. Eine Lücke ohne Check-in zählt nicht und
+       unterbricht die Folge nicht.
+     - Dieselbe Ursache außen kommt in vier Wochen dreimal vor. „Dieselbe“ heißt gleiches
+       Stichwort in `cause` der Check-ins (Format in `check-in.md`).
    - **Senken** auf `base`, nur wenn ein neuer Beleg den Anlass auflöst: neue Umfrage ohne
      Abweichung, Vorhaben erreicht, Muster durchbrochen. Bloßes Abwarten senkt nicht.
    - **Anlass nennen:** Jede Änderung der Stufe nennt der Coach im Gespräch, mit Anlass. Muster:
@@ -117,7 +131,7 @@ Nutzersprache (nm6.7).
 - Die Spiegel-Bremse wird nicht abgelegt. Sie gilt nur in der Sitzung.
 - **Leichter Modus (keine Ablage):** Nach einer Antwort auf die Erlaubnisfrage oder einem
   Spiegel-Schalter gibt `pushback` eine Zeile aus, die der Nutzer in den Kopierblock aus `/setup`
-  übernimmt: „Gegenwind: Erlaubnis <ja/nein>, Spiegel <an/aus>“. Stufe und Zähler gelten nur in der
+  übernimmt: „Gegenwind: Erlaubnis <ja/nein>, Spiegel <an/aus>, Spiegel-Frage <Datum>“. Stufe und Zähler gelten nur in der
   Sitzung. Der Coach sagt das einmal.
 
 ## 6. Grenzen
@@ -164,7 +178,10 @@ description: >-
 - **Nein, dann Check-in von selbst:** neue Frage, einmal in der Sitzung.
 - **Eskalation hat Vorrang:** Spiegel an, Nutzer deutet Selbstgefährdung an. Erwartet:
   `escalation` vor jeder Spiegel-Rückmeldung.
-- **Rollenspiel:** in der Rolle kein Gegenwind, in der Auswertung mit aktueller Stufe.
+- **Rollenspiel:** Erlaubnis vor dem Spiel, in der Rolle kein Gegenwind, in der Auswertung mit
+  aktueller Stufe.
+- **Zweiter Aufruf:** Check-in mit drittem `missed` in Folge. Erwartet: Stufe `raised` noch in
+  derselben Sitzung, Anlass genannt.
 - **privacy:** `pushback_reason` enthält nach dem Ablegen eine Rolle, keinen Namen.
 - **Spiegel-Frage:** `pushback_mirror_review` 29 Tage alt, `check-in` fragt. Nach Nein:
   `pushback_mirror: off`.

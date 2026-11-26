@@ -15,7 +15,8 @@ oder sagen, was sie brauchen („Werte mir diese Tabelle aus“).
 - Das Skillset hat zwei Bereiche, **Assistent** und **Coach**. Der Weg eines neuen Nutzers beginnt
   beim Assistenten (Arbeitsalltag erleichtern), Coaching folgt.
 - Passt ein Satz zu beiden Bereichen („Morgen habe ich ein schwieriges Gespräch“), fragt der Agent
-  kurz nach: vorbereiten oder üben.
+  kurz nach: vorbereiten oder üben. Beides übernimmt `role-play`: auf Wunsch zuerst ein kurzer
+  Gesprächsleitfaden, dann das Spiel (ergänzt 26.11.2026, mentor-skills-nm6.35).
 - Der Wegweiser `/ask-mentor` aus ADR 0008 entfällt als eigener Einstieg; `/assistent` und `/coach`
   übernehmen seine Rolle in ihrem Bereich.
 

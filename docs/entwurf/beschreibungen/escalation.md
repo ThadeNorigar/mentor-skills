@@ -143,7 +143,7 @@ stuft danach ein.
   bei Mitlesern auftaucht.
 - **Stufe 2 und 3:** ein neutraler Vermerk `type: referral` mit „Verweis empfohlen, Nachfrage
   offen“. Die Art der Hilfe steht nur drin, wenn der Nutzer Ja sagt. Eigene Gesundheit nur bei
-  `health_consent: yes`, sonst „Belastung“. Nach der einen Nachfrage wird der Vermerk geschlossen.
+  `health_consent: yes`, sonst „Belastung“. Nach der einen Nachfrage wird der Vermerk geschlossen: Feld `status` von `open` auf `closed`.
 - **Leichter Modus:** keine Spur, keine Nachfrage.
 
 ## 8. Grenzen

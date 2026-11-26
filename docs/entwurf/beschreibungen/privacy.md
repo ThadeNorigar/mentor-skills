@@ -61,7 +61,7 @@ Entschieden in mentor-skills-nm6.30 (26.11.2026), Grundlage mentor-skills-nm6.8
 
 ### Ablegen (nur Coaching-Verlauf)
 
-Gilt für Profil, Check-ins, Entwicklungsplan, Umfrage-Auswertung in der Ablage aus
+Gilt für Profil, Check-ins, Entwicklungsplan, Umfrage-Auswertung, Rollenspiel-Einträge in der Ablage aus
 `mentor/setup/storage.md` (Voreinstellung `mentor/history/`).
 
 - **Andere Personen:** Rolle statt Name („Teamleiterin Vertrieb“, „neuer Kollege im Einkauf“).

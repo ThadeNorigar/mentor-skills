@@ -29,7 +29,7 @@ Die Spalte **English** ist verbindlich für die Skill-Texte (ADR 0008); die Erkl
 | **Vier-Stile** | Four Styles | Eigener, nicht validierter Reflexionsfragebogen nach Marstons vier Dimensionen (1928). | DISG, DiSC, Insights, Farben, Social Style |
 | **Derailer** | derailer | Stärke, die unter Druck kippt. | Schwäche |
 | **Entwicklungsplan** | development plan | 1–2 Verhaltensziele mit Messkriterien für 6 Monate, überprüft zur Halbzeit und am Ende. | IDP, PDP |
-| **Experiment** | experiment | Kleiner, befristeter Verhaltensversuch zu einem Ziel: Hypothese, Versuch, Ergebnis. | Maßnahme, Aufgabe |
+| **Experiment** | experiment | Kleiner, befristeter Verhaltensversuch zu einem Ziel: Vermutung, Versuch, Ergebnis. Läuft als Wochenvorhaben im Check-in, eines je Woche. | Maßnahme, Aufgabe, Hypothese |
 | **Check-in** | check-in | Wöchentliche Kurzsitzung (~10 Min.). Ergebnis ist zugleich der Tagebucheintrag. | Session, Journal-Eintrag |
 | **Tagebuch** | journal | Summe der Check-ins und Reflexionen in der Ablage. | Log, Journal (im deutschen Text) |
 | **Stakeholder-Umfrage** | stakeholder survey | Kurze Feedforward-Umfrage (2–6 Fragen) an Menschen im Umfeld, um den fremden Blick zu holen. | 360°-Feedback (das ist größer) |
