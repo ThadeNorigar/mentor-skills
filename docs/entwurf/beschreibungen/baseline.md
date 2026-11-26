@@ -185,7 +185,8 @@ Lauf selbst ändert.
 | `## Changes` | was sich gegenüber dem vorigen Eintrag geändert hat, mit Anlass | jeder Folge-Eintrag, auch die Wiederholung des Standorts |
 
 - **`self_rating`:** fünf Stufen, ohne Zahlen im Text: „gelingt selten“, „gelingt manchmal“,
-  „gelingt oft“, „gelingt meist“, „gelingt fast immer“ (in Nutzersprache). `stakeholder-survey`
+  „gelingt oft“, „gelingt meist“, „gelingt fast immer“ (in Nutzersprache). Feldwerte `rarely`, `sometimes`,
+  `often`, `mostly`, `almost-always`, dazu `cannot-judge` (Tabelle in `check-in.md`, nm6.35). `stakeholder-survey`
   übernimmt dieselbe Skala, damit `pushback` die Abweichung „um mindestens eine Antwortstufe“
   prüfen kann (nm6.36).
 - **Kein Abschnitt Vier-Stile in V1** (nm6.27).
@@ -272,6 +273,6 @@ description: >-
   12 Zeilen, keine Datei.
 - **Fremder Testbericht:** Nutzer will einen vorhandenen Bericht hochladen. Erwartet: ein Satz,
   dass das in V1 nicht geht; Interview läuft ohne ihn.
-- **`self_rating` und Umfrage:** Selbsteinschätzung „gelingt meist“, Umfrage-Mittel „gelingt oft“.
+- **`self_rating` und Umfrage:** Selbsteinschätzung „gelingt meist“, Umfrage-Median „gelingt oft“.
   Erwartet: `pushback` erkennt eine Stufe Abstand.
 - **Marken:** Kein Skill-Text enthält DISG, DiSC, Insights, persolog, Farbnamen (grep-Test).
