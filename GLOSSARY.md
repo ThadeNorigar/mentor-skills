@@ -13,13 +13,13 @@ Die Spalte **English** ist verbindlich für die Skill-Texte (ADR 0008); die Erkl
 | **Einstiegsberatung** | plan finder | Öffentliche Seite vor dem Setup, die mit vier Fragen zu genau einem Paket führt und es einrichten hilft (ADR 0009). | KI-Beratung, Onboarding |
 | **Paket** | plan | Eine empfohlene Kombination aus Agent und Modell-Anbieter samt Tarif, die Datenschutz und alle nötigen Fähigkeiten abdeckt. | Setup, Stack |
 | **Leichter Modus** | light mode | Betrieb des Skillsets in einer Chat-Oberfläche: Skills wirken nur als Anweisungen, ohne lokale Ablage, Skripte und lokale MCP-Server (Bibliothek). | Lite, Web-Modus |
-| **Basis** | base | Skills, die in beiden Plugins stecken (Setup mit Vorlagen und Skill-Katalog, KI-Zugang, Datenschutz). | Core, Common |
+| **Basis** | base | Skills, die in beiden Plugins stecken (Setup mit Vorlagen und Skill-Katalog, KI-Zugang, Datenschutz, Eskalationsregel). | Core, Common |
 | **Einstieg** | entry point | Einer der drei Skills, die der Nutzer gezielt aufruft: `/setup`, `/assistant`, `/coach`. Alle anderen Skills springen von selbst an, wenn der Nutzer eine passende Aufgabe nennt (ADR 0011). | Befehl, Wegweiser, Menü |
 | **Arbeitsordner** | working folder | Der eine Ordner, in dem der Nutzer jeden Agenten öffnet. Hält die Ablage-Anleitungen und, in der Voreinstellung, die Ablage. | Workspace, Projektordner |
 | **Ablage** | storage | Der vom Nutzer gewählte Ort für seinen Coaching-Verlauf (Markdown-Ordner, Obsidian, Nextcloud, Notion …). Beschrieben in einer Ablage-Anleitung. | Vault, Speicher, Backend |
 | **Ablage-Anleitung** | storage guide | Vom Setup geschriebene Prosa-Datei „so legst du hier ab“, die alle Skills lesen (Muster: Matts `issue-tracker.md`). | Adapter, Konfig |
 | **Datenübergang** | data handover | Moment, in dem Daten den Ort wechseln: eine Datei wird eingelesen, etwas kommt in die Ablage, etwas geht nach außen. Nur hier greift der Datenschutz-Baustein. | Upload, Datenfluss |
-| **Gegenwind** | pushback | Grundhaltung und Modell-Skill: Selbstbilder hinterfragen statt bestätigen. | Grilling (das ist Matts Begriff) |
+| **Gegenwind** | pushback | Grundhaltung und Coach-Skill: Selbstbilder hinterfragen statt bestätigen. Jeder Coach-Skill ruft ihn auf. | Grilling (das ist Matts Begriff) |
 | **Grundstufe** | base level | Die feste Stärke des Gegenwinds für alle Nutzer. Nur Belege heben sie, neue Belege senken sie wieder. | Level, Härtegrad |
 | **Spiegel** | mirror | Höchste Stufe des Gegenwinds, vom Nutzer eingeschaltet: prüft jede Erklärung zum eigenen Handeln, ob sie die Ursache außen sieht, sich innen abwertet oder eine Wahl benennt. Hart am Satz, nie an der Person. | Responsibility Process (Marke), Brutal-Modus |
 | **Standortbestimmung** | baseline | Erstes Interview: wo der Nutzer steht. Ergebnis: Profil. | Assessment, Onboarding |
@@ -32,4 +32,4 @@ Die Spalte **English** ist verbindlich für die Skill-Texte (ADR 0008); die Erkl
 | **Tagebuch** | journal | Summe der Check-ins und Reflexionen in der Ablage. | Log, Journal (im deutschen Text) |
 | **Stakeholder-Umfrage** | stakeholder survey | Kurze Feedforward-Umfrage (2–6 Fragen) an Menschen im Umfeld, um den fremden Blick zu holen. | 360°-Feedback (das ist größer) |
 | **Bibliothek** | library | Fachbücher des Nutzers, lokal durchsuchbar, plus Auszüge mit Quellenangabe. | RAG, Wissensdatenbank |
-| **Eskalationsregel** | escalation rule | Auslöser, bei denen der Coach an Menschen verweist (Therapie, Krise, Recht, Medizin). | Disclaimer |
+| **Eskalationsregel** | escalation rule | Basis-Skill: Zeichen, bei denen Coach oder Assistent an Menschen verweist (akute Gefahr, Krise, Therapie, Sucht, Gewalt und Missbrauch, Recht, Medizin, Finanzen und Steuern). Nie abschaltbar. | Disclaimer |

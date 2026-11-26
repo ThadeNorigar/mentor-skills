@@ -17,6 +17,8 @@ KI kennt nur die Selbstauskunft und bestätigt zu viel. Recherche:
 - **Stakeholder-Umfrage** (Feedforward nach Goldsmith, 2–6 Fragen, alle paar Monate) gehört in
   Version 1, weil nur sie den fremden Blick liefert.
 - **Eskalationsregel** in Version 1: Krise, Therapie, Medizin, Recht, Sucht → an Menschen verweisen.
+  Ergänzt am 26.11.2026 (Adrian, mentor-skills-nm6.36): Gewalt und Missbrauch, Finanzen und Steuern.
+  Die Regel liegt in der Basis, damit sie auch im Assistenten greift.
 - Der Coach sagt offen, was er nicht kann (keinen fremden Blick ersetzen).
 
 ## Folgen

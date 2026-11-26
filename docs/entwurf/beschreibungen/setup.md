@@ -15,7 +15,8 @@ Entschieden in mentor-skills-nm6.30 (26.11.2026), Ablauf aus mentor-skills-nm6.2
 
 ### Erster Lauf (keine Dateien in `setup/`)
 
-1. **Sprache fragen.** Ab hier spricht der Agent in der Nutzersprache (ADR 0008).
+1. **Sprache und Land fragen.** Ab hier spricht der Agent in der Nutzersprache (ADR 0008). Das
+   Land braucht `escalation` für die passenden Hilfe-Wege (nm6.36).
 2. **Schreibversuch:** `setup/` im aktuellen Ordner anlegen.
    - Der Arbeitsordner ist der Ordner, in dem der Agent gerade offen ist. `setup/`, `history/`
      und `templates/` liegen direkt darin.
@@ -26,7 +27,7 @@ Entschieden in mentor-skills-nm6.30 (26.11.2026), Ablauf aus mentor-skills-nm6.2
      liegt, Rat „immer auf dem Gerät behalten“ (ADR 0003).
    - Bei **Nein:** `/setup` entfernt das leere `setup/` wieder. Der Nutzer legt einen Ordner an
      (empfohlener Name `mentor`), öffnet den Agenten dort neu und startet `/setup` neu. Ende.
-   - Bei **Ja:** Sprache nach `setup/preferences.md` schreiben.
+   - Bei **Ja:** Sprache und Land nach `setup/preferences.md` schreiben.
 4. **Werkzeuge** (fünf Fragen, nm6.25):
    1. Cloud-Frage zuerst: nur lokal / selbst freigeben / IT muss freigeben. Sie filtert die
       Antwortmöglichkeiten der übrigen vier.
@@ -66,9 +67,9 @@ verliert nichts, der nächste Lauf ist ein zweiter Lauf.
 
 ### Zweiter Lauf (Dateien in `setup/` vorhanden)
 
-1. Sprache aus `preferences.md` übernehmen.
+1. Sprache und Land aus `preferences.md` übernehmen.
 2. Stand je Datei in einer Zeile zeigen, fehlende Teile nennen (nach Abbruch, „Freigabe offen“).
-3. Nutzer wählt **einen** Bereich: Sprache, Werkzeuge, Skills, Vorlagen, Ablage, KI-Zugang.
+3. Nutzer wählt **einen** Bereich: Sprache und Land, Werkzeuge, Skills, Vorlagen, Ablage, KI-Zugang.
 4. Nur dieser Abschnitt läuft, nur diese Datei wird neu geschrieben.
 5. **Ablage ändern:**
    - Vorlagen für Markdown-Ordner, Obsidian, Nextcloud.
@@ -85,18 +86,20 @@ verliert nichts, der nächste Lauf ist ein zweiter Lauf.
 2. Cloud-Frage und die vier Werkzeugfragen wie oben.
 3. `ai-access` aufrufen.
 4. Block zum Kopieren in die Projekt-Anweisung, **unter 15 Zeilen**:
-   - Sprache
+   - Sprache und Land
    - Werkzeuge, je eine Zeile
    - „Paket geprüft: <Name>, <Datum>“ aus `ai-access`; `privacy` liest die Zeile wie den
      Paket-Vermerk. Ohne geprüftes Paket entfällt die Zeile.
    - Satz „keine Ablage: Ergebnisse selbst sichern“
+   - Später ergänzt der Nutzer hier die Zeile „Gegenwind: Erlaubnis …, Spiegel …“, die `pushback`
+     ausgibt (nm6.36).
 5. Skill-Katalog und Vorlagen entfallen. Ein Satz verweist für den vollen Betrieb auf die
    Einstiegsberatung. Ende.
 
 ## 3. Eingaben
 
 **Fragt:**
-- Sprache
+- Sprache und Land
 - Bestätigung Arbeitsordner (Ja/Nein)
 - Cloud-Erlaubnis (drei Stufen) und vier Werkzeugfragen
 - Bestätigung des erkannten Agenten
@@ -120,7 +123,7 @@ verliert nichts, der nächste Lauf ist ein zweiter Lauf.
 
 | Datei | Geschrieben | Felder |
 |---|---|---|
-| `setup/preferences.md` | Schritt 3 (Sprache), Schritt 8 (Paket) | `language`; `plan`: Agent, Modell-Anbieter, Region, AVV ja/nein, Training aus ja/nein, Prüfdatum (aus `ai-access`) |
+| `setup/preferences.md` | Schritt 3 (Sprache, Land), Schritt 8 (Paket) | `language`; `country`; `plan`: Agent, Modell-Anbieter, Region, AVV ja/nein, Training aus ja/nein, Prüfdatum (aus `ai-access`) |
 | `setup/tools.md` | Schritt 4, ergänzt in 5 | `cloud`: nur lokal / selbst freigeben / IT muss freigeben; `approval`: offen / erteilt, mit Datum; `documents-and-slides`, `spreadsheets`, `notes-and-knowledge`, `meetings`: je Werkzeug, genutzter Skill oder Anschluss, Umweg bei Lücke; `installed-skills`: Name, Quelle, Lizenz, Prüfdatum, Installationsweg, Datum |
 | `setup/templates.md` | Schritt 6 | je Vorlage: Datei in `templates/`, Zweck (Folien im Firmendesign, Brief, Mail-Baustein), nutzender Skill; oder „keine Vorlagen“ |
 | `setup/storage.md` | Schritt 7, zweiter Lauf | `type` (Voreinstellung Markdown-Ordner); `location` (`history/` oder Pfad/Dienst); `data-location`: Speicherort und Anbieter; `rules`: eine Datei je Eintrag, Name `JJJJ-MM-TT-<type>.md`, Kopfzeilen `date` und `type`, Text in Nutzersprache; Arten: Profil, Check-in, Entwicklungsplan, Umfrage-Auswertung; Cloud-Sync-Hinweis, falls zutreffend; `previous-location` nach Ablagewechsel |
