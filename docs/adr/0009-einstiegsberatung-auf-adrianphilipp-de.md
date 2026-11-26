@@ -20,8 +20,8 @@ hat. Deshalb kann sie kein Skill sein.
 - Die Seite enthält die Einrichtungsanleitung je Paket. Der Skill `/ai-access` (früher `/ki-zugang`)
   richtet nicht mehr ein, sondern prüft im laufenden Agenten Region, AVV und Training und hilft
   beim späteren Paketwechsel.
-- Laufende KI-Beratung (welches Werkzeug für welche Aufgabe) gehört nicht dazu; das bleibt bei
-  `/skill-catalog`.
+- Laufende KI-Beratung (welches Werkzeug für welche Aufgabe) gehört nicht dazu; das bleibt beim
+  Skill-Katalog in `/setup` (mentor-skills-nm6.24, nm6.30).
 
 ## Folgen
 
