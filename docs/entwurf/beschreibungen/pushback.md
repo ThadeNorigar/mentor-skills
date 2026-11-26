@@ -138,7 +138,8 @@ Nutzersprache (nm6.7).
 ```yaml
 ---
 name: pushback
-description: Pushback rules every coach skill applies: permission, base level raised or lowered
+description: >-
+  Pushback rules every coach skill applies: permission, base level raised or lowered
   by evidence, listen-only sessions, and the mirror. Coach skills call it when they start a
   session or debrief a role-play.
 ---

@@ -163,7 +163,8 @@ verliert nichts, der nächste Lauf ist ein zweiter Lauf.
 ```yaml
 ---
 name: setup
-description: Set up mentor-skills in this folder: language, tools, matching skills, templates and storage. Run again to change one area.
+description: >-
+  Set up mentor-skills in this folder: language, tools, matching skills, templates and storage. Run again to change one area.
 disable-model-invocation: true
 ---
 ```

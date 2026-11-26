@@ -25,10 +25,10 @@ Die Spalte **English** ist verbindlich für die Skill-Texte (ADR 0008); die Erkl
 | **Grundstufe** | base level | Die feste Stärke des Gegenwinds für alle Nutzer. Nur Belege heben sie, neue Belege senken sie wieder. | Level, Härtegrad |
 | **Spiegel** | mirror | Höchste Stufe des Gegenwinds, vom Nutzer eingeschaltet: prüft jede Erklärung zum eigenen Handeln, ob sie die Ursache außen sieht, sich innen abwertet oder eine Wahl benennt. Hart am Satz, nie an der Person. | Responsibility Process (Marke), Brutal-Modus |
 | **Standortbestimmung** | baseline | Erstes Interview: wo der Nutzer steht. Ergebnis: Profil. | Assessment, Onboarding |
-| **Profil** | profile | Das wachsende Selbstbild: Werte, Stärken, Vier-Stile-Ergebnis, Derailer. | Persönlichkeitsprofil (zu nah an Markennamen) |
+| **Profil** | profile | Das wachsende Selbstbild: Rolle, Ziele, Stärken, Derailer, Engpässe, Werte, Energie, Schwerpunkte mit Selbsteinschätzung; ab Vier-Stile auch deren Ergebnis. Je Fortschreibung ein neuer Eintrag mit vollem Stand. | Persönlichkeitsprofil (zu nah an Markennamen) |
 | **Vier-Stile** | Four Styles | Eigener, nicht validierter Reflexionsfragebogen nach Marstons vier Dimensionen (1928). | DISG, DiSC, Insights, Farben, Social Style |
 | **Derailer** | derailer | Stärke, die unter Druck kippt. | Schwäche |
-| **Entwicklungsplan** | development plan | 1–2 Verhaltensziele mit Messkriterien und Review-Terminen. | IDP, PDP |
+| **Entwicklungsplan** | development plan | 1–2 Verhaltensziele mit Messkriterien für 6 Monate, überprüft zur Halbzeit und am Ende. | IDP, PDP |
 | **Experiment** | experiment | Kleiner, befristeter Verhaltensversuch zu einem Ziel: Hypothese, Versuch, Ergebnis. | Maßnahme, Aufgabe |
 | **Check-in** | check-in | Wöchentliche Kurzsitzung (~10 Min.). Ergebnis ist zugleich der Tagebucheintrag. | Session, Journal-Eintrag |
 | **Tagebuch** | journal | Summe der Check-ins und Reflexionen in der Ablage. | Log, Journal (im deutschen Text) |

@@ -159,7 +159,8 @@ stuft danach ein.
 ```yaml
 ---
 name: escalation
-description: Escalation rule that refers the user to a human. Use when the user shows a plan to
+description: >-
+  Escalation rule that refers the user to a human. Use when the user shows a plan to
   harm themselves or others, a medical emergency, violence or abuse, hopelessness, signs of
   addiction or a topic that needs therapy, or asks a legal, medical, tax or financial question.
   Every coach and assistant skill calls it; it overrides pushback and the mirror.

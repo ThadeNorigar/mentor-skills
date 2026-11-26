@@ -158,7 +158,8 @@ Gilt für Profil, Check-ins, Entwicklungsplan, Umfrage-Auswertung in der Ablage 
 ```yaml
 ---
 name: privacy
-description: Data handover check for other people's data and special-category data (health,
+description: >-
+  Data handover check for other people's data and special-category data (health,
   religion, union, origin, sexual orientation, politics). Other skills call it before reading a
   file the user provides, before writing to the coaching history, and before sending anything
   out (mail, cloud tool, survey). Also supplies the data-location note for setup.

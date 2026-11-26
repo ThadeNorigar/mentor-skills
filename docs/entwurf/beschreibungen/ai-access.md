@@ -139,7 +139,8 @@ Eigener Abschnitt, Feldnamen englisch, Text in Nutzersprache (nm6.7). Beispiele 
 ```yaml
 ---
 name: ai-access
-description: Check whether the user's AI access (agent, model provider, plan tier) matches a checked plan from plans.md: EU region, data processing agreement, training off. Records the result in mentor/setup/preferences.md. Use at the end of /setup, after the privacy skill reports a missing plan check, or when the user says things like "check my AI access", "is my AI GDPR-compliant?", "is my data safe with this AI?" or "I switched to another agent, model or provider".
+description: >-
+  Check whether the user's AI access (agent, model provider, plan tier) matches a checked plan from plans.md: EU region, data processing agreement, training off. Records the result in mentor/setup/preferences.md. Use at the end of /setup, after the privacy skill reports a missing plan check, or when the user says things like "check my AI access", "is my AI GDPR-compliant?", "is my data safe with this AI?" or "I switched to another agent, model or provider".
 ---
 ```
 
