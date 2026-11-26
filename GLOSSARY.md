@@ -35,3 +35,7 @@ Die Spalte **English** ist verbindlich für die Skill-Texte (ADR 0008); die Erkl
 | **Stakeholder-Umfrage** | stakeholder survey | Kurze Feedforward-Umfrage (2–6 Fragen) an Menschen im Umfeld, um den fremden Blick zu holen. | 360°-Feedback (das ist größer) |
 | **Bibliothek** | library | Fachbücher des Nutzers, lokal durchsuchbar, plus Auszüge mit Quellenangabe. | RAG, Wissensdatenbank |
 | **Eskalationsregel** | escalation rule | Basis-Skill: Zeichen, bei denen Coach oder Assistent an Menschen verweist (akute Gefahr, Krise, Therapie, Sucht, Gewalt und Missbrauch, Recht, Medizin, Finanzen und Steuern). Nie abschaltbar. | Disclaimer |
+| **Aufgaben-Board** | task board | Das eine Kanban-Board des Nutzers im Arbeitsordner, geführt vom Assistent-Skill `tasks`. Arbeitsergebnis, behält Namen. | Taskliste, Backlog |
+| **Karte** | card | Eine Aufgabe auf dem Aufgaben-Board: Titel, Besitzer, Termin, Serviceklasse, Spalte seit Datum. | Ticket, Task |
+| **Serviceklasse** | class of service | Swimlane einer Karte nach der Kanban-Methode: Expedite, Fixed Date, Standard, Intangible. Ersetzt auf dem Board die Priorität. | Priorität, Kategorie |
+| **Blockiert** | blocked | Warnzustand einer Karte mit Grund (wartet auf andere). Kein Ort: Die Karte bleibt in ihrer Spalte. | Wartet-Spalte |

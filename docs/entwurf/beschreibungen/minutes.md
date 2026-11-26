@@ -136,9 +136,11 @@ Aufgaben mit Verantwortlichem und Termin.
    - Am Ende im Chat höchstens drei Sätze: Pfad, Anzahl Entscheidungen und Aufgaben, was offen ist.
 9. **Aufgaben weitergeben.**
    - Die Aufgaben stehen als Liste im Protokoll, in festem Format je Aufgabe: Aufgabe, Besitzer,
-     Termin, Priorität, Belegstelle (Abschnitt 5). So kann ein späterer Aufgaben-Skill sie lesen.
-     Das Board selbst (Kanban, Format, Übergabe) klärt das Ticket „Beschreibung des Aufgaben-Skills
-     (Kanban-Board)“.
+     Termin, Priorität, Belegstelle (Abschnitt 5). So kann der Aufgaben-Skill `tasks` sie lesen.
+   - **Aufs Board** (nm6.38): Nach dem Protokoll fragt der Skill einmal, ob die Aufgaben aufs Board
+     sollen. Bei Ja ruft er `tasks` auf; der legt sie in der Spalte Offen an, übersetzt die
+     Priorität in eine Serviceklasse und überspringt Doppelte (`tasks.md`, Schritt 3.6). Ohne Ja
+     kein Board.
    - Die eigenen Aufgaben des Nutzers auf Wunsch zusätzlich als .ics-Datei, je ein Termin pro
      Aufgabe. Fremde Aufgaben im eigenen Kalender helfen niemandem, und eine .ics mit Teilnehmern
      verschickt Einladungen.
