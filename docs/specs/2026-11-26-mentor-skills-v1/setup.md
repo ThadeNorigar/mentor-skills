@@ -70,7 +70,8 @@ verliert nichts, der nächste Lauf ist ein zweiter Lauf.
 1. Sprache und Land aus `preferences.md` übernehmen.
 2. Stand je Datei in einer Zeile zeigen, fehlende Teile nennen (nach Abbruch, „Freigabe offen“).
 3. Nutzer wählt **einen** Bereich: Sprache und Land, Werkzeuge, Skills, Vorlagen, Ablage, KI-Zugang.
-4. Nur dieser Abschnitt läuft, nur diese Datei wird neu geschrieben.
+4. Nur dieser Abschnitt läuft, nur diese Datei wird neu geschrieben. Felder, die andere Skills
+   dort eintragen (etwa `dictation` in `preferences.md`), bleiben beim Neuschreiben erhalten.
 5. **Ablage ändern:**
    - Vorlagen für Markdown-Ordner, Obsidian, Nextcloud.
    - Frei beschrieben: Outline, Git/GitHub, Joplin, Anytype, Notion und anderes.
@@ -123,12 +124,14 @@ verliert nichts, der nächste Lauf ist ein zweiter Lauf.
 
 | Datei | Geschrieben | Felder |
 |---|---|---|
-| `setup/preferences.md` | Schritt 3 (Sprache, Land), Schritt 8 (Paket) | `language`; `country`; `plan`: Agent, Modell-Anbieter, Region, AVV ja/nein, Training aus ja/nein, Prüfdatum (aus `ai-access`) |
-| `setup/tools.md` | Schritt 4, ergänzt in 5 | `cloud`: nur lokal / selbst freigeben / IT muss freigeben; `approval`: offen / erteilt, mit Datum; `documents-and-slides`, `spreadsheets`, `notes-and-knowledge`, `meetings`: je Werkzeug, genutzter Skill oder Anschluss, Umweg bei Lücke; `installed-skills`: Name, Quelle, Lizenz, Prüfdatum, Installationsweg, Datum |
+| `setup/preferences.md` | Schritt 3 (Sprache, Land), Schritt 8 (Paket) | `language`; `country`; `plan`: Agent, Modell-Anbieter, Region, AVV ja/nein, Training aus ja/nein, Prüfdatum (aus `ai-access`); `dictation`: System, Weg, Datum (schreibt `talk-to-ai`) |
+| `setup/tools.md` | Schritt 4, ergänzt in 5 | `cloud`: nur lokal / selbst freigeben / IT muss freigeben; `approval`: offen / erteilt, mit Datum; `documents-and-slides`, `spreadsheets`, `notes-and-knowledge`, `meetings`: je Werkzeug, genutzter Skill oder Anschluss, Umweg bei Lücke; `forms` (optional, ohne eigene Frage): Formular-Werkzeug, nur wenn der Nutzer bei den Werkzeugfragen eines nennt (nennt er es erst in `stakeholder-survey`, verweist der Skill auf `/setup`, Bereich Werkzeuge); `installed-skills`: Name, Quelle, Lizenz, Prüfdatum, Installationsweg, Datum |
 | `setup/templates.md` | Schritt 6 | je Vorlage: Datei in `templates/`, Zweck (Folien im Firmendesign, Brief, Mail-Baustein), nutzender Skill; oder „keine Vorlagen“ |
 | `setup/storage.md` | Schritt 7, zweiter Lauf | `type` (Voreinstellung Markdown-Ordner); `location` (`history/` oder Pfad/Dienst); `data-location`: Speicherort und Anbieter; `rules`: eine Datei je Eintrag, Name `JJJJ-MM-TT-<type>.md`, Kopfzeilen `date` und `type`, Text in Nutzersprache; Arten: Profil, Check-in, Entwicklungsplan, Umfrage (`survey`), Rollenspiel (`role-play`), Verweis-Vermerk (`referral`); Cloud-Sync-Hinweis, falls zutreffend; `previous-location` nach Ablagewechsel |
 | `templates/` | Schritt 6 | Vorlagen-Dateien des Nutzers |
 | `history/` | Schritt 7 (leerer Ordner) | Einträge schreiben die Coach-Skills, nicht `/setup` |
+| `output/` | angelegt beim ersten Bedarf vom nutzenden Skill, nicht von `/setup` | Arbeitsergebnisse ohne Quelldatei; `.ics` von `development-plan` und `check-in` |
+| `tasks/` | angelegt beim ersten Bedarf vom nutzenden Skill, nicht von `/setup` | Board `board.md`, Ansicht `board.html`, `.ics` von `tasks` |
 
 ## 5. Aufrufe anderer Skills
 

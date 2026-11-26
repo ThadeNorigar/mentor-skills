@@ -20,7 +20,7 @@ nm6.26 (Diktierwege), nm6.24 (Zuschnitt), nm6.8 (Datenschutz), nm6.7 (Name).
 - **Aufnahmen und Transkripte als Eingabe:** Der Skill zeigt, dass ein Teams- oder Meet-Transkript
   ein guter Rohstoff ist. Er transkribiert nicht selbst (nm6.26).
 - Ergebnis: Die Aufgabe ist erledigt, und der Nutzer weiß, warum es so besser ging
-  (`docs/entwurf/skill-uebersicht.html`, /ki-sprechen).
+  (Katalog der Spec, Zeile talk-to-ai).
 
 ### Stützen in eigenen Worten (geprüft 26.11.2026)
 
@@ -114,7 +114,7 @@ gehört `presentation`, nicht `talk-to-ai`.
 
 ## 3. Ablauf
 
-1. **Sprache und Werkzeuge lesen** aus `mentor/setup/preferences.md` und `mentor/setup/tools.md`.
+1. **Sprache und Werkzeuge lesen** aus `setup/preferences.md` und `setup/tools.md`.
    Fehlen sie: ein Satz „Agent im Arbeitsordner öffnen oder `/setup` starten“, dann trotzdem weiter
    (Lernen geht ohne Ablage).
 2. **Echte Aufgabe holen.** „Was steht bei dir heute an, das die KI übernehmen könnte?“
@@ -195,8 +195,8 @@ Dauer: eine Aufgabe, etwa 10 bis 15 Minuten (Schätzung, nicht gemessen).
 ## 4. Eingaben
 
 - Die Bitte des Nutzers (getippt oder diktiert), seine Antworten auf ein bis drei Rückfragen.
-- `mentor/setup/preferences.md`: Nutzersprache; ggf. `dictation` (Abschnitt 5).
-- `mentor/setup/tools.md`: Bereiche für Aufgaben-Vorschläge, Hinweis bei M365.
+- `setup/preferences.md`: Nutzersprache; ggf. `dictation` (Abschnitt 5).
+- `setup/tools.md`: Bereiche für Aufgaben-Vorschläge, Hinweis bei M365.
 - Dateien, die der Nutzer als Kontext gibt (Datenübergang Einlesen).
 - Betriebssystem: Frage oder Hinweis des Agenten, vom Nutzer bestätigt.
 - Kein Netzabruf. Hersteller-Hilfen werden nur verlinkt.
@@ -204,7 +204,7 @@ Dauer: eine Aufgabe, etwa 10 bis 15 Minuten (Schätzung, nicht gemessen).
 
 ## 5. Ablage
 
-- Abgelegt wird nur `dictation: <system>, <weg>, <datum>` in `mentor/setup/preferences.md`, damit
+- Abgelegt wird nur `dictation: <system>, <weg>, <datum>` in `setup/preferences.md`, damit
   der Diktier-Teil nicht erneut kommt. Billig, kein Personenbezug.
 - Keine Lernnotiz in `history/`: Solange der Coach Lernfortschritte nicht auswertet, wäre sie eine
   zweite Wahrheit ohne Leser.

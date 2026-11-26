@@ -1,6 +1,6 @@
 # Coach-Skill `development-plan` (Entwicklungsplan)
 
-Entwurf für mentor-skills-nm6.34, Entscheidungen Adrian und Routine vom 26.11.2026 eingearbeitet.
+Entschieden in mentor-skills-nm6.34, Entscheidungen Adrian und Routine vom 26.11.2026 eingearbeitet.
 Grundlage: ADR 0002, 0003, 0007, 0011, 0012; mentor-skills-nm6.7, nm6.8, nm6.24, nm6.27, nm6.28,
 nm6.29, nm6.36; Profil-Format aus `baseline.md`, Abschnitt 5; Recherche
 `docs/research/2026-11-17-executive-coaching.md`.
@@ -101,8 +101,8 @@ nm6.29, nm6.36; Profil-Format aus `baseline.md`, Abschnitt 5; Recherche
      ist von außen sichtbar (ADR 0007: fremder Blick).
    - **Wochenfrage:** eine feste Frage, die `check-in` jede Woche stellt. Antwort auf derselben
      Fünf-Stufen-Skala wie `self_rating`, von „gelingt selten“ bis „gelingt fast immer“, ohne
-     Zahlen. So zählt `pushback` „dreimal gescheitert“, und die Überprüfung vergleicht mit dem
-     Profil. Muster: „Wie gut ist dir diese Woche gelungen, in Meetings zuerst zu fragen?“
+     Zahlen. „Gescheitert“ zählt `pushback` über `result` (`missed`, `not-tried`) der Check-ins;
+     die Antworten auf die Wochenfrage nutzt die Überprüfung im Vergleich mit dem Profil. Muster: „Wie gut ist dir diese Woche gelungen, in Meetings zuerst zu fragen?“
    - **Hindernis:** eine Frage, ohne Methodennamen. Muster: „Was hat dich bisher davon
      abgehalten?“
 9. **Beobachter:** 3 bis 5 Menschen, die das Verhalten sehen, **als Rolle** („Teamleiterin
@@ -112,8 +112,8 @@ nm6.29, nm6.36; Profil-Format aus `baseline.md`, Abschnitt 5; Recherche
     am Ende; vor jeder Überprüfung die Stakeholder-Umfrage (Recherche: 6–12 Monate, Halbzeit- und
     End-Review, Mini-Umfrage nach ~5 Monaten).
     - `check-in` sieht ein erreichtes Datum aus `review_dates` oder `survey_due`, weist darauf hin
-      und bietet `stakeholder-survey` bzw. `development-plan` an (Zeitfrage, dann
-      `time-confirmed`).
+      und bietet `stakeholder-survey` bzw. `development-plan` an; für den Plan mit Zeitfrage, dann
+      `time-confirmed`.
 11. **Kein erstes Wochenvorhaben.** Das setzt der erste Check-in; Experimente gehören dem
     Check-in (nm6.27).
 12. **Check-in-Termin:** Wochentag und Uhrzeit fragen, ohne Voreinstellung. Dann `.ics`-Datei
@@ -179,7 +179,7 @@ sich gegenüber der vorigen Fassung geändert hat, mit Anlass).
 
 - **Nur `.ics`, nie direkt in einen Kalender**, auch wenn ein Kalender-Anschluss da ist (nm6.28,
   Adrian).
-- **Ort:** `mentor/output/check-in.ics` (Ausgabeordner aus dem Glossar). Nicht im Verlauf, weil der
+- **Ort:** `output/check-in.ics` (Ausgabeordner aus dem Glossar). Nicht im Verlauf, weil der
   in Notion o. ä. liegen kann. Eine neue Fassung überschreibt die Datei.
 - **Inhalt neutral:** Titel und Text nennen kein Ziel und keine Person. Kalender sehen oft
   Assistenz, Team oder IT (vgl. `escalation`: nichts bei Mitlesern). Darum kein
@@ -252,7 +252,8 @@ description: >-
   `agents/openai.yaml`, kein Eintrag in `opencode.json`.
 - Leitwort vorn: „development plan“, „development goals“. Grenze zu `check-in` genannt, weil beide
   von Zielen und Wochen sprechen (Recherche nm6.24: „stealing triggers“).
-- Ob die Beschreibung anspringt und ob die Zeitfrage kommt, misst mentor-skills-nm6.37.
+- Anspringen in Claude Code gemessen (mentor-skills-nm6.37: 162 von 168 Läufen richtig nach
+  Schärfung), Codex und OpenCode ungemessen.
 
 ## 8. Testfälle
 

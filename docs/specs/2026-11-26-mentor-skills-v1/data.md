@@ -3,7 +3,7 @@
 Entschieden in mentor-skills-nm6.33 (26.11.2026)
 
 Grundlage: ADR 0003, 0006, 0008, 0011; mentor-skills-nm6.7, nm6.12, nm6.8, nm6.24, nm6.25, nm6.32; Beschreibungen `privacy`, `escalation`, `setup`.
-Pfade relativ zum Arbeitsordner `mentor/` (`setup/`, `templates/`, `output/`).
+Pfade relativ zum Arbeitsordner (`setup/`, `templates/`, `output/`).
 
 ## 1. Zweck
 

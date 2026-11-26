@@ -64,8 +64,9 @@ Entschieden in mentor-skills-nm6.36 (26.11.2026), Grundlage ADR 0007, ADR 0012, 
      - Dasselbe Wochenvorhaben oder Plan-Ziel scheitert dreimal in Folge (Check-ins). Gescheitert
        heißt `missed` oder `not-tried`, nicht `partly`. Eine Lücke ohne Check-in zählt nicht und
        unterbricht die Folge nicht.
-     - Dieselbe Ursache außen kommt in vier Wochen dreimal vor. „Dieselbe“ heißt gleiches
-       Stichwort in `cause` der Check-ins (Format in `check-in.md`).
+     - Dieselbe Ursache außen kommt in vier Wochen dreimal vor. „Dieselbe“ heißt
+       `cause_group: outside` und wörtlich gleiches `cause` in den Check-ins (Format in
+       `check-in.md`).
    - **Senken** auf `base`, nur wenn ein neuer Beleg den Anlass auflöst: neue Umfrage ohne
      Abweichung, Vorhaben erreicht, Muster durchbrochen. Bloßes Abwarten senkt nicht.
    - **Anlass nennen:** Jede Änderung der Stufe nennt der Coach im Gespräch, mit Anlass. Muster:

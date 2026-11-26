@@ -28,14 +28,14 @@ Tarif bestätigt immer der Nutzer. Der Vermerk hält je Punkt fest, ob er **gele
   (Paket = Agent + Modell-Anbieter + Tarif).
 - Drei Mindestpunkte: **Region** (EU oder wie im Paket beschrieben), **AVV vorhanden**,
   **Training aus** (nm6.10, nm6.15).
-- Schreibt das Ergebnis als **Paket-Vermerk** nach `mentor/setup/preferences.md`. `privacy` liest
+- Schreibt das Ergebnis als **Paket-Vermerk** nach `setup/preferences.md`. `privacy` liest
   ihn: Einlesen von Dateien still bei geprüftem Paket (nm6.8).
 - Hilft beim **Paketwechsel**: verweist auf die Einstiegsberatung und prüft danach neu (ADR 0009).
 - Richtet nichts ein. Die Einrichtung steht auf der Einstiegsberatung.
 
 ## 2. Ablauf
 
-1. **Vermerk lesen.** Steht in `mentor/setup/preferences.md` ein Vermerk: Paket, Datum, Status kurz
+1. **Vermerk lesen.** Steht in `setup/preferences.md` ein Vermerk: Paket, Datum, Status kurz
    zeigen, fragen: erneut prüfen oder lassen. Ist `plan_list_version` älter als das Datum der
    mitgelieferten `plans.md`, das sagen und erneutes Prüfen empfehlen. Kein Schreibzugriff: weiter
    mit Schritt 8.
@@ -74,7 +74,7 @@ Tarif bestätigt immer der Nutzer. Der Vermerk hält je Punkt fest, ob er **gele
 
 ## 3. Eingaben
 
-- `mentor/setup/preferences.md`: bestehender Vermerk, Nutzersprache (ADR 0008).
+- `setup/preferences.md`: bestehender Vermerk, Nutzersprache (ADR 0008).
 - **`plans.md` im Skill-Ordner von `ai-access`:** je Paket Name, Agent, Anbieter, Tarif, erwarteter
   Endpunkt und Region, Herkunft des AVV (ein Satz), Trainingsschalter ja/nein, Prüfdatum. Gepflegt
   zusammen mit der Einstiegsberatung. Sonderfälle:
@@ -85,7 +85,7 @@ Tarif bestätigt immer der Nutzer. Der Vermerk hält je Punkt fest, ob er **gele
 - Antworten des Nutzers auf drei bis fünf Fragen.
 - Kein Netzabruf. Die Einstiegsberatung wird nur verlinkt.
 
-## 4. Ablage: Paket-Vermerk in `mentor/setup/preferences.md`
+## 4. Ablage: Paket-Vermerk in `setup/preferences.md`
 
 Eigener Abschnitt, Feldnamen englisch, Text in Nutzersprache (nm6.7). Beispiele erfunden.
 
@@ -140,7 +140,7 @@ Eigener Abschnitt, Feldnamen englisch, Text in Nutzersprache (nm6.7). Beispiele 
 ---
 name: ai-access
 description: >-
-  Check whether the user's AI access (agent, model provider, plan tier) matches a checked plan from plans.md: EU region, data processing agreement, training off. Records the result in mentor/setup/preferences.md. Use at the end of /setup, after the privacy skill reports a missing plan check, or when the user says things like "check my AI access", "is my AI GDPR-compliant?", "is my data safe with this AI?" or "I switched to another agent, model or provider".
+  Check whether the user's AI access (agent, model provider, plan tier) matches a checked plan from plans.md: EU region, data processing agreement, training off. Records the result in setup/preferences.md. Use at the end of /setup, after the privacy skill reports a missing plan check, or when the user says things like "check my AI access", "is my AI GDPR-compliant?", "is my data safe with this AI?" or "I switched to another agent, model or provider".
 ---
 ```
 

@@ -1,9 +1,7 @@
 # Coach-Skill `check-in` (wöchentliche Kurzsitzung mit Wochenexperiment)
 
 Entschieden in mentor-skills-nm6.35 (26.11.2026), Grundlage ADR 0003, ADR 0007, ADR 0011,
-ADR 0012, mentor-skills-nm6.5, nm6.7, nm6.8, nm6.24, nm6.27, nm6.36. Abhängigkeiten von den noch
-offenen Entwürfen `baseline.md` (nm6.34) und `development-plan.md` sind mit **[abhängig: …]**
-markiert.
+ADR 0012, mentor-skills-nm6.5, nm6.7, nm6.8, nm6.24, nm6.27, nm6.34, nm6.36.
 
 ## 1. Zweck
 
@@ -32,7 +30,7 @@ markiert.
   chaotisch“), fragt der Coach einmal kurz, ob jetzt der Check-in dran ist (Schritt 2).
 - **Aufrufer:**
   - Selbststart bei passendem Satz, auch durch den Termintext der `.ics`-Datei („schreib
-    ‚Check-in‘“) **[abhängig: development-plan.md, Abschnitt 5, `DESCRIPTION`]**.
+    ‚Check-in‘“, development-plan.md, Abschnitt 5, `DESCRIPTION`).
   - `/coach`, wenn der Nutzer den Check-in wählt.
   - Assistent-Skills rufen `check-in` nie auf.
 - **Ruft auf:**
@@ -45,7 +43,7 @@ markiert.
   - `pushback` nach der Auswertung, um die Stufe mit dem neuen Ergebnis zu prüfen:
 
     ```
-    After you recorded the result of last week's experiment, call the Skill tool with "pushback" to re-check the level.
+    After the debrief, call the Skill tool with "pushback" to re-check the level.
     ```
 
   - `pushback` für die Spiegel-Frage, nur wenn `pushback_mirror: on` und
@@ -70,8 +68,13 @@ markiert.
     ```
 
     Weitergeben („share“) kommt im Check-in nicht vor: Er verschickt nichts.
-  - `baseline` nur nach Ja des Nutzers (Schritt 12). `baseline` behält sein eigenes Zeit-Tor
-    **[abhängig: baseline.md, Abschnitt 2, „Aufrufer“]**.
+  - `baseline` nur nach Ja des Nutzers (Schritt 12), ohne Argument. `baseline` behält sein eigenes
+    Zeit-Tor (baseline.md, Abschnitt 2, „Aufrufer“).
+  - `development-plan` nur nach Ja des Nutzers zur Zeitfrage (Schritt 13), mit `time-confirmed`:
+
+    ```
+    Call the Skill tool with "development-plan" and the argument "time-confirmed".
+    ```
 - **Kurzregeln als Rückfall** im Skill-Text, wörtlich aus den Vorlagen:
 
   ```
@@ -104,8 +107,8 @@ markiert.
     `development-plan` („development goals“), Standort ist `baseline` („where I stand“), Gespräch
     üben ist `role-play`. „development goals“ steht hier nur als Abgrenzung am Satzende, wie in
     development-plan.md umgekehrt „Weekly experiments belong to check-in“.
-  - Ob die Beschreibung anspringt und nicht mit `development-plan` konkurriert, misst
-    mentor-skills-nm6.37.
+  - Anspringen in Claude Code gemessen (mentor-skills-nm6.37: 162 von 168 Läufen richtig nach
+    Schärfung), Codex und OpenCode ungemessen.
 
 ## 3. Ablauf
 
@@ -130,15 +133,16 @@ nach der anderen.
      Nichts suchen, nichts anlegen (ADR 0003). Weiter im leichten Modus (Abschnitt 5).
    - Kein Schreibrecht: leichter Modus.
 4. **Stand lesen,** je der neueste Eintrag:
-   - Profil (`type: profile`), mit Kopf-Feldern `pushback_*`, `health_consent`
-     **[abhängig: baseline.md, Profil-Format]**.
-   - Entwicklungsplan (`type: development-plan`, `status: active`): Ziele, `check_question`,
-     `review_dates`, `survey_due`, `check_in`, `first_experiment` **[abhängig: development-plan.md,
-     Abschnitt 5; `check_question` und `first_experiment` dort offen]**.
+   - Profil (`type: profile`), mit Kopf-Feldern `pushback_*`, `health_consent` (Profil-Format aus
+     baseline.md, Abschnitt 5). Ein Eintrag mit `status: head-only` zählt als „kein Profil“ (wie
+     baseline.md, Schritt 4), auch für Schritt 12 und `profile: none`.
+   - Entwicklungsplan (`type: development-plan`, `status: active`): im Kopf `review_dates`,
+     `survey_due`, `check_in`; im Rumpf je Ziel `## Goal 1`, `## Goal 2` mit `weekly_question`
+     (development-plan.md, Abschnitt 5).
    - Die Check-ins der letzten 28 Tage (`type: check-in`), mindestens der letzte.
    - Rollenspiele seit dem letzten Check-in (`type: role-play`).
-   - Umfrage mit `status: sent` und überschrittenem `evaluate_after`
-     **[abhängig: Beschreibung stakeholder-survey]**.
+   - Umfrage mit `status: sent` und erreichtem `evaluate_after` (stakeholder-survey.md,
+     Abschnitt 5).
    - Offener Vermerk `type: referral`.
    - Fehlt das Profil, gelten die Voreinstellungen von `pushback`. Der Check-in läuft trotzdem.
 5. **Nachfrage nach Stufe 2.** Liegt ein offener Vermerk `type: referral`: einmal fragen, ob der
@@ -149,8 +153,9 @@ nach der anderen.
    bricht der Check-in ab (pushback.md, Schritt 3). „Heute nur zuhören“ regelt `pushback`; die
    Fragen laufen dann ohne Widerspruch weiter.
 7. **Auswertung des letzten Versuchs.** Grundlage ist `## Next experiment` aus dem letzten
-   Check-in, beim ersten Check-in `first_experiment` aus dem Plan, falls vorhanden.
-   - Gibt es keinen Versuch (erster Check-in ohne Plan-Vorhaben): `result: none`, weiter mit 9.
+   Check-in. Der Plan setzt kein Wochenvorhaben (development-plan.md, Schritt 11).
+   - Gibt es keinen Versuch (erster Check-in, auch der erste nach einem Plan): `result: none`,
+     weiter mit 9; dort setzt der Check-in den ersten Versuch.
    - **Lücke:** Liegt der letzte Check-in mehr als 13 Tage zurück, ein Satz ohne Vorwurf, dann
      fragen, ob der Versuch trotzdem lief. Weiß der Nutzer es nicht: `result: gap`. Eine Lücke
      zählt nicht als gescheitert und unterbricht die Folge nicht.
@@ -162,9 +167,9 @@ nach der anderen.
      2. **Ergebnis:** gemacht, teilweise, verfehlt, nicht versucht. Daraus `result`.
      3. **Vermutung:** Hat sie gestimmt? Was hast du gesehen? Daraus `hypothesis_held`.
      4. **Mitnehmen:** ein Satz, was der Nutzer daraus lernt.
-   - **Wochenfrage des Plans:** Hat das Ziel des Versuchs eine `check_question`, stellt der Coach
-     sie mit der gemeinsamen Skala (Abschnitt 5). Daraus `check_score`
-     **[abhängig: development-plan.md, Schritt 8, offen]**.
+   - **Wochenfrage des Plans:** Hat das Ziel des Versuchs im Plan eine `weekly_question` (unter
+     `## Goal N`), stellt der Coach sie mit der gemeinsamen Skala (Abschnitt 5). Daraus
+     `check_score`.
    - **Rollenspiel:** Gab es seit dem letzten Check-in einen Eintrag `type: role-play`, darf der
      Coach daran anknüpfen: ob das geübte Gespräch stattfand und ob die Variante trug. Ein Satz,
      keine eigene Auswertung.
@@ -206,23 +211,26 @@ nach der anderen.
     > Stärke in dein Profil auf. Einverstanden?
 
     - Ja: `privacy` „store“, dann neuer Profil-Eintrag als vollständiger Stand, `source: check-in`,
-      `## Changes` mit Anlass **[abhängig: baseline.md, „Fortschreiben oder je Lauf neuer
-      Eintrag?“, offen]**.
+      `## Changes` mit Anlass (baseline.md, Abschnitt 5: je Lauf eine neue Datei).
     - Nein: Das Profil bleibt, der Check-in-Eintrag vermerkt nichts dazu.
 12. **Standort anbieten** (nur ohne Profil). Beim ersten Check-in ohne Profil als Frage, danach
     höchstens alle vier Wochen (`baseline_offered`, Abschnitt 5). Muster:
     > Mit einem Standort kann ich deine Versuche an deinen Zielen messen. Etwa 30 Minuten,
     > jetzt oder ein andermal?
 13. **Anschluss-Hinweise,** je höchstens ein Satz, kein Aufruf ohne Ja:
-    - Review-Datum des Plans erreicht: `development-plan` anbieten **[abhängig:
-      development-plan.md, Schritt 10, offen]**.
+    - Review-Datum des Plans erreicht: die Überprüfung anbieten, zuerst die Zeitfrage. Muster:
+      > Dein Plan ist zur Überprüfung dran, etwa 30 Minuten. Passt das jetzt?
+
+      Bei Ja `development-plan` mit `time-confirmed` aufrufen (Abschnitt 2), bei Nein ein Satz, wie
+      es später startet.
     - `survey_due` erreicht: `stakeholder-survey` anbieten.
-    - **Offene Umfrage:** `status: sent` und `evaluate_after` überschritten: einmal je Umfrage
+    - **Offene Umfrage:** `status: sent` und `evaluate_after` erreicht: einmal je Umfrage
       erwähnen, dass die Auswertung ansteht (`survey_reminded`, Abschnitt 5).
     - **Kein Wochentermin** (kein `check_in` im Plan, kein Plan): einmal anbieten, eine `.ics`-Datei
       für den wöchentlichen Check-in anzulegen (`ics_offered`, Abschnitt 5). Bei Ja fragt der Coach
-      Wochentag und Uhrzeit und schreibt die Datei im Format und am Ort aus development-plan.md
-      **[abhängig: development-plan.md, Abschnitt 5 „Kalendertermin“, Ort dort offen]**.
+      Wochentag und Uhrzeit und schreibt die Datei (Abschnitt 5, „`.ics`-Datei“).
+    - **Serie ohne Plan abgelaufen** (`UNTIL` in `output/check-in.ics` erreicht, kein Plan): beim nächsten
+      Check-in einmal einen neuen Termin anbieten (`ics_offered`).
 14. **Ablegen.** Zusammenfassung in höchstens fünf Zeilen zeigen, mit vollem Dateipfad. Dann
     `privacy` „store“ aufrufen und den Check-in-Eintrag schreiben (Abschnitt 5). Abbruch vor diesem
     Schritt: Der Coach bietet an, das Bisherige abzulegen; der Eintrag trägt dann `status: partial`.
@@ -242,7 +250,9 @@ nach der anderen.
   - Umfragen mit `status: sent` (nur `status`, `evaluate_after`).
   - Offener Vermerk `type: referral`.
   - Optional eine Datei des Nutzers (etwa Notizen zur Woche), vorher `privacy` „read“.
-  - Leichter Modus: die Check-in-Zeile und die Gegenwind-Zeile im Kopierblock.
+  - Leichter Modus: die Check-in-Zeile und die Gegenwind-Zeile im Kopierblock, dazu der
+    Plan-Block aus `development-plan` und der Profil-Block aus `baseline`, falls der Nutzer sie in
+    der Projekt-Anweisung hat.
 - **Liest nicht:** Inhalte der Umfrage-Auswertungen. Die liest `pushback` selbst.
 
 ## 5. Ablage
@@ -263,13 +273,13 @@ nach der anderen.
 | `date` | Datum | Pflicht nach `storage.md`; Vier-Wochen-Fenster |
 | `type` | `check-in` | dto. |
 | `status` | `complete` / `partial` | Abbruch vor Schritt 14 |
-| `profile` | Dateiname oder `none` | ohne Profil erkennbar |
+| `profile` | Dateiname oder `none` (auch bei nur `status: head-only`) | ohne Profil erkennbar |
 | `plan` | Dateiname oder `none` | Bezug zum aktiven Plan |
-| `experiment_id` | Datum des Check-ins, der den ausgewerteten Versuch zuerst gesetzt hat; `plan` für `first_experiment`; leer bei `result: none` | „dasselbe Wochenvorhaben dreimal in Folge“ |
+| `experiment_id` | Datum des Check-ins, der den ausgewerteten Versuch zuerst gesetzt hat; leer bei `result: none` | „dasselbe Wochenvorhaben dreimal in Folge“ |
 | `goal` | `goal-1` / `goal-2` / `none` | „dasselbe Plan-Ziel dreimal in Folge“ |
 | `result` | `done` / `partly` / `missed` / `not-tried` / `gap` / `none` | Zählung „gescheitert“ |
 | `hypothesis_held` | `yes` / `no` / `unclear` | Auswertung der Vermutung |
-| `check_score` | Wert der gemeinsamen Skala (unten); leer ohne `check_question` | **[abhängig: development-plan.md]** |
+| `check_score` | Wert der gemeinsamen Skala (unten); leer ohne `weekly_question` | Antwort auf die Wochenfrage; Vergleich mit dem Profil in der Überprüfung (development-plan.md, Schritt 6a) |
 | `cause_group` | `outside` / `inside` / `choice` / `none` | „Ursache außen“ |
 | `cause` | freies Stichwort in Nutzersprache, Rolle statt Name; leer bei `none` | „dieselbe Ursache“ |
 | `role_play` | Dateiname des angeknüpften Rollenspiels oder leer | Bezug |
@@ -279,6 +289,12 @@ nach der anderen.
 | `baseline_offered` | `yes` / `no` | Standort-Angebot ohne Profil, alle vier Wochen |
 | `survey_reminded` | Dateiname der Umfrage oder leer | Hinweis einmal je Umfrage |
 | `ics_offered` | `yes` / `no` | `.ics`-Angebot einmal |
+
+- **Leerwert:** Aufzählungsfelder nutzen `none`, wo die Tabelle es so nennt; freie Felder ohne
+  Wert bleiben leer.
+- **Ziele:** `goal-1` und `goal-2` sind `## Goal 1` und `## Goal 2` des aktiven Plans. Mit einem
+  neuen Plan beginnt die Zählung von vorn; „dreimal in Folge“ zählt nur innerhalb
+  eines Plans.
 
 **Gemeinsame Skala** mit Selbstbild im Profil und Stakeholder-Umfrage, damit `pushback`
 Abweichungen um eine Antwortstufe prüfen kann (nm6.36). Fünf Häufigkeitsstufen plus eine
@@ -327,12 +343,17 @@ Ausweichantwort; Feldwerte englisch, im Gespräch in Nutzersprache:
 
 - Nur nach Ja in Schritt 11, im Format aus baseline.md, `source: check-in`.
 - Kopf-Felder schreibt `pushback` selbst (pushback.md, Abschnitt 5). Ohne Profil legt `pushback`
-  nach baseline.md einen Eintrag `status: head-only` an **[abhängig: baseline.md, offen]**.
+  nach baseline.md einen Eintrag `status: head-only` an (baseline.md, Abschnitt 5).
 
 ### `.ics`-Datei
 
-- Nur nach Ja in Schritt 13, ohne vorhandenen Wochentermin. Format, Ort und Termintext wie in
-  development-plan.md, ohne Ziel und ohne Person im Text **[abhängig: development-plan.md]**.
+- Nur nach Ja in Schritt 13, ohne vorhandenen Wochentermin. Format, Ort (`output/check-in.ics`)
+  und Termintext wie in development-plan.md, Abschnitt 5 „Kalendertermin“, ohne Ziel und ohne
+  Person im Text.
+- **Abweichung:** `UNTIL` ist 12 Wochen nach dem ersten Termin, weil es kein `horizon_end` gibt
+  (Adrian, 26.11.2026). Nach Ablauf bietet der Check-in beim nächsten Check-in einmal einen neuen
+  Termin an (Schritt 13).
+- Entsteht später ein Plan, legt `development-plan` seine eigene Serie an; die alte läuft aus.
 
 ### Leichter Modus (keine Ablage)
 
@@ -373,15 +394,5 @@ Ausweichantwort; Feldwerte englisch, im Gespräch in Nutzersprache:
   nicht belegt, wie die Schwellen in pushback.md.
 - **Gleiche Ursache per Wortgleichheit:** Ob das Modell frühere Stichworte zuverlässig wörtlich
   übernimmt, zeigt erst ein Test mit mehreren Wochen.
-- **Anspringen:** Beschreibung gegen `development-plan` und `baseline` messen (mentor-skills-nm6.37).
-- **Abhängigkeiten aus offenen Entwürfen:** Profil-Format und Fortschreiben (baseline.md);
-  `check_question`, `first_experiment`, Review-Weg, `.ics`-Format und -Ort (development-plan.md);
-  `status: sent` und `evaluate_after` (stakeholder-survey); Eintrag `type: role-play` (role-play).
-- **Nachzug in anderen Texten** (nicht Teil dieser Datei):
-  - setup.md: `type: referral` und `type: role-play` in die Arten der Ablage.
-  - escalation.md: Dateiname und `status: open/closed` des Vermerks.
-  - pushback.md: Aufruf nach der Auswertung; Definition „dieselbe Ursache“ über `cause_group` und
-    `cause`; Gegenwind-Zeile im leichten Modus mit Datum der letzten Spiegel-Frage; „gescheitert“
-    = `missed`, `not-tried`.
-  - baseline.md: gemeinsame Skala für `self_rating`.
-  - GLOSSARY „Experiment“: „Vermutung“ statt „Hypothese“.
+- **Anspringen:** in Claude Code gemessen (mentor-skills-nm6.37: 162 von 168 Läufen richtig nach
+  Schärfung), Codex und OpenCode ungemessen.

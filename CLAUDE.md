@@ -5,8 +5,9 @@ und einen **persönlichen Assistenten**. Vorbild in Aufbau und Verteilung:
 [mattpocock/skills](https://github.com/mattpocock/skills). Zielgruppe: Führungskräfte
 mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbstermächtigung).
 
-**Stand:** Konzeptphase. Es gibt noch keinen Skill. Einstieg: `docs/handoff/` (neueste
-Datei), danach die Wayfinder-Karte in Beads (`bd list -l wayfinder:map`).
+**Stand:** Spec für Version 1 liegt zur Abnahme vor, gebaut ist noch kein Skill. Einstieg:
+`docs/specs/2026-11-26-mentor-skills-v1.md`, die Skills im Einzelnen in den Anhängen im
+gleichnamigen Ordner daneben.
 
 ## Aufbau (geplant, siehe ADR 0001)
 

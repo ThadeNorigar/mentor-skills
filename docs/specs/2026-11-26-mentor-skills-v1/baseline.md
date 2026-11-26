@@ -146,8 +146,9 @@ mentor-skills-nm6.4, nm6.5, nm6.7, nm6.8, nm6.24, nm6.27, nm6.29, nm6.30, nm6.36
   - Neue Datei schreiben: `baseline`, `check-in` (nur wenn sich Inhalt ändert),
     `stakeholder-survey`.
   - Am selben Tag wird der Tageseintrag überschrieben.
-  - Kopf-Felder (`pushback_*`, `health_consent*`) ändern `pushback` und `privacy` im neuesten
-    Eintrag, ohne neue Datei.
+  - Kopf-Felder ändern im neuesten Eintrag, ohne neue Datei: `pushback_*` schreibt `pushback`,
+    `health_consent*` der aufrufende Skill nach dem `privacy`-Aufruf (`privacy` schreibt selbst
+    nichts, privacy.md, Abschnitt 5).
   - Gründe: Regel „eine Datei je Eintrag“ in `storage.md`; „neuester Profil-Eintrag“ in
     `pushback.md`; die alte Selbsteinschätzung bleibt als Beleg für `pushback` erhalten.
 - **Kein Profil vorhanden, aber ein Kopf-Feld muss geschrieben werden** (etwa `pushback_permission`
@@ -160,7 +161,7 @@ mentor-skills-nm6.4, nm6.5, nm6.7, nm6.8, nm6.24, nm6.27, nm6.29, nm6.30, nm6.36
 |---|---|---|
 | `date` | Datum des Eintrags | jeder schreibende Skill |
 | `type` | `profile` | dto. |
-| `source` | `baseline` / `check-in` / `stakeholder-survey` / `pushback` / `privacy` | dto. |
+| `source` | `baseline` / `check-in` / `stakeholder-survey` / `pushback`; beim Gesundheits-Vermerk nach `privacy` der Name des aufrufenden Skills | dto. |
 | `status` | `complete` / `partial` / `head-only` | dto. |
 | `baseline_date` | Datum des letzten vollständigen Standorts | `baseline` |
 | `health_consent`, `health_consent_date` | `yes` / `no`, Datum | Aufrufer nach `privacy` (Schritt 6) |
@@ -188,7 +189,9 @@ Lauf selbst ändert.
   „gelingt oft“, „gelingt meist“, „gelingt fast immer“ (in Nutzersprache). Feldwerte `rarely`, `sometimes`,
   `often`, `mostly`, `almost-always`, dazu `cannot-judge` (Tabelle in `check-in.md`, nm6.35). `stakeholder-survey`
   übernimmt dieselbe Skala, damit `pushback` die Abweichung „um mindestens eine Antwortstufe“
-  prüfen kann (nm6.36).
+  prüfen kann (nm6.36). Die Form „gelingt …“ gilt nur für die Selbsteinschätzung im Profil
+  (`baseline`, `development-plan`); `check-in`, `stakeholder-survey` und `pushback` nutzen die
+  kurzen Wörter (selten bis fast immer).
 - **Kein Abschnitt Vier-Stile in V1** (nm6.27).
 - **`privacy` vor jedem Schreiben:** andere Personen nur als Rolle, Art.-9-Angaben anderer nie,
   eigene Gesundheit nur bei `health_consent: yes`, sonst neutral („Belastung“).
@@ -238,8 +241,8 @@ description: >-
   bei jeder Frage nach Stärken anspringt; das Zeit-Tor fängt übrige Fehlstarts ab.
 - Abgrenzung: Wochenrückblick ist `check-in`, Ziele festlegen ist `development-plan`, Feedback
   anderer holen ist `stakeholder-survey`.
-- Ob die Beschreibung anspringt und nicht mit `development-plan` konkurriert, misst
-  mentor-skills-nm6.37.
+- Anspringen in Claude Code gemessen (mentor-skills-nm6.37: 162 von 168 Läufen richtig nach
+  Schärfung), Codex und OpenCode ungemessen.
 
 ## 8. Testfälle
 

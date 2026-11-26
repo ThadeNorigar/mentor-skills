@@ -11,7 +11,7 @@ ADR 0012, mentor-skills-nm6.7, nm6.8, nm6.24, nm6.27, nm6.36
 - Auf Wunsch zuerst ein kurzer **Gesprächsleitfaden** (Ziel, Kernsatz, erwartete Einwände). Damit
   übernimmt `role-play` das „Vorbereiten“ aus ADR 0011.
 - Dann spielt der Agent das **Gegenüber** realistisch, danach folgt eine **Auswertung**: was wirkte,
-  was nicht, eine Variante zum erneuten Üben (`docs/entwurf/skill-uebersicht.html`, /rollenspiel).
+  was nicht, eine Variante zum erneuten Üben (Katalog der Spec, Zeile role-play).
 - Sparring und Rollenspiel gehen mit KI allein, als Übung (Recherche
   `2026-11-17-executive-coaching.md`, Werkzeuge). Ablauf Lage, Rollenspiel, Nachbesprechung
   angelehnt an promptmetrics/coach-skill (MIT, Recherche `2026-11-16-bestehende-skillsets.md`), in
@@ -47,7 +47,7 @@ ADR 0012, mentor-skills-nm6.7, nm6.8, nm6.24, nm6.27, nm6.36
   ```
   Before the role-play starts, call the Skill tool with "pushback" for the permission only.
   Before you debrief the role-play, call the Skill tool with "pushback".
-  After the debrief, call the Skill tool with "pushback" to check the level against new evidence.
+  After the debrief, call the Skill tool with "pushback" to re-check the level.
   Before you read the file, call the Skill tool with "privacy" for the handover "read".
   Before you write to the coaching history, call the Skill tool with "privacy" for the handover "store".
   ```
@@ -278,15 +278,7 @@ description: >-
 
 ## 7. Offene Punkte
 
-- **Nachzug in anderen Texten:**
-  - `setup.md`: Die Arten in `storage.md` (`rules`) um `role-play` ergänzen; `referral` fehlt dort
-    ebenfalls.
-  - `privacy.md`: Die Liste unter „Ablegen“ um Übungs-Einträge ergänzen.
-  - `pushback.md`: Aufrufer `role-play` an drei Stellen (Erlaubnis vor dem Spiel, Auswertung,
-    Stufenprüfung danach); Stufenprüfung nach der Sitzung auch für `check-in` und
-    `stakeholder-survey`.
-  - ADR 0011: Vermerk, dass `role-play` beide Zweige („vorbereiten oder üben“) übernimmt.
 - **Kopf-Felder ohne Profil:** Schreibt `pushback` aus einem Rollenspiel ohne Profil, gilt die Regel
-  aus `baseline` (`status: head-only`), die mentor-skills-nm6.34 noch entscheidet.
+  aus `baseline` (`status: head-only`), entschieden in baseline (Abschnitt 5).
 - **Anspringen** (gemessen in mentor-skills-nm6.37, Claude Code): „üben“ und „spiel meinen …“
   starten `role-play` zuverlässig; „vorbereiten“ löst erst die Frage „Material oder üben?“ aus.

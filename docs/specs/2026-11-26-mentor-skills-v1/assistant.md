@@ -42,7 +42,7 @@ disable-model-invocation: true
 0. **Vorrang der Eskalationsregel**, in jedem Schritt: Bei Zeichen der Stufen 1 und 2 ruft
    `/assistant` `escalation` auf; die Aufgabe ruht (`escalation.md`, Abschnitt 4). Eine Fachfrage
    (Recht, Steuern) ist hier Teil des Auftrags und geht an den Fach-Skill, der sie selbst abgrenzt.
-1. **Anleitungen lesen:** nur `mentor/setup/preferences.md` (Sprache) und `tools.md` (installierte
+1. **Anleitungen lesen:** nur `setup/preferences.md` (Sprache) und `tools.md` (installierte
    fremde Skills). Fehlen sie: ein Satz „Öffne den Agenten im Arbeitsordner oder starte `/setup`“
    (ADR 0003), dann trotzdem weiter in der Sprache des Nutzers.
 2. **Aufgabe schon mitgegeben?** (`/assistant Mach mir Folien zu den Quartalszahlen`): Übersicht
@@ -61,7 +61,7 @@ disable-model-invocation: true
    > Woran sitzt du gerade?
    - Fehlt ein nötiger fremder Skill laut `tools.md` (etwa `pptx`), steht hinter der Zeile
      „(braucht noch eine Installation, sag Bescheid)“. Kein Abbruch.
-   - **Board-Hinweis** (aus `tasks.md`, Schritt 3.8): Gibt es `mentor/tasks/board.md`, steht vor
+   - **Board-Hinweis** (aus `tasks.md`, Schritt 3.8): Gibt es `tasks/board.md`, steht vor
      der Frage ein Satz, wie viele **eigene** Karten überfällig sind, blockiert sind oder seit mehr
      als 14 Tagen in derselben Spalte stehen. Nichts, wenn alles ruhig ist. Nur Zahlen, keine
      Kartentexte (Mitleser am Bildschirm).
@@ -113,9 +113,9 @@ Datei-Skill der Oberfläche liefern Text.
 
 - Optional: Aufgabe als Argument nach `/assistant`.
 - Erste Aufgabe des Nutzers, frei formuliert, getippt oder diktiert.
-- Aus `mentor/setup/`: `preferences.md` (`language`), `tools.md` (`installed-skills`, für den
+- Aus `setup/`: `preferences.md` (`language`), `tools.md` (`installed-skills`, für den
   Installationszusatz in der Übersicht).
-- `mentor/tasks/board.md`: nur Kopf-Felder der Karten (Besitzer, Fälligkeit, Spalte, Spaltendatum,
+- `tasks/board.md`: nur Kopf-Felder der Karten (Besitzer, Fälligkeit, Spalte, Spaltendatum,
   blockiert), für den Board-Hinweis.
 
 ## Ablage

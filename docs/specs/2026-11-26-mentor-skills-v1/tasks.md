@@ -60,11 +60,11 @@ und verschieben, Swimlanes nach Serviceklasse, Verweildauer je Spalte, eigene Te
 
 ## 3. Ablauf
 
-1. **Anleitungen lesen:** `mentor/setup/preferences.md` (Sprache, Paket-Vermerk),
-   `mentor/setup/tools.md` (Notizwerkzeug: Obsidian ja/nein). Fehlen sie: ein Satz „Agent im
+1. **Anleitungen lesen:** `setup/preferences.md` (Sprache, Paket-Vermerk),
+   `setup/tools.md` (Notizwerkzeug: Obsidian ja/nein). Fehlen sie: ein Satz „Agent im
    Arbeitsordner öffnen oder `/setup` starten“ (ADR 0003); weiterarbeiten.
 2. **Board laden oder anlegen.**
-   - `mentor/tasks/board.md` lesen. Fehlt die Datei, beim ersten Bedarf anlegen: sechs Spalten,
+   - `tasks/board.md` lesen. Fehlt die Datei, beim ersten Bedarf anlegen: sechs Spalten,
      vier Swimlanes, ohne WIP-Limit, ein Satz an den Nutzer, wo das Board liegt.
    - **Selbst heilen:** Jede Karte merkt sich Spalte und Eintrittsdatum (Abschnitt 5). Steht eine
      Karte in einer anderen Spalte als vermerkt (in Obsidian gezogen), setzt der Agent die neue
@@ -119,19 +119,19 @@ Block ein oder lädt die Datei hoch. Keine HTML-Ansicht, keine .ics, kein Hinwei
 - **Fragt:** nur bei mehrdeutiger Karte, beim Aufnehmen aus `minutes` (Ja/Nein, gestellt von
   `minutes`) und ob eine .ics gewünscht ist.
 - **Liest:**
-  - `mentor/tasks/board.md`;
+  - `tasks/board.md`;
   - ein vom Nutzer genanntes Protokoll von `minutes` (fester Aufgabenabschnitt, `minutes.md`
     Abschnitt 5); andere Listen nur, wenn der Nutzer sie ausdrücklich gibt;
-  - `mentor/setup/preferences.md`, `mentor/setup/tools.md`.
+  - `setup/preferences.md`, `setup/tools.md`.
 - **Liest nicht:** Kalender, Postfach, Jira, Planner, Notion, andere Boards.
 
 ## 5. Ablage
 
-- **Arbeitsergebnis** (Glossar), aber ein lebendes: liegt fest in `mentor/tasks/`, nicht neben
+- **Arbeitsergebnis** (Glossar), aber ein lebendes: liegt fest in `tasks/`, nicht neben
   einer Quelldatei und nicht in `output/`. Nichts nach `history/`.
-  - `mentor/tasks/board.md`: das Board, einzige Wahrheit.
-  - `mentor/tasks/board.html`: Ansicht, bei jeder Änderung neu erzeugt, nie von Hand gepflegt.
-  - `mentor/tasks/JJJJ-MM-TT-<karte>.ics`: je Termin eine Datei.
+  - `tasks/board.md`: das Board, einzige Wahrheit.
+  - `tasks/board.html`: Ansicht, bei jeder Änderung neu erzeugt, nie von Hand gepflegt.
+  - `tasks/JJJJ-MM-TT-<karte>.ics`: je Termin eine Datei.
 - Behält Namen der Besitzer (privacy.md). Gesundheitsangaben über Dritte kommen nie auf eine Karte.
 - **Aufbau von `board.md`** (Obsidian-Kanban-Format, Text in Nutzersprache):
 

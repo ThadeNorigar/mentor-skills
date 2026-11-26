@@ -1,9 +1,9 @@
 # Coach-Skill `stakeholder-survey` (Stakeholder-Umfrage)
 
 Entschieden in mentor-skills-nm6.35 (26.11.2026), Grundlage ADR 0003, 0006, 0007, 0011, 0012;
-mentor-skills-nm6.5, nm6.7, nm6.8, nm6.24, nm6.25, nm6.27, nm6.33, nm6.36. Bezug auf die Entwürfe
-`baseline.md` (Profil-Format, `self_rating`) und `development-plan.md` (Beobachter, `survey_due`,
-`type: survey`), beide noch nicht entschieden.
+mentor-skills-nm6.5, nm6.7, nm6.8, nm6.24, nm6.25, nm6.27, nm6.33, nm6.36. Bezug auf `baseline.md`
+(Profil-Format, `self_rating`) und `development-plan.md` (Beobachter, `survey_due`), beide
+entschieden in mentor-skills-nm6.34.
 
 ## 1. Zweck
 
@@ -37,7 +37,7 @@ mentor-skills-nm6.5, nm6.7, nm6.8, nm6.24, nm6.25, nm6.27, nm6.33, nm6.36. Bezug
   - Selbststart bei passendem Satz des Nutzers.
   - `/coach`, wenn der Nutzer die Umfrage wählt oder `survey_due` aus dem Entwicklungsplan
     erreicht ist (Wegweiser-Rolle, nm6.31).
-  - `development-plan`: nur Hinweis am Ende, kein Aufruf (Entwurf Schritt 15).
+  - `development-plan`: nur Hinweis am Ende, kein Aufruf (development-plan.md, Schritt 15).
   - `check-in`: erwähnt eine offene Umfrage einmal, sobald `evaluate_after` erreicht ist.
 - **Ruft auf:**
   - `pushback` zu Beginn jeder Phase, mit der Aufrufzeile aus `pushback.md`:
@@ -50,7 +50,7 @@ mentor-skills-nm6.5, nm6.7, nm6.8, nm6.24, nm6.25, nm6.27, nm6.33, nm6.36. Bezug
     und eine Stufenänderung noch in dieser Sitzung nennt (Stufenprüfung).
 
     ```
-    After you have stored the survey results, call the Skill tool with "pushback" to re-check the level.
+    After the debrief, call the Skill tool with "pushback" to re-check the level.
     ```
 
   - `escalation` fortlaufend, sobald ein Zeichen fällt:
@@ -103,7 +103,8 @@ mentor-skills-nm6.5, nm6.7, nm6.8, nm6.24, nm6.25, nm6.27, nm6.33, nm6.36. Bezug
   - Kollisionsgefahr: Bittet der Nutzer, eine **Mitarbeiterbefragung** zu bauen, die nicht ihn
     selbst betrifft, ist das kein Coaching (Grenze in Abschnitt 6). Die Beschreibung nennt deshalb
     „how people see them“, nicht „survey“ allein. Ob sie trifft und nicht mit `document` oder
-    `data` (Antworten als Tabelle) kollidiert, misst mentor-skills-nm6.37.
+    `data` (Antworten als Tabelle) kollidiert: in Claude Code gemessen (mentor-skills-nm6.37: 162
+    von 168 Läufen richtig nach Schärfung), Codex und OpenCode ungemessen.
 
 ## 3. Ablauf
 
@@ -114,7 +115,7 @@ mentor-skills-nm6.5, nm6.7, nm6.8, nm6.24, nm6.25, nm6.27, nm6.33, nm6.36. Bezug
    Abschnitt 7. Stufe 3 (etwa „Darf ich mein Team befragen?“): Verweis an die Berufsgruppe, die
    Umfrage läuft weiter.
 2. **Setup lesen:** `setup/storage.md` (Ablage), `setup/preferences.md` (`language`, `country`),
-   `setup/tools.md` (`cloud`, `approval`, Formular-Werkzeug falls vermerkt).
+   `setup/tools.md` (`cloud`, `approval`, `forms`, falls vermerkt).
    - Fehlen die Anleitungen: ein Satz „Agent im Arbeitsordner öffnen oder `/setup` starten“. Nichts
      suchen, nichts anlegen (ADR 0003). Weiter im leichten Modus (Abschnitt 5).
 3. **Offener Verweis-Vermerk:** Liegt ein Eintrag `type: referral` mit „Nachfrage offen“, fragt der
@@ -266,7 +267,7 @@ mentor-skills-nm6.5, nm6.7, nm6.8, nm6.24, nm6.25, nm6.27, nm6.33, nm6.36. Bezug
       `## Outside view` gefüllt, `## Changes` mit Anlass („Umfrage vom …“). Format nach `baseline`.
       Korrigiert der Nutzer, gilt seine Fassung, solange sie die Zahlen nicht ändert.
       Ohne Profil: kein Profil-Eintrag, nur die Umfrage; Angebot `baseline`.
-22. **`pushback` erneut aufrufen** (Schritt 2, zweite Aufrufzeile). `pushback` hebt bei Abstand ab
+22. **`pushback` erneut aufrufen** (Abschnitt 2, zweite Aufrufzeile). `pushback` hebt bei Abstand ab
     einer Stufe auf `raised` oder senkt bei einer Wiederholung ohne Abstand auf `base` und nennt
     den Anlass.
 23. **Abschluss:** Ein Satz zum nächsten Schritt: Erkenntnis in den Check-in oder den Plan; neue
@@ -281,7 +282,7 @@ mentor-skills-nm6.5, nm6.7, nm6.8, nm6.24, nm6.25, nm6.27, nm6.33, nm6.36. Bezug
   Antwort (bei Antworten mit Absender), Wahl am Ende der Auswertung.
 - **Liest:**
   - `setup/preferences.md` (`language`, `country`), `setup/storage.md` (Ort, Dateiregeln),
-    `setup/tools.md` (`cloud`, `approval`, Formular-Werkzeug).
+    `setup/tools.md` (`cloud`, `approval`, `forms`).
   - Neuestes Profil: `## Focus topics` mit `self_rating`, Kopf-Felder für `pushback` und
     `health_consent`.
   - Aktiver Entwicklungsplan: Ziele, `observers`, `survey_due`.
@@ -298,7 +299,7 @@ mentor-skills-nm6.5, nm6.7, nm6.8, nm6.24, nm6.25, nm6.27, nm6.33, nm6.36. Bezug
 
 - Ort und Dateiregeln aus `setup/storage.md`: eine Datei je Umfrage, Name
   `JJJJ-MM-TT-survey.md` mit dem Datum des Versands. Feldnamen englisch, Text in Nutzersprache
-  (nm6.7). `type: survey` wie im Entwurf `development-plan.md`.
+  (nm6.7). `type: survey` wie in `setup.md` (Arten der Ablage).
 - **Eine Datei für beide Phasen:** angelegt beim Versand, ergänzt bei der Auswertung. So findet die
   zweite Sitzung den Faden über `status: sent`, ohne Gesprächsverlauf.
 
@@ -316,6 +317,9 @@ mentor-skills-nm6.5, nm6.7, nm6.8, nm6.24, nm6.25, nm6.27, nm6.33, nm6.36. Bezug
 | `evaluate_after` | Datum | Versand |
 | `responses` | Anzahl je Rollengruppe | Auswertung |
 | `evaluated_date` | Datum | Auswertung |
+
+- **Leerwert:** Aufzählungsfelder nutzen `none`, wo die Tabelle es so nennt; freie Felder ohne
+  Wert bleiben leer.
 
 | Abschnitt (Rumpf) | Inhalt | Geschrieben |
 |---|---|---|
@@ -335,7 +339,7 @@ mentor-skills-nm6.5, nm6.7, nm6.8, nm6.24, nm6.25, nm6.27, nm6.33, nm6.36. Bezug
 ### Was nicht abgelegt wird
 
 - Namen der Befragten, Mailadressen, Zuordnung Antwort zu Person.
-- Einzelantworten und wörtliche Zitate (nm6.8: Rollen, keine Einzelantworten mit Namen; Entwurf
+- Einzelantworten und wörtliche Zitate (nm6.8: Rollen, keine Einzelantworten mit Namen;
   `baseline.md`: keine wörtlichen Zitate Dritter).
 - Rohantworten: Sie bleiben, wo der Nutzer sie hat (Postfach, Formular, Papier). Der Skill sagt
   einmal, dass der Nutzer sie nach der Auswertung löschen kann.
@@ -377,16 +381,9 @@ mentor-skills-nm6.5, nm6.7, nm6.8, nm6.24, nm6.25, nm6.27, nm6.33, nm6.36. Bezug
 
 ## 7. Offene Punkte
 
-- **Nachzuziehen in anderen Texten** (nicht Teil dieser Datei):
-  - `pushback.md`: zweiter Aufruf nach der Auswertung als Moment in Abschnitt 2; Selbsteinschätzung
-    ohne Profil aus dem Umfrage-Eintrag lesen (Schritt 4, Beleg „Abweichung“).
-  - `baseline.md`: Skala für `self_rating` mit den fünf Wörtern festschreiben.
-  - `check-in`: Satz zur offenen Umfrage nach `evaluate_after` (mentor-skills-nm6.35, gleiches Ticket).
-  - `skill-uebersicht.html`: „verschickt sie über das Werkzeug des Nutzers“ ersetzen durch „der
-    Nutzer verschickt selbst“.
 - **Schwellen gesetzt, nicht belegt:** 3 Antworten, 3 je Rollengruppe, 10 Tage Frist, Gleichstand
   beim Median zugunsten der Selbsteinschätzung. Ein Praxistest kann sie ändern.
-- **Anspringen:** Ob die Beschreibung trifft und nicht mit `document` oder `data` kollidiert, misst
-  mentor-skills-nm6.37.
+- **Anspringen:** in Claude Code gemessen (mentor-skills-nm6.37: 162 von 168 Läufen richtig nach
+  Schärfung), Codex und OpenCode ungemessen.
 - **Cloud-Formular** (Anlegen über einen Anschluss) nach V1; bräuchte eine Werkzeugfrage in
   `/setup` und eine Recherche zu Anschlüssen (nm6.25 kennt keine Formulare).

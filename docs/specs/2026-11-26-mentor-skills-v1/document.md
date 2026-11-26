@@ -45,7 +45,7 @@ kollidiert (PDF voller Tabellen), prüft mentor-skills-nm6.37.
 
 ## Ablauf
 
-1. **Anleitungen lesen:** `mentor/setup/tools.md` (Dokumente und Folien, Cloud-Freigabe),
+1. **Anleitungen lesen:** `setup/tools.md` (Dokumente und Folien, Cloud-Freigabe),
    `templates.md`, `preferences.md`. Fehlen sie, ein Satz: Agent im Arbeitsordner öffnen oder
    `/setup` starten (ADR 0003); weiterarbeiten.
 2. **Eingabedatei einlesen:** zuerst `privacy` (Datenübergang Einlesen; still bei geprüftem
@@ -54,7 +54,7 @@ kollidiert (PDF voller Tabellen), prüft mentor-skills-nm6.37.
    Vertragsentwurf mit sichtbaren Änderungen und schreibe dir eine Antwort an die Gegenseite,
    eine Seite, sachlicher Ton.“ Fehlendes (Empfänger, Zweck, Länge) als Annahme vorschlagen,
    nicht abfragen. Der Nutzer bestätigt oder korrigiert.
-4. **Vorlage:** Firmenvorlage aus `templates.md` / `mentor/templates/` (Briefbogen,
+4. **Vorlage:** Firmenvorlage aus `templates.md` / `templates/` (Briefbogen,
    Berichtsformat). Ist `templates.md` leer, einmal fragen, Antwort vermerken, auch „keine“. Ohne
    Vorlage wählt `docx` das Aussehen selbst.
 5. **Gliederung bestätigen** bei allem über einer Seite. Entfällt bei kurzem Brief oder Memo, bei
@@ -89,11 +89,11 @@ Nutzer je Gespräch hoch. `privacy` läuft gleich (nur Anweisungen).
 - Auftrag in eigenen Worten, getippt oder diktiert.
 - Optional: Quelldatei (.docx, .pdf, .odt, Google-Docs-Export, Mail-Text), Stichpunkte,
   Beispieltext für den Ton.
-- Aus `mentor/setup/`: Werkzeug, Cloud-Freigabe, Firmenvorlage, Sprache, Paket-Vermerk.
+- Aus `setup/`: Werkzeug, Cloud-Freigabe, Firmenvorlage, Sprache, Paket-Vermerk.
 
 ## Ablage
 
-- Arbeitsergebnis (Glossar): neben der Quelldatei, ohne Quelle in `mentor/output/`. Behält
+- Arbeitsergebnis (Glossar): neben der Quelldatei, ohne Quelle in `output/`. Behält
   Namen; Schutz ist die Vorschau vor der Weitergabe (nm6.8).
 - **Nichts nach `history/`**: Dokumente sind kein Coaching-Verlauf.
 - Bearbeitete Dateien bekommen einen neuen Namen (`<name>-v2.docx`), das Original bleibt.

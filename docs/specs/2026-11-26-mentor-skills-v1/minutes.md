@@ -69,7 +69,7 @@ Aufgaben mit Verantwortlichem und Termin.
 
 ## 3. Ablauf
 
-1. **Anleitungen lesen:** `mentor/setup/tools.md` (Besprechungen, Cloud-Freigabe),
+1. **Anleitungen lesen:** `setup/tools.md` (Besprechungen, Cloud-Freigabe),
    `preferences.md` (Sprache, Paket-Vermerk), `templates.md` (Protokollvorlage, falls vorhanden).
    Fehlen sie: ein Satz „Agent im Arbeitsordner öffnen oder `/setup` starten“ (ADR 0003);
    weiterarbeiten.
@@ -169,9 +169,9 @@ Protokoll als Markdown im Chat; bringt die Oberfläche Datei-Skills mit, auf Wun
 - **Liest:**
   - die vom Nutzer genannte Datei oder den eingefügten Text: .vtt, .docx, .txt, .md; Google-Doc
     als Export; .pdf über `pdf`, falls installiert;
-  - `mentor/setup/tools.md`: Besprechungswerkzeug, Cloud-Freigabe, Notizwerkzeug;
-  - `mentor/setup/preferences.md`: Sprache, Paket-Vermerk (über `privacy`);
-  - `mentor/setup/templates.md`: Protokollvorlage, falls vermerkt.
+  - `setup/tools.md`: Besprechungswerkzeug, Cloud-Freigabe, Notizwerkzeug;
+  - `setup/preferences.md`: Sprache, Paket-Vermerk (über `privacy`);
+  - `setup/templates.md`: Protokollvorlage, falls vermerkt.
 - **Liest nicht:** Audio, Video, Kalender, Postfach. Holt keine Transkripte über Teams-, Zoom- oder
   Webex-Anschlüsse ab. In V1 nur Dateien vom Nutzer, kein Abholen über den Zoom- oder Webex-MCP:
   Zoom liefert Transkripte offiziell nur auf Englisch (nm6.25), Webex-Deutsch ist ungeklärt; der
@@ -180,7 +180,7 @@ Protokoll als Markdown im Chat; bringt die Oberfläche Datei-Skills mit, auf Wun
 ## 5. Ablage
 
 - **Arbeitsergebnis** (Glossar): neben der Quelldatei, ohne Quelle (eingefügter Text) in
-  `mentor/output/` (nm6.32).
+  `output/` (nm6.32).
 - Dateiname: `JJJJ-MM-TT-<thema>-minutes.md` mit dem Besprechungsdatum; das Transkript bleibt
   unverändert.
 - **Nichts nach `history/`:** Ein Protokoll ist kein Coaching-Verlauf. Will der Nutzer über die

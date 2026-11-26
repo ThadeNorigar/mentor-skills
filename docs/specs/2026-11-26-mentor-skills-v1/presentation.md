@@ -34,7 +34,7 @@ unser Skill vor `pptx` greift, prüft mentor-skills-nm6.37.
 
 ## Ablauf
 
-1. **Anleitungen lesen:** `mentor/setup/tools.md` (Werkzeug für Folien, Cloud-Freigabe),
+1. **Anleitungen lesen:** `setup/tools.md` (Werkzeug für Folien, Cloud-Freigabe),
    `templates.md` (Firmenvorlage), `preferences.md` (Sprache, Paket-Vermerk). Fehlen sie, ein
    Satz: Agent im Arbeitsordner öffnen oder `/setup` starten (ADR 0003); weiterarbeiten.
 2. **Quellen einlesen:** Gibt der Nutzer eine Datei mit (Dokument, Tabelle, alter Foliensatz),
@@ -44,7 +44,7 @@ unser Skill vor `pptx` greift, prüft mentor-skills-nm6.37.
    .pptx mit der Vorlage ‚Firma 2026‘ zum Thema Quartalszahlen, etwa 10 Folien für den Vorstand.“
    Was nicht gesagt wurde (Publikum, Länge, Ziel), schlägt er als Annahme vor, statt es
    abzufragen. Der Nutzer bestätigt oder korrigiert.
-4. **Vorlage:** Firmenvorlage aus `templates.md` / `mentor/templates/`. Ist `templates.md` leer
+4. **Vorlage:** Firmenvorlage aus `templates.md` / `templates/`. Ist `templates.md` leer
    (Setup übersprungen), einmal nach der Firmenvorlage fragen; Antwort dort vermerken, auch
    „keine“, damit die Frage nicht wiederkommt. Ohne Vorlage wählt `pptx` das Aussehen selbst.
 5. **Gliederung bestätigen:** je Folie eine Kernaussage als Satz, Reihenfolge, grobe Form (Text,
@@ -74,11 +74,11 @@ Sprechernotizen als Text. Hinweis „keine Ablage: Ergebnis selbst sichern“.
 
 - Pflicht: Anlass oder Thema, frei formuliert.
 - Optional: Stichpunkte, Dokument, Tabelle, alter Foliensatz.
-- Aus `mentor/setup/`: Werkzeug, Cloud-Freigabe, Firmenvorlage, Sprache.
+- Aus `setup/`: Werkzeug, Cloud-Freigabe, Firmenvorlage, Sprache.
 
 ## Ablage
 
-- Arbeitsergebnis (Glossar): neben der Quelldatei, ohne Quelle in `mentor/output/`. Namen
+- Arbeitsergebnis (Glossar): neben der Quelldatei, ohne Quelle in `output/`. Namen
   bleiben drin; Schutz ist die Vorschau vor der Weitergabe (nm6.8).
 - **Nichts nach `history/`**: Folien sind kein Coaching-Verlauf.
 - Überarbeitete Foliensätze bekommen einen neuen Namen (`<name>-v2.pptx`), das Original bleibt.

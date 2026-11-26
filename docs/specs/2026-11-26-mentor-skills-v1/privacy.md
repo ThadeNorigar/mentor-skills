@@ -48,7 +48,7 @@ Entschieden in mentor-skills-nm6.30 (26.11.2026), Grundlage mentor-skills-nm6.8
 ### Einlesen (Datei, Transkript, Tabelle, Folie vom Nutzer)
 
 - **Vermerk vorhanden:** still. Als Vermerk gilt
-  - der Paket-Vermerk von `/ai-access` in `mentor/setup/preferences.md` mit Status `checked`,
+  - der Paket-Vermerk von `/ai-access` in `setup/preferences.md` mit Status `checked`,
   - auch eine Firmen-KI mit „vom Nutzer bestätigt“ (Status `checked`),
   - im leichten Modus die Zeile „Paket geprüft: <Name>, <Datum>“ im Kopierblock.
 - **Vermerk fehlt:** Hinweis nur, wenn die Datei Angaben über andere Personen oder Art.-9-Angaben
@@ -62,7 +62,7 @@ Entschieden in mentor-skills-nm6.30 (26.11.2026), Grundlage mentor-skills-nm6.8
 ### Ablegen (nur Coaching-Verlauf)
 
 Gilt für Profil, Check-ins, Entwicklungsplan, Umfrage-Auswertung, Rollenspiel-Einträge in der Ablage aus
-`mentor/setup/storage.md` (Voreinstellung `mentor/history/`).
+`setup/storage.md` (Voreinstellung `history/`).
 
 - **Andere Personen:** Rolle statt Name („Teamleiterin Vertrieb“, „neuer Kollege im Einkauf“).
 - **Kürzel-Liste** (Kürzel zu Name) führt der Nutzer selbst, wenn er will. Der Skill sagt das
@@ -108,9 +108,9 @@ Gilt für Profil, Check-ins, Entwicklungsplan, Umfrage-Auswertung, Rollenspiel-E
 ## 4. Eingaben und gelesene Vermerke
 
 - Art des Übergangs vom aufrufenden Skill: `read`, `store`, `share`.
-- `mentor/setup/preferences.md`: Nutzersprache, Paket-Vermerk von `/ai-access` mit Status.
-- `mentor/setup/storage.md`: Ort des Verlaufs, für den Satz zur Datenlage.
-- `mentor/setup/tools.md`: Cloud-Werkzeuge und „Freigabe offen“, für die Weitergabe.
+- `setup/preferences.md`: Nutzersprache, Paket-Vermerk von `/ai-access` mit Status.
+- `setup/storage.md`: Ort des Verlaufs, für den Satz zur Datenlage.
+- `setup/tools.md`: Cloud-Werkzeuge und „Freigabe offen“, für die Weitergabe.
 - Profil in der Ablage: `health_consent`.
 - **Anleitungen fehlen:** ein Satz „Agent im Arbeitsordner öffnen oder `/setup` starten“, nichts
   suchen, nichts anlegen. Einlesen gilt dann als „Vermerk fehlt“.
