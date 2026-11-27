@@ -1,6 +1,6 @@
 # Spec: mentor-skills Version 1 (Coach, Assistent, Basis)
 
-**Stand:** 26.11.2026, Entwurf zur Abnahme durch Adrian. Karte: mentor-skills-nm6 (37 von 37
+**Stand:** 26.11.2026, abgenommen von Adrian am 27.11.2026. Karte: mentor-skills-nm6 (37 von 37
 Tickets geschlossen). Die Skills im Einzelnen stehen in den **Anhängen** im Ordner
 `2026-11-26-mentor-skills-v1/` neben dieser Datei, eine Datei je Skill. Diese Datei hält, was für
 alle gilt; bei Widerspruch gilt der Anhang des betroffenen Skills, die Querschnittsregeln hier
