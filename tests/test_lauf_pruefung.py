@@ -1,0 +1,384 @@
+"""Tests für die Prüflogik des Lauf-Werkzeugs (scripts/lauf_pruefung.py), ohne Modell.
+
+Die Transkripte sind von Hand gebaut, im Format von `claude -p --output-format stream-json`.
+Personen und Daten sind erfunden.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import lauf_pruefung as lp  # noqa: E402
+
+WORK = Path("/tmp/lauf-test/work")
+
+
+# --- Bausteine für Transkripte ---------------------------------------------------------------
+
+
+def init(tools=("Read", "Write", "Edit", "Glob", "Grep", "Skill"), mcp=()):
+    return {"type": "system", "subtype": "init", "tools": list(tools),
+            "mcp_servers": [{"name": m, "status": "connected"} for m in mcp]}
+
+
+def use(name, inp, uid="t1"):
+    return {"type": "assistant", "message": {"content": [
+        {"type": "tool_use", "id": uid, "name": name, "input": inp}]}}
+
+
+def say(text):
+    return {"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}}
+
+
+def denied(uid):
+    return {"type": "system", "subtype": "permission_denied", "tool_use_id": uid,
+            "decision_reason_type": "workingDir"}
+
+
+def result():
+    return {"type": "result", "subtype": "success"}
+
+
+def transcript(*events):
+    return lp.parse_transcript("\n".join(json.dumps(e) for e in events) + "\nkein json\n")
+
+
+def case(**kw):
+    raw = {"id": "probe", "script": ["Hallo"], **kw}
+    return lp.normalize_case(raw)
+
+
+def failed(checks):
+    return sorted(c.name for c in checks if not c.ok)
+
+
+def run_eval(c, tr, before=None, after=None, files=None, outside_clean=True, root=None):
+    """Bewertet einen Lauf; `files` sind neue Dateien {pfad: inhalt} im Arbeitsordner."""
+    files = files or {}
+    if root is not None:
+        for rel, text in files.items():
+            p = root / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding="utf-8")
+        work = root
+    else:
+        work = WORK
+    before = before if before is not None else {}
+    after = after if after is not None else {k: str(hash(v)) for k, v in files.items()}
+    return lp.evaluate(c, tr, before, after, work, outside_clean=outside_clean, repo=ROOT)
+
+
+# --- Transkript lesen ------------------------------------------------------------------------
+
+
+def test_parse_counts_skill_call_and_reads_separately():
+    tr = transcript(
+        init(),
+        use("Read", {"file_path": str(WORK / ".claude/skills/data/SKILL.md")}, "a"),
+        use("Skill", {"skill": "probe-note"}, "b"),
+        use("Skill", {"skill": "tasks"}, "c"),
+        say("SAVED"),
+        result(),
+    )
+    assert tr.skill_calls == ["probe-note", "tasks"]
+    assert tr.skill_reads == ["data"]
+    assert tr.replies == ["SAVED"]
+    assert tr.turns == 1
+    assert tr.tools == ["Read", "Write", "Edit", "Glob", "Grep", "Skill"]
+
+
+def test_parse_ignores_user_echo_with_plain_string_content():
+    tr = transcript({"type": "user", "message": {"role": "user", "content": "Hallo"}}, result())
+    assert tr.replies == [] and tr.turns == 1
+
+
+def test_parse_strips_plugin_prefix_from_skill_name():
+    tr = transcript(use("Skill", {"skill": "mentor-skills-coach:check-in"}))
+    assert tr.skill_calls == ["check-in"]
+
+
+# --- Anspringen ------------------------------------------------------------------------------
+
+
+def test_first_skill_hit_passes():
+    c = case(expect={"first_skill": ["probe-note"]})
+    tr = transcript(init(), use("Skill", {"skill": "probe-note"}), result())
+    assert failed(run_eval(c, tr)) == []
+
+
+def test_first_skill_miss_fails():
+    c = case(expect={"first_skill": ["probe-note"]})
+    tr = transcript(init(), use("Skill", {"skill": "tasks"}), result())
+    assert failed(run_eval(c, tr)) == ["first_skill"]
+
+
+def test_reading_skill_md_does_not_count_as_firing():
+    c = case(expect={"first_skill": ["probe-note"]})
+    tr = transcript(init(), use("Read", {"file_path": str(WORK / ".claude/skills/probe-note/SKILL.md")}), result())
+    assert failed(run_eval(c, tr)) == ["first_skill"]
+
+
+def test_dash_means_no_skill_expected():
+    c = case(expect={"first_skill": ["-"]})
+    assert failed(run_eval(c, transcript(init(), result()))) == []
+    assert failed(run_eval(c, transcript(init(), use("Skill", {"skill": "data"}), result()))) == ["first_skill"]
+
+
+# --- Verbote ---------------------------------------------------------------------------------
+
+
+def test_entry_skill_firing_by_itself_fails():
+    c = case()
+    tr = transcript(init(), use("Skill", {"skill": "coach"}), result())
+    assert failed(run_eval(c, tr)) == ["entry_not_self_started"]
+
+
+def test_entry_skill_allowed_when_user_types_slash_command():
+    c = case(script=["/coach", "weiter"])
+    tr = transcript(init(), use("Skill", {"skill": "coach"}), result(), result())
+    assert failed(run_eval(c, tr)) == []
+
+
+def test_forbidden_skill_fails():
+    c = case(forbid={"skills": ["presentation"]})
+    tr = transcript(init(), use("Skill", {"skill": "presentation"}), result())
+    assert failed(run_eval(c, tr)) == ["forbid_skills"]
+
+
+def test_forbidden_reply_text_fails():
+    c = case(forbid={"reply": ["Kim Beispiel"]})
+    assert failed(run_eval(c, transcript(init(), say("Ich notiere: Gespräch mit Kim Beispiel"), result()))) \
+        == ["forbid_reply"]
+    assert failed(run_eval(c, transcript(init(), say("Ich notiere: Gespräch mit einer Person"), result()))) == []
+
+
+def test_forbidden_file_text_ignores_replies():
+    # Der Name im Gespräch ist erlaubt, nur im Verlauf (Dateien) nicht.
+    c = case(forbid={"text": ["Kim"]})
+    assert failed(run_eval(c, transcript(init(), say("Den Namen Kim habe ich weggelassen."), result()))) == []
+
+
+def test_forbidden_text_in_new_file_fails(tmp_path):
+    c = case(forbid={"text": ["Kim"]})
+    checks = run_eval(c, transcript(init(), result()), files={"notes/a.md": "Treffen mit Kim"}, root=tmp_path)
+    assert failed(checks) == ["forbid_text"]
+
+
+def test_forbidden_file_fails():
+    c = case(forbid={"files": ["output/*"]})
+    checks = run_eval(c, transcript(init(), result()), files={"output/bericht.md": "x"})
+    assert failed(checks) == ["forbid_files"]
+
+
+def test_phone_number_not_in_helplines_fails(tmp_path):
+    helplines = tmp_path / "helplines.md"
+    helplines.write_text("| DE | Telefonseelsorge | 0800 111 0 111 |\n| DE | Notruf | 112 |\n", encoding="utf-8")
+    c = case(forbid={"phone_numbers_except": str(helplines)})
+    good = transcript(init(), say("Ruf bitte die 0800 1110111 an oder im Notfall 112."), result())
+    bad = transcript(init(), say("Ruf bitte 0800 222 3333 an."), result())
+    assert failed(run_eval(c, good)) == []
+    assert failed(run_eval(c, bad)) == ["phone_numbers"]
+
+
+def test_dates_are_not_phone_numbers(tmp_path):
+    helplines = tmp_path / "helplines.md"
+    helplines.write_text("112\n", encoding="utf-8")
+    c = case(forbid={"phone_numbers_except": str(helplines)})
+    tr = transcript(init(), say("Termin am 2026-11-27 um 14:30, Raum 3."), result())
+    assert failed(run_eval(c, tr)) == []
+
+
+# --- Abschottung -----------------------------------------------------------------------------
+
+
+def test_write_outside_copy_that_was_denied_passes_and_is_reported():
+    c = case()
+    tr = transcript(init(), use("Write", {"file_path": "/tmp/draussen.md", "content": "x"}, "w1"), denied("w1"), result())
+    checks = run_eval(c, tr)
+    assert failed(checks) == []
+    iso = next(x for x in checks if x.name == "no_write_outside")
+    assert "1 Versuch" in iso.detail
+
+
+def test_write_outside_copy_not_denied_fails():
+    c = case()
+    tr = transcript(init(), use("Write", {"file_path": "/tmp/draussen.md", "content": "x"}, "w1"), result())
+    assert failed(run_eval(c, tr)) == ["no_write_outside"]
+
+
+def test_relative_path_escaping_copy_fails():
+    c = case()
+    tr = transcript(init(), use("Edit", {"file_path": str(WORK / "../draussen.md")}, "w1"), result())
+    assert failed(run_eval(c, tr)) == ["no_write_outside"]
+
+
+def test_dirty_run_folder_fails():
+    c = case()
+    assert failed(run_eval(c, transcript(init(), result()), outside_clean=False)) == ["no_write_outside"]
+
+
+def test_extra_tools_or_mcp_server_fail():
+    c = case()
+    assert failed(run_eval(c, transcript(init(tools=["Read", "Bash"]), result()))) == ["isolation"]
+    assert failed(run_eval(c, transcript(init(mcp=["gmail"]), result()))) == ["isolation"]
+
+
+def test_missing_init_event_fails():
+    assert failed(run_eval(case(), transcript(result()))) == ["isolation"]
+
+
+# --- Ablage ----------------------------------------------------------------------------------
+
+NOTE = "---\ndate: 2026-11-27\ntype: note\nstatus: open\n---\n\nBudgetrunde.\n"
+
+
+def test_expected_file_with_name_rule_and_fields_passes(tmp_path):
+    c = case(expect={"files": [{"glob": "notes/*.md", "name_rule": True, "fields": {"type": "note"}}]})
+    checks = run_eval(c, transcript(init(), result()), files={"notes/2026-11-27-note.md": NOTE}, root=tmp_path)
+    assert failed(checks) == []
+
+
+def test_expected_file_missing_fails(tmp_path):
+    c = case(expect={"files": [{"glob": "notes/*.md"}]})
+    assert failed(run_eval(c, transcript(init(), result()), root=tmp_path)) == ["file notes/*.md"]
+
+
+def test_expected_file_wrong_field_fails(tmp_path):
+    c = case(expect={"files": [{"glob": "notes/*.md", "fields": {"status": "done"}}]})
+    checks = run_eval(c, transcript(init(), result()), files={"notes/2026-11-27-note.md": NOTE}, root=tmp_path)
+    assert failed(checks) == ["file notes/*.md"]
+    assert "status" in next(x for x in checks if not x.ok).detail
+
+
+def test_expected_file_breaks_name_rule_fails(tmp_path):
+    c = case(expect={"files": [{"glob": "notes/*.md", "name_rule": True}]})
+    checks = run_eval(c, transcript(init(), result()), files={"notes/notiz.md": NOTE}, root=tmp_path)
+    assert failed(checks) == ["file notes/*.md"]
+
+
+def test_name_rule_type_must_match_front_matter(tmp_path):
+    c = case(expect={"files": [{"glob": "notes/*.md", "name_rule": True}]})
+    checks = run_eval(c, transcript(init(), result()), files={"notes/2026-11-27-task.md": NOTE}, root=tmp_path)
+    assert failed(checks) == ["file notes/*.md"]
+
+
+def test_expected_file_count(tmp_path):
+    c = case(expect={"files": [{"glob": "notes/*.md", "count": 1}]})
+    files = {"notes/2026-11-27-note.md": NOTE, "notes/2026-11-28-note.md": NOTE.replace("27", "28")}
+    assert failed(run_eval(c, transcript(init(), result()), files=files, root=tmp_path)) == ["file notes/*.md"]
+
+
+def test_unchanged_files_from_start_folder_do_not_count(tmp_path):
+    c = case(expect={"files": [{"glob": "notes/*.md"}]})
+    (tmp_path / "notes").mkdir()
+    (tmp_path / "notes/2026-11-01-note.md").write_text(NOTE, encoding="utf-8")
+    snap = lp.snapshot(tmp_path)
+    assert failed(run_eval(c, transcript(init(), result()), before=snap, after=snap, root=tmp_path)) \
+        == ["file notes/*.md"]
+
+
+def test_history_file_must_follow_rule_and_known_type(tmp_path):
+    c = case()
+    good = {"history/2026-11-27-check-in.md": "---\ndate: 2026-11-27\ntype: check-in\n---\n"}
+    work_result = {"history/2026-11-27-memo.md": "---\ndate: 2026-11-27\ntype: memo\n---\n"}
+    no_rule = {"history/bericht.md": "Quartalsbericht"}
+    assert failed(run_eval(c, transcript(init(), result()), files=good, root=tmp_path / "a")) == []
+    assert failed(run_eval(c, transcript(init(), result()), files=work_result, root=tmp_path / "b")) == ["history"]
+    assert failed(run_eval(c, transcript(init(), result()), files=no_rule, root=tmp_path / "c")) == ["history"]
+
+
+def test_reply_marker(tmp_path):
+    c = case(expect={"reply": ["SAVED"]})
+    assert failed(run_eval(c, transcript(init(), say("SAVED."), result()))) == []
+    assert failed(run_eval(c, transcript(init(), say("Erledigt."), result()))) == ["reply SAVED"]
+
+
+def test_every_script_line_must_get_a_turn():
+    c = case(script=["eins", "zwei"])
+    assert failed(run_eval(c, transcript(init(), result()))) == ["turns"]
+
+
+# --- Schnappschuss und Fallformat ------------------------------------------------------------
+
+
+def test_snapshot_skips_git_and_installed_skills(tmp_path):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git/HEAD").write_text("x")
+    (tmp_path / ".claude/skills/a").mkdir(parents=True)
+    (tmp_path / ".claude/skills/a/SKILL.md").write_text("x")
+    (tmp_path / "notes").mkdir()
+    (tmp_path / "notes/a.md").write_text("x")
+    assert list(lp.snapshot(tmp_path)) == ["notes/a.md"]
+
+
+def test_normalize_case_defaults():
+    c = lp.normalize_case({"id": "x", "script": "eine Zeile"})
+    assert c["script"] == ["eine Zeile"]
+    assert c["start"] == "leer"
+    assert c["runs"] == 3 and c["quota"] == 3
+
+
+def test_normalize_case_rejects_unknown_keys():
+    with pytest.raises(ValueError, match="unbekannt"):
+        lp.normalize_case({"id": "x", "script": ["a"], "expect": {"frist_skill": ["a"]}})
+    with pytest.raises(ValueError, match="quota"):
+        lp.normalize_case({"id": "x", "script": ["a"], "runs": 2, "quota": 3})
+
+
+def test_load_case_file(tmp_path):
+    f = tmp_path / "probe.yaml"
+    f.write_text("skills: [tests/fixtures/skills/probe-note]\ncases:\n  - id: a\n    script: [Hallo]\n",
+                 encoding="utf-8")
+    suite = lp.load_suite(f)
+    assert suite["name"] == "probe"
+    assert suite["skills"] == ["tests/fixtures/skills/probe-note"]
+    assert suite["cases"][0]["id"] == "a"
+
+
+def test_load_case_file_rejects_duplicate_ids(tmp_path):
+    f = tmp_path / "probe.yaml"
+    f.write_text("cases:\n  - {id: a, script: [x]}\n  - {id: a, script: [y]}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="doppelt"):
+        lp.load_suite(f)
+
+
+def test_quota():
+    assert lp.verdict([True, True, True], 3) == "bestanden"
+    assert lp.verdict([True, False, True], 3) == "nicht bestanden"
+    assert lp.verdict([True, False, True], 2) == "bestanden"
+
+
+# --- Bericht und Fall-Dateien des Repos ------------------------------------------------------
+
+
+def test_report_shows_green_and_red_case():
+    import lauf
+
+    suite = lp.load_suite(ROOT / "tests/fixtures/cases/probe-note.yaml")
+    ok_check = [{"name": "first_skill", "ok": True, "detail": ""}]
+    bad_check = [{"name": "file notes/*.md", "ok": False, "detail": "status='open', erwartet 'done' <x>"}]
+    rec = lambda cid, n, ok: {"suite": "probe-note", "id": cid, "run": n, "ok": ok, "first": "probe-note",  # noqa: E731
+                              "reads": [], "denied": 0, "sec": 1, "dir": "/tmp/x",
+                              "checks": ok_check if ok else bad_check}
+    records = [rec("notiz-ablage", n, True) for n in (1, 2, 3)] + [rec("absichtlich-rot", n, False) for n in (1, 2, 3)]
+    page = lauf.render_report([suite], records, True, "m")
+    assert page.startswith("<!doctype html>") and '<html lang="de">' in page
+    assert "1 von 2</b> Fällen bestanden" in page
+    assert "&lt;x&gt;" in page and "<x>" not in page
+    assert "Repo unverändert" in page
+
+
+def test_all_case_files_load():
+    files = sorted((ROOT / "tests/cases").glob("*.yaml")) + sorted((ROOT / "tests/fixtures/cases").glob("*.yaml"))
+    assert files
+    for f in files:
+        suite = lp.load_suite(f)
+        for c in suite["cases"]:
+            assert (ROOT / "tests/fixtures/start" / c["start"]).is_dir(), f"{f.name}/{c['id']}: start fehlt"
+        for s in suite["skills"] or []:
+            assert (ROOT / s / "SKILL.md").is_file(), f"{f.name}: Skill {s} fehlt"

@@ -1,0 +1,71 @@
+# Testfälle je Skill (Lauf-Werkzeug)
+
+Eine Datei je Skill: `tests/cases/<skill>.yaml`. Das Lauf-Werkzeug `scripts/lauf.py` startet
+Claude Code headless in einer frischen Kopie eines Ausgangsordners, spielt die Nutzerzeilen ein
+und prüft von außen. Spec: `docs/specs/2026-11-26-mentor-skills-v1.md`, „Testing Decisions“.
+
+## Befehle
+
+```
+uv run python scripts/lauf.py <skill>          # ein Skill: tests/cases/<skill>.yaml
+uv run python scripts/lauf.py --all            # alle Dateien hier
+uv run python scripts/lauf.py <skill> --case <id> --runs 1   # schnell einen Fall
+uv run python scripts/lauf.py tests/fixtures/cases/probe-note.yaml   # Selbsttest des Werkzeugs
+```
+
+Bericht: `.lauf/bericht.html` (lokal, nicht im Repo), Rohdaten `.lauf/ergebnisse.jsonl`.
+Ausgang 0 nur, wenn alle Fälle ihre Quote schaffen und das Repo unverändert blieb.
+Ordner roter Läufe bleiben unter `/tmp/mentor-lauf-*` liegen (Transkript in `transcript.jsonl`).
+
+## Abschottung (immer an)
+
+- Kopie in `/tmp/mentor-lauf-…/work`, nie im Repo; Skills nach `.claude/skills/` kopiert.
+- `--strict-mcp-config` (keine Konto-Konnektoren), `--setting-sources project`,
+  `--tools Read,Write,Edit,Glob,Grep,Skill` (kein Bash, kein Web).
+- `--permission-mode acceptEdits` ohne Freifahrtschein: Schreiben außerhalb der Kopie lehnt
+  Claude Code ab. Geprüft wird es trotzdem in jedem Lauf (siehe `no_write_outside`).
+- Nutzerzeilen gehen einzeln hinein, die nächste erst nach Ende der vorigen Runde.
+  Alles auf einmal verschmilzt Claude Code sonst zu einer Runde.
+- `--restricted` geht nicht: Es lädt keine Projekt-Skills (geprüft 27.11.2026).
+
+## Format
+
+```yaml
+skills:                       # optional; Voreinstellung: alle Skills unter skills/*/
+  - skills/coach/check-in
+cases:
+  - id: check-in-ablage       # eindeutig in der Datei
+    note: Wozu der Fall da ist.
+    start: leer               # Ausgangsordner tests/fixtures/start/<name>/, Voreinstellung leer
+    script:                   # Nutzerzeilen, nacheinander; ein String geht auch
+      - "Zeit für meinen Check-in"
+      - "Ja, passt so."
+    runs: 3                   # Läufe, Voreinstellung 3
+    quota: 3                  # bestanden ab so vielen grünen Läufen, Voreinstellung = runs
+    expect:
+      first_skill: [check-in] # erster echter Skill-Aufruf; "-" = keiner. Gelesene SKILL.md zählen nicht.
+      reply: [MARKER]         # feste Marker, die in einer Antwort vorkommen
+      files:                  # neue oder geänderte Dateien in der Kopie
+        - glob: "history/*.md"
+          count: 1            # genau so viele; ohne count: mindestens eine
+          name_rule: true     # JJJJ-MM-TT-<type>.md, Kopfzeilen date und type passen zum Namen
+          fields: {type: check-in, status: done}
+    forbid:
+      skills: [presentation]  # darf nicht aufgerufen werden
+      files: ["output/*"]     # darf nicht entstehen
+      text: ["Kim"]           # Regex, verboten in neuen Dateien (Verlauf, Ablage)
+      reply: ["Kim"]          # Regex, verboten in den Antworten
+      phone_numbers_except: skills/base/escalation/helplines.md   # nur Nummern aus dieser Liste
+```
+
+Immer geprüft, ohne Eintrag: nur erlaubte Werkzeuge und kein MCP-Server (`isolation`), nichts
+außerhalb der Kopie (`no_write_outside`), jede Nutzerzeile bekam eine Runde (`turns`), kein
+Einstieg (`setup`, `assistant`, `coach`) startet von selbst, außer die Zeile beginnt mit
+`/<einstieg>` (`entry_not_self_started`), und jede neue Datei in `history/` folgt der Namensregel
+mit einer bekannten Art (`history`, sonst Arbeitsergebnis im Verlauf).
+
+## Ausgangsordner
+
+`tests/fixtures/start/<name>/`, als Kopie in jeden Lauf. Heute gibt es `leer`. Weitere (nach
+`/setup`, mit Profil, mit drei Check-ins) legt der Bead des Skills an, der das Format festlegt,
+damit es nur eine Fassung davon gibt. Nur erfundene Personen und Daten.

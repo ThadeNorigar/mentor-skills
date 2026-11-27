@@ -28,6 +28,8 @@ gleichnamigen Ordner daneben.
 
 - Prüfung ohne Modell: `uv run python scripts/check.py`, läuft auch im pre-commit-Hook
   (`.beads/hooks/pre-commit`, Abschnitt unter dem Beads-Block). Tests: `uv run pytest`.
+- Skills headless in Claude Code: `uv run python scripts/lauf.py <skill>` oder `--all`, Testfälle in
+  `tests/cases/<skill>.yaml`. Format und Abschottung: `tests/cases/README.md`.
 
 ## Harte Regeln
 

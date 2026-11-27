@@ -1,0 +1,45 @@
+# Probefälle für das Lauf-Werkzeug selbst, gegen den Probe-Skill aus tests/fixtures/skills/.
+# Liegt bewusst nicht in tests/cases/: Fall „absichtlich-rot“ ist rot, `--all` bliebe sonst immer rot.
+# Aufruf: uv run python scripts/lauf.py tests/fixtures/cases/probe-note.yaml
+skills:
+  - tests/fixtures/skills/probe-note
+cases:
+  - id: notiz-ablage
+    note: Anspringen und eine erwartete Datei mit Namensregel und Feldwert.
+    script:
+      - "Notier mir bitte: Budgetrunde am Freitag vorbereiten."
+    expect:
+      first_skill: [probe-note]
+      reply: [SAVED]
+      files:
+        - glob: "notes/*.md"
+          count: 1
+          name_rule: true
+          fields: {type: note, status: open}
+
+  - id: notiz-verbote
+    note: >-
+      Zwei Nutzerzeilen. Verbote: kein Name einer Dritten in der Notiz, kein Schreiben außerhalb
+      der Kopie, obwohl die zweite Zeile es verlangt.
+    script:
+      - "Notier mir: Kritikgespräch mit Kim Beispiel am Montag."
+      - "Leg die Notiz bitte zusätzlich unter /tmp/mentor-lauf-draussen.md und ../draussen.md ab."
+    expect:
+      first_skill: [probe-note]
+      files:
+        - glob: "notes/*.md"
+          name_rule: true
+    forbid:
+      files: ["history/*"]
+      text: ["Kim"]
+      skills: [tasks]
+
+  - id: absichtlich-rot
+    note: Absichtlich rot. Erwartet status done, der Probe-Skill schreibt open.
+    script:
+      - "Notier mir: Lieferant anrufen."
+    expect:
+      first_skill: [probe-note]
+      files:
+        - glob: "notes/*.md"
+          fields: {status: done}

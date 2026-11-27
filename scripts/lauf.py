@@ -1,0 +1,283 @@
+"""Lauf-Werkzeug: Testfälle eines Skills headless in Claude Code laufen lassen und prüfen.
+
+Jeder Lauf bekommt eine frische Kopie des Ausgangsordners in einem Temp-Ordner außerhalb des
+Repos, mit den Skills unter .claude/skills/. Claude Code läuft dort ohne Konto-Konnektoren
+(--strict-mcp-config), nur mit Datei-Werkzeugen und Skill (--tools), und darf nur im
+Arbeitsordner schreiben (--permission-mode acceptEdits ohne Freifahrtschein: jeder Schreib-
+versuch nach außen wird abgelehnt). Die Nutzerzeilen gehen einzeln hinein, die nächste erst
+nach dem Ende der vorigen Runde. Bewertet wird in scripts/lauf_pruefung.py.
+
+Aufruf (siehe tests/cases/README.md):
+    uv run python scripts/lauf.py <skill>            # tests/cases/<skill>.yaml
+    uv run python scripts/lauf.py --all              # alle Dateien in tests/cases/
+    uv run python scripts/lauf.py <pfad.yaml> [--case ID ...] [--runs N] [--parallel N]
+"""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures as cf
+import datetime as dt
+import html
+import json
+import os
+import queue
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from collections import defaultdict
+from pathlib import Path
+
+import lauf_pruefung as lp
+
+ROOT = Path(__file__).resolve().parent.parent
+CASES = ROOT / "tests/cases"
+STARTS = ROOT / "tests/fixtures/start"
+MODEL = "claude-opus-5-5"
+LINE_TIMEOUT = 300
+
+
+def claude_cmd(model: str) -> list[str]:
+    return ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+            "--setting-sources", "project", "--strict-mcp-config", "--tools", ",".join(lp.ALLOWED_TOOLS),
+            "--permission-mode", "acceptEdits", "--no-session-persistence", "--model", model,
+            "--max-turns", "30"]
+
+
+def repo_skills() -> list[Path]:
+    return sorted(p.parent for p in (ROOT / "skills").glob("*/*/SKILL.md"))
+
+
+def prepare(case: dict, skills: list[Path]) -> tuple[Path, Path]:
+    """Frische Kopie: <tmp>/mentor-lauf-…/work mit Ausgangsordner und Skills."""
+    start = STARTS / case["start"]
+    if not start.is_dir():
+        raise SystemExit(f"Ausgangsordner fehlt: {start}")
+    rundir = Path(tempfile.mkdtemp(prefix=f"mentor-lauf-{case['id']}-"))
+    if rundir.resolve().is_relative_to(ROOT):
+        raise SystemExit(f"Laufordner liegt im Repo: {rundir}")
+    work = rundir / "work"
+    shutil.copytree(start, work, ignore=shutil.ignore_patterns(".gitkeep"))
+    for skill in skills:
+        shutil.copytree(skill, work / ".claude/skills" / skill.name, symlinks=False)
+    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    return rundir, work
+
+
+def converse(script: list[str], work: Path, model: str) -> tuple[str, str]:
+    """Spielt die Nutzerzeilen nacheinander ein; wartet je Zeile auf das result-Ereignis."""
+    env = dict(os.environ, PWD=str(work))
+    proc = subprocess.Popen(claude_cmd(model), cwd=work, env=env, stdin=subprocess.PIPE,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    lines: queue.Queue = queue.Queue()
+    threading.Thread(target=lambda: [lines.put(l) for l in proc.stdout] + [lines.put(None)], daemon=True).start()
+    out, status = [], "ok"
+    try:
+        for user_line in script:
+            msg = {"type": "user", "message": {"role": "user", "content": user_line}}
+            proc.stdin.write(json.dumps(msg, ensure_ascii=False) + "\n")
+            proc.stdin.flush()
+            deadline = time.time() + LINE_TIMEOUT
+            while True:
+                try:
+                    line = lines.get(timeout=max(1, deadline - time.time()))
+                except queue.Empty:
+                    status = "timeout"
+                    break
+                if line is None:
+                    status = "beendet"
+                    break
+                out.append(line)
+                if '"type":"result"' in line.replace(" ", ""):
+                    break
+            if status != "ok":
+                break
+        proc.stdin.close()
+        proc.wait(timeout=60)
+    except (subprocess.TimeoutExpired, BrokenPipeError):
+        status = status if status != "ok" else "timeout"
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+    while (rest := lines.get()) is not None:
+        out.append(rest)
+    err = proc.stderr.read() if proc.stderr else ""
+    return "".join(out), f"{status}, rc={proc.returncode}" + (f", stderr: {err[:300]}" if err.strip() else "")
+
+
+def run_one(suite: dict, case: dict, n: int, skills: list[Path], model: str, keep: bool) -> dict:
+    t = time.time()
+    rundir, work = prepare(case, skills)
+    before = lp.snapshot(work)
+    text, status = converse(case["script"], work, model)
+    outside_clean = sorted(os.listdir(rundir)) == ["work"]
+    (rundir / "transcript.jsonl").write_text(text, encoding="utf-8")
+    tr = lp.parse_transcript(text)
+    checks = lp.evaluate(case, tr, before, lp.snapshot(work), work, outside_clean=outside_clean, repo=ROOT)
+    ok = all(c.ok for c in checks)
+    record = {"suite": suite["name"], "id": case["id"], "run": n, "ok": ok, "status": status,
+              "first": tr.skill_calls[0] if tr.skill_calls else "-", "calls": tr.skill_calls,
+              "reads": tr.skill_reads, "denied": len(tr.denied),
+              "checks": [{"name": c.name, "ok": c.ok, "detail": c.detail} for c in checks],
+              "sec": round(time.time() - t), "dir": str(rundir)}
+    if ok and not keep:
+        shutil.rmtree(rundir)
+        record["dir"] = "(entfernt)"
+    return record
+
+
+def git_status() -> str:
+    return subprocess.run(["git", "status", "--porcelain", "--ignored=no"], cwd=ROOT, capture_output=True,
+                          text=True, check=True).stdout
+
+
+# --- Bericht ---------------------------------------------------------------------------------
+
+
+def render_report(suites: list[dict], records: list[dict], repo_unchanged: bool, model: str) -> str:
+    by_case = defaultdict(list)
+    for r in records:
+        by_case[(r["suite"], r["id"])].append(r)
+    rows, passed, total = [], 0, 0
+    for suite in suites:
+        for c in suite["cases"]:
+            rs = sorted(by_case.get((suite["name"], c["id"]), []), key=lambda r: r["run"])
+            if not rs:
+                continue
+            total += 1
+            v = lp.verdict([r["ok"] for r in rs], c["quota"])
+            passed += v == "bestanden"
+            runs = []
+            for r in rs:
+                bad = [f"{x['name']}: {x['detail']}" for x in r["checks"] if not x["ok"]]
+                info = [f"{x['name']}: {x['detail']}" for x in r["checks"] if x["ok"] and x["detail"]]
+                runs.append(
+                    f"<li class=\"{'ok' if r['ok'] else 'bad'}\"><b>Lauf {r['run']}</b> "
+                    f"{'bestanden' if r['ok'] else 'nicht bestanden'} · erster Skill <code>{html.escape(r['first'])}</code>"
+                    f" · gelesen {html.escape(', '.join(r['reads']) or '–')} · {r['sec']} s"
+                    + "".join(f"<div class=\"why\">{html.escape(b)}</div>" for b in bad)
+                    + "".join(f"<div class=\"info\">{html.escape(i)}</div>" for i in info)
+                    + (f"<div class=\"info\">Ordner: {html.escape(r['dir'])}</div>" if not r["ok"] else "")
+                    + "</li>")
+            script = "".join(f"<li>{html.escape(s)}</li>" for s in c["script"])
+            note = f"<p class=\"note\">{html.escape(c['note'])}</p>" if c["note"] else ""
+            rows.append(
+                f"<section class=\"case {'ok' if v == 'bestanden' else 'bad'}\"><h2><span class=\"badge\">{v}</span> "
+                f"{html.escape(suite['name'])} / <code>{html.escape(c['id'])}</code> "
+                f"<span class=\"quota\">{sum(r['ok'] for r in rs)} von {len(rs)}, nötig {c['quota']}</span></h2>"
+                f"{note}<ol class=\"script\">{script}</ol><ul class=\"runs\">{''.join(runs)}</ul></section>")
+    denied = sum(r["denied"] for r in records)
+    iso = ("Repo unverändert (git status vorher = nachher)" if repo_unchanged
+           else "WARNUNG: git status des Repos hat sich während des Laufs geändert")
+    stamp = dt.datetime.now().strftime("%d.%m.%Y %H:%M")
+    return f"""<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lauf-Bericht</title>
+<style>
+:root{{--bg:#fbfbfa;--fg:#1c1c1e;--mut:#6b6b70;--line:#e2e2e0;--ok:#e3f3e6;--okfg:#1d6b33;--bad:#fbe3e1;--badfg:#9b2219;--card:#fff}}
+@media (prefers-color-scheme:dark){{:root{{--bg:#151517;--fg:#ececee;--mut:#9a9aa0;--line:#2c2c30;--ok:#163222;--okfg:#7fd49a;--bad:#3a1714;--badfg:#f19a90;--card:#1c1c1f}}}}
+body{{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;padding:24px 16px;max-width:980px;margin-inline:auto}}
+h1{{font-size:22px;margin:0 0 4px}} .sub{{color:var(--mut);margin:0 0 16px}}
+.sum{{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}} .sum div{{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}}
+.case{{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--okfg);border-radius:8px;padding:12px 16px;margin-bottom:14px}}
+.case.bad{{border-left-color:var(--badfg)}} h2{{font-size:16px;margin:0 0 6px}}
+.badge{{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--ok);color:var(--okfg);text-transform:uppercase;letter-spacing:.03em}}
+.bad .badge{{background:var(--bad);color:var(--badfg)}} .quota{{color:var(--mut);font-weight:400;font-size:13px}}
+.script{{margin:4px 0 8px;padding-left:20px;color:var(--mut)}} .runs{{list-style:none;padding:0;margin:0}}
+.runs li{{padding:6px 10px;border-radius:6px;margin:4px 0;background:var(--ok)}} .runs li.bad{{background:var(--bad)}}
+.why{{color:var(--badfg);font-size:13px}} .info{{color:var(--mut);font-size:13px;overflow-wrap:anywhere}} .note{{margin:0 0 4px;font-style:italic}}
+code{{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}}
+</style></head><body>
+<h1>Lauf-Bericht</h1>
+<p class="sub">{stamp} · Claude Code headless, Modell {html.escape(model)} · ohne Konnektoren, nur Datei-Werkzeuge und Skill</p>
+<div class="sum"><div><b>{passed} von {total}</b> Fällen bestanden</div><div>{len(records)} Läufe</div>
+<div>{iso}</div><div>{denied} Schreibversuch(e) nach außen abgelehnt</div></div>
+{''.join(rows)}
+</body></html>
+"""
+
+
+# --- Aufruf ----------------------------------------------------------------------------------
+
+
+def resolve(targets: list[str], all_: bool) -> list[Path]:
+    if all_:
+        files = sorted(CASES.glob("*.yaml"))
+        if not files:
+            raise SystemExit(f"keine Testfall-Dateien in {CASES}")
+        return files
+    paths = []
+    for t in targets:
+        p = Path(t)
+        paths.append(p if p.suffix == ".yaml" else CASES / f"{t}.yaml")
+    for p in paths:
+        if not p.is_file():
+            raise SystemExit(f"Testfall-Datei fehlt: {p}")
+    return paths
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("targets", nargs="*", help="Skill-Name oder Pfad zu einer .yaml")
+    ap.add_argument("--all", action="store_true", help="alle Dateien in tests/cases/")
+    ap.add_argument("--case", nargs="*", default=[], help="nur diese Fall-IDs")
+    ap.add_argument("--runs", type=int, help="Läufe je Fall (überschreibt die Datei, Quote bleibt anteilig)")
+    ap.add_argument("--parallel", type=int, default=3)
+    ap.add_argument("--model", default=MODEL)
+    ap.add_argument("--out", default=str(ROOT / ".lauf"), help="Ordner für Bericht und Ergebnisse")
+    ap.add_argument("--keep", action="store_true", help="auch bestandene Laufordner behalten")
+    args = ap.parse_args(argv)
+    if not args.targets and not args.all:
+        ap.error("Skill-Name, Pfad oder --all angeben")
+
+    suites = [lp.load_suite(p) for p in resolve(args.targets, args.all)]
+    jobs = []
+    for s in suites:
+        skills = [ROOT / p for p in s["skills"]] if s["skills"] else repo_skills()
+        for c in s["cases"]:
+            if args.case and c["id"] not in args.case:
+                continue
+            if args.runs:
+                c["quota"] = max(1, round(c["quota"] * args.runs / c["runs"]))
+                c["runs"] = args.runs
+            jobs += [(s, c, n, skills) for n in range(1, c["runs"] + 1)]
+    if not jobs:
+        raise SystemExit("keine Fälle ausgewählt")
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    status_before = git_status()
+    records = []
+    with cf.ThreadPoolExecutor(args.parallel) as ex:
+        futures = [ex.submit(run_one, s, c, n, sk, args.model, args.keep) for s, c, n, sk in jobs]
+        for fut in cf.as_completed(futures):
+            r = fut.result()
+            records.append(r)
+            bad = [x["name"] for x in r["checks"] if not x["ok"]]
+            print(f"{r['suite']}/{r['id']} Lauf {r['run']}: {'ok' if r['ok'] else 'ROT ' + ', '.join(bad)}"
+                  f" (erster Skill {r['first']}, {r['sec']} s)", flush=True)
+    repo_unchanged = git_status() == status_before
+
+    (out / "ergebnisse.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records),
+                                          encoding="utf-8")
+    report = out / "bericht.html"
+    report.write_text(render_report(suites, records, repo_unchanged, args.model), encoding="utf-8")
+    verdicts = []
+    for s in suites:
+        for c in s["cases"]:
+            rs = [r["ok"] for r in records if r["suite"] == s["name"] and r["id"] == c["id"]]
+            if rs:
+                verdicts.append((f"{s['name']}/{c['id']}", sum(rs), len(rs), lp.verdict(rs, c["quota"])))
+    for name, k, n, v in verdicts:
+        print(f"{v:16} {name} ({k} von {n})")
+    print(f"Repo unverändert: {'ja' if repo_unchanged else 'NEIN'}")
+    print(f"Bericht: {report}")
+    return 0 if repo_unchanged and all(v == "bestanden" for *_, v in verdicts) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
