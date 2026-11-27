@@ -10,13 +10,24 @@ Ein einzelnes Plugin mit rund 35 Skills verwässert den Coach-Kern.
 
 ## Entscheidung
 
-Ein Repo `mentor-skills`, drei Skill-Ordner `skills/basis/`, `skills/coach/`,
-`skills/assistent/`, daraus zwei Plugins: `mentor-skills-coach` (Basis + Coach) und
-`mentor-skills-assistent` (Basis + Assistent). Die Plugin-Manifeste listen Skill-Pfade
-einzeln, ein Basis-Skill steht also in beiden Manifesten.
+Ein Repo `mentor-skills`, drei Skill-Ordner `skills/base/`, `skills/assistant/`,
+`skills/coach/`, daraus zwei Plugins: `mentor-skills-assistant` (Basis + Assistent) und
+`mentor-skills-coach` (Basis + Coach).
+
+Bauart (27.11.2026, Bead mentor-skills-h9m.1): Jedes Plugin hat einen eigenen Ordner
+`plugins/<name>/` mit `.claude-plugin/plugin.json` (nm6.29: `"source": "./"` mit Skill-Liste
+scheitert in claude.ai). Sein Ordner `skills/` enthält nur Symlinks auf `skills/base/*` und
+den eigenen Bereich (Entscheidung Adrian, 27.11.2026). `scripts/check.py` prüft, dass jeder
+Basis-Skill in beiden Plugins liegt und jeder Eintrag ein Symlink ist.
 
 ## Folgen
 
 - Basis-Skills werden nur einmal gepflegt.
-- Annahme, ungeprüft (Confidence 70 %): Ein Skill-Pfad darf in zwei Plugin-Manifesten
-  stehen, ohne dass Agenten ihn doppelt laden, wenn beide installiert sind. Im Prototyp prüfen.
+- Geprüft (nm6.3, 19.11.2026): Sind beide Plugins installiert, zeigt Claude Code einen
+  Basis-Skill einmal, mit dem Präfix des ersten Plugins.
+- Geprüft (h9m.1, 27.11.2026, Claude Code 2.1.319): Die Installation aus dem lokalen
+  Marketplace kopiert den Symlink als echte Datei in den Plugin-Cache; ein Probe-Basis-Skill
+  erscheint mit beiden Plugins einmal und springt an.
+- Ungeprüft: Marketplace-Sync in claude.ai und `npx skills add` mit Symlinks. Scheitert einer,
+  ist der Rückfall ein Skript, das die Skills in die Plugin-Ordner kopiert, mit Abgleich in
+  `scripts/check.py`.

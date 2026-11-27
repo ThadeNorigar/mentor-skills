@@ -1,0 +1,21 @@
+{
+  "name": "mentor-skills",
+  "owner": { "name": "Adrian Philipp" },
+  "description": "Self-coaching and personal assistant skills for executives, in two plugins with a shared base.",
+  "plugins": [
+    {
+      "name": "mentor-skills-assistant",
+      "source": "./plugins/mentor-skills-assistant",
+      "description": "Personal assistant for executives, with the shared base.",
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "mentor-skills-coach",
+      "source": "./plugins/mentor-skills-coach",
+      "description": "Self-coaching for executives, with the shared base.",
+      "version": "0.1.0",
+      "license": "MIT"
+    }
+  ]
+}

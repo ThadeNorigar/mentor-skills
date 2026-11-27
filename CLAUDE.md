@@ -9,15 +9,25 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
 `docs/specs/2026-11-26-mentor-skills-v1.md`, die Skills im Einzelnen in den Anhängen im
 gleichnamigen Ordner daneben.
 
-## Aufbau (geplant, siehe ADR 0001)
+## Aufbau (siehe ADR 0001)
 
-- `skills/basis/`: in beiden Plugins (Setup mit Vorlagen und Skill-Katalog, KI-Zugang, Datenschutz,
+- `skills/base/`: in beiden Plugins (Setup mit Vorlagen und Skill-Katalog, KI-Zugang, Datenschutz,
   Eskalationsregel)
-- Einstiege: nur `/setup`, `/assistent`, `/coach` ruft der Nutzer auf; alle anderen Skills springen
-  von selbst an (ADR 0011)
+- `skills/assistant/`: persönlicher Assistent, bindet vorhandene Skills ein
 - `skills/coach/`: Coaching-Kern
-- `skills/assistent/`: persönlicher Assistent, bindet vorhandene Skills ein
+- Einstiege: nur `/setup`, `/assistant`, `/coach` ruft der Nutzer auf; alle anderen Skills springen
+  von selbst an (ADR 0011)
+- `plugins/mentor-skills-assistant/`, `plugins/mentor-skills-coach/`: je `.claude-plugin/plugin.json`,
+  in `skills/` nur Symlinks auf `skills/base/*` und den eigenen Bereich. Neuer Skill: Ordner unter
+  `skills/<bereich>/` anlegen, Symlink in jedes betroffene Plugin
+  (`ln -s ../../../skills/<bereich>/<name> plugins/<plugin>/skills/<name>`).
+- `.claude-plugin/marketplace.json`: beide Plugins, `source` je Plugin-Ordner
 - `docs/research/`: Recherchen mit Quellen, `docs/adr/`: Entscheidungen, `GLOSSARY.md`: Begriffe
+
+## Prüfen
+
+- Prüfung ohne Modell: `uv run python scripts/check.py`, läuft auch im pre-commit-Hook
+  (`.beads/hooks/pre-commit`, Abschnitt unter dem Beads-Block). Tests: `uv run pytest`.
 
 ## Harte Regeln
 

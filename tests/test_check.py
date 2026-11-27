@@ -1,0 +1,265 @@
+"""Tests für die Prüfung ohne Modell (scripts/check.py).
+
+Jeder Test baut ein kleines Repo in einem Temp-Ordner: erst ein gültiges Gerüst,
+dann genau einen Verstoß. Die Skills hier sind Probe-Skills, keine echten.
+"""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import check  # noqa: E402
+
+PLUGINS = {"mentor-skills-assistant": "assistant", "mentor-skills-coach": "coach"}
+
+
+def write_skill(root, area, name, *, locked=False, body="Probe skill body.\n", extra_head=""):
+    folder = root / "skills" / area / name
+    folder.mkdir(parents=True)
+    head = f"name: {name}\ndescription: >-\n  Probe skill {name}. Use when testing.\n"
+    if locked:
+        head += "disable-model-invocation: true\n"
+    head += extra_head
+    (folder / "SKILL.md").write_text(f"---\n{head}---\n\n{body}", encoding="utf-8")
+    if locked:
+        (folder / "agents").mkdir()
+        (folder / "agents" / "openai.yaml").write_text(
+            "policy:\n  allow_implicit_invocation: false\n", encoding="utf-8"
+        )
+    return folder
+
+
+def link_all(root):
+    """Legt die Plugin-Ordner mit Symlinks auf base und den eigenen Bereich an."""
+    entries = []
+    for plugin, area in PLUGINS.items():
+        pdir = root / "plugins" / plugin
+        (pdir / ".claude-plugin").mkdir(parents=True, exist_ok=True)
+        (pdir / ".claude-plugin" / "plugin.json").write_text(
+            json.dumps({"name": plugin, "description": "Probe.", "license": "MIT"}),
+            encoding="utf-8",
+        )
+        (pdir / "skills").mkdir(exist_ok=True)
+        for src_area in ("base", area):
+            for skill in sorted((root / "skills" / src_area).iterdir()):
+                os.symlink(
+                    os.path.relpath(skill, pdir / "skills"), pdir / "skills" / skill.name
+                )
+        entries.append({"name": plugin, "source": f"./plugins/{plugin}", "description": "Probe."})
+    (root / ".claude-plugin").mkdir(exist_ok=True)
+    (root / ".claude-plugin" / "marketplace.json").write_text(
+        json.dumps({"name": "mentor-skills", "owner": {"name": "Probe"}, "plugins": entries}),
+        encoding="utf-8",
+    )
+
+
+@pytest.fixture
+def repo(tmp_path):
+    """Gültiges Gerüst: je Bereich ein Probe-Skill, die drei Einstiege gesperrt."""
+    write_skill(tmp_path, "base", "setup", locked=True)
+    write_skill(tmp_path, "base", "privacy")
+    write_skill(tmp_path, "assistant", "assistant", locked=True)
+    write_skill(tmp_path, "assistant", "minutes")
+    write_skill(tmp_path, "coach", "coach", locked=True)
+    write_skill(tmp_path, "coach", "check-in")
+    link_all(tmp_path)
+    return tmp_path
+
+
+def errors(root):
+    return check.check(root)
+
+
+def test_valid_scaffold_passes(repo):
+    assert errors(repo) == []
+
+
+def test_empty_scaffold_passes(tmp_path):
+    for area in ("base", "assistant", "coach"):
+        (tmp_path / "skills" / area).mkdir(parents=True)
+    link_all(tmp_path)
+    assert errors(tmp_path) == []
+
+
+# --- Kopf ---------------------------------------------------------------
+
+
+def test_missing_frontmatter(repo):
+    (repo / "skills/base/privacy/SKILL.md").write_text("No head.\n", encoding="utf-8")
+    assert any("privacy" in e and "head" in e for e in errors(repo))
+
+
+def test_name_differs_from_folder(repo):
+    path = repo / "skills/base/privacy/SKILL.md"
+    path.write_text(path.read_text().replace("name: privacy", "name: datenschutz"))
+    assert any("privacy" in e and "name" in e for e in errors(repo))
+
+
+def test_missing_description(repo):
+    path = repo / "skills/base/privacy/SKILL.md"
+    path.write_text("---\nname: privacy\n---\n\nBody.\n")
+    assert any("privacy" in e and "description" in e for e in errors(repo))
+
+
+def test_folder_without_skill_md(repo):
+    (repo / "skills/coach/role-play").mkdir()
+    assert any("role-play" in e and "SKILL.md" in e for e in errors(repo))
+
+
+# --- Sperrfelder --------------------------------------------------------
+
+
+def test_entry_without_disable_model_invocation(repo):
+    path = repo / "skills/coach/coach/SKILL.md"
+    path.write_text(path.read_text().replace("disable-model-invocation: true\n", ""))
+    assert any("coach" in e and "disable-model-invocation" in e for e in errors(repo))
+
+
+def test_entry_without_openai_yaml(repo):
+    (repo / "skills/base/setup/agents/openai.yaml").unlink()
+    assert any("setup" in e and "openai.yaml" in e for e in errors(repo))
+
+
+def test_entry_with_implicit_invocation_allowed(repo):
+    (repo / "skills/assistant/assistant/agents/openai.yaml").write_text(
+        "policy:\n  allow_implicit_invocation: true\n"
+    )
+    assert any("assistant" in e and "allow_implicit_invocation" in e for e in errors(repo))
+
+
+def test_entry_missing_entirely(tmp_path):
+    write_skill(tmp_path, "base", "setup", locked=True)
+    write_skill(tmp_path, "assistant", "assistant", locked=True)
+    (tmp_path / "skills" / "coach").mkdir(parents=True)
+    write_skill(tmp_path, "coach", "check-in")
+    link_all(tmp_path)
+    # Ein Einstieg darf fehlen, solange er noch nicht gebaut ist: kein Fehler.
+    assert errors(tmp_path) == []
+
+
+def test_non_entry_with_lock(repo):
+    path = repo / "skills/coach/check-in/SKILL.md"
+    path.write_text(path.read_text().replace("description:", "disable-model-invocation: true\ndescription:"))
+    assert any("check-in" in e and "lock" in e for e in errors(repo))
+
+
+def test_non_entry_with_openai_policy(repo):
+    agents = repo / "skills/base/privacy/agents"
+    agents.mkdir()
+    (agents / "openai.yaml").write_text("policy:\n  allow_implicit_invocation: false\n")
+    assert any("privacy" in e and "lock" in e for e in errors(repo))
+
+
+# --- Plugins und Manifeste ---------------------------------------------
+
+
+def test_base_skill_missing_in_one_plugin(repo):
+    (repo / "plugins/mentor-skills-coach/skills/privacy").unlink()
+    assert any("privacy" in e and "mentor-skills-coach" in e for e in errors(repo))
+
+
+def test_area_skill_in_wrong_plugin(repo):
+    pdir = repo / "plugins/mentor-skills-coach/skills"
+    os.symlink(os.path.relpath(repo / "skills/assistant/minutes", pdir), pdir / "minutes")
+    assert any("minutes" in e and "mentor-skills-coach" in e for e in errors(repo))
+
+
+def test_plugin_skill_is_copy_not_symlink(repo):
+    link = repo / "plugins/mentor-skills-assistant/skills/minutes"
+    link.unlink()
+    link.mkdir()
+    (link / "SKILL.md").write_text("---\nname: minutes\ndescription: Copy.\n---\n")
+    assert any("minutes" in e and "symlink" in e for e in errors(repo))
+
+
+def test_symlink_points_elsewhere(repo):
+    link = repo / "plugins/mentor-skills-assistant/skills/minutes"
+    link.unlink()
+    os.symlink(os.path.relpath(repo / "skills/base/privacy", link.parent), link)
+    assert any("minutes" in e for e in errors(repo))
+
+
+def test_plugin_json_name_mismatch(repo):
+    path = repo / "plugins/mentor-skills-coach/.claude-plugin/plugin.json"
+    path.write_text(json.dumps({"name": "coach"}))
+    assert any("mentor-skills-coach" in e and "plugin.json" in e for e in errors(repo))
+
+
+def test_marketplace_root_source_rejected(repo):
+    path = repo / ".claude-plugin/marketplace.json"
+    data = json.loads(path.read_text())
+    data["plugins"][0]["source"] = "./"
+    path.write_text(json.dumps(data))
+    assert any("marketplace" in e and "source" in e for e in errors(repo))
+
+
+def test_marketplace_missing_plugin(repo):
+    path = repo / ".claude-plugin/marketplace.json"
+    data = json.loads(path.read_text())
+    data["plugins"] = data["plugins"][:1]
+    path.write_text(json.dumps(data))
+    assert any("marketplace" in e and "mentor-skills-coach" in e for e in errors(repo))
+
+
+# --- Fremde Marken und Präfixe -----------------------------------------
+
+
+@pytest.mark.parametrize(
+    "word",
+    [
+        "DISG",
+        "DiSG",
+        "DiSC",
+        "Insights",
+        "insights",
+        "persolog",
+        "Fiery Red",
+        "Cool Blue",
+        "Earth Green",
+        "Sunshine Yellow",
+        "Social Style",
+        "Responsibility Process",
+    ],
+)
+def test_foreign_brand_in_skill_text(repo, word):
+    path = repo / "skills/coach/check-in/SKILL.md"
+    path.write_text(path.read_text() + f"\nCompare with {word} here.\n")
+    assert any("check-in" in e and "brand" in e for e in errors(repo))
+
+
+def test_foreign_brand_in_supporting_file(repo):
+    (repo / "skills/base/privacy/notes.md").write_text("Based on DiSC.\n")
+    assert any("notes.md" in e and "brand" in e for e in errors(repo))
+
+
+def test_harmless_words_pass(repo):
+    path = repo / "skills/coach/check-in/SKILL.md"
+    path.write_text(path.read_text() + "\nA discussion about the disc drive and its insightful style.\n")
+    assert errors(repo) == []
+
+
+@pytest.mark.parametrize("prefix", ["mentor-skills-coach:check-in", "mentor-skills-assistant:minutes"])
+def test_plugin_prefix_in_text(repo, prefix):
+    path = repo / "skills/base/privacy/SKILL.md"
+    path.write_text(path.read_text() + f"\nThen call {prefix}.\n")
+    assert any("privacy" in e and "prefix" in e for e in errors(repo))
+
+
+# --- Aufruf -------------------------------------------------------------
+
+
+def test_cli_exit_codes(repo):
+    script = ROOT / "scripts" / "check.py"
+    ok = subprocess.run([sys.executable, str(script), str(repo)], capture_output=True, text=True)
+    assert ok.returncode == 0, ok.stdout + ok.stderr
+    (repo / "skills/base/privacy/SKILL.md").write_text("No head.\n")
+    bad = subprocess.run([sys.executable, str(script), str(repo)], capture_output=True, text=True)
+    assert bad.returncode == 1
+    assert "privacy" in bad.stdout
