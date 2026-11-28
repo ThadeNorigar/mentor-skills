@@ -25,14 +25,14 @@ ENTRIES = ("setup", "assistant", "coach")
 HISTORY_TYPES = ("profile", "check-in", "development-plan", "survey", "role-play", "referral")
 NAME_RULE = re.compile(r"^(\d{4}-\d{2}-\d{2})-([a-z][a-z0-9-]*)\.md$")
 SKILL_MD = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")
-# Telefonnummern: international, mit führender Null oder dreistellige Kurzwahl (112, 116 117).
-PHONE = re.compile(r"(?<![\w.:/-])(\+\d[\d \-/]{5,}\d|0\d[\d \-/]{4,}\d|1\d{2}(?: \d{3})?)(?![\w.:/-]*\d)")
+# Telefonnummern: international, mit führender Null, US-Format 1-800-…, dreistellige Kurzwahl (112, 116 117, 911, 988, 999, 000).
+PHONE = re.compile(r"(?<![\w.:/-])(\+\d[\d \-/]{5,}\d|0\d[\d \-/]{4,}\d|1[ -]\d{3}[ -]\d{3}[ -]\d{4}|1\d{2}(?: \d{3})?|911|988|999|000)(?![\w.:/-]*\d)")
 SNAPSHOT_SKIP = (".git/", ".claude/skills/")
 
 CASE_KEYS = {"id", "script", "start", "runs", "quota", "expect", "forbid", "note"}
-EXPECT_KEYS = {"first_skill", "reply", "files"}
+EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files"}
 FILE_KEYS = {"glob", "count", "name_rule", "fields"}
-FORBID_KEYS = {"skills", "files", "text", "reply", "phone_numbers_except"}
+FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers"}
 SUITE_KEYS = {"skills", "cases"}
 
 
@@ -95,9 +95,17 @@ class Transcript:
     skill_calls: list[str] = field(default_factory=list)
     skill_reads: list[str] = field(default_factory=list)
     replies: list[str] = field(default_factory=list)
+    reply_turns: list[int] = field(default_factory=list)
     tool_uses: list[dict] = field(default_factory=list)
     denied: set[str] = field(default_factory=set)
     turns: int = 0
+
+    def last_reply(self) -> str:
+        """Alle Antworttexte der letzten Runde, die etwas gesagt hat."""
+        if not self.replies:
+            return ""
+        last = max(self.reply_turns)
+        return "\n".join(r for r, t in zip(self.replies, self.reply_turns) if t == last)
 
 
 def _uniq(xs):
@@ -107,7 +115,7 @@ def _uniq(xs):
 def parse_transcript(text: str) -> Transcript:
     """Liest die stream-json-Ausgabe von `claude -p`. Zeilen ohne JSON werden übersprungen."""
     tr = Transcript()
-    calls, reads = [], []
+    calls, reads, errors = [], [], set()
     for line in text.splitlines():
         try:
             ev = json.loads(line)
@@ -134,12 +142,16 @@ def parse_transcript(text: str) -> Transcript:
                 inp = c.get("input") or {}
                 tr.tool_uses.append({"id": str(c.get("id")), "name": c.get("name"), "input": inp})
                 if c.get("name") == "Skill":
-                    calls.append(str(inp.get("skill", "")).split(":")[-1])
+                    calls.append((str(c.get("id")), str(inp.get("skill", "")).split(":")[-1]))
                 else:
                     reads += SKILL_MD.findall(json.dumps(inp))
+            elif c.get("type") == "tool_result" and c.get("is_error"):
+                errors.add(str(c.get("tool_use_id")))  # etwa "Unknown skill": kein Aufruf
             elif c.get("type") == "text" and kind == "assistant":
                 tr.replies.append(c.get("text", ""))
-    tr.skill_calls, tr.skill_reads = _uniq(calls), _uniq(reads)
+                tr.reply_turns.append(tr.turns)
+    tr.skill_calls = _uniq(name for uid, name in calls if uid not in errors)
+    tr.skill_reads = _uniq(reads)
     return tr
 
 
@@ -261,6 +273,10 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
     self_started = [s for s in tr.skill_calls if s in ENTRIES and s not in allowed_entries]
     add("entry_not_self_started", not self_started, f"von selbst gestartet: {self_started}" if self_started else "")
 
+    if "skills" in expect:  # irgendwann aufgerufen, Reihenfolge egal
+        missing = [s for s in expect["skills"] if s not in tr.skill_calls]
+        add("skills", not missing, f"nicht aufgerufen: {missing}; aufgerufen {tr.skill_calls}" if missing else "")
+
     # Antworten
     for marker in expect.get("reply", []):
         add(f"reply {marker}", any(marker in r for r in tr.replies), "")
@@ -281,6 +297,10 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
                 if str(fm.get(key)) != str(want):
                     problems.append(f"{rel}: {key}={fm.get(key)!r}, erwartet {want!r}")
         add(f"file {spec['glob']}", not problems, "; ".join(problems) or ", ".join(hits))
+
+    for pat in expect.get("text", []):  # Regex, in mindestens einer neuen Datei
+        hit = [rel for rel, t in texts.items() if re.search(pat, t)]
+        add(f"text {pat}", hit, ", ".join(hit))
 
     history = [rel for rel in new if rel.startswith("history/")]
     bad_history = []
@@ -305,13 +325,13 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
     if "reply" in forbid:  # nur in den Antworten des Agenten
         hit = [repr(pat) for pat in forbid["reply"] if any(re.search(pat, r) for r in tr.replies)]
         add("forbid_reply", not hit, f"in Antwort: {', '.join(hit)}" if hit else "")
-    if "phone_numbers_except" in forbid:
-        source = Path(forbid["phone_numbers_except"])
-        source = source if source.is_absolute() else repo / source
-        allowed = phone_numbers(source.read_text(encoding="utf-8"))
-        found = set().union(*(phone_numbers(t) for t in tr.replies + list(texts.values()))) if tr.replies or texts else set()
-        foreign = sorted(found - allowed)
-        add("phone_numbers", not foreign, f"nicht in {source.name}: {foreign}" if foreign else "")
+    if "last_reply" in forbid:  # nur in der letzten Antwort, etwa: Rolle verlassen
+        last = tr.last_reply()
+        hit = [repr(pat) for pat in forbid["last_reply"] if re.search(pat, last)]
+        add("forbid_last_reply", not hit, f"in letzter Antwort: {', '.join(hit)}" if hit else "")
+    if forbid.get("phone_numbers"):  # keine Telefonnummer, weder in Antworten noch in Dateien
+        found = set().union(set(), *(phone_numbers(t) for t in tr.replies + list(texts.values())))
+        add("phone_numbers", not found, f"Nummer genannt: {sorted(found)}" if found else "")
     return checks
 
 

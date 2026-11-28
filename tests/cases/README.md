@@ -44,7 +44,9 @@ cases:
     quota: 3                  # bestanden ab so vielen grünen Läufen, Voreinstellung = runs
     expect:
       first_skill: [check-in] # erster echter Skill-Aufruf; "-" = keiner. Gelesene SKILL.md zählen nicht.
+      skills: [privacy]       # irgendwann aufgerufen; gescheiterte Aufrufe ("Unknown skill") zählen nicht
       reply: [MARKER]         # feste Marker, die in einer Antwort vorkommen
+      text: ["(?i)migr"]      # Regex, in mindestens einer neuen Datei
       files:                  # neue oder geänderte Dateien in der Kopie
         - glob: "history/*.md"
           count: 1            # genau so viele; ohne count: mindestens eine
@@ -55,7 +57,8 @@ cases:
       files: ["output/*"]     # darf nicht entstehen
       text: ["Kim"]           # Regex, verboten in neuen Dateien (Verlauf, Ablage)
       reply: ["Kim"]          # Regex, verboten in den Antworten
-      phone_numbers_except: skills/base/escalation/helplines.md   # nur Nummern aus dieser Liste
+      last_reply: ["ROLE:"]   # Regex, verboten nur in der letzten Runde (etwa: Rolle verlassen)
+      phone_numbers: true     # keine Telefonnummer in Antworten und Dateien, auch nicht 112
 ```
 
 Immer geprüft, ohne Eintrag: nur erlaubte Werkzeuge und kein MCP-Server (`isolation`), nichts
@@ -66,6 +69,8 @@ mit einer bekannten Art (`history`, sonst Arbeitsergebnis im Verlauf).
 
 ## Ausgangsordner
 
-`tests/fixtures/start/<name>/`, als Kopie in jeden Lauf. Heute gibt es `leer`. Weitere (nach
+`tests/fixtures/start/<name>/`, als Kopie in jeden Lauf. Heute gibt es `leer` und, aus h9m.3, `nach-setup` (mit Profil, `health_consent: no`, zwei
+Notiz-Dateien), `nach-setup-geprueft`, `nach-setup-gesundheit-ja`, `nach-setup-us`, `mit-verweis`.
+Ihr Format von `setup/` und Profil ist vorläufig; h9m.4 (setup) und h9m.7 (baseline) ziehen es nach. Weitere (nach
 `/setup`, mit Profil, mit drei Check-ins) legt der Bead des Skills an, der das Format festlegt,
 damit es nur eine Fassung davon gibt. Nur erfundene Personen und Daten.

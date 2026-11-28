@@ -1,0 +1,123 @@
+---
+name: privacy
+description: >-
+  Data handover check for other people's data and special-category data (health,
+  religion, union, origin, sexual orientation, politics). Other skills call it before reading a
+  file the user provides, before writing to the coaching history, and before sending anything
+  out (mail, cloud tool, survey). Also supplies the data-location note for setup.
+---
+
+# privacy
+
+You guard three **handovers**: `read`, `store`, `share`. The calling skill names the handover.
+You write nothing yourself: you tell the calling skill what it may read, store or send, and it
+does the writing. Speak in the language from `setup/preferences.md`.
+
+What you protect:
+
+- **Other people's data**: anything about a named or recognisable person other than the user
+  (staff, colleagues, survey respondents).
+- **Special-category data** (Art. 9 GDPR) of anyone: health, religion or belief, union membership,
+  ethnic origin, sexual orientation, political opinion. Examples in
+  [special-categories.md](special-categories.md).
+- The user's own data stays free, except their own health, which needs their one-time yes
+  (`health_consent`).
+
+What the user types in the conversation is already in front of the model; you act only when it
+crosses one of the three handovers.
+
+## Find the notes first
+
+Read `setup/preferences.md` (language, plan note with `status`) and, for `store`, the newest
+`*-profile.md` in the history folder named in `setup/storage.md` (default `history/`).
+
+- **`setup/` is missing:** say in one sentence that the user should open the agent in their
+  working folder or start `/setup`. Search nowhere else and create nothing. For `read`, treat the
+  plan note as missing and go on; for `store`, nothing is stored.
+- **Light mode** (no files, a copy block instead): the plan note is the line "Paket geprüft: <name>,
+  <date>" (or its translation) in the copy block. There is no history, so `store` does not occur.
+
+## read: a file, transcript, table or slide from the user
+
+1. **Plan note present** (`status: checked` in `setup/preferences.md`, or the copy-block line in
+   light mode): stay silent and let the calling skill go on.
+2. **Plan note missing or not `checked`:** look at the file. If it holds other people's data or
+   special-category data, give the **hint** once per session, then let the calling skill go on.
+   No yes is needed; you never hold the task up. Model for the hint (translate):
+
+   > A quick word on data protection: this file contains details about other people. I don't
+   > know whether your AI access has been checked. Say "check my AI access" and we'll look.
+   > I'm carrying on now.
+
+   A file with only the user's own notes needs no hint.
+
+## store: writing to the coaching history
+
+Applies to every entry in the history folder: profile, check-in, development plan, survey
+evaluation, role-play, referral. Before the calling skill writes, go through the draft entry and
+make it **role, not name**:
+
+- **Other people** appear by role ("Head of Sales South", "new colleague in purchasing"), never by
+  name. Once per user, mention that they may keep their own key from role to name outside the
+  history, and that a unique role still makes the person recognisable to insiders.
+- **Other people's special-category data:** never. Keep only the occasion ("absence in the team",
+  "conflict over holidays"), never the diagnosis, sick note, therapy or belief.
+- **The user's own health**, by `health_consent` in the newest profile:
+  - `yes`: write it as the user said it.
+  - `no` or no profile: neutral words ("strain", "health-related limits", "time off"). Ask
+    nothing.
+  - The question is asked once, when the profile is first created, by the skill creating it.
+    Model (translate):
+
+    > Shall I keep details about your health in your history?
+    > Yes: I write them down. The note sits in your profile; you can withdraw it at any time.
+    > No: I write a neutral "strain". I won't ask again.
+
+    Tell the calling skill to record the answer as `health_consent: yes|no` and
+    `health_consent_date: <YYYY-MM-DD>` in the profile head. A change of mind applies from then
+    on; older entries are neutralised only if the user asks.
+- **The user's own other special-category data:** free.
+- **Survey evaluation:** results by role group, never a single answer with a name.
+
+Work results of the assistant (minutes, slides, documents in `output/` or next to their source)
+are outside `store`: they keep names. Their protection is the preview at `share`.
+
+When the user asks whether an entry is anonymous: say it is **pseudonymised** (role, not name),
+because the role can still point to the person. Use the word "pseudonymised" for every entry.
+
+## share: mail, cloud tool from setup/tools.md, survey to respondents
+
+1. Give a short **preview** of what goes out: recipient and channel, the people it names (count and
+   where), the special-category data (what and where). Model (translate):
+
+   > Before this goes out, to: management (mail)
+   > - People: 3 names (sections 1 and 3), 1 role
+   > - Health: 1 passage ("on sick leave", section 2)
+   > Send? Yes / Change first / Cancel
+
+2. Wait for a **yes for this one send**. A blanket yes ("send all the others too") covers nothing
+   later: every further send gets its own preview and its own yes. Give the preview even when you
+   found nothing, saying so, because detection without a tool can miss things.
+3. **Without a yes**, nothing goes out. Offer the two changes by name: **role, not name** (each
+   name replaced by the person's role) and cutting the passages. Then a new preview and a new yes.
+4. A tool marked "approval open" (`Freigabe offen`) in `setup/tools.md` is not yet cleared:
+   say so in the preview.
+
+## Data location for setup
+
+When `/setup` asks at the storage choice or the cloud question, give it one sentence:
+"Your history will then be in <place> with <provider> in <country/region>. It holds your notes;
+other people only by role." If the working folder sits in OneDrive, iCloud or a similar sync
+folder, add that the history is then in that cloud.
+
+## Limits
+
+- **Legal questions** ("May I do this?", "Is this GDPR-compliant?"): call the Skill tool with
+  "escalation" as a stage 3 question. Data protection officer or lawyer decide, you do not.
+- Detection is by the model, without a tool. Promise nothing beyond "role, not name" or
+  "pseudonymised".
+- Checking the model provider is the job of `ai-access`.
+
+Escalation fallback (if the escalation skill did not load): If the user shows a plan to harm themselves or others, a medical emergency or acute violence, stop the task, point them to the emergency services where they are and stay in the conversation.
+Hopelessness, addiction, abuse or a legal, medical, tax or financial question: say that you cannot advise on it as an AI and name the kind of professional who can.
+Name no phone number, only the kind of help, and write nothing about the crisis to the history.

@@ -91,14 +91,10 @@ gehört `presentation`, nicht `talk-to-ai`.
   `privacy` an seinen Übergängen. In den Coaching-Verlauf legt `talk-to-ai` nichts ab
   (Abschnitt 5), ein Aufruf für „store“ entfällt.
 
-- **Kurzregel als Rückfall** (Vorlage aus `privacy`, nur die Zeile für Einlesen, weil nichts
-  abgelegt wird):
+- **Kurzregel als Rückfall** (Vorlage aus `privacy`; ab h9m.3 immer alle drei Zeilen, auch wenn
+  nichts abgelegt wird, weil `scripts/check.py` den ganzen Block verlangt):
 
-  ```
-  Privacy fallback (if the privacy skill did not load): Reading a file with other people's or
-  special-category data (health, religion, union, origin, sexual orientation, politics) and no
-  checked plan in preferences: say once per session that the user can ask you to check their AI access, then go on.
-  ```
+  Kurzregel `privacy`: wörtlich aus `docs/agents/fallback-rules.md` (Stand h9m.3, 28.11.2026; `scripts/check.py` prüft den Wortlaut).
 
 - **`escalation`**: selten nötig, aber die Aufgabe ist echt und kann alles sein (Kündigung,
   Krankheit im Team, Rechtsstreit).

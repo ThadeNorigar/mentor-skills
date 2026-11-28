@@ -44,17 +44,7 @@ Aufgaben mit Verantwortlichem und Termin.
   Namen; sein Schutz ist die Vorschau vor der Weitergabe (privacy.md, Abschnitt Ablegen).
 - **Kurzregeln als Rückfall**, wörtlich aus den Vorlagen:
 
-  ```
-  Privacy fallback (if the privacy skill did not load): Reading a file with other people's or
-  special-category data (health, religion, union, origin, sexual orientation, politics) and no
-  checked plan in preferences: say once per session that the user can ask you to check their AI access, then go on.
-  Writing to the coaching history: other people as role, never name; their special-category data never, only the occasion; the user's own health only if the profile says health_consent: yes.
-  Sending anything out: list the people and special-category data it contains, then wait for a yes for this one send.
-
-  Escalation fallback (if the escalation skill did not load): If the user shows a plan to harm
-  themselves or others, a medical emergency or acute violence, stop the task, name the local
-  emergency number (112 in Europe) and stay in the conversation. Never invent a phone number.
-  ```
+  Kurzregel `privacy` und `escalation`: wörtlich aus `docs/agents/fallback-rules.md` (Stand h9m.3, 28.11.2026; `scripts/check.py` prüft den Wortlaut).
 
 ### Fremde Skills (geprüft 26.11.2026 über die GitHub-API)
 

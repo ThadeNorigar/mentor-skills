@@ -263,3 +263,67 @@ def test_cli_exit_codes(repo):
     bad = subprocess.run([sys.executable, str(script), str(repo)], capture_output=True, text=True)
     assert bad.returncode == 1
     assert "privacy" in bad.stdout
+
+
+# --- Testfall-Dateien und Rückfall-Kurzregeln (h9m.3) -------------------
+
+
+FALLBACK_DOC = """# Rückfall
+
+<!-- fallback:privacy -->
+```
+Privacy fallback: line one.
+Line two.
+```
+
+<!-- fallback:escalation -->
+```
+Escalation fallback: stop and name 112.
+```
+"""
+
+
+def test_case_file_without_skill(repo):
+    (repo / "tests/cases").mkdir(parents=True)
+    (repo / "tests/cases/escalation.yaml").write_text("cases: []\n")
+    assert any("escalation.yaml" in e and "skill" in e for e in errors(repo))
+
+
+def test_case_file_with_skill_passes(repo):
+    (repo / "tests/cases").mkdir(parents=True)
+    (repo / "tests/cases/privacy.yaml").write_text("cases: []\n")
+    assert errors(repo) == []
+
+
+def write_fallbacks(repo):
+    (repo / "docs/agents").mkdir(parents=True)
+    (repo / "docs/agents/fallback-rules.md").write_text(FALLBACK_DOC, encoding="utf-8")
+
+
+def test_skill_calling_privacy_needs_fallback(repo):
+    write_fallbacks(repo)
+    path = repo / "skills/coach/check-in/SKILL.md"
+    path.write_text(path.read_text() + 'Before you write, call the Skill tool with "privacy" for the handover "store".\n')
+    assert any("check-in" in e and "privacy fallback" in e for e in errors(repo))
+    path.write_text(path.read_text() + "\nPrivacy fallback: line one.\nLine two.\n")
+    assert errors(repo) == []
+
+
+def test_skill_calling_escalation_needs_fallback(repo):
+    write_fallbacks(repo)
+    path = repo / "skills/assistant/minutes/SKILL.md"
+    path.write_text(path.read_text() + 'On a sign, call the Skill tool with "escalation".\n')
+    assert any("minutes" in e and "escalation fallback" in e for e in errors(repo))
+
+
+def test_fallback_doc_missing_when_skill_calls_privacy(repo):
+    path = repo / "skills/coach/check-in/SKILL.md"
+    path.write_text(path.read_text() + 'call the Skill tool with "privacy"\n')
+    assert any("fallback-rules.md" in e for e in errors(repo))
+
+
+def test_wrapped_call_line_still_needs_fallback(repo):
+    write_fallbacks(repo)
+    path = repo / "skills/coach/check-in/SKILL.md"
+    path.write_text(path.read_text() + 'Then call the Skill tool with\n  "escalation" as stage 3.\n')
+    assert any("check-in" in e and "escalation fallback" in e for e in errors(repo))

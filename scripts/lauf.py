@@ -62,6 +62,9 @@ def prepare(case: dict, skills: list[Path]) -> tuple[Path, Path]:
     work = rundir / "work"
     shutil.copytree(start, work, ignore=shutil.ignore_patterns(".gitkeep"))
     for skill in skills:
+        if not (skill / "SKILL.md").is_file():
+            print(f"WARNUNG: Skill fehlt, Lauf ohne ihn: {skill}", file=sys.stderr, flush=True)
+            continue
         shutil.copytree(skill, work / ".claude/skills" / skill.name, symlinks=False)
     subprocess.run(["git", "init", "-q"], cwd=work, check=True)
     return rundir, work

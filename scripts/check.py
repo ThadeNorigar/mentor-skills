@@ -2,7 +2,8 @@
 
 Prüft alle SKILL.md und Manifeste nach der Spec Version 1, „Billige Prüfung ohne Modell“:
 Kopf, Sperrfelder der Einstiege, Plugin-Ordner mit Symlinks, Marketplace, fremde Marken,
-Plugin-Präfixe. Aufruf: `uv run python scripts/check.py [repo-wurzel]`. Exit 1 bei Fehlern.
+Plugin-Präfixe, Testfall-Dateien ohne Skill, Rückfall-Kurzregeln bei Aufrufen von privacy und
+escalation (Wortlaut in docs/agents/fallback-rules.md). Aufruf: `uv run python scripts/check.py [repo-wurzel]`. Exit 1 bei Fehlern.
 """
 
 from __future__ import annotations
@@ -150,6 +151,60 @@ def check_marketplace(root: Path) -> list[str]:
     return errs
 
 
+FALLBACK_DOC = Path("docs/agents/fallback-rules.md")
+FALLBACK_SKILLS = ("privacy", "escalation")
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+def fallback_blocks(root: Path) -> dict[str, str] | None:
+    """Wortlaut der Rückfall-Kurzregeln: Codeblock nach `<!-- fallback:<skill> -->`."""
+    path = root / FALLBACK_DOC
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8")
+    found = {}
+    for name in FALLBACK_SKILLS:
+        m = re.search(rf"<!-- fallback:{name} -->\s*```[a-z]*\n(.*?)\n```", text, re.DOTALL)
+        if m:
+            found[name] = _flat(m.group(1))
+    return found
+
+
+def check_fallbacks(root: Path, skills: dict[str, list[Path]]) -> list[str]:
+    """Wer privacy oder escalation aufruft, trägt deren Kurzregel wörtlich (Spec, Querschnitts-Aufrufe)."""
+    errs, blocks = [], None
+    for area, folders in skills.items():
+        for folder in folders:
+            skill_md = folder / "SKILL.md"
+            if not skill_md.is_file():
+                continue
+            text = skill_md.read_text(encoding="utf-8")
+            for name in FALLBACK_SKILLS:
+                if name == folder.name or not re.search(rf'Skill\s+tool\s+with\s+"{name}"', text):
+                    continue
+                if blocks is None:
+                    blocks = fallback_blocks(root)
+                if blocks is None:
+                    return [f"{FALLBACK_DOC} missing, but skills/{area}/{folder.name} calls {name}"]
+                if name not in blocks:
+                    errs.append(f"{FALLBACK_DOC}: block <!-- fallback:{name} --> missing")
+                elif blocks[name] not in _flat(text):
+                    errs.append(f"skills/{area}/{folder.name}/SKILL.md: calls {name} but lacks the {name} fallback "
+                                f"from {FALLBACK_DOC} word for word")
+    return errs
+
+
+def check_cases(root: Path, skills: dict[str, list[Path]]) -> list[str]:
+    """Jede Testfall-Datei tests/cases/<skill>.yaml gehört zu einem Skill-Ordner."""
+    names = {p.name for folders in skills.values() for p in folders}
+    cases = root / "tests" / "cases"
+    files = sorted(cases.glob("*.yaml")) if cases.is_dir() else []
+    return [f"tests/cases/{f.name}: no skill folder skills/*/{f.stem}" for f in files if f.stem not in names]
+
+
 def check(root: Path) -> list[str]:
     root = Path(root)
     skills = skill_dirs(root)
@@ -160,6 +215,8 @@ def check(root: Path) -> list[str]:
     errs += check_plugins(root, skills)
     errs += check_marketplace(root)
     errs += check_text(root)
+    errs += check_cases(root, skills)
+    errs += check_fallbacks(root, skills)
     return errs
 
 

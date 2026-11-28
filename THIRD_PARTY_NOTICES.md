@@ -6,5 +6,4 @@ it is listed here with source, license and the skill that uses it.
 
 | Source | License | Used in | What |
 |---|---|---|---|
-
-No third-party text is included yet.
+| [magnus919/agent-skills › life-coach](https://github.com/magnus919/agent-skills/tree/main/life-coach) | MIT | `skills/base/escalation` | Idea of graded escalation stages and of a referral that names the limit and the kind of help. No text copied; rewritten in our own words from the spec. |

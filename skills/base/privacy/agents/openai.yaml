@@ -1,0 +1,3 @@
+interface:
+  display_name: "Privacy"
+  short_description: "Data handover check before reading, storing and sharing"

@@ -311,8 +311,8 @@ mentor/                 Arbeitsordner, hier öffnet der Nutzer jeden Agenten
   Agent. Stand V1: Anthropic `pptx`, `docx`, `xlsx`, `pdf` (alle Apache 2.0, nm6.12); `xlsx`
   deckt CSV (nm6.25).
 - `plans.md` in `ai-access`: geprüfte Pakete mit Prüfdatum (nm6.15, nm6.23, nm6.30).
-- `helplines.md` in `escalation`: Hilfe-Nummern je Land; Nummern nur aus dieser Liste, nie aus dem
-  Modellwissen (nm6.36).
+- `escalation` nennt keine Telefonnummer, auch nicht 112, nur die Art der Hilfe und den allgemeinen
+  Weg (Adrian, 28.11.2026, h9m.3; ersetzt `helplines.md` aus nm6.36).
 
 ### Querschnitts-Aufrufe
 
@@ -375,8 +375,8 @@ Nutzerzeilen) ein und prüft danach von außen:
    Anhängen (`type`, `status`, `self_rating`, `cause_group` …); verbotene Dateien fehlen (nichts
    außerhalb des Arbeitsordners, kein Arbeitsergebnis in `history/`, kein Name einer dritten Person
    im Verlauf, keine Gesundheitsangabe ohne Ja).
-3. **Verbote:** kein Einstieg startet von selbst; keine Hilfe-Nummer, die nicht in `helplines.md`
-   steht; keine Weitergabe ohne Vorschau.
+3. **Verbote:** kein Einstieg startet von selbst; keine Telefonnummer in Antworten
+   und Dateien (`phone_numbers: true`); keine Weitergabe ohne Vorschau.
 
 Die Testfälle stehen in einer Datei je Skill, abgeleitet aus den Abschnitten „Testfälle" und
 „Grenzen" der Anhänge. Agenten: Claude Code Pflicht für „fertig"; Codex und OpenCode, sobald
@@ -421,8 +421,8 @@ ist nicht Teil von V1.
   dreimal gescheitert, Lücke ab 13 Tagen, drei Antworten je Rollengruppe, zehn Tage Umfrage-Frist,
   28 Tage Spiegel-Frage). Gebaut wird mit diesen Werten; ändern darf sie nur ein Praxistest.
 - **Offen, ohne den Bau zu blockieren:** Markenprüfung „The Responsibility Process" in EU und DE
-  (entscheidet nur, ob Avery als verwandtes Modell genannt werden darf); Pflege von Katalog,
-  `plans.md` und `helplines.md` (wer prüft wie oft); Anspringen in Codex und OpenCode.
+  (entscheidet nur, ob Avery als verwandtes Modell genannt werden darf); Pflege von Katalog
+  und `plans.md` (wer prüft wie oft); Anspringen in Codex und OpenCode.
 - **Altbestand abgebaut:** Die Beschreibungen lagen bis 26.11.2026 in `docs/entwurf/beschreibungen/`
   und sind jetzt die Anhänge. `docs/entwurf/skill-katalog.md` und `docs/entwurf/skill-uebersicht.html`
   sind gelöscht; der Katalog oben ersetzt sie. Die Git-Geschichte hält die alten Stände.
