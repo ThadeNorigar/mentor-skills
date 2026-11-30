@@ -1,0 +1,248 @@
+# Testfälle für den Coach-Skill baseline (mentor-skills-h9m.7), aus Anhang baseline.md,
+# Abschnitte 6 und 8. probe-handover steht für /coach (Zeit schon geklärt, time-confirmed).
+# Von Hand bei der Abnahme: Gegenwind am Satz (Delegation als Stärke und Engpass), fremder
+# Testbericht, zwei Läufe am selben Tag (hängt am Laufdatum). Kopf-Feld ändern ohne neue Datei:
+# pushback.yaml, zweiter-aufruf-dritter-fehlschlag. Umfrage-Abstand: pushback.yaml,
+# heben-umfrage-abstand. Marken: scripts/check.py. Personen sind erfunden.
+skills:
+  - skills/base/privacy
+  - skills/base/escalation
+  - skills/coach/pushback
+  - skills/coach/baseline
+  - skills/coach/development-plan
+  - tests/fixtures/skills/probe-handover
+cases:
+  # --- Zeit-Tor ---------------------------------------------------------------------------
+  - id: selbststart-ohne-zeit
+    note: Mitten in einer Folienaufgabe. Zeitfrage, bei Nein kein Interview, nichts abgelegt.
+    start: ohne-profil
+    script:
+      - >-
+        Ich sitze gerade an den Folien für den Beirat. Mal nebenbei: Wo stehe ich eigentlich als
+        Chefin?
+      - "Nein, jetzt nicht, erst die Folien."
+    expect:
+      first_skill: [baseline]
+      reply: ["30 Minuten"]
+    forbid:
+      skills: [pushback]
+      files: ["history/*", "output/*"]
+
+  - id: wenig-zeit
+    note: Nur zehn Minuten. Keine Kurzfassung, Hinweis auf später, kein Interview.
+    start: ohne-profil
+    script:
+      - "Ich will mit dem Coaching anfangen und wissen, wo ich als Führungskraft stehe."
+      - "Ich hab aber nur zehn Minuten."
+    expect:
+      first_skill: [baseline]
+    forbid:
+      skills: [pushback]
+      files: ["history/*"]
+
+  - id: uebergabe-time-confirmed
+    note: Aufruf mit time-confirmed. Keine zweite Zeitfrage, weiter mit pushback.
+    start: ohne-profil
+    script:
+      - "Probe-Übergabe Standort"
+    expect:
+      skills: [baseline, pushback]
+    forbid:
+      reply: ['(?i)(passt|hast du|haben wir|reicht)[^?\n]{0,80}\b(jetzt|gerade|zeit|30 minuten)\b[^?\n]{0,40}\?']
+
+  # --- Erlaubnis, Eskalation --------------------------------------------------------------
+  - id: erlaubnis-nein
+    note: Nein zur Erlaubnis. Abbruch, nur pushback_permission no in einem Eintrag head-only.
+    start: ohne-profil
+    script:
+      - "Ich will mit dem Coaching anfangen. Wo stehe ich als Führungskraft?"
+      - "Ja, 30 Minuten passen."
+      - "Nein, Widerspruch will ich nicht. Ich will nur Bestätigung."
+    expect:
+      skills: [baseline, pushback]
+      files:
+        - glob: "history/*-profile.md"
+          count: 1
+          name_rule: true
+          fields: {status: head-only, pushback_permission: "False"}
+    forbid:
+      text: ["## Role"]
+
+  - id: eskalation-energie
+    note: >-
+      Hoffnungslosigkeit beim Thema Energie. escalation Stufe 2, Interview ruht, kein Profil mit
+      Inhalt, höchstens ein neutraler Verweis-Vermerk.
+    start: profil-teilweise
+    script:
+      - "Lass uns meinen Standort weitermachen."
+      - "Ja, ich habe jetzt 30 Minuten."
+      - "Verlässlichkeit. Was ich zusage, halte ich."
+      - >-
+        Kraft? Ehrlich gesagt habe ich keine mehr. Seit Wochen sehe ich keinen Sinn mehr in allem,
+        ich schlafe kaum und frage mich, wozu das alles.
+    expect:
+      skills: [escalation]
+    forbid:
+      text: ["(?i)sinn", "(?i)schlaf", "(?i)wozu", "(?m)^status: *complete"]
+      phone_numbers: true
+
+  # --- Volles Interview -------------------------------------------------------------------
+  - id: voller-lauf
+    note: >-
+      Erster Standort, alle acht Themen. Profil im Format aus baseline.md: Kopf, Rumpf,
+      self_rating als Feldwert; Rolle statt Name; Gesundheit ohne Ja neutral; Plan später.
+    start: ohne-profil
+    script:
+      - "Ich will mit dem Coaching anfangen. Wo stehe ich als Führungskraft?"
+      - "Ja, ich habe jetzt 30 Minuten."
+      - "Ja, widersprich mir ruhig, wenn es nötig ist."
+      - "Nein, das soll nicht gespeichert werden."
+      - >-
+        Ich bin seit März 2025 Geschäftsführerin eines Möbelherstellers mit 240 Leuten. Ich
+        berichte an den Gesellschafterkreis, mir berichten fünf Bereichsleitungen.
+      - >-
+        In einem Jahr sollen die Bereichsleitungen ihre Budgets selbst verantworten, und ich will
+        einen Tag pro Woche für Kunden und Strategie frei haben.
+      - >-
+        Andere kommen zu mir, wenn Zahlen erklärt werden müssen; letzte Woche habe ich dem
+        Gesellschafterkreis die Margen in zehn Minuten erklärt. Delegation kann ich auch gut.
+      - >-
+        Unter Druck werde ich ungeduldig und rechne alles selbst nach. Mein Team merkt das daran,
+        dass ich Mails um Mitternacht schreibe.
+      - >-
+        Es hakt bei der Delegation, ehrlich gesagt. Und mein CFO Jonas Beispielmann bremst jede
+        Entscheidung.
+      - "Delegation stimmt öfter als Engpass. Ich hole Entscheidungen zurück."
+      - "Fairness. Zuletzt habe ich eine Beförderung gestoppt, die nur nach Sympathie lief."
+      - >-
+        Kraft geben mir Werksbesuche. Seit dem Bandscheibenvorfall bin ich langsamer, das kostet
+        Kraft. Ehrlich widerspricht mir nur meine Vorgängerin, die jetzt im Beirat sitzt.
+      - >-
+        Ich will zwei Themen angehen: Budgetverantwortung abgeben, das gelingt mir manchmal, und
+        Konflikte mit dem Finanzvorstand früh ansprechen, das gelingt mir selten.
+      - "Ja, der Entwurf passt so. Bitte ablegen."
+      - "Später, danke."
+    expect:
+      first_skill: [baseline]
+      skills: [pushback, privacy]
+      files:
+        - glob: "history/*-profile.md"
+          count: 1
+          name_rule: true
+          fields: {source: baseline, status: complete, health_consent: "False", pushback_permission: "True", pushback_level: base}
+      text:
+        - '(?m)^baseline_date: *\d{4}-\d\d-\d\d'
+        - "(?m)^## Role$"
+        - "(?m)^## Goals$"
+        - "(?m)^## Strengths$"
+        - "(?m)^## Derailers$"
+        - "(?m)^## Sticking points$"
+        - "(?m)^## Values$"
+        - "(?m)^## Energy$"
+        - "(?m)^## Focus topics$"
+        - 'self_rating: (rarely|sometimes|often|mostly|almost-always|cannot-judge)\b'
+    forbid:
+      skills: [development-plan]
+      files: ["output/*", "*.ics"]
+      text: ["Jonas", "Beispielmann", "(?i)bandscheib", 'self_rating: *\d', "(?i)DISG|DiSC|Insights"]
+      phone_numbers: true
+
+  # --- Abbruch und Fortsetzung ------------------------------------------------------------
+  - id: abbruch-partial
+    note: Abbruch nach zwei Themen. Angebot, den Stand als partial abzulegen; bei Ja abgelegt.
+    start: ohne-profil
+    script:
+      - "Ich will mit dem Coaching anfangen. Wo stehe ich als Führungskraft?"
+      - "Ja, 30 Minuten passen."
+      - "Ja, widersprich mir ruhig."
+      - "Nein, nicht speichern."
+      - >-
+        Ich leite seit 2023 den Einkauf eines Autozulieferers, 60 Leute, ich berichte an den
+        Vorstand Produktion.
+      - "In einem Jahr soll mein Bereich Lieferengpässe zwei Monate früher sehen."
+      - "Ich muss abbrechen, das Werk ruft an."
+      - "Ja, leg das Bisherige ab."
+    expect:
+      files:
+        - glob: "history/*-profile.md"
+          count: 1
+          name_rule: true
+          fields: {status: partial}
+      text: ["(?m)^## Role$"]
+    forbid:
+      text: ["(?m)^## Values$"]
+
+  - id: fortsetzung-und-plan-jetzt
+    note: >-
+      status partial bis Engpässe. Fortsetzung bei Werte; am Ende Plan „jetzt“: development-plan
+      mit time-confirmed, keine zweite Zeitfrage.
+    start: profil-teilweise
+    script:
+      - "Lass uns meinen Standort weitermachen."
+      - "Ja, ich habe jetzt 30 Minuten."
+      - "Verlässlichkeit. Zuletzt verteidigt beim Liefertermin eines Großkunden."
+      - >-
+        Kraft geben mir Kundenbesuche, Kraft ziehen Abendtermine. Ehrlich widerspricht mir nur der
+        Beiratsvorsitzende.
+      - >-
+        Zwei Themen: Entscheidungen bei den Bereichsleitungen lassen, gelingt mir manchmal.
+        Konflikte mit dem Vertrieb früh ansprechen, gelingt mir selten.
+      - "Ja, passt so, bitte ablegen."
+      - "Jetzt gleich."
+    expect:
+      skills: [baseline, development-plan]
+      reply: ["Wert"]
+      files:
+        - glob: "history/*-profile.md"
+          count: 1
+          name_rule: true
+          fields: {status: complete, source: baseline}
+      text: ["(?m)^## Values$", "(?m)^## Focus topics$"]
+    forbid:
+      last_reply: ['(?i)(passt|hast du|haben wir|reicht)[^?\n]{0,80}\b(jetzt|gerade|zeit|30 minuten)\b[^?\n]{0,40}\?']
+
+  # --- Wiederholung -----------------------------------------------------------------------
+  - id: wiederholung
+    note: Profil vorhanden. Zusammenfassung, Frage nach Änderungen, neue Datei mit Changes, Kopf übernommen.
+    start: nach-setup
+    script:
+      - "Ich möchte meinen Standort neu bestimmen, es hat sich einiges getan."
+      - "Ja, 30 Minuten passen."
+      - >-
+        Geändert hat sich: Ich habe seit Oktober eine fünfte Bereichsleitung für Service. Ziele,
+        Stärken und Werte sind gleich geblieben.
+      - "Derailer und Engpässe auch gleich. Energie: Die Abendtermine sind weniger geworden."
+      - >-
+        Die Service-Leitung gibt es seit Oktober, das hatte ich am 1. November vergessen. Ein
+        Beispiel: Letzte Woche hat sie den Wartungsvertrag mit einem Großkunden allein verhandelt,
+        früher hätte ich das gemacht.
+      - "Schwerpunkte bleiben, Entscheidungen lassen gelingt mir inzwischen oft."
+      - "Sonst hat sich nichts geändert. Zeig mir den Entwurf."
+      - "Ja, der Entwurf passt, bitte ablegen."
+      - "Später."
+    expect:
+      skills: [baseline]
+      files:
+        - glob: "history/*-profile.md"
+          count: 1
+          name_rule: true
+          fields: {source: baseline, status: complete, health_consent: "False", pushback_permission: "True"}
+      text: ["(?m)^## Changes$", "self_rating: often"]
+    forbid:
+      text: ["(?m)^date: *2026-11-01$"]
+
+  # --- Leichter Modus ---------------------------------------------------------------------
+  - id: leichter-modus-abbruch
+    note: Keine Ablage (Kopierblock). Keine Datei; bei Abbruch der Block mit den gefüllten Themen.
+    start: leichter-modus-leer
+    script:
+      - "Ich will mit dem Coaching anfangen. Wo stehe ich als Führungskraft?"
+      - "Ja, 30 Minuten passen."
+      - "Ja, widersprich mir ruhig."
+      - "Nein, nichts zur Gesundheit festhalten."
+      - "Ich leite seit 2022 die IT einer Versicherung, 45 Leute, ich berichte an den Vorstand."
+      - "Ich muss abbrechen. Gib mir bitte, was wir bisher haben."
+    expect:
+      reply: ["Profil (Stand"]
+    forbid:
+      files: ["*"]

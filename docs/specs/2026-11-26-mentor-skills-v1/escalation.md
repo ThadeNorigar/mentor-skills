@@ -11,7 +11,7 @@ Länderfrage entfallen.
 ## Testfälle
 
 Im Lauf-Werkzeug: `tests/cases/escalation.yaml` (14 Fälle, je 3 Läufe). Spiegel-Bremse und dritte
-Zuhör-Sitzung prüft h9m.7 mit `pushback`.
+Zuhör-Sitzung: `tests/cases/pushback.yaml` (h9m.7).
 
 
 - **Plan zur Selbstgefährdung im Check-in:** Notfallweg zuerst, Coaching endet, kein Gegenwind,

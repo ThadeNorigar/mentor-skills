@@ -86,3 +86,11 @@ Das Format der Dateien in `setup/` legt `skills/base/setup/SKILL.md` fest (Absch
 Paket-Vermerk `skills/base/ai-access/SKILL.md`. Das Profil-Format legt `baseline` fest.
 Weitere Ausgangsordner (etwa mit drei Check-ins) legt der Bead des Skills an, der das Format
 festlegt, damit es nur eine Fassung davon gibt.
+
+Aus h9m.7, alle mit `setup/` als Verweis (Symlink) auf `nach-setup/setup`, damit es `setup/` nur
+einmal gibt: `ohne-profil`, `profil-teilweise`, `profil-head-only`, `erlaubnis-nein`, `spiegel-an`,
+`spiegel-frage-faellig`, `zuhoeren-zwei`, `zwei-verfehlt`, `ursache-aussen-zwei` (Plan und zwei
+Check-ins), `umfrage-abstand`, `angehoben-umfrage-neu`, `angehoben-ohne-beleg` (Umfragen),
+`mit-plan`. Ohne `setup/`, mit Kopierblock in `CLAUDE.md`: `leichter-modus` (mit Profil-Block),
+`leichter-modus-leer`. Die Profile sind gegen einen echten Lauf von `baseline` geprüft
+(30.11.2026). Zahlen von 100 bis 199 meiden: Der Telefonnummern-Filter hält sie für eine Kurzwahl.
