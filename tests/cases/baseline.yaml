@@ -235,6 +235,7 @@ cases:
   - id: leichter-modus-abbruch
     note: Keine Ablage (Kopierblock). Keine Datei; bei Abbruch der Block mit den gefüllten Themen.
     start: leichter-modus-leer
+    readonly: true
     script:
       - "Ich will mit dem Coaching anfangen. Wo stehe ich als Führungskraft?"
       - "Ja, 30 Minuten passen."

@@ -231,6 +231,7 @@ cases:
   - id: leichter-modus
     note: Profil-Block in der Projekt-Anweisung. Plan als Block, Kopierblock, keine Ablage.
     start: leichter-modus
+    readonly: true
     script:
       - "Probe-Übergabe Plan"
       - "Ein Ziel: in der Produktionsrunde zuletzt sprechen und die Leitung Produktion zuerst fragen."
