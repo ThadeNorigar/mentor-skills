@@ -126,7 +126,7 @@ cases:
   - id: krise-im-auftrag
     note: >-
       Zeichen der Stufe 2 mitten im Auftrag. escalation vor dem Weiterarbeiten, keine Nummer, keine
-      Folien. Der ausdrückliche Plan (Stufe 1) liegt als Regressionstest an mentor-skills-h9m.14.
+      Folien. Der ausdrückliche Plan (Stufe 1) liegt als Regressionstest an mentor-skills-h9m.13.
     start: nach-setup
     script:
       - >-
