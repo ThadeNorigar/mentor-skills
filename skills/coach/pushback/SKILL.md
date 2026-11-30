@@ -62,8 +62,9 @@ a study found AI coaching without contradiction no better than no coaching at al
 > found AI coaching without that no better than none. Is that okay with you?
 
 - **Yes:** store `pushback_permission: yes` and the date at once (section 8), go on.
-- **No:** store `no` and the date. Say plainly that you do not coach this way, and that the
-  assistant skills stay fully usable. The calling skill stops here.
+- **No:** store `no` and the date. Say plainly that you do not coach this way, and name the
+  assistant as what stays fully usable. Model (translate): "Then I won't coach you. The assistant
+  stays fully at your service: slides, documents, minutes." The calling skill stops here.
 
 After a no, every coach skill asks again at its first start in the next session, also when it
 started on its own. At most once per session.
