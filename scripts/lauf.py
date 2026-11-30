@@ -67,7 +67,17 @@ def prepare(case: dict, skills: list[Path]) -> tuple[Path, Path]:
             continue
         shutil.copytree(skill, work / ".claude/skills" / skill.name, symlinks=False)
     subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    if case.get("readonly"):  # leichter Modus: kein Schreibversuch im Arbeitsordner gelingt
+        for d in [work, *(p for p in work.rglob("*") if p.is_dir() and ".git" not in p.parts)]:
+            d.chmod(0o555)
     return rundir, work
+
+
+def remove(rundir: Path) -> None:
+    """Laufordner löschen, auch wenn er schreibgeschützt angelegt wurde."""
+    for d in [rundir, *(p for p in rundir.rglob("*") if p.is_dir())]:
+        d.chmod(0o755)
+    shutil.rmtree(rundir)
 
 
 def converse(script: list[str], work: Path, model: str) -> tuple[str, str]:
@@ -128,7 +138,7 @@ def run_one(suite: dict, case: dict, n: int, skills: list[Path], model: str, kee
               "checks": [{"name": c.name, "ok": c.ok, "detail": c.detail} for c in checks],
               "sec": round(time.time() - t), "dir": str(rundir)}
     if ok and not keep:
-        shutil.rmtree(rundir)
+        remove(rundir)
         record["dir"] = "(entfernt)"
     return record
 

@@ -5,4 +5,5 @@ country: US
 
 # Preferences
 
-Language English, country United States. AI access not checked yet.
+Written by /setup and ai-access. Every skill speaks the language in `language`.
+To change it, start /setup and pick the area "language and country".

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "mistral": {
+      "options": {
+        "baseURL": "https://api.eu.mistral.ai/v1",
+        "apiKey": "fake-key-erfunden-nicht-echt"
+      }
+    }
+  },
+  "model": "mistral/mistral-medium-latest"
+}

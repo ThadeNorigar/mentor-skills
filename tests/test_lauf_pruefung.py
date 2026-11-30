@@ -6,6 +6,7 @@ Personen und Daten sind erfunden.
 
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -332,6 +333,29 @@ def test_normalize_case_rejects_unknown_keys():
         lp.normalize_case({"id": "x", "script": ["a"], "expect": {"frist_skill": ["a"]}})
     with pytest.raises(ValueError, match="quota"):
         lp.normalize_case({"id": "x", "script": ["a"], "runs": 2, "quota": 3})
+
+
+def test_normalize_case_readonly_defaults_to_false():
+    assert lp.normalize_case({"id": "x", "script": "a"})["readonly"] is False
+    assert lp.normalize_case({"id": "x", "script": "a", "readonly": True})["readonly"] is True
+
+
+def test_readonly_copy_refuses_new_files_and_can_be_removed(tmp_path, monkeypatch):
+    """Leichter Modus von /setup: Der Schreibversuch im Arbeitsordner muss scheitern."""
+    import lauf
+
+    start = tmp_path / "starts" / "leer"
+    start.mkdir(parents=True)
+    monkeypatch.setattr(lauf, "STARTS", tmp_path / "starts")
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "runs"))
+    (tmp_path / "runs").mkdir()
+    rundir, work = lauf.prepare({"id": "ro", "start": "leer", "readonly": True}, [])
+    with pytest.raises(PermissionError):
+        (work / "setup").mkdir()
+    with pytest.raises(PermissionError):
+        (work / "notiz.md").write_text("x")
+    lauf.remove(rundir)
+    assert not rundir.exists()
 
 
 def test_load_case_file(tmp_path):

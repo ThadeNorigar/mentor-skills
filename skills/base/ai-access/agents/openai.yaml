@@ -1,0 +1,3 @@
+interface:
+  display_name: "AI access"
+  short_description: "Check the AI access against the checked plans"

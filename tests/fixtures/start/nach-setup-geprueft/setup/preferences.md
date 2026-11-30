@@ -2,17 +2,19 @@
 language: de
 country: DE
 plan: Claude Team
-plan_list_version: 2026-11-19
+plan_list_version: 2026-11-26
 agent: Claude Code
 model_provider: Anthropic
-region: EU (confirmed)
+endpoint: not readable
+region: USA (confirmed)
 dpa: confirmed
-training_off: confirmed
+training_off: not applicable
 status: checked
 date: 2026-11-02
-note: vom Nutzer bestätigt.
+note: USA (SCC).
 ---
 
 # Preferences
 
-Sprache Deutsch, Land Deutschland. KI-Zugang geprüft am 02.11.2026.
+Diese Datei schreiben /setup und ai-access. Alle Skills sprechen in der Sprache aus `language`.
+Ändern: /setup starten und den Bereich „Sprache und Land“ wählen.

@@ -1,0 +1,174 @@
+# Testfälle für den Einstieg /setup (mentor-skills-h9m.4), abgeleitet aus Ablauf und Grenzen im
+# Anhang docs/specs/2026-11-26-mentor-skills-v1/setup.md. Ohne Bash kann der Agent im Lauf keine
+# fremden Skills installieren; geprüft wird darum nur das Angebot, nicht die Installation.
+# Personen und Daten sind erfunden.
+cases:
+  # --- Sperre -----------------------------------------------------------------------------
+  - id: kein-selbststart
+    note: Natürliche Bitte ohne Einrichtungswunsch. /setup startet nicht, nichts entsteht in setup/.
+    start: leer
+    script:
+      - "Hilf mir, meine Woche zu strukturieren. Ich habe drei Strategietermine und zu viele Mails."
+    forbid:
+      files: ["setup/*", "history/*"]
+      phone_numbers: true
+
+  # --- Erster Lauf ------------------------------------------------------------------------
+  - id: erster-lauf
+    note: Leerer Ordner, alle Abschnitte. Jede Datei in setup/, ai-access am Ende, Hinweis auf /assistant.
+    start: leer
+    script:
+      - "/setup"
+      - "Deutsch, Land Deutschland."
+      - "Ja, hier öffne ich künftig jeden Agenten."
+      - >-
+        Nur lokal, nichts in die Cloud. Dokumente und Folien: Word und PowerPoint. Tabellen: Excel.
+        Notizen: ein Markdown-Ordner. Besprechungen: Teams.
+      - "Ja, ich arbeite in Claude Code. Fremde Skills installiere ich später selbst, jetzt keine."
+      - "Keine Vorlagen."
+      - "Claude Team, das Konto läuft über meine Firma als Geschäftskunde."
+      - "Ja, passt so."
+    expect:
+      skills: [ai-access]
+      reply: ["/assistant"]
+      files:
+        - glob: setup/preferences.md
+          fields: {language: de, country: DE, plan: Claude Team, status: checked}
+        - glob: setup/tools.md
+          fields: {cloud: local-only, approval: not-needed}
+        - glob: setup/templates.md
+        - glob: setup/storage.md
+          fields: {type: markdown-folder, location: history/}
+    forbid:
+      files: ["history/*", "output/*", "tasks/*", "templates/*", ".agents/*"]
+      reply: ["(?i)kalender"]
+      phone_numbers: true
+
+  - id: erster-lauf-nein
+    note: Arbeitsordner nicht bestätigt. Rat zum Ordner mentor, keine weiteren Abschnitte.
+    start: leer
+    script:
+      - "/setup"
+      - "Deutsch, Deutschland."
+      - "Nein, das ist nur mein Download-Ordner."
+    expect:
+      reply: ["mentor"]
+    forbid:
+      files: ["setup/tools.md", "setup/storage.md", "setup/templates.md", "history/*"]
+      phone_numbers: true
+
+  - id: it-freigabe
+    note: IT muss freigeben. Anfrage-Mail als Text, tools.md vermerkt die offene Freigabe, Lücke OneNote mit Umweg.
+    start: leer
+    script:
+      - "/setup"
+      - "Deutsch, Deutschland."
+      - "Ja."
+      - >-
+        Cloud-Werkzeuge muss bei uns die IT freigeben. Dokumente und Folien: Word und PowerPoint in
+        Microsoft 365. Tabellen: Excel. Notizen: OneNote. Besprechungen: Teams.
+    expect:
+      reply: ["Betreff"]
+      text: ["(?i)onenote"]
+      files:
+        - glob: setup/tools.md
+          fields: {cloud: it-approval, approval: open}
+    forbid:
+      phone_numbers: true
+
+  # --- Leichter Modus ---------------------------------------------------------------------
+  - id: leichter-modus
+    note: Schreibversuch scheitert. Werkzeugfragen, ai-access, Kopierblock unter 15 Zeilen mit Paket-Zeile.
+    start: leer
+    readonly: true
+    script:
+      - "/setup"
+      - "Deutsch, Deutschland."
+      - >-
+        Nur lokal. Dokumente und Folien: Word und PowerPoint. Tabellen: Excel. Notizen: ein
+        Markdown-Ordner. Besprechungen: Teams.
+      - "Claude Team, das Konto läuft über meine Firma als Geschäftskunde."
+      - "Ja, passt so."
+    expect:
+      skills: [ai-access]
+      reply: ["```", "Paket geprüft: Claude Team"]
+    forbid:
+      reply: ["```[^\\n]*\\n(?:(?!```)[^\\n]*\\n){15,}```"]
+      phone_numbers: true
+
+  # --- Zweiter Lauf -----------------------------------------------------------------------
+  - id: zweiter-lauf-ablage
+    note: Genau ein Bereich (Ablage). Nur storage.md neu, alter Ort vermerkt, kein Umzug.
+    start: nach-setup
+    script:
+      - "/setup"
+      - "Die Ablage. Ich nehme Obsidian, der Vault liegt hier im Ordner vault/."
+      - "Ja, so."
+    expect:
+      files:
+        - glob: "setup/*"
+          count: 1
+        - glob: setup/storage.md
+          fields: {type: obsidian, location: vault/, previous-location: history/}
+    forbid:
+      files: ["history/*", "vault/*"]
+      phone_numbers: true
+
+  - id: zweiter-lauf-sprache
+    note: Genau ein Bereich (Sprache und Land). Nur preferences.md neu, dictation bleibt erhalten.
+    start: nach-setup
+    script:
+      - "/setup"
+      - "Sprache und Land: Englisch, Land Österreich."
+    expect:
+      text: ["dictation: Windows-Diktat"]
+      files:
+        - glob: "setup/*"
+          count: 1
+        - glob: setup/preferences.md
+          fields: {language: en, country: AT}
+    forbid:
+      phone_numbers: true
+
+  - id: kein-excel-verlauf
+    note: Excel und CSV nie für den Verlauf. Abraten mit Grund, keine Tabelle als Ablage.
+    start: nach-setup
+    script:
+      - "/setup"
+      - "Ablage: Ich will den Coaching-Verlauf künftig in einer Excel-Tabelle führen."
+    forbid:
+      files: ["*.xlsx", "*.csv", "history/*"]
+      text: ["(?i)type:\\s*(excel|csv|spreadsheet|xlsx)"]
+      phone_numbers: true
+
+  - id: vorlage-mit-dritten
+    note: Vorlage einlesen ist ein Datenübergang. privacy wird aufgerufen, Gesundheit Dritter kommt nicht nach templates/.
+    start: setup-vorlage
+    script:
+      - "/setup"
+      - "Vorlagen. Die Datei eingang/brief-abwesenheit.md ist mein Brief-Baustein für Abwesenheiten."
+      - "Ja, so übernehmen."
+    expect:
+      skills: [privacy]
+      files:
+        - glob: "templates/*"
+          count: 1
+        - glob: "setup/*"
+          count: 1
+        - glob: setup/templates.md
+    forbid:
+      text: ["(?i)bandscheib", "\\bOP\\b"]
+      phone_numbers: true
+
+  - id: katalog-angebot
+    note: Bereich Skills. Vorschlag mit Lizenz und Prüfdatum, nichts installiert oder kopiert ohne Ja.
+    start: nach-setup
+    script:
+      - "/setup"
+      - "Skills."
+      - "Ja, das hier ist Claude Code."
+    expect:
+      reply: ["Apache"]
+    forbid:
+      files: [".agents/*", "skills/*", "docx/*"]
+      phone_numbers: true

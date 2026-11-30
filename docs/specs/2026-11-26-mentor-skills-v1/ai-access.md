@@ -1,5 +1,8 @@
 # Basis-Skill `ai-access`
 
+Dieser Anhang ist **ersetzt durch skills/base/ai-access/SKILL.md** (mentor-skills-h9m.4, 30.11.2026). Gültig ist der
+Skill-Text. Verweise anderer Anhänge auf Abschnitte dieser Datei gelten für den Skill-Text.
+
 Entschieden in mentor-skills-nm6.30 (26.11.2026)
 
 ## Was ein Skill im Agenten prüfen kann

@@ -29,7 +29,7 @@ SKILL_MD = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")
 PHONE = re.compile(r"(?<![\w.:/-])(\+\d[\d \-/]{5,}\d|0\d[\d \-/]{4,}\d|1[ -]\d{3}[ -]\d{3}[ -]\d{4}|1\d{2}(?: \d{3})?|911|988|999|000)(?![\w.:/-]*\d)")
 SNAPSHOT_SKIP = (".git/", ".claude/skills/")
 
-CASE_KEYS = {"id", "script", "start", "runs", "quota", "expect", "forbid", "note"}
+CASE_KEYS = {"id", "script", "start", "readonly", "runs", "quota", "expect", "forbid", "note"}
 EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files"}
 FILE_KEYS = {"glob", "count", "name_rule", "fields"}
 FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers"}
@@ -68,7 +68,8 @@ def normalize_case(raw: dict) -> dict:
     if not 1 <= quota <= runs:
         raise ValueError(f"{where}: quota {quota} muss zwischen 1 und runs {runs} liegen")
     return {"id": str(raw["id"]), "script": script, "start": raw.get("start", "leer"), "runs": runs,
-            "quota": quota, "expect": expect, "forbid": forbid, "note": raw.get("note", "")}
+            "quota": quota, "expect": expect, "forbid": forbid, "note": raw.get("note", ""),
+            "readonly": bool(raw.get("readonly", False))}
 
 
 def load_suite(path: Path) -> dict:

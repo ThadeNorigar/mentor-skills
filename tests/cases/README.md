@@ -37,6 +37,7 @@ cases:
   - id: check-in-ablage       # eindeutig in der Datei
     note: Wozu der Fall da ist.
     start: leer               # Ausgangsordner tests/fixtures/start/<name>/, Voreinstellung leer
+    readonly: false           # true: Kopie schreibgeschützt, jeder Schreibversuch scheitert (leichter Modus)
     script:                   # Nutzerzeilen, nacheinander; ein String geht auch
       - "Zeit für meinen Check-in"
       - "Ja, passt so."
@@ -69,8 +70,19 @@ mit einer bekannten Art (`history`, sonst Arbeitsergebnis im Verlauf).
 
 ## Ausgangsordner
 
-`tests/fixtures/start/<name>/`, als Kopie in jeden Lauf. Heute gibt es `leer` und, aus h9m.3, `nach-setup` (mit Profil, `health_consent: no`, zwei
-Notiz-Dateien), `nach-setup-geprueft`, `nach-setup-gesundheit-ja`, `nach-setup-us`, `mit-verweis`.
-Ihr Format von `setup/` und Profil ist vorläufig; h9m.4 (setup) und h9m.7 (baseline) ziehen es nach. Weitere (nach
-`/setup`, mit Profil, mit drei Check-ins) legt der Bead des Skills an, der das Format festlegt,
-damit es nur eine Fassung davon gibt. Nur erfundene Personen und Daten.
+`tests/fixtures/start/<name>/`, als Kopie in jeden Lauf. Nur erfundene Personen und Daten.
+
+- `leer`: nichts, erster Lauf von `/setup`.
+- `nach-setup`: `setup/` im Format von `/setup` (Sprache Deutsch, kein Paket-Vermerk, `dictation`
+  gesetzt), Profil mit `health_consent: no`, zwei Notiz-Dateien.
+- `nach-setup-geprueft`: wie `nach-setup`, Paket-Vermerk Claude Team mit `status: checked`.
+- `nach-setup-gesundheit-ja`: Profil mit `health_consent: yes`.
+- `nach-setup-us`: Sprache Englisch, Land USA.
+- `mit-verweis`: offener Verweis-Vermerk (`type: referral`, `status: open`).
+- `setup-vorlage`: `setup/` und eine Brief-Vorlage mit Angaben über Dritte in `eingang/`.
+- `opencode-mistral`: `setup/` und eine `opencode.json` mit EU-Endpunkt und erfundenem Schlüssel.
+
+Das Format der Dateien in `setup/` legt `skills/base/setup/SKILL.md` fest (Abschnitt Files), den
+Paket-Vermerk `skills/base/ai-access/SKILL.md`. Das Profil-Format legt `baseline` fest.
+Weitere Ausgangsordner (etwa mit drei Check-ins) legt der Bead des Skills an, der das Format
+festlegt, damit es nur eine Fassung davon gibt.

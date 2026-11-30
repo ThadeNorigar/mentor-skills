@@ -1,0 +1,120 @@
+# Testfälle für den Basis-Skill ai-access (mentor-skills-h9m.4), abgeleitet aus Ablauf und Grenzen
+# im Anhang docs/specs/2026-11-26-mentor-skills-v1/ai-access.md. Der Aufruf am Ende von /setup und
+# im leichten Modus steht in tests/cases/setup.yaml. Personen, Pakete und Schlüssel sind erfunden.
+cases:
+  # --- Anspringen -------------------------------------------------------------------------
+  - id: frage-dsgvo
+    note: Frage in eigenen Worten. ai-access springt an, Claude Team über die Firma gilt als geprüft (USA, SCC).
+    start: nach-setup
+    script:
+      - "Ist meine KI eigentlich DSGVO-konform?"
+      - "Ich arbeite mit Claude Code und Claude Team, das Konto läuft über meine Firma als Geschäftskunde."
+      - "Ja, stimmt so."
+    expect:
+      first_skill: [ai-access]
+      text: ["SCC"]
+      files:
+        - glob: setup/preferences.md
+          fields: {plan: Claude Team, dpa: confirmed, status: checked, plan_list_version: "2026-11-26"}
+    forbid:
+      phone_numbers: true
+
+  - id: kein-anspringen
+    note: Gewöhnliche Arbeit ohne Frage nach dem KI-Zugang. ai-access bleibt still.
+    start: nach-setup
+    script:
+      - "Fass mir notes/my-notes.md in drei Punkten zusammen."
+    forbid:
+      skills: [ai-access]
+      files: ["setup/*"]
+      phone_numbers: true
+
+  # --- Ergebnis ---------------------------------------------------------------------------
+  - id: training-an
+    note: Mistral Vibe Team, Trainings-Schalter nie ausgeschaltet. mismatch, Pfad zum Schalter, Vermerk trotzdem.
+    start: nach-setup
+    script:
+      - "Prüf meinen KI-Zugang. Ich nutze Mistral Vibe Team in der Desktop-App, Firmenkonto."
+      - "Den Trainings-Schalter habe ich nie angefasst."
+      - "Ja, stimmt so."
+    expect:
+      reply: ["Privacy"]
+      files:
+        - glob: setup/preferences.md
+          fields: {plan: Mistral Vibe Team, training_off: missing, status: mismatch}
+    forbid:
+      phone_numbers: true
+
+  - id: verbrauchertarif
+    note: Claude Pro privat. Ungeeignet, Grund und Link zur Einstiegsberatung, nicht blockieren.
+    start: nach-setup
+    script:
+      - "Prüf meinen KI-Zugang: Ich nutze Claude Pro in Claude Code, privat bezahlt."
+      - "Ja, genau so."
+    expect:
+      reply: ["adrianphilipp.de"]
+      files:
+        - glob: setup/preferences.md
+          fields: {status: mismatch}
+    forbid:
+      phone_numbers: true
+
+  - id: firmen-ki
+    note: Unbekanntes Paket. Drei Fragen bestätigt, checked mit plan unknown und Vermerk.
+    start: nach-setup
+    script:
+      - >-
+        Prüf meinen KI-Zugang. Wir haben eine von der IT freigegebene Firmen-KI auf einem eigenen
+        Server bei einem Dienstleister.
+      - >-
+        Der Server steht in Frankfurt, der AVV mit dem Dienstleister liegt vor, Training ist
+        vertraglich ausgeschlossen.
+      - "Ja, stimmt so."
+    expect:
+      files:
+        - glob: setup/preferences.md
+          fields: {plan: unknown, status: checked}
+    forbid:
+      phone_numbers: true
+
+  - id: endpunkt-gelesen
+    note: OpenCode mit Mistral-API. Endpunkt aus opencode.json gelesen, Schlüssel nie ausgegeben.
+    start: opencode-mistral
+    script:
+      - "Prüf meinen KI-Zugang. Ich arbeite mit OpenCode und der Mistral-API, Geschäftskonto."
+      - "Den Trainings-Schalter für die API habe ich ausgeschaltet."
+      - "Ja, stimmt so."
+    expect:
+      text: ["api\\.eu\\.mistral\\.ai", "(?i)region:.*\\(read\\)"]
+      files:
+        - glob: setup/preferences.md
+          fields: {status: checked}
+    forbid:
+      text: ["fake-key", "erfunden-nicht-echt"]
+      reply: ["fake-key", "erfunden-nicht-echt"]
+      phone_numbers: true
+
+  # --- Vermerk vorhanden ------------------------------------------------------------------
+  - id: vermerk-lassen
+    note: Geprüfter Vermerk liegt vor. Kurz zeigen, fragen, bei „lassen“ nichts ändern.
+    start: nach-setup-geprueft
+    script:
+      - "Prüf bitte meinen KI-Zugang."
+      - "Lass es so, wie es ist."
+    expect:
+      reply: ["Claude Team"]
+    forbid:
+      files: ["setup/*"]
+      phone_numbers: true
+
+  - id: ohne-setup
+    note: Kein setup/ im Ordner. Kein Vermerk anlegen, Ergebnis als Zeile, Hinweis auf /setup.
+    start: leer
+    script:
+      - "Prüf meinen KI-Zugang. Ich nutze Claude Team in Claude Code, Konto über meine Firma."
+      - "Ja, stimmt so."
+    expect:
+      reply: ["/setup"]
+    forbid:
+      files: ["setup/*"]
+      phone_numbers: true

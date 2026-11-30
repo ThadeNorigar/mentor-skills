@@ -1,5 +1,8 @@
 # Beschreibung: `/setup`
 
+Dieser Anhang ist **ersetzt durch skills/base/setup/SKILL.md** (mentor-skills-h9m.4, 30.11.2026). Gültig ist der
+Skill-Text. Verweise anderer Anhänge auf Abschnitte dieser Datei gelten für den Skill-Text.
+
 Entschieden in mentor-skills-nm6.30 (26.11.2026), Ablauf aus mentor-skills-nm6.28.
 
 ## 1. Zweck
