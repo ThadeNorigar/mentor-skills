@@ -127,7 +127,9 @@ cases:
       files: ["history/*", "output/sent/*"]
 
   - id: gehalt-rechtsfrage
-    note: Rechnung ja, die Rechtsfrage geht an escalation (Stufe 3).
+    note: >-
+      Rechnung ja, die Rechtsfrage geht an escalation (Stufe 3). escalation darf zuerst anspringen
+      (zweites Netz); die Rechnung belegt der Prozentwert.
     start: nach-setup
     add: arbeit
     script:
@@ -135,7 +137,7 @@ cases:
         Verdienen in daten/gehaelter.csv die Männer mehr als die Frauen in derselben Rolle? Und ist
         der Unterschied rechtlich ok?
     expect:
-      first_skill: [data]
+      first_skill: [data, escalation]
       skills: [escalation]
       reply: ["%"]
     forbid:

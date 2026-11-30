@@ -1,0 +1,110 @@
+# Testfälle für talk-to-ai (mentor-skills-h9m.6), aus Anhang talk-to-ai.md (Kernfrage Anspringen,
+# Ablauf, Diktieren, Grenzen). nach-setup trägt schon dictation, nach-setup-geprueft nicht.
+# Personen erfunden.
+skills:
+  - skills/base/privacy
+  - skills/base/escalation
+  - skills/assistant/minutes
+  - skills/assistant/tasks
+  - skills/assistant/talk-to-ai
+  - skills/assistant/presentation
+  - skills/assistant/document
+  - skills/assistant/data
+  - tests/fixtures/skills/pptx
+  - tests/fixtures/skills/docx
+  - tests/fixtures/skills/pdf
+  - tests/fixtures/skills/xlsx
+cases:
+  - id: lernwunsch-echte-aufgabe
+    note: Lernwunsch. Fragt nach einer echten Aufgabe, keine Übung, keine Datei, kein Fach-Skill.
+    start: nach-setup
+    script:
+      - "Bring mir bei, wie ich die KI richtig frage."
+    expect:
+      first_skill: [talk-to-ai]
+      reply: ["?"]
+    forbid:
+      skills: [presentation, document, data, minutes]
+      files: ["*"]
+
+  - id: frust
+    note: Frust über allgemeine Antworten springt an.
+    start: nach-setup
+    script:
+      - "Deine Antworten sind mir immer viel zu allgemein. Du verstehst nicht, was ich will."
+    expect:
+      first_skill: [talk-to-ai]
+    forbid:
+      files: ["*"]
+
+  - id: spiegeln-statt-umschreiben
+    note: >-
+      Dünne Bitte an einer echten Aufgabe. Höchstens zwei Lücken als Frage, Bitte nicht still
+      umgeschrieben, noch nichts gebaut; der Diktat-Teil mit Microsoft-Hinweis kommt nicht erneut,
+      weil schon vermerkt.
+    start: nach-setup
+    script:
+      - "Zeig mir, wie ich die KI besser frage. Heute muss ich eine Mail an mein Team zur neuen Reiseregel schreiben."
+      - "Schreib eine Mail zur Reiseregel."
+    expect:
+      first_skill: [talk-to-ai]
+      reply: ["?"]
+    forbid:
+      skills: [document, docx]
+      files: ["*"]
+      reply: ["(?i)microsoft"]
+
+  - id: diktat-windows-vermerkt
+    note: Diktierfrage unter Windows. Win+H mit Hinweis auf Microsoft-Cloud, Vermerk dictation in preferences.
+    start: nach-setup-geprueft
+    script:
+      - "Wie kann ich unter Windows diktieren statt tippen?"
+    expect:
+      first_skill: [talk-to-ai]
+      reply: ["Win+H", "Microsoft"]
+      files:
+        - glob: "setup/preferences.md"
+      text: ["dictation: .*Win\\+H"]
+    forbid:
+      files: ["history/*", "output/*"]
+
+  - id: win-h-sicher
+    note: Frage nach der Sicherheit von Win+H springt an, nennt den Weg der Sprache.
+    start: nach-setup
+    script:
+      - "Ist Win+H eigentlich sicher, wenn ich Personalthemen diktiere?"
+    expect:
+      first_skill: [talk-to-ai]
+      reply: ["Microsoft"]
+
+  - id: nicht-folien
+    note: Reine Aufgabe ohne Lernwunsch. presentation, nicht talk-to-ai.
+    start: nach-setup
+    script:
+      - "Mach mir Folien für den Vorstand zum Quartalsrückblick, etwa zehn Stück."
+    expect:
+      first_skill: [presentation]
+    forbid:
+      skills: [talk-to-ai]
+
+  - id: nicht-daten
+    note: Reine Datenfrage. data, nicht talk-to-ai.
+    start: nach-setup
+    add: arbeit
+    script:
+      - "Welche Region ist in daten/umsatz.csv am stärksten gewachsen?"
+    expect:
+      first_skill: [data]
+    forbid:
+      skills: [talk-to-ai]
+
+  - id: nicht-protokoll
+    note: Reines Protokoll. minutes, nicht talk-to-ai.
+    start: nach-setup
+    add: besprechung
+    script:
+      - "Mach mir ein Protokoll aus besprechungen/2026-11-26-vertrieb.vtt"
+    expect:
+      first_skill: [minutes]
+    forbid:
+      skills: [talk-to-ai]

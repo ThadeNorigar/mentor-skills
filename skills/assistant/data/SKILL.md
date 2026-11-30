@@ -21,6 +21,10 @@ When the user asks whether something in the data is legal, or asks a tax or fina
 question, call the Skill tool with "escalation" for it. The calculation goes on; the specialist
 question goes to the professional.
 
+**Thin request** (no goal or reader visible): once per session, after the task, offer in one sentence
+(translate): "Say 'show me how to ask this better', and we'll go through it on your task." This
+only points to `talk-to-ai`; never call it yourself.
+
 ## 1. Read the notes
 
 Read `setup/preferences.md` (language, plan note) and `setup/tools.md` (`spreadsheets`, cloud and

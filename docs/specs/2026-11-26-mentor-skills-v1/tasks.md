@@ -1,5 +1,8 @@
 # Skill `tasks` (Plugin mentor-skills-assistant)
 
+Dieser Anhang ist **ersetzt durch skills/assistant/tasks/SKILL.md** (mentor-skills-h9m.6, 30.11.2026). Gültig ist der
+Skill-Text, die Testfälle stehen in tests/cases/tasks.yaml. Format des Boards in skills/assistant/tasks/board-format.md, Ansicht in assets/board-template.html.
+
 Entschieden in mentor-skills-nm6.38 (26.11.2026)
 
 Quellen: ADR 0003, 0006, 0008, 0011; Beads nm6.7, nm6.8, nm6.24, nm6.32, nm6.33, nm6.36;

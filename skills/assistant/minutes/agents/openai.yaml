@@ -1,0 +1,3 @@
+interface:
+  display_name: "Minutes"
+  short_description: "Minutes with decisions and tasks from a meeting transcript"

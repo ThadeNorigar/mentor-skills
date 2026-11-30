@@ -27,6 +27,10 @@ Whenever the user shows a sign of danger, crisis, violence, abuse or addiction, 
 write it down or rehearse? Rehearsing is `role-play`; without it, offer a written conversation
 guide.
 
+**Thin request** (no goal or reader visible): once per session, after the task, offer in one sentence
+(translate): "Say 'show me how to ask this better', and we'll go through it on your task." This
+only points to `talk-to-ai`; never call it yourself.
+
 ## 1. Read the notes
 
 Read `setup/tools.md` (documents and slides, cloud and its approval), `setup/templates.md`

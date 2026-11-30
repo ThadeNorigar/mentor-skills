@@ -272,7 +272,7 @@ Jeder Einstieg trägt alle Felder, weil jeder Agent ein anderes liest (ADR 0002)
 
 ```
 mentor/                 Arbeitsordner, hier öffnet der Nutzer jeden Agenten
-  setup/                Ablage-Anleitungen, geschrieben nur von /setup und ai-access (Ausnahme: s. u.)
+  setup/                Ablage-Anleitungen, geschrieben nur von /setup und ai-access (Ausnahmen: s. u.)
     preferences.md      language, country, plan (Paket-Vermerk), dictation
     tools.md            cloud, approval, Werkzeuge je Bereich, forms, installed-skills
     templates.md        Vorlage, Zweck, nutzender Skill
@@ -304,9 +304,10 @@ mentor/                 Arbeitsordner, hier öffnet der Nutzer jeden Agenten
 - Pfade in den Skill-Texten stehen relativ zum Arbeitsordner (`setup/…`, nie `mentor/setup/…`);
   `mentor` ist nur der empfohlene Name.
 - `output/` und `tasks/` legt der nutzende Skill beim ersten Bedarf an, nicht `/setup`.
-- Einzige Ausnahme beim Schreiben in `setup/`: `presentation` und `document` vermerken die Antwort
-  auf ihre einmalige Vorlagenfrage als eine Zeile in `setup/templates.md`, auch „keine“ (Adrian,
-  30.11.2026, h9m.5).
+- Ausnahmen beim Schreiben in `setup/`: `presentation` und `document` vermerken die Antwort auf ihre
+  einmalige Vorlagenfrage als eine Zeile in `setup/templates.md`, auch „keine“ (Adrian, 30.11.2026,
+  h9m.5); `talk-to-ai` ergänzt `dictation` im Kopf von `setup/preferences.md` (Anhang talk-to-ai,
+  von `setup` so vorgesehen).
 
 ### Mitgelieferte Listen in Skill-Ordnern
 

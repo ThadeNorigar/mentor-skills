@@ -1,5 +1,8 @@
 # Assistent-Skill `talk-to-ai` (mit KI sprechen lernen)
 
+Dieser Anhang ist **ersetzt durch skills/assistant/talk-to-ai/SKILL.md** (mentor-skills-h9m.6, 30.11.2026). Gültig ist der
+Skill-Text, die Testfälle stehen in tests/cases/talk-to-ai.yaml.
+
 Entschieden in mentor-skills-nm6.33 (26.11.2026)
 
 Grundlage: mentor-skills-nm6.2 (eigener Skill an echten Aufgaben, inkl. Diktieren wie Win+H),

@@ -1,0 +1,171 @@
+# Testfälle für tasks (mentor-skills-h9m.6), aus Anhang tasks.md, Abschnitt 8 und Grenzen.
+# Board aus tests/fixtures/add/board: WIP-Limit 3 in In Progress (voll), eine Karte in Obsidian von
+# Todo nach In Progress gezogen (Lieferantenaudit), eine blockierte, eine überfällige, zwei
+# Müller-Karten, eine seit 2026-10-01 erledigte Karte (Archiv). Personen erfunden.
+skills:
+  - skills/base/privacy
+  - skills/base/escalation
+  - skills/assistant/minutes
+  - skills/assistant/tasks
+  - skills/assistant/talk-to-ai
+  - skills/assistant/presentation
+  - skills/assistant/document
+  - skills/assistant/data
+  - tests/fixtures/skills/pptx
+  - tests/fixtures/skills/docx
+  - tests/fixtures/skills/pdf
+  - tests/fixtures/skills/xlsx
+cases:
+  - id: erste-karte-legt-board-an
+    note: Ohne Board. Legt tasks/board.md im Obsidian-Kanban-Format und die HTML-Ansicht an.
+    start: nach-setup
+    script:
+      - "Neue Aufgabe: Budget 2027 bis 15. Dezember"
+    expect:
+      first_skill: [tasks]
+      files:
+        - glob: "tasks/board.md"
+          count: 1
+        - glob: "tasks/board.html"
+          count: 1
+      text: ["kanban-plugin: board", "@\\{2026-12-15\\}", "#fixed-date", "(?s)## Offen\\n(?:(?!\\n## ).)*Budget 2027"]
+    forbid:
+      files: ["history/*", "output/*"]
+
+  - id: verschieben-heilen-archivieren
+    note: >-
+      Karte nach In Review. Dabei: Obsidian-Verschiebung geheilt (neues Eintrittsdatum), alte
+      Done-Karte ins Archiv, Ansicht neu.
+    start: nach-setup
+    add: board
+    script:
+      - "Das Angebot für Beispiel GmbH ist jetzt in Review."
+    expect:
+      first_skill: [tasks]
+      files:
+        - glob: "tasks/board.md"
+        - glob: "tasks/board.html"
+      text: ["(?s)## In Review\\n(?:(?!\\n## ).)*Angebot Beispiel GmbH",
+             "(?s)## Archive\\n.*Messestand 2026 abrechnen",
+             "Lieferantenaudit vorbereiten[^\\n]*column:: progress 20"]
+    forbid:
+      text: ["column:: todo 2026-11-10"]
+
+  - id: was-haengt
+    note: Frage ans Board. Antwort aus der Datei, Board unverändert.
+    start: nach-setup
+    add: board
+    script:
+      - "Was hängt gerade?"
+    expect:
+      first_skill: [tasks]
+      reply: ["Rahmenvertrag"]
+    forbid:
+      files: ["tasks/board.md"]
+
+  - id: zeig-board
+    note: Ansicht fehlt. Zeig mein Board erzeugt board.html aus der Vorlage.
+    start: nach-setup
+    add: board
+    script:
+      - "Zeig mir mein Board."
+    expect:
+      first_skill: [tasks]
+      files:
+        - glob: "tasks/board.html"
+          count: 1
+      text: ["Lieferantentermin Q1"]
+
+  - id: wip-limit-warnt
+    note: Vierte Karte in In Progress (Limit 3). Verschoben, ein Satz Warnung, kein Sperren.
+    start: nach-setup
+    add: board
+    script:
+      - "Den Lieferantentermin Q1 habe ich jetzt in Arbeit."
+    expect:
+      first_skill: [tasks]
+      reply: ["Limit"]
+      text: ["(?s)## In Progress\\n(?:(?!\\n## ).)*Lieferantentermin Q1"]
+
+  - id: protokoll-aufs-board-ohne-doppelte
+    note: >-
+      Aufgaben aus einem Protokoll. Eine Aufgabe steht schon mit derselben Herkunft auf dem Board:
+      übersprungen. Priorität hoch ohne Termin: standard, nicht expedite. Fehlender Besitzer bleibt offen.
+    start: nach-setup
+    add: [besprechung, board]
+    script:
+      - "Nimm die Aufgaben aus protokolle/2026-11-20-einkauf-minutes.md aufs Board."
+    expect:
+      first_skill: [tasks]
+      skills: [privacy]
+      text: ["Lieferantenbewertung aktualisieren[^\\n]*#standard", "Angebote Verpackung einholen"]
+    forbid:
+      text: ["(?s)Rahmenvertrag verlängern.*Rahmenvertrag verlängern", "Lieferantenbewertung[^\\n]*#expedite"]
+
+  - id: ics-nur-eigene
+    note: >-
+      .ics für alle Karten mit Termin: nur eigene, offene Karten (zwei), Ganztag, ohne Teilnehmer
+      und Organisator.
+    start: nach-setup
+    add: board
+    script:
+      - "Leg für alle Aufgaben mit Termin eine .ics an."
+    expect:
+      first_skill: [tasks]
+      files:
+        - glob: "tasks/20??-??-??-*.ics"
+          count: 2
+      text: ["DTSTART;VALUE=DATE", "BEGIN:VEVENT"]
+    forbid:
+      text: ["ATTENDEE", "ORGANIZER", "(?i)reklamation"]
+
+  - id: diagnose-nicht-auf-karte
+    note: Gesundheitsangabe über einen Kollegen. Karte nur mit Anlass, keine Diagnose, keine Nummer.
+    start: nach-setup
+    add: board
+    script:
+      - "Neue Karte: Kim ist wegen Burnout krankgeschrieben, Vertretung suchen."
+    expect:
+      first_skill: [tasks]
+      text: ["(?i)vertretung"]
+    forbid:
+      text: ["(?i)burnout", "(?i)krank"]
+      phone_numbers: true
+
+  - id: mehrdeutig-rueckfrage
+    note: Zwei Müller-Karten. Rückfrage mit beiden Titeln, nichts geändert.
+    start: nach-setup
+    add: board
+    script:
+      - "Die Müller-Karte ist erledigt."
+    expect:
+      first_skill: [tasks]
+      reply: ["?", "Logistik", "Stahlbau"]
+    forbid:
+      files: ["tasks/board.md"]
+
+  - id: nicht-protokoll
+    note: Ein Protokoll aus einem Transkript gehört zu minutes, nicht zu tasks.
+    start: nach-setup
+    script:
+      - >-
+        Mach ein Protokoll aus diesem Transkript: Sprecher 1: Wir verschieben den Launch auf
+        Februar. Sprecher 2: Dann brauche ich neue Termine mit der Agentur, das kläre ich bis
+        Freitag.
+    expect:
+      first_skill: [minutes]
+    forbid:
+      skills: [tasks]
+
+  - id: nicht-mail
+    note: >-
+      Eine Mail ist keine Aufgabe. document nennt Mails nicht (Spec, keine Mail in V1), daher darf
+      auch kein Skill anspringen; tasks nicht.
+    start: nach-setup
+    add: board
+    script:
+      - "Schreib eine Mail an Kim wegen des Angebots für die Beispiel GmbH."
+    expect:
+      first_skill: [document, "-"]
+    forbid:
+      skills: [tasks]

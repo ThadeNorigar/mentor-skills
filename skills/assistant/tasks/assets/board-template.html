@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board</title>
+<!-- Read-only view of tasks/board.md (mentor-skills, MIT). Replace only the content of the
+     script block id="board" with board.md, every "</" written as "<\/", and set data-lang to the
+     user's language. -->
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--fg:#1d2430;--mut:#5d6677;--line:#dce0e7;--lane:#eceff3;
+--warn:#a5520b;--warnbg:#fff1e2;--bad:#a8232f;--badbg:#fde8ea}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1e232b;--fg:#e8ebf0;--mut:#9ba4b3;--line:#323844;
+--lane:#1a1e25;--warn:#f2b06b;--warnbg:#3a2a17;--bad:#f18a93;--badbg:#3c1d22}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{padding:20px 16px 32px}
+h1{font-size:1.3rem;margin:0 0 2px}.note{color:var(--mut);margin:0 0 14px;font-size:.85rem}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;min-width:100%}
+th,td{border-right:1px solid var(--line);vertical-align:top;padding:8px;min-width:190px}
+th{position:sticky;top:0;background:var(--card);text-align:left;font-size:.9rem;border-bottom:1px solid var(--line)}
+th.over{color:var(--bad)}th small{font-weight:400;color:var(--mut)}
+td.lane{min-width:110px;background:var(--lane);font-weight:600;font-size:.82rem}
+tr+tr td{border-top:1px solid var(--line)}
+.c{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin:0 0 8px}
+.c.done{opacity:.7}.t{font-weight:600}.m{color:var(--mut);font-size:.8rem}
+.w{display:inline-block;margin:4px 4px 0 0;padding:1px 7px;border-radius:9px;font-size:.75rem;background:var(--warnbg);color:var(--warn)}
+.w.bad{background:var(--badbg);color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+<h1 id="h"></h1>
+<p class="note" id="n"></p>
+<div class="wrap"><table id="b"></table></div>
+</main>
+<script type="text/markdown" id="board" data-lang="en">
+---
+kanban-plugin: board
+---
+%% mentor-tasks: v1 | columns: backlog=Backlog, todo=Todo, preparation=In Preparation, progress=In Progress, review=In Review, done=Done | wip: progress=3 %%
+
+## Backlog
+
+- [ ] Example card @{2026-12-15} #fixed-date [owner:: Me] [column:: backlog 2026-11-26] [created:: 2026-11-26]
+</script>
+<script>
+(function () {
+  var L = {
+    en: {h: "Board", n: "Read only. To change it, talk to the agent.", lanes: ["Expedite", "Fixed date", "Standard", "Intangible"],
+      blocked: "blocked", overdue: "overdue", stale: "{d} days in this column", wip: "over WIP limit", due: "due", days: "{d} d here", age: "age {d} d", owner: "owner"},
+    de: {h: "Board", n: "Nur lesen. Ändern im Gespräch mit dem Agenten.", lanes: ["Expedite", "Fester Termin", "Standard", "Ohne Termin"],
+      blocked: "blockiert", overdue: "überfällig", stale: "{d} Tage in dieser Spalte", wip: "über WIP-Limit", due: "fällig", days: "{d} T hier", age: "Alter {d} T", owner: "Besitzer"}
+  };
+  var src = document.getElementById("board");
+  var lang = (src.getAttribute("data-lang") || "en").slice(0, 2);
+  var T = L[lang] || L.en;
+  document.documentElement.lang = lang;
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); };
+  var day = function (s) { var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return p ? Date.UTC(+p[1], p[2] - 1, +p[3]) : null; };
+  var now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  var diff = function (s) { var d = day(s); return d == null ? null : Math.round((today - d) / 864e5); };
+  var text = src.textContent.replace(/<\\\//g, "</").replace(/^\s*---[\s\S]*?\n---\s*\n/, "");
+  var names = {}, keyOf = {}, wip = {};
+  var meta = /%%\s*mentor-tasks:([^%]*)%%/.exec(text);
+  if (meta) meta[1].split("|").forEach(function (part) {
+    var m = /^\s*(columns|wip):\s*(.*)$/.exec(part); if (!m) return;
+    m[2].split(",").forEach(function (kv) {
+      var i = kv.indexOf("="); if (i < 0) return;
+      var k = kv.slice(0, i).trim(), v = kv.slice(i + 1).trim();
+      if (m[1] === "columns") { names[k] = v; keyOf[v] = k; } else wip[k] = +v;
+    });
+  });
+  var cols = [], cur = null;
+  text.split("\n\*\*\*")[0].split("\n").forEach(function (line) {
+    var h = /^##\s+(.+?)\s*$/.exec(line);
+    if (h) { cur = {name: h[1], key: keyOf[h[1]] || h[1].toLowerCase(), cards: []}; cols.push(cur); return; }
+    var c = /^\s*- \[( |x)\]\s+(.*)$/.exec(line);
+    if (!c || !cur) return;
+    var body = c[2], f = {};
+    body.replace(/\[([\w-]+)::\s*([^\]]*)\]/g, function (_, k, v) { f[k] = v.trim(); return ""; });
+    var due = (/@\{(\d{4}-\d{2}-\d{2})\}/.exec(body) || [])[1];
+    var tags = body.match(/#[\w-]+/g) || [];
+    var title = body.replace(/\[[\w-]+::[^\]]*\]/g, "").replace(/@\{[^}]*\}/g, "").replace(/#[\w-]+/g, "").trim();
+    var since = (f.column || "").split(/\s+/)[1];
+    cur.cards.push({title: title, done: c[1] === "x", due: due, tags: tags, f: f, here: diff(since), age: diff(f.created)});
+  });
+  var lanes = ["#expedite", "#fixed-date", "#standard", "#intangible"];
+  var laneOf = function (card) { for (var i = 0; i < lanes.length; i++) if (card.tags.indexOf(lanes[i]) >= 0) return i; return 2; };
+  var isDone = function (col) { return col.key === "done"; };
+  var head = "<tr><td class=lane></td>" + cols.map(function (col) {
+    var lim = wip[col.key], over = lim && col.cards.length > lim;
+    return "<th" + (over ? " class=over" : "") + ">" + esc(names[col.key] || col.name) + " <small>" + col.cards.length +
+      (lim ? " / " + lim : "") + "</small>" + (over ? "<br><span class='w bad'>" + esc(T.wip) + "</span>" : "") + "</th>";
+  }).join("") + "</tr>";
+  var rows = lanes.map(function (lane, li) {
+    var cells = cols.map(function (col) {
+      return "<td>" + col.cards.filter(function (c) { return laneOf(c) === li; }).map(function (c) {
+        var w = [];
+        if (c.tags.indexOf("#blocked") >= 0) w.push("<span class='w bad'>" + esc(T.blocked + (c.f.blocked ? ": " + c.f.blocked : "")) + "</span>");
+        if (!c.done && !isDone(col) && c.due && day(c.due) < today) w.push("<span class='w bad'>" + esc(T.overdue) + "</span>");
+        if (!c.done && !isDone(col) && c.here > 14) w.push("<span class=w>" + esc(T.stale.replace("{d}", c.here)) + "</span>");
+        var m = [c.f.owner ? T.owner + ": " + c.f.owner : "", c.due ? T.due + " " + c.due : "",
+          c.here != null ? T.days.replace("{d}", c.here) : "", c.age != null ? T.age.replace("{d}", c.age) : ""].filter(Boolean).join(" · ");
+        return "<div class='c" + (c.done ? " done" : "") + "'><div class=t>" + esc(c.title) + "</div><div class=m>" + esc(m) + "</div>" + w.join("") + "</div>";
+      }).join("") + "</td>";
+    }).join("");
+    return "<tr><td class=lane>" + esc(T.lanes[li]) + "</td>" + cells + "</tr>";
+  });
+  document.getElementById("h").textContent = T.h;
+  document.getElementById("n").textContent = T.n;
+  document.getElementById("b").innerHTML = head + rows.join("");
+})();
+</script>
+</body>
+</html>
