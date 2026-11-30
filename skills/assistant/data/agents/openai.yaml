@@ -1,0 +1,3 @@
+interface:
+  display_name: "Data"
+  short_description: "Answers about your tables, with an optional dashboard"

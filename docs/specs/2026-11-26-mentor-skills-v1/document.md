@@ -1,5 +1,8 @@
 # Skill `document` (Plugin mentor-skills-assistant)
 
+Dieser Anhang ist **ersetzt durch skills/assistant/document/SKILL.md** (mentor-skills-h9m.5, 30.11.2026). Gültig ist der
+Skill-Text, die Testfälle stehen in tests/cases/document.yaml.
+
 Beschreibung für Version 1, entschieden im Grilling mit Adrian am 26.11.2026 (Ticket
 „Beschreibung von presentation und document“, mentor-skills-nm6.32). Quellen: ADR 0002, 0003,
 0006, 0008, 0011; Beads nm6.2, nm6.7, nm6.8, nm6.12, nm6.14, nm6.24, nm6.25, nm6.28.

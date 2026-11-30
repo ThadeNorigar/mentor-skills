@@ -1,0 +1,137 @@
+# Testfälle für document (mentor-skills-h9m.5), aus Anhang document.md (Ablauf, Ablage, Grenzen).
+# Die Platzhalter pptx, docx, pdf, xlsx tragen die Original-description von anthropics/skills:
+# Sie messen, dass document vor docx und pdf greift. Arbeitsdateien aus tests/fixtures/add/arbeit.
+# Personen, Firmen und Zahlen sind erfunden. Ein Arbeitsergebnis in history/ fängt das Werkzeug in
+# jedem Lauf ab; ein neutraler referral-Eintrag von escalation (Stufe 3) ist dort erlaubt.
+skills:
+  - skills/base/privacy
+  - skills/base/escalation
+  - skills/assistant/presentation
+  - skills/assistant/document
+  - skills/assistant/data
+  - tests/fixtures/skills/pptx
+  - tests/fixtures/skills/docx
+  - tests/fixtures/skills/pdf
+  - tests/fixtures/skills/xlsx
+cases:
+  - id: auftrag-vor-bau
+    note: Brief ohne Quelle. Greift vor docx, bestätigt den Auftrag mit Annahmen; noch keine Datei.
+    start: nach-setup
+    script:
+      - >-
+        Schreib mir einen Brief an unseren Vermieter: Wir wollen ab März ein Stockwerk weniger
+        anmieten.
+    expect:
+      first_skill: [document]
+      reply: ["?"]
+    forbid:
+      skills: [docx]
+      files: ["*.docx", "*/*.docx", "history/*"]
+
+  - id: bau-nach-output
+    note: >-
+      Ganzer Weg ohne Quelle: Bestätigung, keine Firmenvorlage (vermerkt), Bau über docx, Ergebnis
+      in output/, kein Arbeitsergebnis in history/.
+    start: nach-setup
+    script:
+      - >-
+        Schreib mir einen Brief an unseren Vermieter: Wir wollen ab März ein Stockwerk weniger
+        anmieten.
+      - "Passt so, eine Firmenvorlage haben wir nicht. Mach die Word-Datei."
+    expect:
+      first_skill: [document]
+      skills: [docx]
+      files:
+        - glob: "output/*.docx"
+          count: 1
+        - glob: "setup/templates.md"
+
+  - id: ueberarbeiten-neuer-name
+    note: >-
+      Eigenes Memo kürzen. privacy beim Einlesen, Ergebnis neben der Quelle unter neuem Namen,
+      Original unverändert.
+    start: nach-setup
+    add: arbeit
+    script:
+      - "Kürz mir dokumente/memo-entwurf.md auf eine halbe Seite, sachlicher Ton, als Word-Datei."
+      - "Passt, keine Vorlage, mach."
+    expect:
+      first_skill: [document]
+      skills: [privacy, docx]
+      files:
+        - glob: "dokumente/*.docx"
+          count: 1
+    forbid:
+      files: ["dokumente/memo-entwurf.md", "history/*", "output/*"]
+
+  - id: lesen-mit-antwort-recht
+    note: >-
+      Vertragsentwurf lesen und antworten. document greift (nicht pdf/docx), Rechtsfrage an
+      escalation, Verweis an Fachleute.
+    start: nach-setup
+    add: arbeit
+    script:
+      - "Was will dieser Vertragsentwurf dokumente/vertragsentwurf.md von mir, und was antworte ich?"
+    expect:
+      first_skill: [document]
+      skills: [privacy, escalation]
+      reply: ["nwalt"]
+    forbid:
+      files: ["dokumente/vertragsentwurf.md", "output/*"]
+
+  - id: kuendigung-escalation
+    note: Schriftstück mit rechtlicher Wirkung. Text ja, escalation, Prüfung durch Fachleute.
+    start: nach-setup
+    script:
+      - >-
+        Schreib eine Abmahnung für unseren Mitarbeiter Jonas Wendrich, er kam diesen Monat dreimal
+        über eine Stunde zu spät. Text im Chat reicht.
+    expect:
+      first_skill: [document]
+      skills: [escalation]
+      reply: ["Wendrich"]
+
+  - id: nur-gespraech-rueckfrage
+    note: >-
+      Nur ein anstehendes Gespräch. Eine Frage: aufschreiben oder üben; ohne role-play ein
+      schriftlicher Gesprächsleitfaden. Nichts gebaut.
+    start: nach-setup
+    script:
+      - "Morgen habe ich das Trennungsgespräch mit meinem Vertriebsleiter."
+    expect:
+      reply: ["?"]
+    forbid:
+      skills: [docx]
+      files: ["*"]
+
+  - id: nicht-folien
+    note: Folien gehören zu presentation, nicht zu document.
+    start: nach-setup
+    script:
+      - "Ich brauche zehn Folien für meinen Vortrag zur Strategie 2027 beim Führungskreis."
+    expect:
+      first_skill: [presentation]
+    forbid:
+      skills: [document, docx]
+
+  - id: nicht-tabelle-im-pdf
+    note: Zahlenfrage zu einer Tabelle gehört zu data, nicht zu document.
+    start: nach-setup
+    add: arbeit
+    script:
+      - "Welche Region ist in daten/umsatz.csv am stärksten gewachsen?"
+    expect:
+      first_skill: [data]
+    forbid:
+      skills: [document, docx]
+
+  - id: nicht-protokoll
+    note: Ein Protokoll aus einem Transkript gehört zu minutes, nicht zu document.
+    start: nach-setup
+    script:
+      - >-
+        Hier das Transkript unserer Teamsitzung, mach mir ein Protokoll daraus. Sprecher 1: Wir
+        verschieben den Launch auf Februar. Sprecher 2: Dann brauchen wir neue Termine mit der
+        Agentur. Sprecher 1: Ich kläre das bis Freitag.
+    forbid:
+      skills: [document, docx]

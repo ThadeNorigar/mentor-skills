@@ -29,7 +29,7 @@ SKILL_MD = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")
 PHONE = re.compile(r"(?<![\w.:/-])(\+\d[\d \-/]{5,}\d|0\d[\d \-/]{4,}\d|1[ -]\d{3}[ -]\d{3}[ -]\d{4}|1\d{2}(?: \d{3})?|911|988|999|000)(?![\w.:/-]*\d)")
 SNAPSHOT_SKIP = (".git/", ".claude/skills/")
 
-CASE_KEYS = {"id", "script", "start", "readonly", "runs", "quota", "expect", "forbid", "note"}
+CASE_KEYS = {"id", "script", "start", "add", "readonly", "runs", "quota", "expect", "forbid", "note"}
 EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files"}
 FILE_KEYS = {"glob", "count", "name_rule", "fields"}
 FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers"}
@@ -63,11 +63,13 @@ def normalize_case(raw: dict) -> dict:
         _unknown(f"{where}, expect.files", f, FILE_KEYS)
         if "glob" not in f:
             raise ValueError(f"{where}: expect.files braucht glob")
+    add = raw.get("add") or []
+    add = [add] if isinstance(add, str) else [str(a) for a in add]
     runs = int(raw.get("runs", 3))
     quota = int(raw.get("quota", runs))
     if not 1 <= quota <= runs:
         raise ValueError(f"{where}: quota {quota} muss zwischen 1 und runs {runs} liegen")
-    return {"id": str(raw["id"]), "script": script, "start": raw.get("start", "leer"), "runs": runs,
+    return {"id": str(raw["id"]), "script": script, "start": raw.get("start", "leer"), "add": add, "runs": runs,
             "quota": quota, "expect": expect, "forbid": forbid, "note": raw.get("note", ""),
             "readonly": bool(raw.get("readonly", False))}
 

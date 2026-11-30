@@ -1,5 +1,8 @@
 # Assistent-Skill `data` (Daten auswerten, Zweig Dashboard)
 
+Dieser Anhang ist **ersetzt durch skills/assistant/data/SKILL.md** (mentor-skills-h9m.5, 30.11.2026). Gültig ist der
+Skill-Text, die Testfälle stehen in tests/cases/data.yaml. Das Dashboard steht in skills/assistant/data/dashboard.md.
+
 Entschieden in mentor-skills-nm6.33 (26.11.2026)
 
 Grundlage: ADR 0003, 0006, 0008, 0011; mentor-skills-nm6.7, nm6.12, nm6.8, nm6.24, nm6.25, nm6.32; Beschreibungen `privacy`, `escalation`, `setup`.

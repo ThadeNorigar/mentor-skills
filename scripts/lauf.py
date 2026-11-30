@@ -36,6 +36,7 @@ import lauf_pruefung as lp
 ROOT = Path(__file__).resolve().parent.parent
 CASES = ROOT / "tests/cases"
 STARTS = ROOT / "tests/fixtures/start"
+ADDS = ROOT / "tests/fixtures/add"
 MODEL = "claude-opus-5-5"
 LINE_TIMEOUT = 300
 
@@ -52,15 +53,21 @@ def repo_skills() -> list[Path]:
 
 
 def prepare(case: dict, skills: list[Path]) -> tuple[Path, Path]:
-    """Frische Kopie: <tmp>/mentor-lauf-…/work mit Ausgangsordner und Skills."""
+    """Frische Kopie: <tmp>/mentor-lauf-…/work mit Ausgangsordner, Zusatzordnern und Skills."""
     start = STARTS / case["start"]
     if not start.is_dir():
         raise SystemExit(f"Ausgangsordner fehlt: {start}")
+    adds = [ADDS / name for name in case.get("add", [])]
+    for extra in adds:
+        if not extra.is_dir():
+            raise SystemExit(f"Zusatzordner fehlt: {extra}")
     rundir = Path(tempfile.mkdtemp(prefix=f"mentor-lauf-{case['id']}-"))
     if rundir.resolve().is_relative_to(ROOT):
         raise SystemExit(f"Laufordner liegt im Repo: {rundir}")
     work = rundir / "work"
     shutil.copytree(start, work, ignore=shutil.ignore_patterns(".gitkeep"))
+    for extra in adds:  # Arbeitsdateien über den Ausgangsordner legen, ohne ihn zu ändern
+        shutil.copytree(extra, work, ignore=shutil.ignore_patterns(".gitkeep"), dirs_exist_ok=True)
     for skill in skills:
         if not (skill / "SKILL.md").is_file():
             print(f"WARNUNG: Skill fehlt, Lauf ohne ihn: {skill}", file=sys.stderr, flush=True)

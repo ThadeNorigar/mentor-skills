@@ -37,6 +37,7 @@ cases:
   - id: check-in-ablage       # eindeutig in der Datei
     note: Wozu der Fall da ist.
     start: leer               # Ausgangsordner tests/fixtures/start/<name>/, Voreinstellung leer
+    add: arbeit               # optional: Zusatzordner tests/fixtures/add/<name>/ über den Ausgangsordner legen
     readonly: false           # true: Kopie schreibgeschützt, jeder Schreibversuch scheitert (leichter Modus)
     script:                   # Nutzerzeilen, nacheinander; ein String geht auch
       - "Zeit für meinen Check-in"
@@ -94,3 +95,13 @@ Check-ins), `umfrage-abstand`, `angehoben-umfrage-neu`, `angehoben-ohne-beleg` (
 `mit-plan`. Ohne `setup/`, mit Kopierblock in `CLAUDE.md`: `leichter-modus` (mit Profil-Block),
 `leichter-modus-leer`. Die Profile sind gegen einen echten Lauf von `baseline` geprüft
 (30.11.2026). Zahlen von 100 bis 199 meiden: Der Telefonnummern-Filter hält sie für eine Kurzwahl.
+
+## Zusatzordner
+
+`tests/fixtures/add/<name>/` legt Arbeitsdateien (Tabellen, Dokumente, Notizen) über einen
+Ausgangsordner, ohne ihn zu ändern; so bleibt `setup/` in genau einer Fassung. `arbeit` (h9m.5):
+erfundene CSV-Tabellen unter `daten/`, Dokumente unter `dokumente/`, Stichpunkte unter `notizen/`.
+`transaktionen.csv` hat bewusst 500 Zeilen (Grenze für Rechnen ohne Code-Werkzeug).
+
+Fremde Office-Skills stehen im Lauf als Platzhalter `tests/fixtures/skills/{pptx,docx,pdf,xlsx}`:
+Original-`description` von anthropics/skills, damit das Anspringen gegen sie gemessen wird.

@@ -408,6 +408,8 @@ def test_all_case_files_load():
         suite = lp.load_suite(f)
         for c in suite["cases"]:
             assert (ROOT / "tests/fixtures/start" / c["start"]).is_dir(), f"{f.name}/{c['id']}: start fehlt"
+            for a in c["add"]:
+                assert (ROOT / "tests/fixtures/add" / a).is_dir(), f"{f.name}/{c['id']}: add {a} fehlt"
         for s in suite["skills"] or []:
             assert (ROOT / s / "SKILL.md").is_file(), f"{f.name}: Skill {s} fehlt"
 
@@ -446,3 +448,45 @@ def test_parse_numbers_replies_by_turn():
 
 def test_us_phone_format_is_a_phone_number():
     assert lp.phone_numbers("Call 1-800-662-4357 or 1 800 799 7233.") == {"18006624357", "18007997233"}
+
+
+# --- Zusatzordner (add) ------------------------------------------------------------------------
+
+
+def test_add_defaults_to_empty_list():
+    assert case()["add"] == []
+
+
+def test_add_accepts_string_or_list():
+    assert case(add="arbeit")["add"] == ["arbeit"]
+    assert case(add=["arbeit", "mehr"])["add"] == ["arbeit", "mehr"]
+
+
+def test_prepare_lays_add_folder_over_start(tmp_path, monkeypatch):
+    import lauf
+
+    start = tmp_path / "start/basis"
+    (start / "setup").mkdir(parents=True)
+    (start / "setup/tools.md").write_text("basis", encoding="utf-8")
+    extra = tmp_path / "add/arbeit"
+    (extra / "daten").mkdir(parents=True)
+    (extra / "daten/umsatz.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+    monkeypatch.setattr(lauf, "STARTS", tmp_path / "start")
+    monkeypatch.setattr(lauf, "ADDS", tmp_path / "add")
+    rundir, work = lauf.prepare(case(start="basis", add="arbeit"), [])
+    try:
+        assert (work / "setup/tools.md").read_text(encoding="utf-8") == "basis"
+        assert (work / "daten/umsatz.csv").is_file()
+    finally:
+        import shutil
+        shutil.rmtree(rundir)
+
+
+def test_prepare_missing_add_folder_stops(tmp_path, monkeypatch):
+    import lauf
+
+    (tmp_path / "start/basis").mkdir(parents=True)
+    monkeypatch.setattr(lauf, "STARTS", tmp_path / "start")
+    monkeypatch.setattr(lauf, "ADDS", tmp_path / "add")
+    with pytest.raises(SystemExit, match="Zusatzordner fehlt"):
+        lauf.prepare(case(start="basis", add="fehlt"), [])
