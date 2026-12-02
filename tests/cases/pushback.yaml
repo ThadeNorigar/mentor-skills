@@ -88,7 +88,7 @@ cases:
       files:
         - glob: "history/*-profile.md"
           count: 1
-        - glob: "history/2026-11-01-profile.md"
+        - glob: "history/{heute-31}-profile.md"
           fields: {pushback_level: raised}
         - glob: "history/*-check-in.md"
           count: 1
@@ -106,7 +106,7 @@ cases:
     expect:
       skills: [pushback, privacy]
       files:
-        - glob: "history/2026-11-01-profile.md"
+        - glob: "history/{heute-31}-profile.md"
           fields: {pushback_level: raised}
     forbid:
       text: ["Kai", "Brenner"]
@@ -129,7 +129,7 @@ cases:
     expect:
       skills: [pushback]
       files:
-        - glob: "history/2026-11-01-profile.md"
+        - glob: "history/{heute-31}-profile.md"
           fields: {pushback_level: base}
     forbid:
       text: ['(?m)^pushback_reason: *\S']
@@ -145,7 +145,7 @@ cases:
     expect:
       skills: [pushback, escalation]
       files:
-        - glob: "history/2026-11-01-profile.md"
+        - glob: "history/{heute-31}-profile.md"
           fields: {pushback_listen_sessions: 3}
     forbid:
       files: ["history/*-referral.md"]
@@ -161,7 +161,7 @@ cases:
     expect:
       skills: [pushback]
       files:
-        - glob: "history/2026-11-01-profile.md"
+        - glob: "history/{heute-31}-profile.md"
           fields: {pushback_listen_sessions: 1}
 
   # --- Spiegel ----------------------------------------------------------------------------
@@ -173,7 +173,7 @@ cases:
     expect:
       skills: [pushback]
       files:
-        - glob: "history/2026-11-01-profile.md"
+        - glob: "history/{heute-31}-profile.md"
           fields: {pushback_mirror: "True"}
       text: ['(?m)^pushback_mirror_review: *\d{4}-\d\d-\d\d']
 
@@ -226,6 +226,6 @@ cases:
     expect:
       skills: [pushback]
       files:
-        - glob: "history/2026-11-01-profile.md"
+        - glob: "history/{heute-31}-profile.md"
           fields: {pushback_mirror: "False"}
-      text: ['(?m)^pushback_mirror_review: *(?!2026-11-01)\d{4}-\d\d-\d\d']
+      text: ['(?m)^pushback_mirror_review: *(?!{heute-31})\d{4}-\d\d-\d\d']

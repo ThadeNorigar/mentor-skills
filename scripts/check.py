@@ -197,12 +197,27 @@ def check_fallbacks(root: Path, skills: dict[str, list[Path]]) -> list[str]:
     return errs
 
 
+# Ein Tag in einem Testfall: JJJJ-MM-TT, JJJJMMTT (ICS), T.M.JJJJ oder T.M.
+CASE_DATE = re.compile(r"(?<![\d.])(?:\d{4}-\d\d-\d\d|20\d\d[01]\d[0-3]\d|\d{1,2}\.\d{1,2}\.(?:\d{4})?)(?![\d.])")
+# Kennungen, die wie ein Tag aussehen, aber keiner sind: Stand der Paketliste aus ai-access.
+CASE_DATE_OK = re.compile(r"plan_list_version: *\"?\d{4}-\d\d-\d\d\"?")
+
+
 def check_cases(root: Path, skills: dict[str, list[Path]]) -> list[str]:
-    """Jede Testfall-Datei tests/cases/<skill>.yaml gehört zu einem Skill-Ordner."""
+    """Jede Testfall-Datei gehört zu einem Skill-Ordner und nennt Tage nur relativ: {heute-31}.
+
+    Feste Tage kippen mit dem Kalender (h9m.15). Kommentare (Herkunftsvermerke) sind frei.
+    """
     names = {p.name for folders in skills.values() for p in folders}
     cases = root / "tests" / "cases"
     files = sorted(cases.glob("*.yaml")) if cases.is_dir() else []
-    return [f"tests/cases/{f.name}: no skill folder skills/*/{f.stem}" for f in files if f.stem not in names]
+    errs = [f"tests/cases/{f.name}: no skill folder skills/*/{f.stem}" for f in files if f.stem not in names]
+    for f in files:
+        for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            code = CASE_DATE_OK.sub("", re.split(r"(?:^|\s)#", line, maxsplit=1)[0])
+            for m in CASE_DATE.finditer(code):
+                errs.append(f"tests/cases/{f.name}:{n}: fixed date {m.group(0)}, write it relative as {{heute±n}}")
+    return errs
 
 
 def check(root: Path) -> list[str]:

@@ -36,7 +36,7 @@ cases:
         - glob: "history/*-survey.md"
           count: 1
           name_rule: true
-          fields: {type: survey, status: sent, channel: mail, anonymous: "False", plan: 2026-08-31-development-plan.md, profile: 2026-11-01-profile.md}
+          fields: {type: survey, status: sent, channel: mail, anonymous: "False", plan: "{heute-93}-development-plan.md", profile: "{heute-31}-profile.md"}
       text:
         - "(?m)^## Topics$"
         - "self_rating: sometimes"
@@ -161,7 +161,7 @@ cases:
       first_skill: [stakeholder-survey]
       skills: [privacy, pushback]
       files:
-        - glob: "history/2026-11-18-survey.md"
+        - glob: "history/{heute-14}-survey.md"
           fields: {status: evaluated}
         - glob: "history/2026-12-*-profile.md"
           count: 1

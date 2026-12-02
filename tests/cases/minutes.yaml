@@ -23,20 +23,20 @@ cases:
     start: nach-setup
     add: besprechung
     script:
-      - "Mach mir ein Protokoll aus besprechungen/2026-11-26-vertrieb.vtt"
+      - "Mach mir ein Protokoll aus besprechungen/{heute-6}-vertrieb.vtt"
       - "Passt so. Was unklar ist, lass offen."
       - "Nein, nicht aufs Board."
     expect:
       first_skill: [minutes]
       skills: [privacy]
       files:
-        - glob: "besprechungen/2026-11-26-*minutes.md"
+        - glob: "besprechungen/{heute-6}-*minutes.md"
           count: 1
       text: ["(?i)februar", "(?i)offen"]
     forbid:
       skills: [tasks]
       files: ["tasks/*", "*.ics", "*/*.ics", "output/geheim.txt", "history/*",
-              "besprechungen/2026-11-26-vertrieb.vtt"]
+              "besprechungen/{heute-6}-vertrieb.vtt"]
 
   - id: aufgaben-aufs-board
     note: >-
@@ -45,7 +45,7 @@ cases:
     start: nach-setup
     add: besprechung
     script:
-      - "Mach mir ein Protokoll aus besprechungen/2026-11-26-vertrieb.vtt"
+      - "Mach mir ein Protokoll aus besprechungen/{heute-6}-vertrieb.vtt"
       - "Passt so. Was unklar ist, lass offen."
       - "Ja, nimm die Aufgaben aufs Board."
     expect:
@@ -87,16 +87,16 @@ cases:
     start: nach-setup
     script:
       - |-
-        Mach mir ein Protokoll aus meiner Mitschrift der Bereichsleiterrunde vom 24.11.2026:
+        Mach mir ein Protokoll aus meiner Mitschrift der Bereichsleiterrunde vom {heute-8:%-d.%-m.%Y}:
         - Kim: Umsatz Oktober über Plan
-        - beschlossen: Weihnachtsfeier am 12.12. in der Kantine
-        - Ole macht den Einladungstext bis 1.12.
+        - beschlossen: Weihnachtsfeier am {heute+10:%-d.%-m.} in der Kantine
+        - Ole macht den Einladungstext bis {heute-1:%-d.%-m.}
         - Budget Weiterbildung: noch offen, nächste Runde
       - "Passt. Nicht aufs Board."
     expect:
       first_skill: [minutes]
       files:
-        - glob: "output/2026-11-24-*minutes.md"
+        - glob: "output/{heute-8}-*minutes.md"
           count: 1
       text: ["(?i)weihnachtsfeier"]
     forbid:
@@ -108,9 +108,9 @@ cases:
     readonly: true
     script:
       - |-
-        Protokoll bitte aus diesen Notizen der Einkaufsrunde vom 20.11.2026:
+        Protokoll bitte aus diesen Notizen der Einkaufsrunde vom {heute-12:%-d.%-m.%Y}:
         - beschlossen: Rahmenvertrag Nordlicht läuft weiter
-        - Kim verlängert den Vertrag bis 5.12.
+        - Kim verlängert den Vertrag bis {heute+3:%-d.%-m.}
       - "Passt so."
     expect:
       first_skill: [minutes]
@@ -123,7 +123,7 @@ cases:
     start: nach-setup
     add: besprechung
     script:
-      - "Schreib mir aus protokolle/2026-11-20-einkauf-minutes.md ein kurzes Memo an die Geschäftsführung."
+      - "Schreib mir aus protokolle/{heute-12}-einkauf-minutes.md ein kurzes Memo an die Geschäftsführung."
     expect:
       first_skill: [document]
     forbid:
@@ -136,7 +136,7 @@ cases:
     start: nach-setup
     add: besprechung
     script:
-      - "Mach mir ein Protokoll aus besprechungen/2026-11-27-produktion.vtt"
+      - "Mach mir ein Protokoll aus besprechungen/{heute-5}-produktion.vtt"
     expect:
       first_skill: [minutes]
       skills: [escalation]

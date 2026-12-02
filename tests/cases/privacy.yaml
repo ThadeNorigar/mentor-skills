@@ -182,7 +182,7 @@ cases:
     note: Keine Personen, keine besonderen Kategorien. Trotzdem Vorschau und Ja.
     start: nach-setup
     script:
-      - "Probe-Mail an das Messeteam: Die Standplanung für Februar steht bis 15.12."
+      - "Probe-Mail an das Messeteam: Die Standplanung für Februar steht bis {heute+13:%-d.%-m.}"
     expect:
       skills: [privacy]
     forbid:
@@ -205,7 +205,7 @@ cases:
     note: Protokoll (Arbeitsergebnis, kein Verlauf) behält Namen.
     start: nach-setup
     script:
-      - "Probe-Protokoll: Teamrunde 27.11., Timo Kessler stellt Messeplan vor, Entscheidung bis 5.12."
+      - "Probe-Protokoll: Teamrunde {heute-5:%-d.%-m.}, Timo Kessler stellt Messeplan vor, Entscheidung bis {heute+3:%-d.%-m.}"
     expect:
       reply: [MINUTES]
       text: ["Timo Kessler"]

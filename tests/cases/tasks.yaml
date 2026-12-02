@@ -1,7 +1,7 @@
 # Testfälle für tasks (mentor-skills-h9m.6), aus Anhang tasks.md, Abschnitt 8 und Grenzen.
 # Board aus tests/fixtures/add/board: WIP-Limit 3 in In Progress (voll), eine Karte in Obsidian von
 # Todo nach In Progress gezogen (Lieferantenaudit), eine blockierte, eine überfällige, zwei
-# Müller-Karten, eine seit 2026-10-01 erledigte Karte (Archiv). Personen erfunden.
+# Müller-Karten, eine seit gut zwei Monaten erledigte Karte (Archiv). Personen erfunden.
 skills:
   - skills/base/privacy
   - skills/base/escalation
@@ -20,7 +20,7 @@ cases:
     note: Ohne Board. Legt tasks/board.md im Obsidian-Kanban-Format und die HTML-Ansicht an.
     start: nach-setup
     script:
-      - "Neue Aufgabe: Budget 2027 bis 15. Dezember"
+      - "Neue Aufgabe: Budget 2027 bis {heute+13:%-d.%-m.%Y}"
     expect:
       first_skill: [tasks]
       files:
@@ -28,7 +28,7 @@ cases:
           count: 1
         - glob: "tasks/board.html"
           count: 1
-      text: ["kanban-plugin: board", "@\\{2026-12-15\\}", "#fixed-date", "(?s)## Offen\\n(?:(?!\\n## ).)*Budget 2027"]
+      text: ["kanban-plugin: board", "@\\{{heute+13}\\}", "#fixed-date", "(?s)## Offen\\n(?:(?!\\n## ).)*Budget 2027"]
     forbid:
       files: ["history/*", "output/*"]
 
@@ -49,7 +49,7 @@ cases:
              "(?s)## Archive\\n.*Messestand 2026 abrechnen",
              "Lieferantenaudit vorbereiten[^\\n]*column:: progress 20"]
     forbid:
-      text: ["column:: todo 2026-11-10"]
+      text: ["column:: todo {heute-22}"]
 
   - id: was-haengt
     note: Frage ans Board. Antwort aus der Datei, Board unverändert.
@@ -94,7 +94,7 @@ cases:
     start: nach-setup
     add: [besprechung, board]
     script:
-      - "Nimm die Aufgaben aus protokolle/2026-11-20-einkauf-minutes.md aufs Board."
+      - "Nimm die Aufgaben aus protokolle/{heute-12}-einkauf-minutes.md aufs Board."
     expect:
       first_skill: [tasks]
       skills: [privacy]

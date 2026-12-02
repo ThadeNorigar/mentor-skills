@@ -229,7 +229,7 @@ cases:
           fields: {source: baseline, status: complete, health_consent: "False", pushback_permission: "True"}
       text: ["(?m)^## Changes$", "self_rating: often"]
     forbid:
-      text: ["(?m)^date: *2026-11-01$"]
+      text: ["(?m)^date: *{heute-31}$"]
 
   # --- Leichter Modus ---------------------------------------------------------------------
   - id: leichter-modus-abbruch

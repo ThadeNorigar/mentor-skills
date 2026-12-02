@@ -97,11 +97,29 @@ Check-ins), `umfrage-abstand`, `angehoben-umfrage-neu`, `angehoben-ohne-beleg` (
 (30.11.2026). Zahlen von 100 bis 199 meiden: Der Telefonnummern-Filter hält sie für eine Kurzwahl.
 
 Aus h9m.8, ebenfalls mit `setup/` als Verweis: `drei-check-ins` (Profil und Plan als Verweis, drei
-Check-ins am 11.11. ohne Versuch, 18.11. teilweise, 25.11. verfehlt, zweimal Ursache außen
-„Liefertermine“; ab 9.12.2026 meldet der Check-in dort zusätzlich eine Lücke), `luecke` (Profil,
-Plan, ein Check-in vom 4.11.), `umfrage-offen` (Profil, Umfrage `status: sent` vom 18.11.,
-Selbsteinschätzung `mostly`). Das Check-in-Format (`## What happened`, `## Next experiment`) legt
+Check-ins 21, 14 und 7 Tage vor dem Bezugstag: ohne Versuch, teilweise, verfehlt, zweimal Ursache
+außen „Liefertermine“), `luecke` (Profil, Plan, ein Check-in 28 Tage vor dem Bezugstag),
+`umfrage-offen` (Profil, Umfrage `status: sent` 14 Tage vor dem Bezugstag, Selbsteinschätzung
+`mostly`). Das Check-in-Format (`## What happened`, `## Next experiment`) legt
 `check-in` fest; `zwei-verfehlt` und `ursache-aussen-zwei` sind darauf umgestellt.
+
+## Datum: Bezugstag und Platzhalter
+
+Die Skills rechnen mit dem heutigen Tag (Lücke seit dem letzten Check-in, 28-Tage-Fenster,
+Umfrage-Abstand). Damit ein Lauf in drei Monaten dasselbe prüft wie heute (h9m.15):
+
+- Ein Ordner mit Datumsangaben trägt `.bezugstag` (`JJJJ-MM-TT`): den Tag, für den seine Daten
+  gedacht sind, bei allen bisherigen der 2026-12-02. Beim Kopieren verschiebt `scripts/lauf.py`
+  jedes Datum in Dateinamen und Text (`JJJJ-MM-TT`, `T.M.JJJJ`, `T.M.`) um den Abstand vom
+  Bezugstag bis heute. Ohne `.bezugstag` bleibt der Ordner, wie er ist (`arbeit`: Buchungsdaten).
+  Neue Ordner schreibt man für ihren Bezugstag; ein Datum in Worten („8. Januar“) wandert nicht mit.
+- Fälle nennen Tage nur relativ zum Lauftag: `{heute}`, `{heute-31}`, mit strftime-Format
+  `{heute-8:%-d.%-m.%Y}`, mit Wochentag `{heute+35@fr}` (erster Freitag ab heute+35; mo di mi do
+  fr sa so). Ein Wert, der mit dem Platzhalter beginnt, steht in Anführungszeichen. Ein festes
+  Datum außerhalb von Kommentaren lehnt `scripts/check.py` ab.
+- Ein vorgestellter Lauftag geht über `LAUF_HEUTE=JJJJ-MM-TT`. Claude selbst sieht weiter den
+  echten Tag; die Variable dient dem Selbsttest (`tests/test_lauf_datum.py`) und der Gegenprobe:
+  `LAUF_HEUTE` drei Wochen vor heute altert die Ordner, als liefe der alte Stand drei Wochen später.
 
 ## Zusatzordner
 

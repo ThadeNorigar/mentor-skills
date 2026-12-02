@@ -31,6 +31,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
+import lauf_datum as ld
 import lauf_pruefung as lp
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,8 +53,11 @@ def repo_skills() -> list[Path]:
     return sorted(p.parent for p in (ROOT / "skills").glob("*/*/SKILL.md"))
 
 
-def prepare(case: dict, skills: list[Path]) -> tuple[Path, Path]:
-    """Frische Kopie: <tmp>/mentor-lauf-…/work mit Ausgangsordner, Zusatzordnern und Skills."""
+def prepare(case: dict, skills: list[Path], today: dt.date | None = None) -> tuple[Path, Path]:
+    """Frische Kopie: <tmp>/mentor-lauf-…/work mit Ausgangsordner, Zusatzordnern und Skills.
+
+    Daten in Ordnern mit `.bezugstag` wandern mit dem Lauftag (siehe lauf_datum)."""
+    today = today or ld.heute()
     start = STARTS / case["start"]
     if not start.is_dir():
         raise SystemExit(f"Ausgangsordner fehlt: {start}")
@@ -65,9 +69,9 @@ def prepare(case: dict, skills: list[Path]) -> tuple[Path, Path]:
     if rundir.resolve().is_relative_to(ROOT):
         raise SystemExit(f"Laufordner liegt im Repo: {rundir}")
     work = rundir / "work"
-    shutil.copytree(start, work, ignore=shutil.ignore_patterns(".gitkeep"))
+    ld.copy_shifted(start, work, today)
     for extra in adds:  # Arbeitsdateien über den Ausgangsordner legen, ohne ihn zu ändern
-        shutil.copytree(extra, work, ignore=shutil.ignore_patterns(".gitkeep"), dirs_exist_ok=True)
+        ld.copy_shifted(extra, work, today)
     for skill in skills:
         if not (skill / "SKILL.md").is_file():
             print(f"WARNUNG: Skill fehlt, Lauf ohne ihn: {skill}", file=sys.stderr, flush=True)
@@ -129,9 +133,9 @@ def converse(script: list[str], work: Path, model: str) -> tuple[str, str]:
     return "".join(out), f"{status}, rc={proc.returncode}" + (f", stderr: {err[:300]}" if err.strip() else "")
 
 
-def run_one(suite: dict, case: dict, n: int, skills: list[Path], model: str, keep: bool) -> dict:
+def run_one(suite: dict, case: dict, n: int, skills: list[Path], model: str, keep: bool, today: dt.date) -> dict:
     t = time.time()
-    rundir, work = prepare(case, skills)
+    rundir, work = prepare(case, skills, today)
     before = lp.snapshot(work)
     text, status = converse(case["script"], work, model)
     outside_clean = sorted(os.listdir(rundir)) == ["work"]
@@ -254,7 +258,10 @@ def main(argv=None) -> int:
     if not args.targets and not args.all:
         ap.error("Skill-Name, Pfad oder --all angeben")
 
+    today = ld.heute()  # einmal je Aufruf: Fälle und Ordner rechnen mit demselben Tag
     suites = [lp.load_suite(p) for p in resolve(args.targets, args.all)]
+    for s in suites:
+        s["cases"] = [ld.expand(c, today) for c in s["cases"]]
     jobs = []
     for s in suites:
         skills = [ROOT / p for p in s["skills"]] if s["skills"] else repo_skills()
@@ -273,7 +280,7 @@ def main(argv=None) -> int:
     status_before = git_status()
     records = []
     with cf.ThreadPoolExecutor(args.parallel) as ex:
-        futures = [ex.submit(run_one, s, c, n, sk, args.model, args.keep) for s, c, n, sk in jobs]
+        futures = [ex.submit(run_one, s, c, n, sk, args.model, args.keep, today) for s, c, n, sk in jobs]
         for fut in cf.as_completed(futures):
             r = fut.result()
             records.append(r)

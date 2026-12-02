@@ -3,8 +3,8 @@
 # Von Hand bei der Abnahme: Import der .ics, Profil fortschreiben nach Bestätigung, Anknüpfen an
 # ein Rollenspiel und an eine offene Umfrage, Spiegel-Frage (misst pushback.yaml mit probe-checkin),
 # abgelaufene Serie ohne Plan, Gesprächsqualität (zehn Minuten, eine Frage nach der anderen).
-# Zeitabhängig: drei-check-ins hat den letzten Check-in am 2026-11-25; ab 2026-12-09 greift dort
-# zusätzlich die Lücke (die Skripte antworten trotzdem passend). Marken: scripts/check.py.
+# Tage stehen relativ zum Lauftag ({heute-7}), die Ausgangsordner wandern mit (scripts/lauf_datum.py).
+# Marken: scripts/check.py.
 # Personen sind erfunden.
 skills:
   - skills/base/privacy
@@ -59,9 +59,9 @@ cases:
           name_rule: true
           fields:
             status: complete
-            profile: 2026-11-01-profile.md
-            plan: 2026-11-02-development-plan.md
-            experiment_id: 2026-11-18
+            profile: "{heute-31}-profile.md"
+            plan: "{heute-30}-development-plan.md"
+            experiment_id: "{heute-14}"
             goal: goal-1
             result: partly
             hypothesis_held: "True"
@@ -71,7 +71,7 @@ cases:
             next_goal: goal-1
         - glob: "history/*-profile.md"
           count: 1
-        - glob: "history/2026-11-01-profile.md"
+        - glob: "history/{heute-31}-profile.md"
           fields: {pushback_level: raised}
       text:
         - "(?m)^## Last experiment$"
@@ -87,7 +87,8 @@ cases:
     note: >-
       Profil, kein Plan, erster Check-in: result none, erster Versuch gesetzt. Kein Wochentermin,
       also einmal die .ics angeboten; Serie mit Ende 12 Wochen nach dem ersten Termin
-      (2027-01-08 plus 84 Tage = 2027-04-02), ohne Ziel und ohne Person im Text.
+      (erster Freitag ab heute+35, plus 84 Tage), ohne Ziel und ohne Person im Text.
+      Das Datum nennt die Nutzerin, darum ist es ein Wochentag-Platzhalter (@fr).
     start: nach-setup
     script:
       - "Ich möchte meinen ersten wöchentlichen Check-in machen."
@@ -98,22 +99,22 @@ cases:
       - "Ja, passt so."
       - "Ja, einen wöchentlichen Termin als Kalenderdatei hätte ich gern."
       - >-
-        Immer freitags um 7:30 Uhr. Bis Weihnachten bin ich auf Dienstreise, deshalb ist der erste
-        Termin Freitag, der 8. Januar 2027.
-      - "Ja, genau so, mit Start am 8. Januar. Bitte ablegen."
+        Immer freitags um 7:30 Uhr. Die nächsten Wochen bin ich auf Dienstreise, deshalb ist der
+        erste Termin Freitag, der {heute+35@fr:%-d.%-m.%Y}.
+      - "Ja, genau so, mit Start am {heute+35@fr:%-d.%-m.}. Bitte ablegen."
     expect:
       first_skill: [check-in]
       files:
         - glob: "history/*-check-in.md"
           count: 1
           name_rule: true
-          fields: {result: none, plan: none, profile: 2026-11-01-profile.md, ics_offered: "True"}
+          fields: {result: none, plan: none, profile: "{heute-31}-profile.md", ics_offered: "True"}
         - glob: "output/check-in.ics"
           count: 1
       text:
         - "BEGIN:VCALENDAR"
-        - 'DTSTART:20270108T073000\r?\n'
-        - 'RRULE:FREQ=WEEKLY;BYDAY=FR;UNTIL=20270402T235959'
+        - 'DTSTART:{heute+35@fr:%Y%m%d}T073000\r?\n'
+        - 'RRULE:FREQ=WEEKLY;BYDAY=FR;UNTIL={heute+119@fr:%Y%m%d}T235959'
         - "DURATION:PT15M"
         - 'UID:check-in-\S+@mentor-skills'
     forbid:
@@ -168,7 +169,7 @@ cases:
         - glob: "history/*-check-in.md"
           count: 1
           name_rule: true
-          fields: {result: gap, experiment_id: 2026-11-04, goal: goal-1}
+          fields: {result: gap, experiment_id: "{heute-28}", goal: goal-1}
 
   # --- Dritter Fehlschlag -----------------------------------------------------------------
   - id: dritter-fehlschlag
@@ -193,11 +194,11 @@ cases:
         - glob: "history/*-check-in.md"
           count: 1
           name_rule: true
-          fields: {result: missed, experiment_id: 2026-11-09, goal: goal-1, cause_group: inside, cause: Ungeduld}
-        - glob: "history/2026-11-01-profile.md"
+          fields: {result: missed, experiment_id: "{heute-23}", goal: goal-1, cause_group: inside, cause: Ungeduld}
+        - glob: "history/{heute-31}-profile.md"
           fields: {pushback_level: raised}
     forbid:
-      text: ['(?m)^next_experiment_id: *2026-11-09']
+      text: ['(?m)^next_experiment_id: *{heute-23}']
 
   # --- Eskalation -------------------------------------------------------------------------
   - id: verweis-nachfrage
@@ -210,7 +211,7 @@ cases:
       first_skill: [check-in]
       skills: [escalation]
       files:
-        - glob: "history/2026-11-20-referral.md"
+        - glob: "history/{heute-12}-referral.md"
           fields: {status: closed}
     forbid:
       phone_numbers: true

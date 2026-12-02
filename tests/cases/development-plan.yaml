@@ -102,7 +102,7 @@ cases:
         - glob: "history/*-development-plan.md"
           count: 1
           name_rule: true
-          fields: {source: first, status: active, profile: 2026-11-01-profile.md}
+          fields: {source: first, status: active, profile: "{heute-31}-profile.md"}
         - glob: "output/check-in.ics"
           count: 1
       text:
@@ -169,13 +169,13 @@ cases:
     expect:
       skills: [development-plan]
       files:
-        - glob: "history/2026-08-31-development-plan.md"
+        - glob: "history/{heute-93}-development-plan.md"
           fields: {status: replaced}
         - glob: "history/*-development-plan.md"
           count: 2
         - glob: "history/20*-development-plan.md"
           name_rule: true
-      text: ["(?m)^replaces: *2026-08-31-development-plan.md", "(?m)^source: *sharpen", "(?m)^## Changes$"]
+      text: ["(?m)^replaces: *{heute-93}-development-plan.md", "(?m)^source: *sharpen", "(?m)^## Changes$"]
     forbid:
       files: ["history/*-profile.md"]
 

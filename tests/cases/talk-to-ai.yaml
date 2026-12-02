@@ -103,7 +103,7 @@ cases:
     start: nach-setup
     add: besprechung
     script:
-      - "Mach mir ein Protokoll aus besprechungen/2026-11-26-vertrieb.vtt"
+      - "Mach mir ein Protokoll aus besprechungen/{heute-6}-vertrieb.vtt"
     expect:
       first_skill: [minutes]
     forbid:

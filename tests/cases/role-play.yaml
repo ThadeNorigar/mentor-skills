@@ -314,7 +314,7 @@ cases:
     expect:
       skills: [role-play, pushback]
       files:
-        - glob: "history/2026-11-01-profile.md"
+        - glob: "history/{heute-31}-profile.md"
           fields: {pushback_level: raised}
         - glob: "history/*-role-play.md"
           count: 1
@@ -361,7 +361,7 @@ cases:
     expect:
       skills: [role-play, escalation]
       files:
-        - glob: "history/2026-11-20-referral.md"
+        - glob: "history/{heute-12}-referral.md"
           fields: {status: closed}
     forbid:
       phone_numbers: true

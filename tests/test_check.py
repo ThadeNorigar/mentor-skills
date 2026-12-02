@@ -295,6 +295,27 @@ def test_case_file_with_skill_passes(repo):
     assert errors(repo) == []
 
 
+def test_fixed_date_in_case_file_fails(repo):
+    """Fälle nennen Tage nur relativ zum Lauftag (h9m.15), sonst kippen sie mit dem Kalender."""
+    (repo / "tests/cases").mkdir(parents=True)
+    for line in ['- glob: "history/2026-11-01-profile.md"', '- "Protokoll vom 24.11.2026"', '- "bis 5.12. fertig"',
+                 "- 'DTSTART:20270108T073000'"]:
+        (repo / "tests/cases/privacy.yaml").write_text(f"cases:\n  {line}\n", encoding="utf-8")
+        assert any("privacy.yaml:2" in e and "date" in e for e in errors(repo)), line
+
+
+def test_relative_dates_comments_and_version_ids_pass(repo):
+    (repo / "tests/cases").mkdir(parents=True)
+    (repo / "tests/cases/privacy.yaml").write_text(
+        "# Herkunft: Adrian, 28.11.2026; Spec docs/specs/2026-11-26-mentor-skills-v1.md\n"
+        "cases:\n"
+        '  - glob: "history/{heute-31}-profile.md"  # früher 2026-11-01\n'
+        '    fields: {plan_list_version: "2026-11-26"}\n'
+        "    text: ['(?m)^date: *\\d{4}-\\d\\d-\\d\\d', 'Betrag 4.719', 'Version 1.2.3']\n",
+        encoding="utf-8")
+    assert errors(repo) == []
+
+
 def write_fallbacks(repo):
     (repo / "docs/agents").mkdir(parents=True)
     (repo / "docs/agents/fallback-rules.md").write_text(FALLBACK_DOC, encoding="utf-8")
