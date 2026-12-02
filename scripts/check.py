@@ -15,6 +15,9 @@ from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lauf_datum as ld  # noqa: E402
+
 AREAS = ("base", "assistant", "coach")
 ENTRIES = {"setup", "assistant", "coach"}
 PLUGINS = {"mentor-skills-assistant": "assistant", "mentor-skills-coach": "coach"}
@@ -197,10 +200,18 @@ def check_fallbacks(root: Path, skills: dict[str, list[Path]]) -> list[str]:
     return errs
 
 
-# Ein Tag in einem Testfall: JJJJ-MM-TT, JJJJMMTT (ICS), T.M.JJJJ oder T.M.
-CASE_DATE = re.compile(r"(?<![\d.])(?:\d{4}-\d\d-\d\d|20\d\d[01]\d[0-3]\d|\d{1,2}\.\d{1,2}\.(?:\d{4})?)(?![\d.])")
-# Kennungen, die wie ein Tag aussehen, aber keiner sind: Stand der Paketliste aus ai-access.
-CASE_DATE_OK = re.compile(r"plan_list_version: *\"?\d{4}-\d\d-\d\d\"?")
+def _fixed_dates(value, where: str, key: str = ""):
+    """(Ort, Datum) für jeden festen Tag in einem YAML-Wert; Kommentare hat YAML schon entfernt."""
+    if isinstance(value, dict):
+        for k, v in value.items():
+            yield from _fixed_dates(v, where, str(k))
+    elif isinstance(value, list):
+        for v in value:
+            yield from _fixed_dates(v, where, key)
+    elif isinstance(value, str) and key != "plan_list_version":  # Stand der Paketliste, kein Tag
+        text = ld.PLACEHOLDER.sub("", value)
+        for m in [*ld.DATE.finditer(text), *ld.MONTH.finditer(text)]:
+            yield where, m.group(0)
 
 
 def check_cases(root: Path, skills: dict[str, list[Path]]) -> list[str]:
@@ -213,10 +224,11 @@ def check_cases(root: Path, skills: dict[str, list[Path]]) -> list[str]:
     files = sorted(cases.glob("*.yaml")) if cases.is_dir() else []
     errs = [f"tests/cases/{f.name}: no skill folder skills/*/{f.stem}" for f in files if f.stem not in names]
     for f in files:
-        for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
-            code = CASE_DATE_OK.sub("", re.split(r"(?:^|\s)#", line, maxsplit=1)[0])
-            for m in CASE_DATE.finditer(code):
-                errs.append(f"tests/cases/{f.name}:{n}: fixed date {m.group(0)}, write it relative as {{heute±n}}")
+        data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        for case in data.get("cases") or []:
+            where = f"tests/cases/{f.name}: case {case.get('id', '?') if isinstance(case, dict) else '?'}"
+            for at, date in _fixed_dates(case, where):
+                errs.append(f"{at}: fixed date {date}, write it relative as {{heute±n}}")
     return errs
 
 

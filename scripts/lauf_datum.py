@@ -25,8 +25,18 @@ import shutil
 from pathlib import Path
 
 BEZUGSTAG = ".bezugstag"
-ISO = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
-GERMAN = re.compile(r"(?<![\d.])(\d{1,2})\.(\d{1,2})\.(\d{4})?(?![\d])")
+MONTHS = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
+          "November", "Dezember")
+# Ein Tag in Text oder Dateiname. Dieselben Formen verschiebt shift_text und verbietet scripts/check.py
+# in Testfällen: JJJJ-MM-TT, JJJJMMTT (.ics), T.M.JJJJ, T.M., „8. Januar“ und „8. Januar 2027“.
+DATE = re.compile(r"""(?<![\d.])(?:
+    (?P<iy>\d{4})-(?P<im>\d\d)-(?P<id>\d\d)(?!\d)
+  | (?P<cy>20\d\d)(?P<cm>[01]\d)(?P<cd>[0-3]\d)(?!\d)
+  | (?P<gd>\d{1,2})\.(?P<gm>\d{1,2})\.(?P<gy>\d{4})?(?!\d)
+  | (?P<wd>\d{1,2})\.\ (?P<wm>""" + "|".join(MONTHS) + r""")(?:\ (?P<wy>\d{4}))?(?!\d)
+)""", re.X)
+# Nur ein Monat, etwa im Glob history/2026-12-*: kippt am Monatsende ebenso.
+MONTH = re.compile(r"(?<![\d.])\d{4}-[01]\d(?!\d)")
 PLACEHOLDER = re.compile(r"\{heute(?:([+-]\d+))?(?:@(mo|di|mi|do|fr|sa|so))?(?::([^{}]+))?\}")
 WEEKDAYS = ("mo", "di", "mi", "do", "fr", "sa", "so")
 
@@ -48,34 +58,46 @@ def _pad(original: str, value: int) -> str:
     return f"{value:02d}" if original.startswith("0") else str(value)
 
 
+def _nearest(base: dt.date, month: int, day: int) -> dt.date | None:
+    options = [x for y in (base.year - 1, base.year, base.year + 1) if (x := _date(y, month, day))]
+    return min(options, key=lambda x: abs(x - base)) if options else None
+
+
 def shift_text(text: str, days: int, ref: dt.date | None = None) -> str:
-    """Verschiebt jedes Datum im Text um `days` Tage: JJJJ-MM-TT, T.M.JJJJ und T.M. (ohne Jahr).
+    """Verschiebt jedes Datum im Text (Formen siehe DATE) um `days` Tage.
 
     Ohne Jahr gilt das Jahr, das dem Tag `ref` am nächsten liegt (Voreinstellung heute).
     Die Form bleibt: führende Nullen nur, wo sie standen. Ungültige Tage bleiben unberührt.
+    Grenze: Eine Versionsnummer wie „3.12.“ sieht aus wie ein Tag und wandert mit.
     """
     if days == 0:
         return text
     delta = dt.timedelta(days=days)
+    base = ref or heute()
 
-    def iso(m: re.Match) -> str:
-        d = _date(*map(int, m.groups()))
-        return (d + delta).isoformat() if d else m.group(0)
-
-    def german(m: re.Match) -> str:
-        day, month, year = m.groups()
-        if year:
-            d = _date(int(year), int(month), int(day))
-        else:
-            base = ref or heute()
-            options = [x for y in (base.year - 1, base.year, base.year + 1) if (x := _date(y, int(month), int(day)))]
-            d = min(options, key=lambda x: abs(x - base)) if options else None
+    def one(m: re.Match) -> str:
+        g = m.groupdict()
+        if g["iy"]:
+            d = _date(int(g["iy"]), int(g["im"]), int(g["id"]))
+            return (d + delta).isoformat() if d else m.group(0)
+        if g["cy"]:
+            d = _date(int(g["cy"]), int(g["cm"]), int(g["cd"]))
+            return (d + delta).strftime("%Y%m%d") if d else m.group(0)
+        if g["gd"]:
+            day, month, year = g["gd"], g["gm"], g["gy"]
+            d = _date(int(year), int(month), int(day)) if year else _nearest(base, int(month), int(day))
+            if not d:
+                return m.group(0)
+            n = d + delta
+            return f"{_pad(day, n.day)}.{_pad(month, n.month)}." + (str(n.year) if year else "")
+        day, month, year = g["wd"], MONTHS.index(g["wm"]) + 1, g["wy"]
+        d = _date(int(year), month, int(day)) if year else _nearest(base, month, int(day))
         if not d:
             return m.group(0)
         n = d + delta
-        return f"{_pad(day, n.day)}.{_pad(month, n.month)}." + (str(n.year) if year else "")
+        return f"{_pad(day, n.day)}. {MONTHS[n.month - 1]}" + (f" {n.year}" if year else "")
 
-    return GERMAN.sub(german, ISO.sub(iso, text))
+    return DATE.sub(one, text)
 
 
 def expand(obj, today: dt.date):
@@ -111,11 +133,16 @@ def copy_shifted(src: Path, dst: Path, today: dt.date) -> None:
         target = Path(d)
         target = target.with_name(shift_text(target.name, days, ref))
         try:
-            text = Path(s).read_text(encoding="utf-8")
+            with open(s, encoding="utf-8", newline="") as f:  # Zeilenenden bleiben, wie sie sind
+                text = f.read()
         except UnicodeDecodeError:
+            text = None
+        shifted = shift_text(text, days, ref) if text is not None else None
+        if shifted is None or shifted == text:
             shutil.copy2(s, target)
             return
-        target.write_text(shift_text(text, days, ref), encoding="utf-8")
+        with open(target, "w", encoding="utf-8", newline="") as f:
+            f.write(shifted)
         shutil.copystat(s, target)
 
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns(".gitkeep", BEZUGSTAG), copy_function=copy,

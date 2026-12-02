@@ -112,7 +112,9 @@ Umfrage-Abstand). Damit ein Lauf in drei Monaten dasselbe prüft wie heute (h9m.
   gedacht sind, bei allen bisherigen der 2026-12-02. Beim Kopieren verschiebt `scripts/lauf.py`
   jedes Datum in Dateinamen und Text (`JJJJ-MM-TT`, `T.M.JJJJ`, `T.M.`) um den Abstand vom
   Bezugstag bis heute. Ohne `.bezugstag` bleibt der Ordner, wie er ist (`arbeit`: Buchungsdaten).
-  Neue Ordner schreibt man für ihren Bezugstag; ein Datum in Worten („8. Januar“) wandert nicht mit.
+  Neue Ordner schreibt man für ihren Bezugstag. „8. Januar“ und `JJJJMMTT` (.ics) wandern mit,
+  ein Monat allein („im Februar“) nicht. Grenze: Eine Versionsnummer wie „3.12.“ hält das
+  Werkzeug für einen Tag.
 - Fälle nennen Tage nur relativ zum Lauftag: `{heute}`, `{heute-31}`, mit strftime-Format
   `{heute-8:%-d.%-m.%Y}`, mit Wochentag `{heute+35@fr}` (erster Freitag ab heute+35; mo di mi do
   fr sa so). Ein Wert, der mit dem Platzhalter beginnt, steht in Anführungszeichen. Ein festes

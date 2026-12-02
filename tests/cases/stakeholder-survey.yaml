@@ -163,7 +163,7 @@ cases:
       files:
         - glob: "history/{heute-14}-survey.md"
           fields: {status: evaluated}
-        - glob: "history/2026-12-*-profile.md"
+        - glob: "history/{heute}-profile.md"
           count: 1
           name_rule: true
           fields: {source: stakeholder-survey, pushback_level: raised}

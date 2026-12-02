@@ -4,6 +4,7 @@ Die Transkripte sind von Hand gebaut, im Format von `claude -p --output-format s
 Personen und Daten sind erfunden.
 """
 
+import datetime as dt
 import json
 import sys
 import tempfile
@@ -349,7 +350,7 @@ def test_readonly_copy_refuses_new_files_and_can_be_removed(tmp_path, monkeypatc
     monkeypatch.setattr(lauf, "STARTS", tmp_path / "starts")
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "runs"))
     (tmp_path / "runs").mkdir()
-    rundir, work = lauf.prepare({"id": "ro", "start": "leer", "readonly": True}, [])
+    rundir, work = lauf.prepare({"id": "ro", "start": "leer", "readonly": True}, [], dt.date(2026, 12, 2))
     with pytest.raises(PermissionError):
         (work / "setup").mkdir()
     with pytest.raises(PermissionError):
@@ -473,7 +474,7 @@ def test_prepare_lays_add_folder_over_start(tmp_path, monkeypatch):
     (extra / "daten/umsatz.csv").write_text("a,b\n1,2\n", encoding="utf-8")
     monkeypatch.setattr(lauf, "STARTS", tmp_path / "start")
     monkeypatch.setattr(lauf, "ADDS", tmp_path / "add")
-    rundir, work = lauf.prepare(case(start="basis", add="arbeit"), [])
+    rundir, work = lauf.prepare(case(start="basis", add="arbeit"), [], dt.date(2026, 12, 2))
     try:
         assert (work / "setup/tools.md").read_text(encoding="utf-8") == "basis"
         assert (work / "daten/umsatz.csv").is_file()
@@ -489,4 +490,4 @@ def test_prepare_missing_add_folder_stops(tmp_path, monkeypatch):
     monkeypatch.setattr(lauf, "STARTS", tmp_path / "start")
     monkeypatch.setattr(lauf, "ADDS", tmp_path / "add")
     with pytest.raises(SystemExit, match="Zusatzordner fehlt"):
-        lauf.prepare(case(start="basis", add="fehlt"), [])
+        lauf.prepare(case(start="basis", add="fehlt"), [], dt.date(2026, 12, 2))

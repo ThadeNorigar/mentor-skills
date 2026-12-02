@@ -53,11 +53,10 @@ def repo_skills() -> list[Path]:
     return sorted(p.parent for p in (ROOT / "skills").glob("*/*/SKILL.md"))
 
 
-def prepare(case: dict, skills: list[Path], today: dt.date | None = None) -> tuple[Path, Path]:
+def prepare(case: dict, skills: list[Path], today: dt.date) -> tuple[Path, Path]:
     """Frische Kopie: <tmp>/mentor-lauf-…/work mit Ausgangsordner, Zusatzordnern und Skills.
 
     Daten in Ordnern mit `.bezugstag` wandern mit dem Lauftag (siehe lauf_datum)."""
-    today = today or ld.heute()
     start = STARTS / case["start"]
     if not start.is_dir():
         raise SystemExit(f"Ausgangsordner fehlt: {start}")

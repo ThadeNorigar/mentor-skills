@@ -38,6 +38,27 @@ def test_german_date_without_year_crosses_new_year():
     assert ld.shift_text("bis 28.12.", 10) == "bis 7.1."
 
 
+def test_shift_ics_dates():
+    assert ld.shift_text("DTSTART:20261202T100000\nUNTIL=20270224T235959", 7) == \
+        "DTSTART:20261209T100000\nUNTIL=20270303T235959"
+
+
+def test_shift_dates_in_words():
+    assert ld.shift_text("Vertriebsrunde vom 26. November, Inventur am 8. Januar 2027", 10) == \
+        "Vertriebsrunde vom 6. Dezember, Inventur am 18. Januar 2027"
+
+
+def test_copy_keeps_bytes_and_line_ends(tmp_path):
+    src = tmp_path / "src"
+    (src / "h").mkdir(parents=True)
+    (src / ".bezugstag").write_text("2026-12-02")
+    (src / "h/2026-11-25-a.md").write_bytes(b"date: 2026-11-25\r\nx\r\n")
+    (src / "plain.csv").write_bytes(b"a,b\r\n1,2\r\n")
+    ld.copy_shifted(src, tmp_path / "dst", D(2026, 12, 9))
+    assert (tmp_path / "dst/h/2026-12-02-a.md").read_bytes() == b"date: 2026-12-02\r\nx\r\n"
+    assert (tmp_path / "dst/plain.csv").read_bytes() == b"a,b\r\n1,2\r\n"
+
+
 def test_no_dates_no_change():
     for text in ["Version 1.2.3", "00:05:10 Kim", "Betrag 4719", "1.13. ist kein Tag", "Note 2.5"]:
         assert ld.shift_text(text, 30) == text
@@ -108,8 +129,16 @@ def _relative(work: Path, today: D) -> dict[str, str]:
         near = min((D(today.year + k, mo, d) for k in (-1, 0, 1)), key=lambda x: abs(x - today))
         return f"<T{(near - today).days:+d}~>"
 
+    months = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
+              "November", "Dezember"]
+
+    def rel_word(m: re.Match) -> str:
+        return rel_de(re.match(r"(\d+)\.(\d+)\.(\d{4})?",
+                               f"{m.group(1)}.{months.index(m.group(2)) + 1}.{m.group(3) or ''}"))
+
     def norm(text: str) -> str:
         text = re.sub(r"\d{4}-\d\d-\d\d", rel, text)
+        text = re.sub(r"\b(\d{1,2})\. (" + "|".join(months) + r")(?: (\d{4}))?", rel_word, text)
         return re.sub(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})?", rel_de, text)
 
     out = {}
@@ -186,13 +215,15 @@ ISO_IN = re.compile(r"\d{4}-\d\d-\d\d")
 
 @pytest.mark.parametrize("path", CASE_FILES, ids=lambda p: p.stem)
 def test_case_references_hit_existing_files_on_any_day(path):
-    """Ein Glob ohne Platzhalter-Stern und ein .md-Feldwert mit Datum meinen eine Datei im Ausgangsordner."""
+    """Ein Glob ohne Stern und ein .md-Feldwert mit Datum meinen eine Datei im Ausgangsordner."""
     for today in (D(2026, 12, 20), D(2027, 7, 1)):
         for case in lp.load_suite(path)["cases"]:
             case = ld.expand(case, today)
             work = _prepare(case["start"], today, case["add"])
             for f in case["expect"].get("files", []):
-                refs = [f["glob"]] if "*" not in f["glob"] and ISO_IN.search(f["glob"]) else []
+                # Ein Glob mit dem Lauftag selbst meint eine Datei, die der Lauf erst schreibt.
+                exact = "*" not in f["glob"] and ISO_IN.search(f["glob"]) and today.isoformat() not in f["glob"]
+                refs = [f["glob"]] if exact else []
                 refs += [f"history/{v}" for v in (f.get("fields") or {}).values()
                          if isinstance(v, str) and v.endswith(".md") and ISO_IN.search(v)]
                 for ref in refs:
