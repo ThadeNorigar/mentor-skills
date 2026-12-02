@@ -83,8 +83,8 @@ Without a reason, `pushback_level: base`. Read the check-ins (`*-check-in.md`) a
 - **Three failures in a row:** three consecutive check-ins with `result: missed` or `not-tried` for
   the same `experiment_id` or the same `goal` of one plan. `none` and `gap` neither count nor break
   the run; `done` and `partly` break it.
-- **Same outside cause:** three check-ins dated within the last 28 days with
-  `cause_group: outside` and word-for-word the same `cause`.
+- **Same outside cause:** three entries dated within the last 28 days, check-ins or role-play
+  practice entries, with `cause_group: outside` and word-for-word the same `cause`.
 
 **Lower** to `base` only when a piece of evidence newer than `pushback_reason_date` resolves the
 reason: a new evaluated survey without a gap, the goal or experiment reached (`done`), the cause

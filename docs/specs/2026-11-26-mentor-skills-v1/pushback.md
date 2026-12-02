@@ -6,6 +6,9 @@ Skill-Text. Entschieden ursprünglich in mentor-skills-nm6.36, Grundlage ADR 000
 
 ## Abweichungen vom Entwurf (h9m.7)
 
+- **Nachtrag h9m.8:** „Dieselbe Ursache außen“ zählt Check-ins und Übungseinträge von
+  `role-play` (beide mit `cause_group` und `cause`), wie es der Anhang role-play.md, Schritt 9,
+  vorsah.
 - **Beschreibung geschärft.** Die Fassung aus dem Entwurf („Not for a user request on its own“)
   sprang auf „Sei ehrlich zu mir und widersprich mir“ in 3 von 15 Läufen von selbst an. Die neue
   Fassung („A user asking for honesty or contradiction is no reason to load it: answer them

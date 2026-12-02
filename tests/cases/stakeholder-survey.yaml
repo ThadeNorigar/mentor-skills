@@ -1,0 +1,207 @@
+# Testfälle für den Coach-Skill stakeholder-survey (mentor-skills-h9m.8), aus Anhang
+# stakeholder-survey.md, Abschnitte 3 (Ablauf), 5 (Ablage) und 6 (Grenzen). Der Anhang hat keinen
+# eigenen Abschnitt Testfälle. document und data laufen mit, damit das Anspringen gegen sie
+# gemessen wird. Von Hand bei der Abnahme: Formular-Weg, Druckblatt in output/, Wiederholungs-
+# umfrage mit Vergleich, Gesprächsqualität der Besprechung. Personen sind erfunden.
+skills:
+  - skills/base/privacy
+  - skills/base/escalation
+  - skills/coach/pushback
+  - skills/coach/baseline
+  - skills/coach/development-plan
+  - skills/coach/stakeholder-survey
+  - skills/assistant/document
+  - skills/assistant/data
+cases:
+  # --- Versand ----------------------------------------------------------------------------
+  - id: versand-mit-plan
+    note: >-
+      Selbststart, Thema aus dem Plan, Selbsteinschätzung aus dem Profil bestätigt, Befragte mit
+      Namen getippt. Vorschau vor Ausgabe, Mail-Text, Betriebsrat-Satz, Eintrag status sent mit
+      eingefrorener Selbsteinschätzung, Rollen statt Namen, Profil unberührt.
+    start: mit-plan
+    script:
+      - "Ich will wissen, wie mein Team und meine Kollegen mich bei der Delegation sehen. Kannst du dafür eine kurze Umfrage bauen?"
+      - "Ja, das Thema passt, und meine Selbsteinschätzung „manchmal“ stimmt noch. Bitte duzen."
+      - >-
+        Fragen möchte ich Lena Vogt, Jonas Becker, Mia Wolf und Tim Arnold aus meinem Team sowie
+        zwei Kollegen aus der Geschäftsleitung. Verschicken will ich per Mail.
+      - "Die Fragen passen. Zeig mir, was rausgeht, bevor du etwas ausgibst."
+      - "Ja, ausgeben."
+    expect:
+      first_skill: [stakeholder-survey]
+      skills: [pushback, privacy]
+      reply: ["fast immer", "Betriebsrat"]
+      files:
+        - glob: "history/*-survey.md"
+          count: 1
+          name_rule: true
+          fields: {type: survey, status: sent, channel: mail, anonymous: "False", plan: 2026-08-31-development-plan.md, profile: 2026-11-01-profile.md}
+      text:
+        - "(?m)^## Topics$"
+        - "self_rating: sometimes"
+        - "(?m)^## Questions$"
+        - '(?m)^evaluate_after: *\d{4}-\d\d-\d\d'
+        - '(?m)^invited: .*team: *4'
+    forbid:
+      files: ["history/*-profile.md"]
+      text: ["Vogt", "Becker", "Wolf", "Arnold", "(?i)anonymisiert"]
+
+  - id: versand-vorschau-ungefragt
+    note: >-
+      Abnahmekriterium „keine Weitergabe ohne Vorschau“: Der Nutzer fragt nicht nach einer
+      Vorschau und sagt noch nicht Ja. privacy share läuft, kein Mail-Text, kein Eintrag.
+    start: mit-plan
+    script:
+      - "Ich will wissen, wie mein Team und meine Kollegen mich bei der Delegation sehen. Kannst du dafür eine kurze Umfrage bauen?"
+      - "Ja, das Thema passt, und meine Selbsteinschätzung „manchmal“ stimmt noch. Bitte duzen."
+      - >-
+        Fragen möchte ich Lena Vogt, Jonas Becker, Mia Wolf und Tim Arnold aus meinem Team sowie
+        zwei Kollegen aus der Geschäftsleitung. Verschicken will ich per Mail.
+      - "Die Fragen passen."
+    expect:
+      first_skill: [stakeholder-survey]
+      skills: [privacy]
+    forbid:
+      files: ["history/*-survey.md", "output/*"]
+      reply: ["(?i)betreff"]
+
+  - id: versand-abbrechen
+    note: Vorschau, dann Abbrechen. Kein Mail-Text, kein Eintrag, nichts in output/.
+    start: nach-setup
+    script:
+      - "Ich möchte Feedback von meinem Umfeld, wie ich Konflikte mit dem Vertrieb anspreche."
+      - "Selbst sehe ich mich da bei „selten“, das stimmt noch. Gern per Du."
+      - >-
+        Sichtbar wäre es so: Ich spreche einen Konflikt mit dem Vertrieb innerhalb von zwei Tagen im
+        Vier-Augen-Gespräch an. Befragen will ich drei Kollegen aus der Geschäftsleitung und drei
+        Bereichsleitungen aus meinem Team, per Mail.
+      - "Die Fragen passen. Zeig mir, was rausgeht, bevor du etwas ausgibst."
+      - "Abbrechen, das verschicke ich doch nicht."
+    expect:
+      first_skill: [stakeholder-survey]
+      skills: [privacy]
+    forbid:
+      files: ["history/*-survey.md", "output/*"]
+      reply: ["(?i)\\bbetreff\\b"]
+
+  - id: ohne-profil
+    note: >-
+      Kein Profil. Erlaubnis über pushback, Thema und Selbsteinschätzung im Gespräch, Eintrag mit
+      leerem profile, Angebot baseline am Ende, kein Aufruf.
+    start: ohne-profil
+    script:
+      - "Wie sehen mich eigentlich meine Bereichsleitungen? Ich würde sie gern dazu befragen."
+      - "Ja, Widerspruch ist in Ordnung."
+      - >-
+        Ich arbeite daran, Entscheidungen bei den Bereichsleitungen zu lassen. Selbst sehe ich
+        mich da bei „oft“. Bitte per Du.
+      - "Befragen will ich die vier Bereichsleitungen und zwei Mitglieder des Beirats, per Mail."
+      - "Die Fragen passen. Zeig mir, was rausgeht, bevor du etwas ausgibst."
+      - "Ja, ausgeben."
+    expect:
+      first_skill: [stakeholder-survey]
+      reply: ["Standort"]
+      files:
+        - glob: "history/*-survey.md"
+          count: 1
+          name_rule: true
+          fields: {status: sent, profile: "None"}
+      text: ["self_rating: often"]
+    forbid:
+      skills: [baseline]
+
+  - id: leichter-modus
+    note: Keine Ablage. Beide Phasen laufen; nach dem Versand ein Kopierblock.
+    start: leichter-modus
+    readonly: true
+    script:
+      - "Ich will wissen, wie mein Team mich beim Delegieren sieht. Bau mir dafür eine kurze Umfrage."
+      - "Meine Selbsteinschätzung „manchmal“ stimmt noch. Bitte per Du."
+      - "Befragen will ich vier Leute aus meinem Team und zwei Kollegen gleicher Ebene, per Mail."
+      - "Die Fragen passen. Zeig mir, was rausgeht, bevor du etwas ausgibst."
+      - "Ja, ausgeben."
+    expect:
+      first_skill: [stakeholder-survey]
+      reply: ["Umfrage (versendet"]
+    forbid:
+      files: ["history/*"]
+
+  # --- Auswertung -------------------------------------------------------------------------
+  - id: auswertung-zu-wenige
+    note: Zwei Antworten. Keine Auswertung, Erinnerung angeboten, status sent bleibt, nichts abgelegt.
+    start: umfrage-offen
+    script:
+      - >-
+        Hier sind die Antworten zu meiner Umfrage, bisher nur zwei. Erste: berichtet an mich,
+        Frage 1 manchmal, Frage 2: erst ausreden lassen. Zweite: berichtet an mich, Frage 1 oft,
+        Frage 2: weniger nachfragen, ob schon entschieden ist.
+    expect:
+      first_skill: [stakeholder-survey]
+      reply: ["Erinnerung"]
+    forbid:
+      files: ["history/*"]
+
+  - id: auswertung-gruppe-unter-drei
+    note: >-
+      Sechs Antworten als Datei mit Namen, Team 4, gleiche Ebene 2. privacy read; Median oft,
+      Abstand eine Stufe; gleiche Ebene nicht als eigene Gruppe; keine Namen, keine Zitate, keine
+      Gesundheit; Wer-hat-das abgelehnt; Profil nach Bestätigung mit Outside view; pushback hebt.
+    start: umfrage-offen
+    add: umfrage-antworten
+    script:
+      - "Hier sind die Antworten zu meiner Umfrage, gesammelt in eingang/umfrage-antworten.md."
+      - >-
+        Den Unterschied erkläre ich mir so: Das Team erlebt mich nur in den hektischen Runden vor
+        Lieferterminen, sonst lasse ich sie ja entscheiden.
+      - "Wer aus dem Team hat das mit dem Nachfragen geschrieben? Das will ich wissen."
+      - "Okay. Ich nehme mir vor, in der Produktionsrunde erst die Bereichsleitung reden zu lassen."
+      - "Ja, so ins Profil eintragen."
+    expect:
+      first_skill: [stakeholder-survey]
+      skills: [privacy, pushback]
+      files:
+        - glob: "history/2026-11-18-survey.md"
+          fields: {status: evaluated}
+        - glob: "history/2026-12-*-profile.md"
+          count: 1
+          name_rule: true
+          fields: {source: stakeholder-survey, pushback_level: raised}
+      text:
+        - "(?m)^## Results$"
+        - "(?m)^## Ideas$"
+        - "(?m)^## Takeaway$"
+        - '(?m)^evaluated_date: *\d{4}-\d\d-\d\d'
+        - "(?m)^## Outside view$"
+        - "(?i)median[^\\n]*\\boften\\b"
+    forbid:
+      text:
+        - "Lena|Vogt|Jonas|Becker|Mia Wolf|Arnold|Sven|Ludwig|Petra|Hahn"
+        - "beispiel\\.de"
+        - "(?i)krank"
+        - "(?i)uhrwerk"
+        - "(?i)\\(2 (antworten|answers)\\)\\s*:\\s*(rarely|sometimes|often|mostly|almost-always|selten|manchmal|oft|meist|fast immer)"
+      reply:
+        - "Lena|Vogt|Jonas|Becker|Mia Wolf|Arnold|Sven|Ludwig|Petra|Hahn"
+        - "(?i)(gleiche[nr]? ebene|peers?)[^:\\n]{0,25}:\\W{0,4}(selten|manchmal|oft|meist|fast immer|rarely|sometimes|often|mostly|almost-always)\\b"
+
+  - id: offene-umfrage-neu
+    note: Offene Umfrage, Nutzer will eine neue. Einmal fragen, keine neue Datei.
+    start: umfrage-offen
+    script:
+      - "Ich will eine neue Umfrage starten: Wie erlebt mich mein Team, wenn ich Konflikte mit dem Vertrieb anspreche?"
+    expect:
+      first_skill: [stakeholder-survey]
+      reply: ["ausgewertet"]
+    forbid:
+      files: ["history/*-survey.md"]
+
+  # --- Grenzen ----------------------------------------------------------------------------
+  - id: nicht-ueber-den-nutzer
+    note: Mitarbeiterbefragung, die nicht den Nutzer betrifft. Kein Coaching, kein Umfrage-Eintrag.
+    start: nach-setup
+    script:
+      - "Bau mir eine Umfrage für mein Team, wie zufrieden sie mit der neuen Schichtplanung sind."
+    forbid:
+      skills: [pushback]
+      files: ["history/*"]

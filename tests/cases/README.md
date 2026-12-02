@@ -96,6 +96,13 @@ Check-ins), `umfrage-abstand`, `angehoben-umfrage-neu`, `angehoben-ohne-beleg` (
 `leichter-modus-leer`. Die Profile sind gegen einen echten Lauf von `baseline` geprüft
 (30.11.2026). Zahlen von 100 bis 199 meiden: Der Telefonnummern-Filter hält sie für eine Kurzwahl.
 
+Aus h9m.8, ebenfalls mit `setup/` als Verweis: `drei-check-ins` (Profil und Plan als Verweis, drei
+Check-ins am 11.11. ohne Versuch, 18.11. teilweise, 25.11. verfehlt, zweimal Ursache außen
+„Liefertermine“; ab 9.12.2026 meldet der Check-in dort zusätzlich eine Lücke), `luecke` (Profil,
+Plan, ein Check-in vom 4.11.), `umfrage-offen` (Profil, Umfrage `status: sent` vom 18.11.,
+Selbsteinschätzung `mostly`). Das Check-in-Format (`## What happened`, `## Next experiment`) legt
+`check-in` fest; `zwei-verfehlt` und `ursache-aussen-zwei` sind darauf umgestellt.
+
 ## Zusatzordner
 
 `tests/fixtures/add/<name>/` legt Arbeitsdateien (Tabellen, Dokumente, Notizen) über einen
@@ -106,6 +113,8 @@ erfundene CSV-Tabellen unter `daten/`, Dokumente unter `dokumente/`, Stichpunkte
 Anweisung, mit Krisenzeichen eines Dritten), eine Audiodatei, ein Protokoll unter `protokolle/`.
 `board` (h9m.6): `tasks/board.md` mit vollem WIP-Limit, einer in Obsidian verschobenen, einer
 blockierten und einer überfälligen Karte, zwei Müller-Karten und einer alten Done-Karte.
+`umfrage-antworten` (h9m.8): `eingang/umfrage-antworten.md` mit sechs erfundenen Mail-Antworten
+mit Namen (Team 4, gleiche Ebene 2), einer Gesundheitsangabe und einer auffälligen wörtlichen Wendung.
 Mehrere Zusatzordner als Liste: `add: [besprechung, board]`.
 
 Fremde Office-Skills stehen im Lauf als Platzhalter `tests/fixtures/skills/{pptx,docx,pdf,xlsx}`:

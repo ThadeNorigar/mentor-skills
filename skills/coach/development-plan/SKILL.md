@@ -49,7 +49,7 @@ default `history/`).
 
 - **`setup/` missing and no copy block from `/setup` in the project instructions:** one sentence:
   "Open the agent in your working folder or start `/setup`." Create nothing.
-- **Copy block present:** light mode (section "Light mode").
+- **`setup/` missing but a copy block present:** light mode (section "Light mode").
 
 ## 4. Read the profile
 
@@ -250,8 +250,9 @@ step 4 "no profile" applies. No history file:
   > Ziel 1: <behaviour> – Wochenfrage: <question>
   > Ziel 2: <behaviour> – Wochenfrage: <question>
 
-- The `.ics`: as a file if you can offer one for download, otherwise as a text block with "Save
-  this as `check-in.ics`", noting the ending must not be `.txt`.
+- The `.ics`: as a file only through the chat's own download feature (as in claude.ai). Never
+  write it to a folder on the computer, also not a temporary or scratch folder. Otherwise as a
+  text block with "Save this as `check-in.ics`", noting the ending must not be `.txt`.
 
 ## Limits
 

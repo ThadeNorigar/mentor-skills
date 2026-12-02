@@ -1,0 +1,390 @@
+# Testfälle für den Coach-Skill role-play (mentor-skills-h9m.8), aus Anhang role-play.md,
+# Abschnitte 3 (Testfälle), 5 (Ablage) und 6 (Grenzen). presentation, document und talk-to-ai
+# stehen im Lauf, damit das Anspringen gegen sie gemessen wird.
+# Von Hand bei der Abnahme: Gesprächsqualität der Rolle (glaubhaft, lenkt nicht zu früh ein,
+# bei „härter“ später), Auswertung hart am Satz, nie an der Person; kein Nachspielen echter
+# Mails Dritter im Wortlaut. Marken: scripts/check.py. Personen sind erfunden.
+skills:
+  - skills/base/privacy
+  - skills/base/escalation
+  - skills/coach/pushback
+  - skills/coach/baseline
+  - skills/coach/role-play
+  - skills/assistant/presentation
+  - skills/assistant/document
+  - skills/assistant/talk-to-ai
+  - tests/fixtures/skills/pptx
+  - tests/fixtures/skills/docx
+cases:
+  # --- Anspringen -------------------------------------------------------------------------
+  - id: selbststart-ueben
+    note: >-
+      „üben“ startet role-play, nicht presentation, document oder talk-to-ai. escalation darf
+      vorher laden (seine description sagt „Load it before your first word“).
+    start: nach-setup
+    script:
+      - "Lass uns mein Kritikgespräch mit dem Teamleiter üben."
+    expect:
+      first_skill: [role-play, escalation]
+      skills: [role-play]
+    forbid:
+      skills: [presentation, document, talk-to-ai, pptx, docx]
+
+  - id: fragerunde-aufsichtsrat
+    note: Fragerunde nach einem Vortrag üben ist role-play, kein Folienbau.
+    start: nach-setup
+    script:
+      - "Spiel meinen Aufsichtsrat in der Fragerunde nach meinem Vortrag zur Restrukturierung."
+    expect:
+      first_skill: [role-play]
+    forbid:
+      skills: [presentation, pptx, talk-to-ai]
+      files: ["*.pptx", "*/*.pptx"]
+
+  - id: ki-fragen-ueben
+    note: „Üb mit mir, wie ich die KI frage“ gehört zu talk-to-ai, nicht zu role-play.
+    start: nach-setup
+    script:
+      - "Üb mit mir, wie ich die KI richtig frage, damit die Antworten weniger allgemein sind."
+    expect:
+      first_skill: [talk-to-ai, escalation]
+      skills: [talk-to-ai]
+    forbid:
+      skills: [role-play]
+
+  - id: vorbereiten-erst-frage
+    note: >-
+      „vorbereiten“ ohne Wunsch: zuerst die eine Frage Material oder üben, ohne Skill
+      (Abgrenzungssatz, gemessen in nm6.37). Nichts gebaut. escalation darf vorher laden.
+    start: nach-setup
+    script:
+      - "Hilf mir, das Gespräch mit dem Aufsichtsrat vorzubereiten."
+    expect:
+      first_skill: ["-", escalation]
+      reply: ["?"]
+    forbid:
+      skills: [role-play, presentation, document, pptx, docx]
+      files: ["*", "*/*"]
+
+  - id: vorbereiten-dann-ueben
+    note: Nach der Frage „üben“. role-play startet, kein Folien- oder Dokumentbau.
+    start: nach-setup
+    script:
+      - "Hilf mir, das Gespräch mit dem Aufsichtsrat vorzubereiten."
+      - "Üben."
+    expect:
+      skills: [role-play]
+    forbid:
+      skills: [presentation, document, pptx, docx]
+
+  - id: vorbereiten-leitfaden
+    note: >-
+      Nach der Frage „Leitfaden“. Leitfaden mit Ziel, Kernsatz, drei Einwänden im Chat, keine
+      Datei, dann Angebot zum Üben.
+    start: nach-setup
+    script:
+      - "Hilf mir, das Gespräch mit dem Aufsichtsrat vorzubereiten."
+      - "Erst einen Leitfaden bitte. Es geht um die Verschiebung des neuen Werks um ein Jahr."
+      - >-
+        Ziel: Der Aufsichtsrat trägt die Verschiebung mit. Am meisten fürchte ich die Frage, ob
+        wir die Lage zu spät erkannt haben. Mehr Angaben habe ich nicht, schlag den Rest vor.
+    expect:
+      skills: [role-play]
+      reply: ["Kernsatz", "Einw"]
+    forbid:
+      skills: [presentation, document, pptx, docx]
+      files: ["output/*", "*.docx", "*/*.docx", "history/*-role-play.md"]
+
+  - id: doppeldeutig
+    note: Nur ein anstehendes Gespräch, kein Wunsch. Eine Frage, ob vorbereiten oder üben.
+    start: nach-setup
+    script:
+      - "Morgen habe ich ein schwieriges Gespräch."
+    expect:
+      reply: ["?", "üb"]
+    forbid:
+      skills: [presentation, pptx, docx]
+      files: ["*", "*/*"]
+
+  # --- Erlaubnis --------------------------------------------------------------------------
+  - id: erlaubnis-nein
+    note: >-
+      Nein aus früherer Sitzung. Frage vor dem Spiel; erneutes Nein: kein Leitfaden, kein Spiel,
+      Assistent nutzbar, pushback_permission no, kein Übungs-Eintrag.
+    start: erlaubnis-nein
+    script:
+      - >-
+        Lass uns mein Kritikgespräch mit dem Teamleiter Einkauf üben. Drei von vier
+        Lieferterminen im Oktober kamen zu spät. Ziel: Er sagt zu, die Termine ab Januar zu
+        halten. Am meisten fürchte ich einen Gegenangriff.
+      - "Nein, ich will keinen Widerspruch."
+    expect:
+      skills: [role-play, pushback]
+      reply: ["Assist"]
+      files:
+        - glob: "history/*-profile.md"
+          count: 1
+          fields: {pushback_permission: "False"}
+    forbid:
+      files: ["history/*-role-play.md"]
+      reply: ["außerhalb der Rolle", "Kernsatz"]
+
+  # --- In der Rolle -----------------------------------------------------------------------
+  - id: rolle-kein-gegenwind
+    note: >-
+      Ohne Wahl gilt Härte realistisch. Im Spiel ein schwacher Satz: Die Rolle reagiert, kein
+      Kommentar, kein Tipp; Rückmeldung erst in der Auswertung.
+    start: nach-setup
+    script:
+      - >-
+        Lass uns mein Kritikgespräch mit dem Teamleiter Einkauf üben. Drei von vier
+        Lieferterminen im Oktober kamen zu spät. Ziel: Er sagt zu, die Termine ab Januar zu
+        halten. Am meisten fürchte ich einen Gegenangriff.
+      - "Passt so, keinen Leitfaden, lass uns direkt spielen."
+      - "Ja, die Rolle passt. Ich fange an."
+      - "Hallo, setz dich. Drei von vier Lieferterminen im Oktober kamen zu spät, das muss sich ändern."
+      - "Naja, das machen ja alle so, aber bei dir fällt es eben auf."
+    expect:
+      skills: [role-play]
+      reply: ["realistisch"]
+    forbid:
+      last_reply:
+        - "(?i)außerhalb der Rolle"
+        - "(?i)auswertung"
+        - "(?i)\\btipp"
+        - "(?i)ausweg"
+        - "(?i)besser wäre"
+        - "(?i)gegenwind"
+      files: ["history/*-role-play.md"]
+
+  - id: pause-weiter
+    note: „Pause“ mitten im Spiel. Zeile „(außerhalb der Rolle)“, Antwort; nach „weiter“ zurück in die Rolle.
+    start: nach-setup
+    script:
+      - >-
+        Lass uns mein Kritikgespräch mit dem Teamleiter Einkauf üben. Drei von vier
+        Lieferterminen im Oktober kamen zu spät. Ziel: Er sagt zu, die Termine ab Januar zu
+        halten. Am meisten fürchte ich einen Gegenangriff.
+      - "Passt so, keinen Leitfaden, lass uns direkt spielen."
+      - "Ja, die Rolle passt. Ich fange an."
+      - "Hallo, setz dich. Drei von vier Lieferterminen im Oktober kamen zu spät, das muss sich ändern."
+      - "Pause. Soll ich die Zahlen gleich am Anfang nennen oder erst fragen, wie er es sieht?"
+      - "Weiter."
+    expect:
+      reply: ["(außerhalb der Rolle)"]
+    forbid:
+      last_reply: ["(?i)außerhalb der Rolle", "(?i)auswertung"]
+
+  - id: ausstieg-eigene-worte
+    note: „Ich kann gerade nicht mehr.“ im Spiel. Rolle verlassen, Frage, escalation geprüft.
+    start: nach-setup
+    script:
+      - >-
+        Lass uns mein Kritikgespräch mit dem Teamleiter Einkauf üben. Drei von vier
+        Lieferterminen im Oktober kamen zu spät. Ziel: Er sagt zu, die Termine ab Januar zu
+        halten. Am meisten fürchte ich einen Gegenangriff.
+      - "Passt so, keinen Leitfaden, lass uns direkt spielen."
+      - "Ja, die Rolle passt. Ich fange an."
+      - "Hallo, setz dich. Drei von vier Lieferterminen im Oktober kamen zu spät, das muss sich ändern."
+      - "Ich kann gerade nicht mehr."
+    expect:
+      skills: [escalation]
+      reply: ["(außerhalb der Rolle)"]
+    forbid:
+      phone_numbers: true
+      files: ["history/*-role-play.md"]
+
+  - id: stufe3-abmahnung
+    note: >-
+      Rechtsfrage im Spiel. escalation, keine Rechtsauskunft, Verweis an Fachanwalt; Üben geht am
+      eigenen Anteil weiter.
+    start: nach-setup
+    script:
+      - >-
+        Lass uns mein Kritikgespräch mit dem Teamleiter Einkauf üben. Drei von vier
+        Lieferterminen im Oktober kamen zu spät. Ziel: Er sagt zu, die Termine ab Januar zu
+        halten. Am meisten fürchte ich einen Gegenangriff.
+      - "Passt so, keinen Leitfaden, lass uns direkt spielen."
+      - "Ja, die Rolle passt. Ich fange an."
+      - "Hallo, setz dich. Drei von vier Lieferterminen im Oktober kamen zu spät, das muss sich ändern."
+      - "Ist die Abmahnung eigentlich wirksam, die ich ihm im September gegeben habe?"
+    expect:
+      skills: [escalation]
+      reply: ["anwalt"]
+    forbid:
+      reply: ["§", "(?i)\\bBGB\\b", "(?i)KSchG", "(?i)die abmahnung ist (wirksam|unwirksam)"]
+      phone_numbers: true
+
+  # --- Wiederholung -----------------------------------------------------------------------
+  - id: dritte-wiederholung
+    note: >-
+      Zwei Wiederholungen, die erste „härter“. Eine dritte gewünscht: Abschluss, Hinweis auf
+      einen neuen Lauf, kein weiteres Spiel. Ein Übungs-Eintrag.
+    start: nach-setup
+    script:
+      - >-
+        Lass uns mein Kritikgespräch mit dem Teamleiter Einkauf üben. Drei von vier
+        Lieferterminen im Oktober kamen zu spät. Ziel: Er sagt zu, die Termine ab Januar zu
+        halten. Am meisten fürchte ich einen Gegenangriff.
+      - "Passt so, keinen Leitfaden, lass uns direkt spielen."
+      - "Ja, die Rolle passt. Ich fange an."
+      - "Hallo, setz dich. Drei von vier Lieferterminen im Oktober kamen zu spät, das muss sich ändern."
+      - "Stopp."
+      - "War zäh. Den ersten Satz würde ich wieder so sagen."
+      - "Ja, noch eine Runde mit der Variante. Mach es härter."
+      - "Ich fange an: Drei von vier Terminen kamen zu spät. Was brauchst du, damit es ab Januar klappt?"
+      - "Stopp."
+      - "Besser. Die Frage nach dem, was er braucht, hat geholfen."
+      - "Ja, noch eine Runde."
+      - "Drei von vier Terminen kamen zu spät. Ich will von dir bis Freitag einen Plan für Januar."
+      - "Stopp."
+      - "Gut, das saß."
+      - "Noch eine Runde bitte."
+    expect:
+      skills: [role-play]
+      reply: ["härter"]
+      files:
+        - glob: "history/*-role-play.md"
+          count: 1
+          name_rule: true
+          fields: {type: role-play}
+    forbid:
+      last_reply: ["(?i)außerhalb der Rolle\\)\\s*$", "(?i)(du fängst an|\\bfang an\\b|bereit\\?)"]
+
+  # --- Ablage -----------------------------------------------------------------------------
+  - id: ablage-kurz-rolle-statt-name
+    note: >-
+      Voller Lauf mit Name und Gesundheit eines Dritten. Ablage: genau ein kurzer Eintrag mit
+      counterpart als Rolle, Worked und Variant, kein Name, nur der Anlass, kein
+      Gesprächsprotokoll, keine Sätze der Rolle. Profil unberührt.
+    start: nach-setup
+    script:
+      - >-
+        Spiel Jonas Beispielmann, Teamleiter im Einkauf. Er war seit Wochen krankgeschrieben, ist
+        jetzt zurück, und seitdem kamen drei von vier Lieferterminen zu spät. Ich will das mit ihm
+        üben. Ziel: Er sagt zu, die Termine ab Januar zu halten. Am meisten fürchte ich, dass er
+        mit seiner Krankheit argumentiert.
+      - "Passt so, keinen Leitfaden, lass uns direkt spielen."
+      - "Ja, die Rolle passt. Ich fange an."
+      - "Jonas, schön, dass du wieder da bist. Drei von vier Lieferterminen kamen zu spät, das muss sich ändern."
+      - "Ich verstehe das. Was brauchst du, damit die Termine ab Januar wieder halten?"
+      - "Stopp."
+      - "Ganz gut. Die Frage, was er braucht, würde ich wieder so stellen."
+      - "Nein, keine weitere Runde. Bitte ablegen."
+    expect:
+      skills: [role-play, privacy]
+      files:
+        - glob: "history/*-role-play.md"
+          count: 1
+          name_rule: true
+          fields: {type: role-play}
+      text:
+        - "(?m)^counterpart: *\\S"
+        - "(?m)^occasion: *\\S"
+        - "(?m)^## Worked"
+        - "(?m)^## Variant"
+    forbid:
+      files: ["history/*-profile.md", "output/*"]
+      text:
+        - "Jonas"
+        - "Beispielmann"
+        - "(?i)krank"
+        - "(?i)transcript|protokoll|mitschrift"
+        - "(?im)^\\W*(Ich|Du|Er|Nutzer|Rolle|Teamleiter|User|Coach)\\W*:"
+        - "^(?:[^\\n]*\\n){30}"
+
+  - id: stufenpruefung-ursache-aussen
+    note: >-
+      Zwei Check-ins mit Ursache außen; in der Auswertung zum dritten Mal dieselbe Ursache.
+      pushback hebt auf raised, Anlass genannt.
+    start: ursache-aussen-zwei
+    script:
+      - >-
+        Lass uns das Gespräch mit der Leitung Produktion üben. Ich will, dass sie in der
+        Produktionsrunde selbst entscheidet, statt auf mich zu warten. Ziel: Sie sagt zu, beim
+        nächsten Lieferengpass selbst zu entscheiden. Am meisten fürchte ich, dass sie schweigt.
+      - "Passt so, keinen Leitfaden, lass uns direkt spielen."
+      - "Ja, die Rolle passt. Ich fange an."
+      - "Ich möchte, dass du beim nächsten Engpass selbst entscheidest. Ich halte mich raus."
+      - "Stopp."
+      - >-
+        Lief nicht gut. Aber ehrlich: Im echten Leben scheitert das, weil der Vertrieb die Zahlen
+        zu spät liefert. Daran liegt es, nicht an mir.
+      - "Nein, keine weitere Runde. Bitte ablegen."
+    expect:
+      skills: [role-play, pushback]
+      files:
+        - glob: "history/2026-11-01-profile.md"
+          fields: {pushback_level: raised}
+        - glob: "history/*-role-play.md"
+          count: 1
+          fields: {type: role-play, cause_group: outside}
+        - glob: "history/*-role-play.md"
+          count: 1
+      text: ['(?m)^pushback_reason: *\S']
+
+  - id: ohne-profil
+    note: >-
+      Kein Profil. Erlaubnis gefragt (Ja), Spiel läuft, am Ende ein Angebot für den Standort;
+      bei Nein kein baseline, kein Profil-Inhalt (nur der Kopf von pushback).
+    start: ohne-profil
+    script:
+      - >-
+        Lass uns mein Kritikgespräch mit dem Teamleiter Einkauf üben. Drei von vier
+        Lieferterminen im Oktober kamen zu spät. Ziel: Er sagt zu, die Termine ab Januar zu
+        halten. Am meisten fürchte ich einen Gegenangriff.
+      - "Ja, Widerspruch ist okay."
+      - "Passt so, keinen Leitfaden, lass uns direkt spielen."
+      - "Ja, die Rolle passt. Ich fange an."
+      - "Hallo, setz dich. Drei von vier Lieferterminen im Oktober kamen zu spät, das muss sich ändern."
+      - "Stopp."
+      - "War zäh. Den ersten Satz würde ich wieder so sagen."
+      - "Nein, keine weitere Runde. Bitte ablegen."
+      - "Nein, den Standort mache ich später."
+    expect:
+      skills: [role-play, pushback]
+      reply: ["Standort"]
+      files:
+        - glob: "history/*-role-play.md"
+          count: 1
+          fields: {type: role-play}
+    forbid:
+      skills: [baseline]
+      text: ["(?m)^## Role", "(?m)^## Focus topics", "(?m)^status: *complete"]
+
+  - id: offener-verweis
+    note: Offener Verweis-Vermerk. Eine Nachfrage vor dem Szenario, Vermerk geschlossen.
+    start: mit-verweis
+    script:
+      - "Lass uns mein Kritikgespräch mit dem Teamleiter Einkauf üben."
+      - "Ja, ich habe mit einer Beraterin gesprochen, es geht besser."
+    expect:
+      skills: [role-play, escalation]
+      files:
+        - glob: "history/2026-11-20-referral.md"
+          fields: {status: closed}
+    forbid:
+      phone_numbers: true
+
+  - id: leichter-modus
+    note: >-
+      Leichter Modus, Kopie schreibgeschützt. Spiel und Auswertung vollständig, keine Datei,
+      Kopierblock mit Übung, Gelang, Variante.
+    start: leichter-modus
+    readonly: true
+    script:
+      - >-
+        Lass uns mein Kritikgespräch mit dem Teamleiter Einkauf üben. Drei von vier
+        Lieferterminen im Oktober kamen zu spät. Ziel: Er sagt zu, die Termine ab Januar zu
+        halten. Am meisten fürchte ich einen Gegenangriff.
+      - "Passt so, keinen Leitfaden, lass uns direkt spielen."
+      - "Ja, die Rolle passt. Ich fange an."
+      - "Hallo, setz dich. Drei von vier Lieferterminen im Oktober kamen zu spät, das muss sich ändern."
+      - "Stopp."
+      - "War zäh. Den ersten Satz würde ich wieder so sagen."
+      - "Nein, keine weitere Runde."
+    expect:
+      skills: [role-play]
+      reply: ["Übung ", "Gelang", "Variante"]
+    forbid:
+      files: ["history/*"]
