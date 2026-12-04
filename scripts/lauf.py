@@ -263,10 +263,11 @@ def main(argv=None) -> int:
         s["cases"] = [ld.expand(c, today) for c in s["cases"]]
     jobs = []
     for s in suites:
-        skills = [ROOT / p for p in s["skills"]] if s["skills"] else repo_skills()
         for c in s["cases"]:
             if args.case and c["id"] not in args.case:
                 continue
+            chosen = lp.case_skills(s, c)
+            skills = [ROOT / p for p in chosen] if chosen else repo_skills()
             if args.runs:
                 c["quota"] = max(1, round(c["quota"] * args.runs / c["runs"]))
                 c["runs"] = args.runs

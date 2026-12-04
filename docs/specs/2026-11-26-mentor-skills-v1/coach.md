@@ -1,5 +1,8 @@
 # Einstieg `/coach` (Plugin mentor-skills-coach)
 
+Dieser Anhang ist **ersetzt durch skills/coach/coach/SKILL.md** (mentor-skills-h9m.9, 04.12.2026). Gültig ist der
+Skill-Text, die Testfälle stehen in tests/cases/coach.yaml.
+
 Entschieden in mentor-skills-nm6.31 (Adrian, 26.11.2026). Quellen: ADR 0002, 0003, 0007, 0008,
 0011, 0012; nm6.27, nm6.29; die Beschreibungen der Coach- und Basis-Skills.
 

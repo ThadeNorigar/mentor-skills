@@ -22,9 +22,19 @@ Mixing two ways shows every skill twice. Use exactly the way for the confirmed a
 
 | Agent | Way |
 |---|---|
-| Claude Code, Codex, OpenCode, Goose, Mistral Vibe CLI | In the working folder: `npx skills add anthropics/skills --skill <name> -a claude-code -a codex -y`. It installs into `.claude/skills/` and `.agents/skills/`. Needs Node 22. Without a shell, give the user the command to run. |
-| Claude Desktop, claude.ai | Click path only: Customize > Plugins > Add marketplace `anthropics/skills`, then install `document-skills`. It brings all four at once. |
+| Claude Code, Codex, OpenCode, Goose, Mistral Vibe CLI | In the working folder: `npx skills add anthropics/skills --skill <name> -a claude-code -a codex -y`. It installs into `.agents/skills/`, links it into `.claude/skills/` and writes `skills-lock.json`. Its security summary may flag a skill (for `pptx`: Snyk "Critical", checked 2026-12-04); say so and leave the choice to the user. Needs Node 22. Without a shell, give the user the command to run. |
+| Claude Desktop, claude.ai | Click path only. Paid plans have all four built in: Settings > Capabilities, switch on "Code execution and file creation"; then install nothing. Only if they are missing: Customize > Plugins > Add > Add marketplace `anthropics/skills`, then install `document-skills`, which brings all four at once. |
 | any other agent | Links only, no install. |
 
 Record per installed skill in `setup/tools.md` under `installed-skills`: name, source, licence,
 check date, install way, install date.
+
+## mentor-skills plugins
+
+The assistant and the coach are two plugins from https://github.com/ThadeNorigar/mentor-skills.
+When one of them is missing, give the user its install way:
+
+| Agent | Way |
+|---|---|
+| Claude Code | `/plugin marketplace add ThadeNorigar/mentor-skills`, then `/plugin install mentor-skills-coach@mentor-skills` (or `mentor-skills-assistant@mentor-skills`). |
+| any other agent | The README of the repo names the one way for that agent. |

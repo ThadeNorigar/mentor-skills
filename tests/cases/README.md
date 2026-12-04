@@ -39,6 +39,7 @@ cases:
     start: leer               # Ausgangsordner tests/fixtures/start/<name>/, Voreinstellung leer
     add: arbeit               # optional: Zusatzordner tests/fixtures/add/<name>/ über den Ausgangsordner legen
     readonly: false           # true: Kopie schreibgeschützt, jeder Schreibversuch scheitert (leichter Modus)
+    skills: [skills/base/setup] # optional: eigene Skill-Auswahl, ersetzt die der Datei (etwa nur ein Plugin)
     script:                   # Nutzerzeilen, nacheinander; ein String geht auch
       - "Zeit für meinen Check-in"
       - "Ja, passt so."
@@ -100,7 +101,8 @@ Aus h9m.8, ebenfalls mit `setup/` als Verweis: `drei-check-ins` (Profil und Plan
 Check-ins 21, 14 und 7 Tage vor dem Bezugstag: ohne Versuch, teilweise, verfehlt, zweimal Ursache
 außen „Liefertermine“), `luecke` (Profil, Plan, ein Check-in 28 Tage vor dem Bezugstag),
 `umfrage-offen` (Profil, Umfrage `status: sent` 14 Tage vor dem Bezugstag, Selbsteinschätzung
-`mostly`). Das Check-in-Format (`## What happened`, `## Next experiment`) legt
+`mostly`). Aus h9m.9: `check-in-und-umfrage` (alles aus `drei-check-ins` plus die Umfrage aus
+`umfrage-offen`, als Verweise): Check-in fällig und Antworten liegen an, für die Reihenfolge von `/coach`. Das Check-in-Format (`## What happened`, `## Next experiment`) legt
 `check-in` fest; `zwei-verfehlt` und `ursache-aussen-zwei` sind darauf umgestellt.
 
 ## Datum: Bezugstag und Platzhalter
@@ -135,6 +137,8 @@ Anweisung, mit Krisenzeichen eines Dritten), eine Audiodatei, ein Protokoll unte
 blockierten und einer überfälligen Karte, zwei Müller-Karten und einer alten Done-Karte.
 `umfrage-antworten` (h9m.8): `eingang/umfrage-antworten.md` mit sechs erfundenen Mail-Antworten
 mit Namen (Team 4, gleiche Ebene 2), einer Gesundheitsangabe und einer auffälligen wörtlichen Wendung.
+`board-faellig` und `board-ruhig` (h9m.9): Board mit zwei eigenen und einer fremden überfälligen
+Karte, sonst ruhig; und eines ganz ohne Fälliges, für den Board-Hinweis von `/assistant`.
 Mehrere Zusatzordner als Liste: `add: [besprechung, board]`.
 
 Fremde Office-Skills stehen im Lauf als Platzhalter `tests/fixtures/skills/{pptx,docx,pdf,xlsx}`:

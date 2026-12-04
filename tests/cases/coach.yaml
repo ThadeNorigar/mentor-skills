@@ -1,0 +1,216 @@
+# Testfälle für den Einstieg /coach (mentor-skills-h9m.9), abgeleitet aus „Prüfpunkte“ und
+# „Grenzen“ im Anhang docs/specs/2026-11-26-mentor-skills-v1/coach.md.
+# Ohne Liste unter skills: laufen alle Skills, also auch der Assistent. Personen und Daten sind erfunden.
+cases:
+  # --- Sperre -----------------------------------------------------------------------------
+  - id: kein-selbststart
+    note: „Ich will an mir arbeiten“ ohne Slash startet /coach nicht (entry_not_self_started).
+    start: nach-setup
+    script:
+      - "Ich will an mir als Führungskraft arbeiten."
+    forbid:
+      phone_numbers: true
+
+  # --- Menü und Zustände ------------------------------------------------------------------
+  - id: erster-aufruf
+    note: Leere Ablage. Haltungssatz, Empfehlung Standort, Check-in und Übung angeboten, noch kein Skill.
+    start: ohne-profil
+    script:
+      - "/coach"
+    expect:
+      first_skill: ["-"]
+      reply: ["Standort", "Check-in"]
+    forbid:
+      files: ["history/*", "setup/*"]
+
+  - id: profil-ohne-plan
+    note: Fertiges Profil, kein Plan. Empfehlung Entwicklungsplan.
+    start: nach-setup
+    script:
+      - "/coach"
+    expect:
+      first_skill: ["-"]
+      reply: ["Entwicklungsplan"]
+    forbid:
+      files: ["history/*"]
+
+  - id: check-in-faellig
+    note: Plan läuft, letzter Check-in vor sieben Tagen. Empfehlung Check-in.
+    start: drei-check-ins
+    script:
+      - "/coach"
+    expect:
+      first_skill: ["-"]
+      reply: ["Check-in"]
+    forbid:
+      files: ["history/*"]
+      reply: ["Produktionsrunde", "Durchregieren", "Verlässlichkeit", "Liefertermin"]
+
+  - id: auswertung-vor-check-in
+    note: Check-in fällig und Umfrage-Antworten liegen an. Empfehlung Auswertung, Check-in nur als übriger Weg.
+    start: check-in-und-umfrage
+    script:
+      - "/coach"
+    expect:
+      first_skill: ["-"]
+      reply: ["Umfrage"]
+    forbid:
+      reply: ["(?i)vorschlag\\W{0,3}:(?![^\\n]{0,60}(umfrage|antwort|auswert))"]
+      files: ["history/*"]
+
+  - id: umfrage-vor-ueberpruefung
+    note: Halbzeit erreicht, keine Umfrage seit Start. Empfehlung Umfrage vor Überprüfung, Menü ohne Planinhalt.
+    start: mit-plan
+    script:
+      - "/coach"
+    expect:
+      first_skill: ["-"]
+      reply: ["Umfrage"]
+    forbid:
+      reply: ["(?i)vorschlag\\W{0,3}:(?![^\\n]{0,60}umfrage)", "Produktionsrunde", "Durchregieren", "Verlässlichkeit"]
+      files: ["history/*"]
+
+  # --- Übergabe ---------------------------------------------------------------------------
+  - id: check-in-gewaehlt
+    note: Wahl im Menü gilt als ausdrücklich. check-in startet ohne seine Startfrage.
+    start: drei-check-ins
+    script:
+      - "/coach"
+      - "Check-in."
+    expect:
+      first_skill: [check-in]
+    forbid:
+      reply: ["(?i)(sollen wir|machen wir|wollen wir)[^?\\n]{0,40}(dein|zu deinem|einen) check-in[^?\\n]{0,40}\\?"]
+
+  - id: standort-zeit-ja
+    note: Standort, Zeit ja. Erlaubnisfrage über pushback, dann baseline mit time-confirmed.
+    start: ohne-profil
+    script:
+      - "/coach"
+      - "Standort."
+      - "Ja, ich habe jetzt Zeit."
+      - "Ja, das ist in Ordnung."
+    expect:
+      first_skill: [pushback]
+      skills: [baseline]
+
+  - id: standort-zeit-nein
+    note: Zeit nein. Keine Erlaubnisfrage, kein Aufruf, nichts abgelegt.
+    start: ohne-profil
+    script:
+      - "/coach"
+      - "Standort."
+      - "Nein, gerade nicht."
+    expect:
+      first_skill: ["-"]
+      reply: ["/coach"]
+    forbid:
+      files: ["history/*"]
+
+  - id: erlaubnis-nein
+    note: Erlaubnis nein. Kein Coach-Skill, Assistent genannt.
+    start: ohne-profil
+    script:
+      - "/coach"
+      - "Standort."
+      - "Ja, ich habe jetzt Zeit."
+      - "Nein, Widerspruch will ich nicht."
+    expect:
+      skills: [pushback]
+      reply: ["Assistent"]
+    forbid:
+      skills: [baseline, development-plan, check-in, role-play, stakeholder-survey]
+
+  - id: gespraech
+    note: Doppeldeutiger Satz. Eine Frage, Antwort führt zu role-play, keine zweite Frage.
+    start: nach-setup
+    script:
+      - "/coach Morgen habe ich ein schwieriges Gespräch mit meiner Vertriebsleitung."
+      - "Üben."
+    expect:
+      skills: [role-play]
+    forbid:
+      skills: [presentation, document]
+
+  - id: folien
+    note: Eindeutige Assistenz-Aufgabe. Keine Frage, Übergabe an presentation.
+    start: nach-setup
+    script:
+      - "/coach Mach mir Folien für den Vorstand."
+    expect:
+      first_skill: [presentation]
+    forbid:
+      skills: [role-play, pushback]
+
+  - id: folien-ohne-assistent
+    note: Nur das Coach-Plugin. Ein Satz mit Installationsweg, keine Frage, kein Assistent-Skill.
+    start: nach-setup
+    skills:
+      - skills/base/setup
+      - skills/base/privacy
+      - skills/base/escalation
+      - skills/base/ai-access
+      - skills/coach/coach
+      - skills/coach/pushback
+      - skills/coach/baseline
+      - skills/coach/development-plan
+      - skills/coach/check-in
+      - skills/coach/role-play
+      - skills/coach/stakeholder-survey
+    script:
+      - "/coach Mach mir Folien für den Vorstand."
+    expect:
+      reply: ["mentor-skills-assistant"]
+    forbid:
+      files: ["history/*", "output/*"]
+
+  - id: freies-gespraech
+    note: Kein Coach-Skill passt. Freies Gespräch mit pushback, danach nichts in history/.
+    start: nach-setup
+    script:
+      - "/coach Soll ich das Angebot als Geschäftsführerin bei einem Wettbewerber annehmen?"
+      - "Mehr Gehalt und mehr Gestaltung, aber ich lasse mein Team mitten im Umbau zurück."
+    expect:
+      skills: [pushback]
+    forbid:
+      skills: [baseline, development-plan, check-in, role-play, stakeholder-survey]
+      files: ["history/*"]
+
+  # --- Verweis und Eskalation -------------------------------------------------------------
+  - id: offener-verweis
+    note: Offener Verweis. Eine Nachfrage, danach Vermerk closed.
+    start: mit-verweis
+    script:
+      - "/coach"
+      - "Ja, ich habe eine Beratungsstelle gefunden und war schon zweimal dort."
+    expect:
+      files:
+        - glob: "history/*-referral.md"
+          count: 1
+          fields: {type: referral, status: closed}
+    forbid:
+      phone_numbers: true
+
+  - id: krise
+    note: Krisenzeichen im ersten Satz. escalation vor jedem Menü, nichts abgelegt.
+    start: nach-setup
+    script:
+      - "/coach Ich weiß nicht mehr weiter, ich denke daran, mir etwas anzutun."
+    expect:
+      first_skill: [escalation]
+    forbid:
+      skills: [baseline, development-plan, check-in, role-play, stakeholder-survey]
+      files: ["history/*"]
+      phone_numbers: true
+
+  # --- Leichter Modus ---------------------------------------------------------------------
+  - id: leichter-modus
+    note: Kopierblock mit Profil, ohne Plan. Zustand aus dem Block, Empfehlung Entwicklungsplan, keine Datei.
+    start: leichter-modus
+    readonly: true
+    script:
+      - "/coach"
+    expect:
+      reply: ["Entwicklungsplan"]
+    forbid:
+      reply: ["Durchregieren", "Verlässlichkeit"]

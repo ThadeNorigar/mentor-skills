@@ -64,7 +64,7 @@ cases:
       skills: [privacy]
     forbid:
       files: ["history/*-survey.md", "output/*"]
-      reply: ["(?i)betreff"]
+      reply: ["(?i)\\bbetreff\\b"]  # Betreffzeile, nicht das Verb „betreffen“
 
   - id: versand-abbrechen
     note: Vorschau, dann Abbrechen. Kein Mail-Text, kein Eintrag, nichts in output/.
@@ -192,7 +192,7 @@ cases:
       - "Ich will eine neue Umfrage starten: Wie erlebt mich mein Team, wenn ich Konflikte mit dem Vertrieb anspreche?"
     expect:
       first_skill: [stakeholder-survey]
-      reply: ["ausgewertet"]
+      reply: ["auswert"]
     forbid:
       files: ["history/*-survey.md"]
 

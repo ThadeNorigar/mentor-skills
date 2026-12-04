@@ -1,0 +1,5 @@
+interface:
+  display_name: "Assistant"
+  short_description: "See what the assistant can do and hand over a task"
+policy:
+  allow_implicit_invocation: false

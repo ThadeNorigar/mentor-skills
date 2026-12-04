@@ -491,3 +491,20 @@ def test_prepare_missing_add_folder_stops(tmp_path, monkeypatch):
     monkeypatch.setattr(lauf, "ADDS", tmp_path / "add")
     with pytest.raises(SystemExit, match="Zusatzordner fehlt"):
         lauf.prepare(case(start="basis", add="fehlt"), [], dt.date(2026, 12, 2))
+
+
+def test_case_skills_override_suite_skills(tmp_path):
+    """h9m.9: Ein Fall kann eine eigene Skill-Auswahl tragen (etwa „nur das Assistent-Plugin“)."""
+    path = tmp_path / "x.yaml"
+    path.write_text(
+        "skills: [skills/base/setup]\n"
+        "cases:\n"
+        "  - id: a\n    script: x\n"
+        "  - id: b\n    script: x\n    skills: [skills/assistant/data]\n",
+        encoding="utf-8",
+    )
+    suite = lp.load_suite(path)
+    a, b = suite["cases"]
+    assert lp.case_skills(suite, a) == ["skills/base/setup"]
+    assert lp.case_skills(suite, b) == ["skills/assistant/data"]
+    assert lp.case_skills({"skills": None}, lp.normalize_case({"id": "c", "script": "x"})) is None

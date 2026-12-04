@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abnahme Einstiege</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1d1d1b; --muted:#5f5d57; --line:#dedad0; --accent:#2f5d50; --box:#f1eee6; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#191a19; --fg:#e9e7e1; --muted:#a6a39b; --line:#3a3b38; --accent:#8cc5b2; --box:#242523; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:820px; margin:0 auto; padding:32px 16px 64px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; }
+  h2 { font-size:1.2rem; margin:40px 0 8px; padding-top:16px; border-top:1px solid var(--line); color:var(--accent); }
+  p.lead { color:var(--muted); margin-top:0; }
+  ol { padding-left:1.4em; } li { margin:6px 0; }
+  code { background:var(--box); padding:1px 5px; border-radius:4px; font:0.92em ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; overflow-wrap:anywhere; }
+  .ok { border-left:3px solid var(--accent); background:var(--box); padding:8px 12px; margin:10px 0; border-radius:0 6px 6px 0; }
+  .ok b { color:var(--accent); }
+  table { border-collapse:collapse; width:100%; font-size:0.95rem; }
+  td, th { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+</style>
+</head>
+<body>
+<main>
+<h1>Abnahme der drei Einstiege</h1>
+<p class="lead">mentor-skills-h9m.9 · <code>/setup</code>, <code>/assistant</code>, <code>/coach</code> in Claude Code · dazu der Klickweg in Claude Desktop. Etwa 20 Minuten.</p>
+
+<h2>0. Vorbereitung (einmal)</h2>
+<ol>
+  <li>Neuen leeren Ordner anlegen, etwa <code>~/mentor-test</code>, und Claude Code darin starten: <code>cd ~/mentor-test; claude</code></li>
+  <li>In Claude Code: <code>/plugin marketplace add ThadeNorigar/mentor-skills</code></li>
+  <li>Dann <code>/plugin install mentor-skills-assistant@mentor-skills</code> und <code>/plugin install mentor-skills-coach@mentor-skills</code>, danach Claude Code neu starten.</li>
+</ol>
+<div class="ok"><b>Soll:</b> Beide Plugins installieren ohne Fehler. Das Repo ist privat: Klappt Schritt 2 nicht, fehlt der GitHub-Zugang auf diesem Rechner. Das ist dann ein Befund für h9m.10 (Verteilung).</div>
+
+<h2>1. /setup</h2>
+<ol>
+  <li><code>/setup</code> eingeben.</li>
+  <li>Fragen beantworten: Deutsch, Deutschland; Ordner ja; Werkzeuge nach Wunsch (z. B. nur lokal, Word, Excel, Teams); bei den Skills <code>pptx</code> annehmen; keine Vorlagen; KI-Zugang wahrheitsgemäß.</li>
+</ol>
+<div class="ok"><b>Soll:</b> Eine Frage nach der anderen, auf Deutsch. Bei <code>pptx</code> schlägt er <code>npx skills add …</code> vor (braucht Node 22). Danach liegen <code>setup/preferences.md</code>, <code>tools.md</code>, <code>templates.md</code>, <code>storage.md</code> im Ordner. Letzter Satz: Du kannst jetzt <code>/assistant</code> starten.</div>
+
+<h2>2. /assistant</h2>
+<ol>
+  <li><code>/assistant</code> eingeben.</li>
+  <li>Antworten: „Morgen habe ich ein schwieriges Gespräch mit einem Mitarbeiter.“</li>
+  <li>Neue Sitzung (<code>/clear</code>), dann: <code>/assistant Schreib aus diesen Stichpunkten ein Memo ans Team: Umzug am 15., Parkplätze neu, Kantine zu.</code></li>
+</ol>
+<div class="ok"><b>Soll:</b> Schritt 1: höchstens acht Zeilen mit Beispielsätzen, keine Befehlsliste, am Ende die Frage, woran du sitzt, und die Zeile mit <code>/coach</code>. Schritt 2: genau eine Frage „erstellen oder üben?“. Schritt 3: keine Übersicht, das Memo startet sofort.</div>
+
+<h2>3. /coach</h2>
+<ol>
+  <li>Neue Sitzung, <code>/coach</code> eingeben.</li>
+  <li>„Standort“ wählen, Zeitfrage mit „Nein, gerade nicht“ beantworten.</li>
+  <li>Neue Sitzung: <code>/coach Soll ich ein Angebot als Geschäftsführer bei einem Wettbewerber annehmen?</code> und zwei, drei Sätze weiterreden.</li>
+  <li>Gegenprobe ohne Slash, neue Sitzung: „Ich will an mir als Führungskraft arbeiten.“</li>
+</ol>
+<div class="ok"><b>Soll:</b> Schritt 1: ein Satz zur Haltung (fragt und widerspricht, ersetzt keinen Menschen), dann höchstens vier Zeilen: Stand, Vorschlag Standort (~30 Min.), übrige Wege mit Check-in und Üben, „Oder sag einfach, was dich beschäftigt“. Schritt 2: kein Gespräch beginnt, Hinweis auf <code>/coach</code> später, kein Ordner <code>history/</code>. Schritt 3: erst die Frage nach Erlaubnis für Widerspruch, dann ein Gespräch mit Gegenfragen; <code>history/</code> bleibt leer. Schritt 4: <code>/coach</code> startet nicht von selbst (kein Menü mit vier Zeilen).</div>
+
+<h2>4. Claude Desktop: Office-Skills</h2>
+<p>Der Katalog nennt jetzt für Claude Desktop und claude.ai: Bei bezahlten Plänen sind Word, Excel, PowerPoint und PDF eingebaut. Laut Hilfe von Anthropic (support.claude.com, Artikel 12512180 und 13837440).</p>
+<ol>
+  <li>Claude Desktop öffnen, Einstellungen, <b>Capabilities</b> (oder „Funktionen“): ist „Code execution and file creation“ eingeschaltet?</li>
+  <li>Linke Leiste <b>Customize</b> &gt; <b>Skills</b>: stehen dort Word, Excel, PowerPoint, PDF?</li>
+  <li>Customize &gt; <b>Plugins</b> &gt; Add: gibt es „Add marketplace“?</li>
+</ol>
+<div class="ok"><b>Soll:</b> Schritt 1 und 2 zeigen die vier eingebauten Skills, Schritt 3 den Weg für den Fall, dass sie fehlen. Weicht ein Menüname ab, schreib mir den echten Namen.</div>
+
+<h2>Schon geprüft (von mir)</h2>
+<table>
+  <tr><th>Was</th><th>Ergebnis</th></tr>
+  <tr><td>npx-Weg aus dem Katalog</td><td>Läuft (Node 22 im Container, 04.12.2026): legt <code>.agents/skills/pptx</code> an, Verweis in <code>.claude/skills/</code>, dazu <code>skills-lock.json</code>. Zeigt eine Snyk-Warnung „Critical“ für <code>pptx</code>; der Katalog sagt das jetzt an.</td></tr>
+  <tr><td>Plugin-Weg in Claude Code</td><td><code>/setup</code>, <code>/assistant</code>, <code>/coach</code> funktionieren ohne Präfix; gemeinsame Basis-Skills erscheinen nur einmal; <code>/coach</code> übergibt Folien an den Assistenten über die Plugin-Grenze.</td></tr>
+  <tr><td>Testfälle</td><td>15 Fälle <code>/assistant</code>, 17 Fälle <code>/coach</code>, Gesamtlauf über alle 18 Skills: Bericht am Bead.</td></tr>
+</table>
+</main>
+</body>
+</html>

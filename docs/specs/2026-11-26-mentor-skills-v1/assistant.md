@@ -1,5 +1,8 @@
 # Einstieg `/assistant` (Plugin mentor-skills-assistant)
 
+Dieser Anhang ist **ersetzt durch skills/assistant/assistant/SKILL.md** (mentor-skills-h9m.9, 04.12.2026). Gültig ist der
+Skill-Text, die Testfälle stehen in tests/cases/assistant.yaml.
+
 Entschieden in mentor-skills-nm6.31 (Adrian, 26.11.2026). Quellen: ADR 0001, 0002, 0003, 0006,
 0008, 0011; Beads nm6.2, nm6.3, nm6.7, nm6.8, nm6.14, nm6.24, nm6.28, nm6.29, nm6.36, nm6.38;
 Beschreibungen `setup`, `privacy`, `escalation`, `presentation`, `document`, `data`, `minutes`,
