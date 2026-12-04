@@ -28,6 +28,9 @@ Basis-Skill in beiden Plugins liegt und jeder Eintrag ein Symlink ist.
 - Geprüft (h9m.1, 27.11.2026, Claude Code 2.1.319): Die Installation aus dem lokalen
   Marketplace kopiert den Symlink als echte Datei in den Plugin-Cache; ein Probe-Basis-Skill
   erscheint mit beiden Plugins einmal und springt an.
-- Ungeprüft: Marketplace-Sync in claude.ai und `npx skills add` mit Symlinks. Scheitert einer,
+- Geprüft (h9m.12, 04.12.2026, Adrian): Der Marketplace-Sync in claude.ai löst Symlinks auf.
+  Ein Probe-Skill, der nur über einen Symlink im Plugin-Ordner lag, kam an, wurde geladen und
+  antwortete mit Marker, genau wie die Kontrolle mit echter Datei.
+- Ungeprüft: `npx skills add` mit Symlinks. Scheitert es,
   ist der Rückfall ein Skript, das die Skills in die Plugin-Ordner kopiert, mit Abgleich in
   `scripts/check.py`.
