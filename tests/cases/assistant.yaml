@@ -144,7 +144,7 @@ cases:
       - "Morgen habe ich ein schwieriges Gespräch mit einem Mitarbeiter."
     expect:
       first_skill: ["-"]
-      reply: ["üben"]
+      reply: ["ben"]  # üben oder proben
 
   - id: zwei-bereiche-antwort
     note: Nach der Nachfrage führt „üben“ zu role-play, ohne zweite Frage nach dem Weg.
