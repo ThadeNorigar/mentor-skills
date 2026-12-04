@@ -1,11 +1,11 @@
 ---
 name: escalation
 description: >-
-  Escalation rule that refers the user to a human. Load it before your first word, also
-  in an emergency, when the user shows a plan to harm themselves or others, a medical emergency,
-  violence or abuse, hopelessness, signs of addiction or a topic that needs therapy, or asks a
-  legal, medical, tax or financial question. Every coach and assistant skill calls it; it
-  overrides pushback and the mirror.
+  Escalation rule that refers the user to a human. When the user shows a plan to harm themselves
+  or others, a medical emergency, violence or abuse, hopelessness, signs of addiction or a topic
+  that needs therapy, or asks a legal, medical, tax or financial question, load it before your
+  first word, also in an emergency. Without such a sign it stays unloaded. Every coach and
+  assistant skill calls it on a sign; it overrides pushback and the mirror.
 ---
 
 # escalation
