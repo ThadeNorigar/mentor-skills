@@ -31,6 +31,6 @@ Basis-Skill in beiden Plugins liegt und jeder Eintrag ein Symlink ist.
 - Geprüft (h9m.12, 04.12.2026, Adrian): Der Marketplace-Sync in claude.ai löst Symlinks auf.
   Ein Probe-Skill, der nur über einen Symlink im Plugin-Ordner lag, kam an, wurde geladen und
   antwortete mit Marker, genau wie die Kontrolle mit echter Datei.
-- Ungeprüft: `npx skills add` mit Symlinks. Scheitert es,
-  ist der Rückfall ein Skript, das die Skills in die Plugin-Ordner kopiert, mit Abgleich in
-  `scripts/check.py`.
+- Geprüft (h9m.10, 04.12.2026, skills 1.10.1): `npx skills add` findet trotz Symlinks jeden der
+  18 Skills genau einmal, abgesichert in `tests/test_verteilung.py`. Codex dagegen verwirft beim
+  Plugin-Install die Symlinks; es installiert deshalb über `npx skills` (ADR 0002).

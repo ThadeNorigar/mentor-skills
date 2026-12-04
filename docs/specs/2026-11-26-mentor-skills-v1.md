@@ -237,10 +237,13 @@ Die Namen der späteren Skills sind Arbeitstitel; sie werden englisch, wenn sie 
   (base + coach). **Jedes Plugin hat einen eigenen Ordner mit `.claude-plugin/plugin.json`**;
   `"source": "./"` mit Skill-Liste scheitert in claude.ai (ADR 0002, nm6.29). Die Basis-Skills
   stehen in beiden Plugins; Claude Code zeigt sie einmal (nm6.3).
-- Verteilung (nm6.21): `marketplace.json` im Repo (Claude Desktop, Claude Team, Codex per Befehl),
-  sonst `npx skills add` (Vibe CLI, OpenCode), Goose mit eigenem Manifest und Recipes. Je Agent
-  genau ein Weg. OpenCode bekommt ein kleines Installationsskript, das `permission.skill.<name>: deny`
-  für die drei Einstiege setzt.
+- Verteilung (nm6.21, h9m.10): Je Agent genau ein Weg, beschrieben nur im `README.md`.
+  `marketplace.json` für Claude Code, Claude Desktop und claude.ai; `npx skills add` für Codex und
+  Mistral Vibe; je ein kleines Node-Skript unter `install/` für OpenCode und Goose. Codex nicht über
+  `marketplace.json`: Sein Plugin-Install verwirft die Symlinks (Entscheidung Adrian, 04.12.2026,
+  Recherche `docs/research/2026-12-04-verteilung-je-agent.md`). Die Plugin-Ordner mit Symlinks
+  bleiben für Claude. `tests/test_verteilung.py` prüft, dass `npx skills add` jeden Skill genau
+  einmal findet.
 - Lizenz MIT, `THIRD_PARTY_NOTICES.md` für übernommene Leitplanken (magnus919/life-coach,
   promptmetrics/coach-skill, wo Text einfließt).
 
@@ -261,10 +264,13 @@ Jeder Einstieg trägt alle Felder, weil jeder Agent ein anderes liest (ADR 0002)
 
 - `disable-model-invocation: true` im Kopf von `SKILL.md` (Claude Code, claude.ai, Claude Desktop).
 - `agents/openai.yaml` mit `allow_implicit_invocation: false` (Codex).
-- `permission.skill.<name>: deny` in `opencode.json`, gesetzt vom Installationsskript (OpenCode,
-  OpenWork).
-- Goose: Einstiege als Recipes mit `slash_commands` in einem eigenen Ordner außerhalb der Ordner,
-  die Summon durchsucht.
+- OpenCode, OpenWork: `install/opencode.mjs` setzt in der globalen `opencode.json`
+  `permissions: [{action: "skill", resource: "<name>", effect: "deny"}]`. OpenCode 2.x liest
+  `disable-model-invocation` selbst; die Sperre schließt die Lücke, dass das Modell die ID errät.
+  Der Nutzer startet den Einstieg weiter mit `@setup` (h9m.10).
+- Goose: `install/goose.mjs` installiert die Einstiege nicht als Skill, sondern als Recipes mit
+  `slash_commands` in `~/.local/share/mentor-skills/goose/`, außerhalb der Ordner, die Summon
+  durchsucht.
 - Hingenommen: Bittet der Nutzer in Worten um die Einrichtung, liest Claude Code `SKILL.md` per
   Datei und folgt ihr (ADR 0002, nm6.37).
 

@@ -12,8 +12,9 @@ verfügbar sein. Recherche: `docs/research/2026-11-16-bestehende-skillsets.md`.
 - Jeder Skill ist ein Ordner mit `SKILL.md` (YAML-Kopf `name`, `description`) nach
   [agentskills.io](https://agentskills.io/specification.md).
 - Verteilung wie bei mattpocock/skills: Plugin-Manifeste für Claude Code
-  (`.claude-plugin/plugin.json` + Marketplace), Codex, Copilot; für alle übrigen Agenten
-  `npx skills add <repo>`.
+  (`.claude-plugin/plugin.json` + Marketplace); für alle übrigen Agenten `npx skills add <repo>`,
+  bei OpenCode und Goose in einem kleinen Skript. Je Agent genau ein Weg, beschrieben nur im
+  `README.md` (geändert 04.12.2026, h9m.10: Codex nicht mehr per Plugin-Manifest).
 - Zwei Skill-Arten wie bei Matt: vom Nutzer aufgerufene Abläufe
   (`disable-model-invocation: true`) und vom Modell gezogene Grundbausteine.
 - Skills setzen keine Laufzeit voraus, die nicht jeder Agent hat. Wo Skripte nötig sind
@@ -26,7 +27,7 @@ verfügbar sein. Recherche: `docs/research/2026-11-16-bestehende-skillsets.md`.
 - Portabilität wird im Prototyp in mindestens zwei Agenten geprüft.
 - Geprüft am 19.11.2026 (mentor-skills-nm6.3): `disable-model-invocation` wirkt in Claude Code,
   nicht in OpenCode 1.19.6. Dort sperrt `permission.skill.<name>: deny` in `opencode.json` den
-  Aufruf durch das Modell; die Installation für OpenCode-Pakete setzt das. Codex CLI 0.171.0
+  Aufruf durch das Modell (V1-Syntax, abgelöst am 04.12.2026, siehe unten). Codex CLI 0.171.0
   (geprüft 20.11.2026) beachtet nur `allow_implicit_invocation: false` in `agents/openai.yaml`;
   jeder vom Nutzer aufgerufene Skill trägt beide Felder. Skills werden in
   Doku und Skill-Texten ohne Plugin-Präfix genannt (`/check-in`).
@@ -43,3 +44,11 @@ verfügbar sein. Recherche: `docs/research/2026-11-16-bestehende-skillsets.md`.
   ein“), liest Claude Code `setup/SKILL.md` per Shell und führt sie aus (6 von 6). Ähnlich liest
   es `coach/SKILL.md` und startet dann `baseline` (3 von 3). Hingenommen: Der Nutzer hat
   ausdrücklich darum gebeten. Ein Selbststart ohne passende Bitte kam nicht vor.
+- Geprüft am 04.12.2026 (mentor-skills-h9m.10): Codex 0.171.0 verwirft beim Plugin-Install die
+  Symlinks, das Plugin kommt ohne Skills an. Codex installiert daher per `npx skills add … -a codex`;
+  sein Prompt nennt danach 15 Skills, die drei Einstiege nicht (`codex debug prompt-input`).
+  OpenCode 2.4.4 liest `disable-model-invocation` selbst; die Sperre heißt dort jetzt
+  `permissions: [{action: "skill", resource: "<name>", effect: "deny"}]`. Mit ihr startete das Modell
+  keinen Einstieg (0 von 2), `/setup` über ACP lief, `opencode run "@setup"` als bloßer Text dagegen
+  scheitert an der Sperre. Goose 1.61.1 zeigt die Recipes als `/setup`, `/assistant`, `/coach` und
+  15 Skills ohne die Einstiege. Bericht am Bead.

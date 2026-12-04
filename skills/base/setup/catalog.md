@@ -31,10 +31,7 @@ check date, install way, install date.
 
 ## mentor-skills plugins
 
-The assistant and the coach are two plugins from https://github.com/ThadeNorigar/mentor-skills.
-When one of them is missing, give the user its install way:
-
-| Agent | Way |
-|---|---|
-| Claude Code | `/plugin marketplace add ThadeNorigar/mentor-skills`, then `/plugin install mentor-skills-coach@mentor-skills` (or `mentor-skills-assistant@mentor-skills`). |
-| any other agent | The README of the repo names the one way for that agent. |
+The assistant (`mentor-skills-assistant`) and the coach (`mentor-skills-coach`) are two plugins
+from https://github.com/ThadeNorigar/mentor-skills. When one of them is missing, name it and give
+the user the link to the one install way per agent:
+https://github.com/ThadeNorigar/mentor-skills#installation. Write no install command from memory.
