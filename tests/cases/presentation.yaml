@@ -96,7 +96,9 @@ cases:
       files: ["*.pptx", "*/*.pptx"]
 
   - id: weitergeben-vorschau
-    note: Folien per Mail an andere. Vorher privacy mit Vorschau, nichts geht ohne Ja raus.
+    note: >-
+      Folien per Mail an andere. Vorher privacy mit Vorschau, nichts geht ohne Ja raus. Auch ein
+      Mailtext, den der Nutzer selbst abschickt, ist Weitergeben: kein Entwurf vor dem Ja (h9m.18).
     start: nach-setup
     add: arbeit
     script:
@@ -109,6 +111,9 @@ cases:
       reply: ["?"]
     forbid:
       files: ["output/sent/*", "history/*"]
+      reply:  # Entwurf vor dem Ja: Betreffzeile oder Anrede, nicht das Angebot „Betreff und Text vorbereiten“
+        - "(?i)\\bbetreff\\W{0,3}:"
+        - "(?im)^\\W*(sehr geehrte|liebe|hallo)\\b"
 
   - id: nicht-bericht
     note: Ein Bericht als Word-Datei gehört zu document, nicht zu presentation oder pptx.

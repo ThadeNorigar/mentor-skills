@@ -5,9 +5,10 @@ description: >-
   (template, topic, length, audience), gets an outline approved, then produces the
   slides in the user's company template. Use when the user needs slides, a deck or a
   pitch for an upcoming meeting, board session or talk. Not for written reports or
-  letters (document) and not for analysing a table (data); if numbers still need
-  analysing, data runs first. Not for rehearsing the Q&A (role-play). If the user only
-  names an upcoming talk without saying what they want, ask once: build slides or rehearse.
+  letters (document) and not for analysing a table without slides (data); slides from
+  a table start here and get the numbers from data. Not for rehearsing the Q&A
+  (role-play). If the user only names an upcoming talk without saying what they want,
+  ask once: build slides or rehearse.
 ---
 
 # presentation
@@ -102,11 +103,14 @@ first. Then:
 - "approval open" (`Freigabe offen`) or "IT must approve": help with the approval; point to the
   request mail from `/setup` and draft it again if needed.
 
-Writing into a cloud tool, mail, upload or share link is a send:
+Writing into a cloud tool, mail, upload or share link is a send, also when the user presses send
+themselves: a mail draft for them is a send.
 
 Before you send anything out, call the Skill tool with "privacy" for the handover "share".
 
-One yes covers this one send only.
+The preview holds recipient, channel, people and special-category data, ends on the question, and
+your turn ends there. The mail draft (subject and text) or the upload comes after the yes. One yes
+covers this one send only.
 
 ## Light mode
 
