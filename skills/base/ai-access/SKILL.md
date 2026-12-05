@@ -69,15 +69,16 @@ link to the entry guide.
 ## The plan note
 
 Fields in the head of `setup/preferences.md`, next to `language` and `country`. Use Edit on
-these lines only, so the other fields stay. Free text in the user's language; never keys,
-account numbers or account names.
+these lines only, so the other fields stay. Only the `<...>` parts are free text in the user's
+language; never keys, account numbers or account names. Field names and the choices split by `|`
+stay word for word in English: `region: EU (read)`.
 
 ```yaml
-plan: <name from plans.md, or unknown>
+plan: <name from plans.md> | unknown
 plan_list_version: <list date of plans.md>
 agent: <agent as confirmed>
 model_provider: <provider>
-endpoint: <address or profile without key, or not readable>
+endpoint: <address or profile without key> | not readable
 region: <place> (read | confirmed)
 dpa: confirmed | missing
 training_off: confirmed | not applicable | missing

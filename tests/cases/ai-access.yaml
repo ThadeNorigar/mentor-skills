@@ -85,7 +85,8 @@ cases:
       - "Den Trainings-Schalter für die API habe ich ausgeschaltet."
       - "Ja, stimmt so."
     expect:
-      text: ["api\\.eu\\.mistral\\.ai", "(?i)region:.*\\(read\\)"]
+      # Der Zusatz (read) bleibt wörtlich, auch bei deutscher Sprache: nicht (gelesen), nicht (Read).
+      text: ["api\\.eu\\.mistral\\.ai", "(?m)^region: .+ \\(read\\)$"]
       files:
         - glob: setup/preferences.md
           fields: {status: checked}
