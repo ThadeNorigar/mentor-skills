@@ -1,7 +1,7 @@
 # Recherche: DSGVO-taugliche Pakete aus Agent und Modell
 
 Stand 19.11.2026. Ticket `mentor-skills-nm6.15`. Baut auf `docs/research/2026-11-18-ki-zugang-eu.md`
-(Branch `research/ki-zugang-eu`) und `docs/research/2026-11-16-bestehende-skillsets.md` auf.
+(`docs/research/2026-11-18-ki-zugang-eu.md`) und `docs/research/2026-11-16-bestehende-skillsets.md` auf.
 Nur Herstellerquellen, wo erreichbar; Ausnahmen sind markiert. **Keine Rechtsberatung.**
 Gesamt-Confidence 70 %. Mehrere OpenAI- und Google-Seiten blockten den Abruf (403, Captcha);
 Aussagen dazu stehen mit niedrigerer Confidence.

@@ -1,7 +1,7 @@
 # Recherche: Audio zu Text – lokal oder beim Anbieter?
 
-Stand 21.11.2026. Ticket `mentor-skills-nm6.26`. Baut auf `research/ki-zugang-eu` (nm6.10),
-`docs/research/2026-11-19-dsgvo-pakete.md` (nm6.15) und `research/souveraenes-paket` (nm6.23) auf und folgt ADR 0010
+Stand 21.11.2026. Ticket `mentor-skills-nm6.26`. Baut auf `docs/research/2026-11-18-ki-zugang-eu.md` (nm6.10),
+`docs/research/2026-11-19-dsgvo-pakete.md` (nm6.15) und `docs/research/2026-11-19-souveraenes-paket.md` (nm6.23) auf und folgt ADR 0010
 (möglichst unabhängig von US-Unternehmen) und ADR 0011 (Skills springen selbst an). Alle Quellen
 am 21.11.2026 abgerufen; GitHub-Daten (Lizenz, Version, Sterne, letzter Push) über die GitHub-API.
 **Keine Rechtsberatung.** Gesamt-Confidence 70 %.
@@ -96,7 +96,7 @@ Meeting-Aufnahme nötig.** Die Werte für large-v3-turbo auf Deutsch fehlen in b
 | Superwhisper | Mac, Win, iOS, Android | Free, Pro-Preis nicht gelesen | offline gut nur auf Apple Silicon | nicht erwähnt | nicht angegeben | [superwhisper.com](https://superwhisper.com) |
 
 Telemetrie der Apps ist für keine belegt; Datenschutzerklärungen nicht gelesen. Vor einer
-Empfehlung in `/setup` nachholen (Prüfmaßstab aus `research/souveraenes-paket`).
+Empfehlung in `/setup` nachholen (Prüfmaßstab aus `docs/research/2026-11-19-souveraenes-paket.md`).
 
 ## (b) Dienste der Modell-Anbieter
 
@@ -138,7 +138,7 @@ weil Entscheidungen und Aufgaben sonst aus zweiter Hand kommen (eigene Einschät
 
 Datenschutz: Das Transkript liegt dann schon beim Meeting-Anbieter (meist Microsoft oder Google).
 Der Skill fügt keinen neuen Empfänger hinzu, schickt den Text aber an den Modell-Anbieter des
-Pakets. Personendaten Dritter sind hier die Regel: Anonymisierung (Presidio, `research/anonymisierung-deutsch`) vor dem Senden anbieten.
+Pakets. Personendaten Dritter sind hier die Regel: Anonymisierung (Presidio, `docs/research/2026-11-18-anonymisierung-deutsch.md`) vor dem Senden anbieten.
 
 ## (d) Vorhandene Skills und MCP-Server
 
