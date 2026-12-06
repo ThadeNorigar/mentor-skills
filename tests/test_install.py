@@ -129,7 +129,7 @@ def test_unknown_set_fails_without_installing(tmp_path, script):
 
 # --- README: npx-Befehle je Set ---
 
-NPX_AGENTS = {"codex": ".agents/skills", "mistral-vibe": ".vibe/skills"}
+NPX_AGENTS = {"codex": ".agents/skills", "mistral-vibe": ".vibe/skills", "kiro-cli": ".kiro/skills"}
 
 
 def readme_commands() -> dict[str, list[list[str]]]:

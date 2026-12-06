@@ -170,7 +170,19 @@ Legt die Skills nach `~/.vibe/skills`. Wie man dort einen Einstieg aufruft, ist 
 
 ### Kiro
 
-Im Arbeitsordner:
+Im Arbeitsordner. Coach allein:
+
+```
+npx skills add ThadeNorigar/mentor-skills -a kiro-cli -s setup ai-access privacy escalation coach baseline check-in development-plan pushback role-play stakeholder-survey -y
+```
+
+Assistent allein:
+
+```
+npx skills add ThadeNorigar/mentor-skills -a kiro-cli -s setup ai-access privacy escalation assistant data document minutes presentation talk-to-ai tasks -y
+```
+
+Beide:
 
 ```
 npx skills add ThadeNorigar/mentor-skills -a kiro-cli -s '*' -y
@@ -182,7 +194,9 @@ der Firma mit Profil Frankfurt (Paket Kiro Enterprise in `skills/base/ai-access/
 
 ### Langdock
 
-Je Skill den Ordner unter `skills/` als ZIP packen und in Langdock als Skill hochladen. Langdock
+Je Skill den Ordner als ZIP packen und in Langdock als Skill hochladen: die Skills unter
+`plugins/mentor-skills-coach/skills/` (Coach), `plugins/mentor-skills-assistant/skills/`
+(Assistent) oder beide. Langdock
 hat keine lokale Ablage: Das Skillset läuft im leichten Modus, Ergebnisse speichert man selbst.
 
 ## Für Mitwirkende
