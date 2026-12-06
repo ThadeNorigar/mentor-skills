@@ -12,6 +12,10 @@ Aufrufen muss man nur drei **Einstiege**: `setup` (Arbeitsordner einrichten), `a
 **Je Agent genau ein Weg.** Wer zwei Wege mischt, sieht jeden Skill doppelt. Aktualisieren heißt:
 denselben Weg noch einmal ausführen.
 
+**Zwei Skillsets, jedes geht allein:** Coach und persönlicher Assistent. Jedes bringt die Basis-Skills
+(`setup`, `ai-access`, `privacy`, `escalation`) mit. Wer das zweite Set später nachholt, führt
+dessen Befehl aus; die Basis bleibt einmal da.
+
 | Agent | Weg | Stand |
 |---|---|---|
 | Claude Code | [Marketplace](#claude-code) | geprüft |
@@ -26,52 +30,115 @@ steht aus. `npx` und die Skripte brauchen Node.js 22 oder neuer.
 
 ### Claude Code
 
+Coach allein:
+
 ```
 /plugin marketplace add ThadeNorigar/mentor-skills
-/plugin install mentor-skills-assistant@mentor-skills
 /plugin install mentor-skills-coach@mentor-skills
 ```
 
-Eines der beiden Plugins genügt; die gemeinsamen Basis-Skills erscheinen auch mit beiden nur einmal.
-Danach Claude Code neu starten. Einstieg: `/setup`.
+Assistent allein:
+
+```
+/plugin marketplace add ThadeNorigar/mentor-skills
+/plugin install mentor-skills-assistant@mentor-skills
+```
+
+Beide:
+
+```
+/plugin marketplace add ThadeNorigar/mentor-skills
+/plugin install mentor-skills-coach@mentor-skills
+/plugin install mentor-skills-assistant@mentor-skills
+```
+
+Die gemeinsamen Basis-Skills erscheinen auch mit beiden Plugins nur einmal. Danach Claude Code neu
+starten. Einstieg: `/setup`.
 
 ### Claude Desktop, claude.ai
 
-Customize > Plugins > Add > Add marketplace `ThadeNorigar/mentor-skills`, dann
-`mentor-skills-assistant` und/oder `mentor-skills-coach` installieren. Einstieg: `/setup`.
+Customize > Plugins > Add > Add marketplace `ThadeNorigar/mentor-skills`, dann installieren:
+Coach allein `mentor-skills-coach`, Assistent allein `mentor-skills-assistant`, beide beide. Einstieg: `/setup`.
 
 ### Codex
+
+Coach allein:
+
+```
+npx skills add ThadeNorigar/mentor-skills -g -a codex -s setup ai-access privacy escalation coach baseline check-in development-plan pushback role-play stakeholder-survey -y
+```
+
+Assistent allein:
+
+```
+npx skills add ThadeNorigar/mentor-skills -g -a codex -s setup ai-access privacy escalation assistant data document minutes presentation talk-to-ai tasks -y
+```
+
+Beide:
 
 ```
 npx skills add ThadeNorigar/mentor-skills -g -a codex -s '*' -y
 ```
 
-Legt alle Skills nach `~/.agents/skills`. Einstieg: `$setup`. Nicht über `codex plugin`
+Legt die Skills nach `~/.agents/skills`. Einstieg: `$setup`. Nicht über `codex plugin`
 installieren: Codex verwirft dabei die Skills (Recherche
 `docs/research/2026-12-04-verteilung-je-agent.md`, Abschnitt 4).
 
 ### OpenCode, OpenWork
+
+Coach allein:
+
+```
+git clone https://github.com/ThadeNorigar/mentor-skills
+node mentor-skills/install/opencode.mjs coach
+```
+
+Assistent allein:
+
+```
+git clone https://github.com/ThadeNorigar/mentor-skills
+node mentor-skills/install/opencode.mjs assistant
+```
+
+Beide:
 
 ```
 git clone https://github.com/ThadeNorigar/mentor-skills
 node mentor-skills/install/opencode.mjs
 ```
 
-Das Skript installiert alle Skills nach `~/.agents/skills` und sperrt in
-`~/.config/opencode/opencode.json` (oder `.jsonc`) die drei Einstiege für das Modell. Eine
+Das Skript installiert die Skills des Sets nach `~/.agents/skills` und sperrt in
+`~/.config/opencode/opencode.json` (oder `.jsonc`) dessen Einstiege für das Modell: `setup` und
+`coach` bzw. `assistant`. Eine
 vorhandene Datei sichert es vorher als `.bak`; Kommentare darin gehen verloren. Einstieg: `@setup`
 in der Oberfläche. `opencode run "@setup"` startet den Einstieg nicht, dort ist `@setup` nur Text.
 
 ### Goose
+
+Coach allein:
+
+```
+git clone https://github.com/ThadeNorigar/mentor-skills
+node mentor-skills/install/goose.mjs coach
+```
+
+Assistent allein:
+
+```
+git clone https://github.com/ThadeNorigar/mentor-skills
+node mentor-skills/install/goose.mjs assistant
+```
+
+Beide:
 
 ```
 git clone https://github.com/ThadeNorigar/mentor-skills
 node mentor-skills/install/goose.mjs
 ```
 
-Goose kann einen Skill nicht für das Modell sperren. Das Skript installiert daher alle Skills außer
-den drei Einstiegen nach `~/.config/goose/skills`. Die Einstiege werden Rezepte (Recipes) in
-`~/.local/share/mentor-skills/goose/`, aufrufbar als `/setup`, `/assistant` und `/coach`. Die
+Goose kann einen Skill nicht für das Modell sperren. Das Skript installiert daher die Skills des Sets
+außer den Einstiegen nach `~/.config/goose/skills`. Die Einstiege werden Rezepte (Recipes) in
+`~/.local/share/mentor-skills/goose/`, aufrufbar als `/setup` und `/coach` bzw. `/assistant`. Die
 Rezepte lesen den Skill-Text aus dem geklonten Ordner; der Ordner muss also bleiben.
 
 Goose liest auch `~/.agents/skills`. Liegen dort schon Skills aus dem Codex- oder OpenCode-Weg, sieht
@@ -79,11 +146,25 @@ Goose die Einstiege doch als Skill und könnte sie von selbst starten.
 
 ### Mistral Vibe
 
+Coach allein:
+
+```
+npx skills add ThadeNorigar/mentor-skills -g -a mistral-vibe -s setup ai-access privacy escalation coach baseline check-in development-plan pushback role-play stakeholder-survey -y
+```
+
+Assistent allein:
+
+```
+npx skills add ThadeNorigar/mentor-skills -g -a mistral-vibe -s setup ai-access privacy escalation assistant data document minutes presentation talk-to-ai tasks -y
+```
+
+Beide:
+
 ```
 npx skills add ThadeNorigar/mentor-skills -g -a mistral-vibe -s '*' -y
 ```
 
-Legt alle Skills nach `~/.vibe/skills`. Wie man dort einen Einstieg aufruft, ist ungeprüft.
+Legt die Skills nach `~/.vibe/skills`. Wie man dort einen Einstieg aufruft, ist ungeprüft.
 
 ## Für Mitwirkende
 

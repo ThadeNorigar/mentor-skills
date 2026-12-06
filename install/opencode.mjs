@@ -1,17 +1,16 @@
 #!/usr/bin/env node
-// mentor-skills for OpenCode: installs all skills globally and denies the model the three
-// entry points (setup, assistant, coach), so only the user starts them with @setup etc.
-// Run from a clone: node install/opencode.mjs   (again after git pull to update)
+// mentor-skills for OpenCode: installs the chosen skillset globally and denies the model its
+// entry points (setup plus assistant and/or coach), so only the user starts them with @setup etc.
+// Run from a clone: node install/opencode.mjs [assistant|coach]   (again after git pull to update)
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { chosenSet, repo } from "./sets.mjs";
 
-const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
-const ENTRIES = ["setup", "assistant", "coach"];
+const { skills, entries: ENTRIES } = chosenSet();
 
-execFileSync("npx", ["-y", "skills@1.10.1", "add", repo, "-g", "-a", "opencode", "-s", "*", "-y"],
+execFileSync("npx", ["-y", "skills@1.10.1", "add", repo, "-g", "-a", "opencode", "-s", ...skills, "-y"],
   { stdio: "inherit", shell: process.platform === "win32" });
 
 const dir = join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "opencode");

@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-// mentor-skills for Goose: installs every skill except the three entry points (Goose cannot stop
-// the model from starting a skill). setup, assistant and coach become recipes, wired as /setup,
-// /assistant and /coach, in a folder Goose never searches on its own.
-// Run from a clone that stays in place: node install/goose.mjs   (again after git pull to update)
+// mentor-skills for Goose: installs the chosen skillset except its entry points (Goose cannot stop
+// the model from starting a skill). The entry points (setup plus assistant and/or coach) become
+// recipes, wired as /setup, /assistant, /coach, in a folder Goose never searches on its own.
+// Run from a clone that stays in place: node install/goose.mjs [assistant|coach]
+// (again after git pull to update)
 import { execFileSync } from "node:child_process";
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { basename, dirname, join } from "node:path";
+import { chosenSet, repo } from "./sets.mjs";
 
-const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const ENTRIES = ["setup", "assistant", "coach"];
+const { skills: chosen, entries: ENTRIES } = chosenSet();
 const skills = globSync("skills/*/*/SKILL.md", { cwd: repo }).map((p) => join(repo, dirname(p)));
-const others = skills.map((p) => basename(p)).filter((n) => !ENTRIES.includes(n));
+const others = chosen.filter((n) => !ENTRIES.includes(n));
 
 execFileSync("npx", ["-y", "skills@1.10.1", "add", repo, "-g", "-a", "goose", "-s", ...others, "-y"],
   { stdio: "inherit", shell: process.platform === "win32" });
@@ -65,4 +65,4 @@ while (lines.length && lines.at(-1) === "") lines.pop();
 lines.push(`slash_commands: ${JSON.stringify([...kept, ...ours])}`, "");
 mkdirSync(configDir, { recursive: true });
 writeFileSync(configFile, lines.join("\n"));
-console.log(`mentor-skills: /setup, /assistant and /coach wired in ${configFile}`);
+console.log(`mentor-skills: ${ENTRIES.map((e) => `/${e}`).join(", ")} wired in ${configFile}`);
