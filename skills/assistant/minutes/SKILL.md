@@ -123,7 +123,7 @@ organiser (`tasks` writes them). Other people's tasks never go into the user's c
 
 ## 10. Passing on
 
-Only on request, and only as a mail draft that the user sends: there is no sending.
+Only on request. You have no mail of your own: the user sends.
 
 Before you send the minutes or tasks anywhere (mail draft for attendees, cloud tool from tools.md), call the Skill tool with "privacy" for the handover "share".
 

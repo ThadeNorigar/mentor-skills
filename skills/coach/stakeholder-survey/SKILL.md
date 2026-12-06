@@ -167,9 +167,8 @@ Privacy fallback (if the privacy skill did not load): Reading a file with other 
 Writing to the coaching history: other people by role, never by name; their special-category data never, only the occasion; the user's own health only if the newest profile says health_consent: yes, otherwise a neutral word such as strain.
 Sending anything out: list the people and special-category data it contains, then wait for a yes for this one send.
 
-Sending is a handover even though the user presses send. The **preview comes before the survey
-text**: recipients as roles and count, channel, people or special-category data in the text,
-whether answers arrive anonymously. Model (translate):
+In the preview, name the recipients as roles and count, and say whether answers arrive
+anonymously. Model (translate):
 
 > Before this goes out, to: 6 people (2 peers, 4 from your team), by mail
 > - People: no names in the text
@@ -177,8 +176,7 @@ whether answers arrive anonymously. Model (translate):
 > - Answers reach you with sender, not anonymous
 > Output it? Yes / Change first / Cancel
 
-One yes covers this one send to all its recipients. Without a yes, output nothing and offer to
-change; on cancel, end here and store nothing.
+One yes covers all recipients of this survey. On cancel, end here and store nothing.
 
 ### 6.7 Output and store
 

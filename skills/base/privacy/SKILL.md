@@ -4,7 +4,7 @@ description: >-
   Data handover check for other people's data and special-category data (health,
   religion, union, origin, sexual orientation, politics). Other skills call it before reading a
   file the user provides, before writing to the coaching history, and before sending anything
-  out (mail, cloud tool, survey). Also supplies the data-location note for setup.
+  out (mail, a mail the user sends, cloud tool, survey). Also supplies the data-location note for setup.
 ---
 
 # privacy
@@ -87,8 +87,14 @@ because the role can still point to the person. Use the word "pseudonymised" for
 
 ## share: mail, cloud tool from setup/tools.md, survey to respondents
 
+A **send** is anything that leaves the conversation toward other people: writing into a cloud tool,
+a mail or its attachment, an upload, a share link, a survey. A text the user presses send on
+themselves is a send too: a mail draft, a survey text to copy. Hand over such a text only after
+the yes, subject and salutation included. A file saved in the working folder is not a send.
+
 1. Give a short **preview** of what goes out: recipient and channel, the people it names (count and
-   where), the special-category data (what and where). Model (translate):
+   where), the special-category data (what and where). The preview ends on the question, and your
+   turn ends there. Model (translate):
 
    > Before this goes out, to: management (mail)
    > - People: 3 names (sections 1 and 3), 1 role

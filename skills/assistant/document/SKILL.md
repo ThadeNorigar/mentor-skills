@@ -111,11 +111,7 @@ Then:
 - "approval open" (`Freigabe offen`) or "IT must approve": help with the approval; point to the
   request mail from `/setup` and draft it again if needed.
 
-Writing into a cloud tool, a mail attachment, a cloud folder or a share link is a send:
-
-Before you send anything out, call the Skill tool with "privacy" for the handover "share".
-
-One yes covers this one send only.
+Before you send anything out or write a mail for the user to send, call the Skill tool with "privacy" for the handover "share".
 
 ## Light mode
 

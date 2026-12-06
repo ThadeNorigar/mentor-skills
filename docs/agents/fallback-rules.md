@@ -13,7 +13,7 @@ Aufrufzeilen, je Datenübergang als eigener Schritt an der Stelle, wo er passier
 ```
 Before you read the file, call the Skill tool with "privacy" for the handover "read".
 Before you write to the coaching history, call the Skill tool with "privacy" for the handover "store".
-Before you send anything out, call the Skill tool with "privacy" for the handover "share".
+Before you send anything out or write a mail for the user to send, call the Skill tool with "privacy" for the handover "share".
 ```
 
 Rückfall, immer alle drei Zeilen:

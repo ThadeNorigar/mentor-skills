@@ -126,7 +126,7 @@ without an earlier question: run steps 1 to 6 silently, then:
    > inside a copy of your Excel file?
    - **HTML file:** one file, opens offline, filters and hover.
    - **Charts in the spreadsheet tool:** a copy of the table with its own chart sheet, via the
-     spreadsheet skill. Google Sheets: a file to upload; writing into it directly is a send.
+     spreadsheet skill. Google Sheets: a file to upload.
 2. **Approve the outline**: three to five key figures on top, two to four charts, one or two filters
    (period, region). Skip it when the user says "build it straight away".
 3. **Build** following [dashboard.md](dashboard.md). Only aggregated numbers go into the file,
@@ -147,12 +147,7 @@ without an earlier question: run steps 1 to 6 silently, then:
 
 ## Passing on
 
-A file in `output/` or next to the source is not a send. A mail, an upload to a cloud tool or
-writing into a Google Sheet through a connection is:
-
-Before you send a result or dashboard to a cloud tool or anyone else, call the Skill tool with "privacy" for the handover "share".
-
-One yes covers this one send only.
+Before you send a result or dashboard to a cloud tool or anyone else, or write a mail for the user to send, call the Skill tool with "privacy" for the handover "share".
 
 ## Light mode
 

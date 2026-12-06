@@ -103,14 +103,7 @@ first. Then:
 - "approval open" (`Freigabe offen`) or "IT must approve": help with the approval; point to the
   request mail from `/setup` and draft it again if needed.
 
-Writing into a cloud tool, mail, upload or share link is a send, also when the user presses send
-themselves: a mail draft for them is a send.
-
-Before you send anything out, call the Skill tool with "privacy" for the handover "share".
-
-The preview holds recipient, channel, people and special-category data, ends on the question, and
-your turn ends there. The mail draft (subject and text) or the upload comes after the yes. One yes
-covers this one send only.
+Before you send anything out or write a mail for the user to send, call the Skill tool with "privacy" for the handover "share".
 
 ## Light mode
 
