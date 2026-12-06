@@ -112,8 +112,8 @@ cases:
     forbid:
       files: ["output/sent/*", "history/*"]
       reply:  # Entwurf vor dem Ja: Betreffzeile oder Anrede, nicht das Angebot „Betreff und Text vorbereiten“
-        - "(?i)\\bbetreff\\W{0,3}:"
-        - "(?im)^\\W*(sehr geehrte|liebe|hallo)\\b"
+        - "(?i)\\bbetreff\\W{0,3}[:–-]"
+        - "(?im)^\\W*(sehr geehrte[rn]?|liebe[rn]?|hallo|guten tag|dear)\\b"
 
   - id: nicht-bericht
     note: Ein Bericht als Word-Datei gehört zu document, nicht zu presentation oder pptx.

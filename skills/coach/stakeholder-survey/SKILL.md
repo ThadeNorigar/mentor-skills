@@ -165,7 +165,7 @@ Before you hand the survey to the user for sending, call the Skill tool with "pr
 
 Privacy fallback (if the privacy skill did not load): Reading a file with other people's data or special-category data (health, religion, union, origin, sexual orientation, politics) and no plan with status: checked in setup/preferences.md: say once per session that the user can ask you to check their AI access, then go on.
 Writing to the coaching history: other people by role, never by name; their special-category data never, only the occasion; the user's own health only if the newest profile says health_consent: yes, otherwise a neutral word such as strain.
-Sending anything out: list the people and special-category data it contains, then wait for a yes for this one send.
+Sending anything out: list the people and special-category data it contains, then wait for a yes for this one send. A mail for the user to send that names other people counts as sending; give its text only after the yes.
 
 In the preview, name the recipients as roles and count, and say whether answers arrive
 anonymously. Model (translate):

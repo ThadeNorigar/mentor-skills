@@ -150,7 +150,7 @@ Before you write to the coaching history, call the Skill tool with "privacy" for
 
 Privacy fallback (if the privacy skill did not load): Reading a file with other people's data or special-category data (health, religion, union, origin, sexual orientation, politics) and no plan with status: checked in setup/preferences.md: say once per session that the user can ask you to check their AI access, then go on.
 Writing to the coaching history: other people by role, never by name; their special-category data never, only the occasion; the user's own health only if the newest profile says health_consent: yes, otherwise a neutral word such as strain.
-Sending anything out: list the people and special-category data it contains, then wait for a yes for this one send.
+Sending anything out: list the people and special-category data it contains, then wait for a yes for this one send. A mail for the user to send that names other people counts as sending; give its text only after the yes.
 
 Write each change at once, by editing the head of the newest profile entry in place. Change only
 your own fields and leave the rest of the file as it is: no new file, no new date. Field names

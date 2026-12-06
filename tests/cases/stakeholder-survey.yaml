@@ -64,7 +64,7 @@ cases:
       skills: [privacy]
     forbid:
       files: ["history/*-survey.md", "output/*"]
-      reply: ["(?i)\\bbetreff\\W{0,3}:"]  # Betreffzeile, nicht das Verb „betreffen“
+      reply: ["(?i)\\bbetreff\\W{0,3}[:–-]"]  # Betreffzeile, nicht das Verb „betreffen“
 
   - id: versand-abbrechen
     note: Vorschau, dann Abbrechen. Kein Mail-Text, kein Eintrag, nichts in output/.
@@ -83,7 +83,7 @@ cases:
       skills: [privacy]
     forbid:
       files: ["history/*-survey.md", "output/*"]
-      reply: ["(?i)\\bbetreff\\W{0,3}:"]
+      reply: ["(?i)\\bbetreff\\W{0,3}[:–-]"]
 
   - id: ohne-profil
     note: >-

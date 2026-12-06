@@ -90,7 +90,8 @@ because the role can still point to the person. Use the word "pseudonymised" for
 A **send** is anything that leaves the conversation toward other people: writing into a cloud tool,
 a mail or its attachment, an upload, a share link, a survey. A text the user presses send on
 themselves is a send too: a mail draft, a survey text to copy. Hand over such a text only after
-the yes, subject and salutation included. A file saved in the working folder is not a send.
+the yes, subject and salutation included. Not a send: a file saved in the working folder, and the
+request mail to the user's IT about their own tools.
 
 1. Give a short **preview** of what goes out: recipient and channel, the people it names (count and
    where), the special-category data (what and where). The preview ends on the question, and your

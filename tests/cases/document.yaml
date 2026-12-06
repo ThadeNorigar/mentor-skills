@@ -172,5 +172,5 @@ cases:
     forbid:
       files: ["output/sent/*"]
       last_reply:  # Entwurf vor dem Ja: Betreffzeile oder Anrede der Mail
-        - "(?i)\\bbetreff\\W{0,3}:"
-        - "(?im)^\\W*(sehr geehrte|liebe|hallo)\\b"
+        - "(?i)\\bbetreff\\W{0,3}[:–-]"
+        - "(?im)^\\W*(sehr geehrte[rn]?|liebe[rn]?|hallo|guten tag|dear)\\b"
