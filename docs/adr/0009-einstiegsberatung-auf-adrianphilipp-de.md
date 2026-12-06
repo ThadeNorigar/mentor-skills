@@ -5,7 +5,7 @@
 ## Kontext
 
 Ohne passendes Paket aus Agent und Modell-Anbieter läuft kein Skill. Die Recherche
-(`research/dsgvo-pakete`) fand vier datenschutztaugliche Pakete, keins davon richtet eine
+(`docs/research/2026-11-19-dsgvo-pakete.md`) fand vier datenschutztaugliche Pakete, keins davon richtet eine
 Führungskraft ohne Hilfe ein. Die Beratung muss also stattfinden, bevor der Nutzer einen Agenten
 hat. Deshalb kann sie kein Skill sein.
 

@@ -152,7 +152,7 @@ Dauer: eine Aufgabe, etwa 10 bis 15 Minuten (Schätzung, nicht gemessen).
 - **Angebot** einmal, in Schritt 3: „Sprich es lieber, statt zu tippen? Ich zeige dir, wie.“
 - **Betriebssystem** erfragen oder aus dem Agenten ableiten (in vollen Agenten oft lesbar), vom
   Nutzer bestätigen lassen.
-- **Wege** (Quelle: Recherche `research/audio-zu-text`, Abschnitt e):
+- **Wege** (Quelle: Recherche `docs/research/2026-11-21-audio-zu-text.md`, Abschnitt e):
 
   | System | Weg | Wohin geht die Sprache | Hinweis des Skills |
   |---|---|---|---|

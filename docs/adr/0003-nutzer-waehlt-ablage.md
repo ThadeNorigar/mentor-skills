@@ -12,7 +12,7 @@ Verlauf in `history/`, Vorlagen-Dateien in `templates/`. Feldnamen in Ablage-Dat
 Matts Setup-Skill fragt einmal ab, wo Issues getrackt werden, und schreibt das nach
 `docs/agents/issue-tracker.md`; alle Skills lesen nur diese Datei. Adrian will dasselbe
 für den Coaching-Verlauf. Recherchen: `docs/research/2026-11-17-ablage-bibliothek-office-assistent.md`,
-`docs/research/2026-11-22-ablagen-coaching-verlauf.md` (Branch `research/ablagen-coaching-verlauf`).
+`docs/research/2026-11-22-ablagen-coaching-verlauf.md`.
 
 Der Nutzer arbeitet oft mit mehreren Agenten, und Desktop-Apps wie Claude Desktop oder
 OpenWork lesen meist nur den Ordner, in dem sie geöffnet sind.

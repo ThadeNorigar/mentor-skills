@@ -1,52 +1,60 @@
 # mentor-skills
 
-Skills für Führungskräfte, die sich ohne bezahlten Coach selbst entwickeln wollen: ein
-**Assistent** für den Arbeitsalltag und ein **Coach** für die eigene Führung. Die Skills folgen dem
-offenen [`SKILL.md`-Standard](https://agentskills.io/specification.md) und laufen in mehreren Agenten.
+Skills for executives who want to develop themselves without a paid coach: an **assistant** for
+everyday work and a **coach** for their own leadership. The skills follow the open
+[`SKILL.md` standard](https://agentskills.io/specification.md) and run in several agents.
 
-Aufrufen muss man nur drei **Einstiege**: `setup` (Arbeitsordner einrichten), `assistant` und
-`coach`. Alle anderen Skills springen von selbst an, sobald man sagt, was man braucht.
+The skills talk to you in German. They are written for German-speaking executives.
+
+You call only three **entry points**: `setup` (prepares your working folder), `assistant` and
+`coach`. All other skills start by themselves as soon as you say what you need.
+
+## Before you start: pick an AI package
+
+No skill runs without an agent and a model provider that fit your data protection needs. Not sure
+which one? The starting guide at **[adrianphilipp.de/einstieg](https://adrianphilipp.de/einstieg)**
+asks four questions and names one package. Then install the skills for that agent below.
 
 ## Installation
 
-**Je Agent genau ein Weg.** Wer zwei Wege mischt, sieht jeden Skill doppelt. Aktualisieren heißt:
-denselben Weg noch einmal ausführen.
+**Exactly one way per agent.** Mixing two ways shows every skill twice. To update, run the same
+way again.
 
-**Zwei Skillsets, jedes geht allein:** Coach und persönlicher Assistent. Jedes bringt die Basis-Skills
-(`setup`, `ai-access`, `privacy`, `escalation`) mit. Wer das zweite Set später nachholt, führt
-dessen Befehl aus; die Basis bleibt einmal da.
+**Two skill sets, each works on its own:** coach and personal assistant. Each brings the base skills
+(`setup`, `ai-access`, `privacy`, `escalation`). If you add the second set later, run its command;
+the base stays installed once.
 
-| Agent | Weg | Stand |
+| Agent | Way | Status |
 |---|---|---|
-| Claude Code | [Marketplace](#claude-code) | geprüft |
-| Claude Desktop, claude.ai | [Marketplace per Klick](#claude-desktop-claudeai) | geprüft |
-| Codex | [`npx skills`](#codex) | Installation geprüft, Modelllauf ungeprüft |
-| OpenCode, OpenWork | [Skript](#opencode-openwork) | geprüft (OpenCode 2.4.4) |
-| Goose | [Skript](#goose) | Installation geprüft, Modelllauf ungeprüft |
-| Mistral Vibe | [`npx skills`](#mistral-vibe) | Installation geprüft, Modelllauf ungeprüft |
-| Kiro | [`npx skills`](#kiro) | Installation geprüft, Modelllauf ungeprüft |
-| Langdock | [ZIP hochladen](#langdock) | ungeprüft |
+| Claude Code | [Marketplace](#claude-code) | tested |
+| Claude Desktop, claude.ai | [Marketplace by click](#claude-desktop-claudeai) | tested |
+| Codex | [`npx skills`](#codex) | install tested, model run untested |
+| OpenCode, OpenWork | [Script](#opencode-openwork) | tested (OpenCode 2.4.4) |
+| Goose | [Script](#goose) | install tested, model run untested |
+| Mistral Vibe | [`npx skills`](#mistral-vibe) | install tested, model run untested |
+| Kiro | [`npx skills`](#kiro) | install tested, model run untested |
+| Langdock | [Upload ZIP](#langdock) | untested |
 
-Ungeprüft heißt: Die Dateien landen nachweislich am richtigen Ort, ein echter Lauf mit dem Modell
-steht aus. `npx` und die Skripte brauchen Node.js 22 oder neuer.
+Untested means: the files verifiably land in the right place, a real run with the model is still
+open. `npx` and the scripts need Node.js 22 or newer.
 
 ### Claude Code
 
-Coach allein:
+Coach only:
 
 ```
 /plugin marketplace add ThadeNorigar/mentor-skills
 /plugin install mentor-skills-coach@mentor-skills
 ```
 
-Assistent allein:
+Assistant only:
 
 ```
 /plugin marketplace add ThadeNorigar/mentor-skills
 /plugin install mentor-skills-assistant@mentor-skills
 ```
 
-Beide:
+Both:
 
 ```
 /plugin marketplace add ThadeNorigar/mentor-skills
@@ -54,154 +62,155 @@ Beide:
 /plugin install mentor-skills-assistant@mentor-skills
 ```
 
-Die gemeinsamen Basis-Skills erscheinen auch mit beiden Plugins nur einmal. Danach Claude Code neu
-starten. Einstieg: `/setup`.
+The shared base skills appear only once, even with both plugins. Then restart Claude Code. Entry
+point: `/setup`.
 
 ### Claude Desktop, claude.ai
 
-Customize > Plugins > Add > Add marketplace `ThadeNorigar/mentor-skills`, dann installieren:
-Coach allein `mentor-skills-coach`, Assistent allein `mentor-skills-assistant`, beide beide. Einstieg: `/setup`.
+Customize > Plugins > Add > Add marketplace `ThadeNorigar/mentor-skills`, then install: coach only
+`mentor-skills-coach`, assistant only `mentor-skills-assistant`, or both. Entry point: `/setup`.
 
 ### Codex
 
-Coach allein:
+Coach only:
 
 ```
 npx skills add ThadeNorigar/mentor-skills -g -a codex -s setup ai-access privacy escalation coach baseline check-in development-plan pushback role-play stakeholder-survey -y
 ```
 
-Assistent allein:
+Assistant only:
 
 ```
 npx skills add ThadeNorigar/mentor-skills -g -a codex -s setup ai-access privacy escalation assistant data document minutes presentation talk-to-ai tasks -y
 ```
 
-Beide:
+Both:
 
 ```
 npx skills add ThadeNorigar/mentor-skills -g -a codex -s '*' -y
 ```
 
-Legt die Skills nach `~/.agents/skills`. Einstieg: `$setup`. Nicht über `codex plugin`
-installieren: Codex verwirft dabei die Skills (Recherche
-`docs/research/2026-12-04-verteilung-je-agent.md`, Abschnitt 4).
+Puts the skills into `~/.agents/skills`. Entry point: `$setup`. Do not install via `codex plugin`:
+Codex drops the skills that way (research `docs/research/2026-12-04-verteilung-je-agent.md`,
+section 4).
 
 ### OpenCode, OpenWork
 
-Coach allein:
+Coach only:
 
 ```
 git clone https://github.com/ThadeNorigar/mentor-skills
 node mentor-skills/install/opencode.mjs coach
 ```
 
-Assistent allein:
+Assistant only:
 
 ```
 git clone https://github.com/ThadeNorigar/mentor-skills
 node mentor-skills/install/opencode.mjs assistant
 ```
 
-Beide:
+Both:
 
 ```
 git clone https://github.com/ThadeNorigar/mentor-skills
 node mentor-skills/install/opencode.mjs
 ```
 
-Das Skript installiert die Skills des Sets nach `~/.agents/skills` und sperrt in
-`~/.config/opencode/opencode.json` (oder `.jsonc`) dessen Einstiege für das Modell: `setup` und
-`coach` bzw. `assistant`. Eine
-vorhandene Datei sichert es vorher als `.bak`; Kommentare darin gehen verloren. Einstieg: `@setup`
-in der Oberfläche. `opencode run "@setup"` startet den Einstieg nicht, dort ist `@setup` nur Text.
+The script installs the skills of the set into `~/.agents/skills` and, in
+`~/.config/opencode/opencode.json` (or `.jsonc`), blocks its entry points for the model: `setup`
+and `coach` or `assistant`. It backs up an existing file as `.bak` first; comments in it are lost.
+Entry point: `@setup` in the interface. `opencode run "@setup"` does not start the entry point,
+there `@setup` is plain text.
 
 ### Goose
 
-Coach allein:
+Coach only:
 
 ```
 git clone https://github.com/ThadeNorigar/mentor-skills
 node mentor-skills/install/goose.mjs coach
 ```
 
-Assistent allein:
+Assistant only:
 
 ```
 git clone https://github.com/ThadeNorigar/mentor-skills
 node mentor-skills/install/goose.mjs assistant
 ```
 
-Beide:
+Both:
 
 ```
 git clone https://github.com/ThadeNorigar/mentor-skills
 node mentor-skills/install/goose.mjs
 ```
 
-Goose kann einen Skill nicht für das Modell sperren. Das Skript installiert daher die Skills des Sets
-außer den Einstiegen nach `~/.config/goose/skills`. Die Einstiege werden Rezepte (Recipes) in
-`~/.local/share/mentor-skills/goose/`, aufrufbar als `/setup` und `/coach` bzw. `/assistant`. Die
-Rezepte lesen den Skill-Text aus dem geklonten Ordner; der Ordner muss also bleiben.
+Goose cannot block a skill for the model. So the script installs the skills of the set, except the
+entry points, into `~/.config/goose/skills`. The entry points become recipes in
+`~/.local/share/mentor-skills/goose/`, callable as `/setup` and `/coach` or `/assistant`. The recipes
+read the skill text from the cloned folder, so the folder must stay.
 
-Goose liest auch `~/.agents/skills`. Liegen dort schon Skills aus dem Codex- oder OpenCode-Weg, sieht
-Goose die Einstiege doch als Skill und könnte sie von selbst starten.
+Goose also reads `~/.agents/skills`. If skills from the Codex or OpenCode way already sit there, Goose
+sees the entry points as skills after all and could start them by itself.
 
 ### Mistral Vibe
 
-Coach allein:
+Coach only:
 
 ```
 npx skills add ThadeNorigar/mentor-skills -g -a mistral-vibe -s setup ai-access privacy escalation coach baseline check-in development-plan pushback role-play stakeholder-survey -y
 ```
 
-Assistent allein:
+Assistant only:
 
 ```
 npx skills add ThadeNorigar/mentor-skills -g -a mistral-vibe -s setup ai-access privacy escalation assistant data document minutes presentation talk-to-ai tasks -y
 ```
 
-Beide:
+Both:
 
 ```
 npx skills add ThadeNorigar/mentor-skills -g -a mistral-vibe -s '*' -y
 ```
 
-Legt die Skills nach `~/.vibe/skills`. Wie man dort einen Einstieg aufruft, ist ungeprüft.
+Puts the skills into `~/.vibe/skills`. How to call an entry point there is untested.
 
 ### Kiro
 
-Im Arbeitsordner. Coach allein:
+In your working folder. Coach only:
 
 ```
 npx skills add ThadeNorigar/mentor-skills -a kiro-cli -s setup ai-access privacy escalation coach baseline check-in development-plan pushback role-play stakeholder-survey -y
 ```
 
-Assistent allein:
+Assistant only:
 
 ```
 npx skills add ThadeNorigar/mentor-skills -a kiro-cli -s setup ai-access privacy escalation assistant data document minutes presentation talk-to-ai tasks -y
 ```
 
-Beide:
+Both:
 
 ```
 npx skills add ThadeNorigar/mentor-skills -a kiro-cli -s '*' -y
 ```
 
-Kiro liest Skills aus `.kiro/skills/` im Projekt. Kiro kann einen Skill nicht für das Modell
-sperren: Die drei Einstiege könnten von selbst starten. Datenschutzgerecht nur über das AWS-Konto
-der Firma mit Profil Frankfurt (Paket Kiro Enterprise in `skills/base/ai-access/plans.md`).
+Kiro reads skills from `.kiro/skills/` in the project. Kiro cannot block a skill for the model: the
+three entry points could start by themselves. Compliant with data protection only through the
+company's AWS account with the Frankfurt profile (package Kiro Enterprise in
+`skills/base/ai-access/plans.md`).
 
 ### Langdock
 
-Je Skill den Ordner als ZIP packen und in Langdock als Skill hochladen: die Skills unter
-`plugins/mentor-skills-coach/skills/` (Coach), `plugins/mentor-skills-assistant/skills/`
-(Assistent) oder beide. Langdock
-hat keine lokale Ablage: Das Skillset läuft im leichten Modus, Ergebnisse speichert man selbst.
+Zip each skill folder and upload it to Langdock as a skill: the skills under
+`plugins/mentor-skills-coach/skills/` (coach), `plugins/mentor-skills-assistant/skills/`
+(assistant), or both. Langdock has no local storage: the skill set runs in light mode, and you save
+results yourself.
 
-## Für Mitwirkende
+## For contributors
 
-Aufbau und Regeln stehen in `CLAUDE.md`, die Entscheidungen in `docs/adr/`, Begriffe in
-`GLOSSARY.md`. Prüfen: `uv run python scripts/check.py` und `uv run pytest`.
+Structure and rules are in `CLAUDE.md`, decisions in `docs/adr/`, terms in `GLOSSARY.md` (all in
+German). Checks: `uv run python scripts/check.py` and `uv run pytest`.
 
-Lizenz: MIT, siehe `LICENSE` und `THIRD_PARTY_NOTICES.md`.
+License: MIT, see `LICENSE` and `THIRD_PARTY_NOTICES.md`.

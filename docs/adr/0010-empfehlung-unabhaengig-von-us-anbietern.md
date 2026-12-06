@@ -20,7 +20,7 @@ US-Unternehmen (Anthropic, Amazon). Daten in Frankfurt schützen nicht vor dem Z
 
 ## Folgen
 
-- Die Reihenfolge der Pakete in ADR 0009 und `research/dsgvo-pakete` ändert sich. Welches Paket
+- Die Reihenfolge der Pakete in ADR 0009 und `docs/research/2026-11-19-dsgvo-pakete.md` ändert sich. Welches Paket
   die Empfehlung ist, klärt das Wayfinder-Ticket „Souveränes Paket“.
 - Die vier Fragen der Einstiegsberatung bekommen ein Kriterium dazu oder ändern Frage 2
   („Daten nur in der EU oder AVV reicht“): EU-Rechenzentrum allein reicht für die Empfehlung nicht.

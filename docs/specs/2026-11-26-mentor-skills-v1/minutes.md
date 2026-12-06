@@ -6,7 +6,7 @@ Skill-Text, die Testfälle stehen in tests/cases/minutes.yaml.
 Entschieden in mentor-skills-nm6.33 (26.11.2026)
 
 Quellen: ADR 0003, 0006, 0008, 0011; Beads nm6.7, nm6.8, nm6.25, nm6.26, nm6.28, nm6.32, nm6.36;
-Recherchen `research/audio-zu-text` (nm6.26) und `research/werkzeuge-setup` (nm6.25);
+Recherchen `docs/research/2026-11-21-audio-zu-text.md` (nm6.26) und `docs/research/2026-11-21-werkzeuge-setup.md` (nm6.25);
 Beschreibungen `privacy.md`, `escalation.md`, `document.md`.
 
 ## Katalogzeile
