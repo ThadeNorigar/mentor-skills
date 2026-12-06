@@ -10,7 +10,8 @@ Die Spalte **English** ist verbindlich für die Skill-Texte (ADR 0008); die Erkl
 | **Assistent** | assistant | Bereich und Plugin `mentor-skills-assistant`: erleichtert den Arbeitsalltag (Präsentation, Dokumente, Daten, Protokolle, mit KI sprechen lernen). Bindet vorhandene Skills ein. Erster Bereich auf dem Weg eines neuen Nutzers. | Chief of Staff |
 | **Agent** | agent | Das Programm, das die Skills ausführt und mit dem Nutzer spricht (z. B. Claude Code, Codex CLI, Gemini CLI, ChatGPT, Le Chat). Wählt ein Modell. | Tool, KI, Bot |
 | **Modell-Anbieter** | model provider | Wer das Sprachmodell betreibt, mit dem der Agent arbeitet (z. B. Anthropic, OpenAI, Mistral, IONOS; auch über AWS Bedrock oder Azure). Entscheidet über Datenschutz. | KI, Provider |
-| **Einstiegsberatung** | plan finder | Öffentliche Seite vor dem Setup, die mit vier Fragen zu genau einem Paket führt und es einrichten hilft (ADR 0009). | KI-Beratung, Onboarding |
+| **Paketberatung** | plan advice | Vier Fragen in `ai-access` (am Ende von `/setup`), die zu genau einem Paket aus `plans.md` führen; läuft es nicht im aktuellen Agenten, mit der Wahl bleiben oder wechseln (ADR 0013). | KI-Beratung, Tarifwahl |
+| **Einstiegsseite** | entry page | Öffentliche Seite auf adrianphilipp.de vor dem Setup: fragt nach dem Agenten und zeigt dessen Installation (ADR 0009, 0013). | Einstiegsberatung, Onboarding |
 | **Paket** | plan | Eine empfohlene Kombination aus Agent und Modell-Anbieter samt Tarif, die Datenschutz und alle nötigen Fähigkeiten abdeckt. | Setup, Stack |
 | **Leichter Modus** | light mode | Betrieb des Skillsets in einer Chat-Oberfläche: Skills wirken nur als Anweisungen, ohne lokale Ablage, Skripte und lokale MCP-Server (Bibliothek). | Lite, Web-Modus |
 | **Basis** | base | Skills, die in beiden Plugins stecken (Setup mit Vorlagen und Skill-Katalog, KI-Zugang, Datenschutz, Eskalationsregel). | Core, Common |

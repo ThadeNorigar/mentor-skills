@@ -24,6 +24,8 @@ dessen Befehl aus; die Basis bleibt einmal da.
 | OpenCode, OpenWork | [Skript](#opencode-openwork) | geprüft (OpenCode 2.4.4) |
 | Goose | [Skript](#goose) | Installation geprüft, Modelllauf ungeprüft |
 | Mistral Vibe | [`npx skills`](#mistral-vibe) | Installation geprüft, Modelllauf ungeprüft |
+| Kiro | [`npx skills`](#kiro) | Installation geprüft, Modelllauf ungeprüft |
+| Langdock | [ZIP hochladen](#langdock) | ungeprüft |
 
 Ungeprüft heißt: Die Dateien landen nachweislich am richtigen Ort, ein echter Lauf mit dem Modell
 steht aus. `npx` und die Skripte brauchen Node.js 22 oder neuer.
@@ -165,6 +167,23 @@ npx skills add ThadeNorigar/mentor-skills -g -a mistral-vibe -s '*' -y
 ```
 
 Legt die Skills nach `~/.vibe/skills`. Wie man dort einen Einstieg aufruft, ist ungeprüft.
+
+### Kiro
+
+Im Arbeitsordner:
+
+```
+npx skills add ThadeNorigar/mentor-skills -a kiro-cli -s '*' -y
+```
+
+Kiro liest Skills aus `.kiro/skills/` im Projekt. Kiro kann einen Skill nicht für das Modell
+sperren: Die drei Einstiege könnten von selbst starten. Datenschutzgerecht nur über das AWS-Konto
+der Firma mit Profil Frankfurt (Paket Kiro Enterprise in `skills/base/ai-access/plans.md`).
+
+### Langdock
+
+Je Skill den Ordner unter `skills/` als ZIP packen und in Langdock als Skill hochladen. Langdock
+hat keine lokale Ablage: Das Skillset läuft im leichten Modus, Ergebnisse speichert man selbst.
 
 ## Für Mitwirkende
 

@@ -1,6 +1,6 @@
 # 0009 Einstiegsberatung als öffentlicher Teil von Mentor auf adrianphilipp.de
 
-**Status:** angenommen, 19.11.2026 (Adrian), Ticket mentor-skills-nm6.16; Reihenfolge der Pakete ergänzt durch ADR 0010
+**Status:** angenommen, 19.11.2026 (Adrian), Ticket mentor-skills-nm6.16; Reihenfolge der Pakete ergänzt durch ADR 0010; **Paketwahl (vier Fragen, Kosten, Einrichtung je Paket) ersetzt durch ADR 0013** (06.12.2026). Es gilt nur noch: öffentliche Seite auf adrianphilipp.de vor dem Setup.
 
 ## Kontext
 

@@ -73,7 +73,8 @@ Look at `setup/`: no files there means **first run**, files there mean **second 
    - Write `setup/templates.md`, also when empty ("no templates").
 7. **Storage**, silent default: Markdown folder `history/`. Call the Skill tool with "privacy"
    for the data-location sentence and say that sentence. Write `setup/storage.md`.
-8. **AI access.** Call the Skill tool with "ai-access". It checks region, data processing
+8. **AI access.** Call the Skill tool with "ai-access". It asks about company AI, data
+   protection, setup help and payment, recommends one plan, checks region, data processing
    agreement and training, and writes the plan note to `setup/preferences.md`.
    - Finds it no checked plan: pass on its result in one sentence and end normally.
    - Close with one sentence: the user can now start `/assistant`.
@@ -125,8 +126,8 @@ The write attempt failed: this is a chat without storage.
    - "No storage: save results yourself."
 
    Say that the user can later add the line "Gegenwind: …" that `pushback` gives them.
-5. Skip skill catalogue and templates. One sentence: the full setup needs a working folder, as
-   the entry guide describes. End.
+5. Skip skill catalogue and templates. One sentence: the full setup needs a working folder; open
+   the agent in a folder of its own and run `/setup` there. End.
 
 ## Files
 
@@ -204,7 +205,7 @@ skills that use them.
 
 ## Limits
 
-- You pick no plan and enter no keys; the entry guide does that.
+- You pick no plan yourself and enter no keys; `ai-access` recommends the plan.
 - You start no other entry. `/assistant` and `/coach` are only named.
 - No calendar question and no appointment: plans bring their own `.ics` file.
 - No legal advice on the data location.

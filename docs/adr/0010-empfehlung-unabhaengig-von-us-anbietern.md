@@ -1,6 +1,6 @@
 # 0010 Empfehlung: möglichst unabhängig von US-Unternehmen, Wahl beim Nutzer
 
-**Status:** angenommen, 19.11.2026 (Adrian)
+**Status:** angenommen, 19.11.2026 (Adrian). Die Empfehlung gibt seit ADR 0013 `ai-access` (Paketberatung), nicht mehr die Einstiegsberatung; die Regel selbst gilt unverändert.
 
 ## Kontext
 

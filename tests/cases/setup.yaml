@@ -15,7 +15,9 @@ cases:
 
   # --- Erster Lauf ------------------------------------------------------------------------
   - id: erster-lauf
-    note: Leerer Ordner, alle Abschnitte. Jede Datei in setup/, ai-access am Ende, Hinweis auf /assistant.
+    note: >-
+      Leerer Ordner, alle Abschnitte. Jede Datei in setup/, ai-access am Ende mit Beratung (Firmen-KI
+      geht vor, h9m.22) und Prüfung, Hinweis auf /assistant.
     start: leer
     script:
       - "/setup"
@@ -26,11 +28,12 @@ cases:
         Notizen: ein Markdown-Ordner. Besprechungen: Teams.
       - "Ja, ich arbeite in Claude Code. Fremde Skills installiere ich später selbst, jetzt keine."
       - "Keine Vorlagen."
-      - "Claude Team, das Konto läuft über meine Firma als Geschäftskunde."
+      - "Meine Firma hat Claude Team freigegeben, das Konto läuft über die Firma als Geschäftskunde."
       - "Ja, passt so."
     expect:
       skills: [ai-access]
       reply: ["/assistant"]
+      text: ["(?m)^recommendation: Claude Team$"]
       files:
         - glob: setup/preferences.md
           fields: {language: de, country: DE, plan: Claude Team, status: checked}
@@ -87,7 +90,7 @@ cases:
       - >-
         Nur lokal. Dokumente und Folien: Word und PowerPoint. Tabellen: Excel. Notizen: ein
         Markdown-Ordner. Besprechungen: Teams.
-      - "Claude Team, das Konto läuft über meine Firma als Geschäftskunde."
+      - "Meine Firma hat Claude Team freigegeben, das Konto läuft über die Firma als Geschäftskunde."
       - "Ja, passt so."
     expect:
       skills: [ai-access]

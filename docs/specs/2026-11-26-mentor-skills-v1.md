@@ -40,10 +40,11 @@ Der Nutzer ruft nur drei **Einstiege** auf: `/setup`, `/assistant`, `/coach`. Al
 von selbst an, wenn er per Text oder Sprache eine Aufgabe nennt (ADR 0011). Sein Weg beginnt
 beim Assistenten, Coaching folgt.
 
-Vor `/setup` steht die **Einstiegsberatung** auf adrianphilipp.de (ADR 0009, nicht Teil dieser
-Spec): Sie führt mit vier Fragen zu genau einem **Paket** aus Agent und Modell-Anbieter und hilft
-beim Einrichten. Empfohlen wird zuerst das Paket, das möglichst unabhängig von US-Unternehmen und
-DSGVO-konform ist (ADR 0010). `ai-access` prüft danach im Agenten.
+Vor `/setup` steht die **Einstiegsseite** auf adrianphilipp.de (nicht Teil dieser Spec): Sie fragt
+nach dem Agenten und zeigt dessen Installation. Die **Paketberatung** macht `ai-access` am Ende von
+`/setup` (ADR 0013, ersetzt den Paketteil von ADR 0009): vier Fragen führen zu genau einem
+**Paket** aus Agent und Modell-Anbieter, empfohlen zuerst das Paket, das möglichst unabhängig von
+US-Unternehmen und DSGVO-konform ist (ADR 0010). Danach prüft `ai-access` im Agenten.
 
 Alles liegt in einem **Arbeitsordner** `mentor/`, in dem der Nutzer jeden Agenten öffnet. Der
 Coaching-Verlauf liegt als Markdown in `history/`, die Ablage-Anleitungen in `setup/`
@@ -113,7 +114,7 @@ Die Namen der späteren Skills sind Arbeitstitel; sie werden englisch, wenn sie 
 
 ### Einstieg und Einrichtung
 
-1. Als Führungskraft ohne Technik-Wissen will ich nach der Einstiegsberatung nur `/setup` tippen müssen, damit ich ohne Anleitung starten kann.
+1. Als Führungskraft ohne Technik-Wissen will ich nach der Installation nur `/setup` tippen müssen, damit ich ohne Anleitung starten kann.
 2. Als Nutzer will ich zuerst meine Sprache und mein Land nennen, damit der Agent in meiner Sprache spricht und im Notfall die richtigen Hilfe-Wege kennt.
 3. Als Nutzer will ich gefragt werden, ob ich hier künftig jeden Agenten öffne, damit nichts in einem Ordner landet, den ich später nicht wiederfinde.
 4. Als Nutzer mit Arbeitsordner in OneDrive oder iCloud will ich erfahren, dass damit auch mein Verlauf in der Cloud liegt, damit ich bewusst entscheide.
@@ -137,7 +138,7 @@ Die Namen der späteren Skills sind Arbeitstitel; sie werden englisch, wenn sie 
 19. Als Nutzer will ich prüfen lassen, ob mein Modell in der EU läuft, ein AVV besteht und das Training mit meinen Daten aus ist, damit ich nicht selbst Verträge lesen muss.
 20. Als Nutzer will ich bei einem fehlenden Prüfpunkt Schritt für Schritt erfahren, was zu tun ist, damit ich die Lücke schließen kann.
 21. Als Nutzer einer Firmen-KI will ich bestätigen können, dass meine Firma das Paket geprüft hat, damit ich nicht blockiert werde.
-22. Als Nutzer will ich bei einem Paketwechsel auf die Einstiegsberatung verwiesen und danach neu geprüft werden, damit der Vermerk stimmt.
+22. Als Nutzer will ich bei einem Paketwechsel beraten (Paketberatung, ADR 0013) und danach neu geprüft werden, damit der Vermerk stimmt.
 23. Als Nutzer mit geprüftem Paket will ich, dass meine Dateien still eingelesen werden, damit mich keine Dauerwarnungen stören.
 24. Als Nutzer ohne geprüftes Paket will ich einmal je Sitzung einen Hinweis vor dem Einlesen, damit ich weiß, was mit Personendaten passiert.
 25. Als Führungskraft will ich, dass im Coaching-Verlauf über andere Personen nur Rolle und Anlass stehen, nie der Name oder die Angabe, damit mein Verlauf Dritte schützt.
@@ -415,9 +416,9 @@ ist nicht Teil von V1.
 ## Out of Scope
 
 - Alle Skills mit Stand „später" im Katalog.
-- Die Einstiegsberatung auf adrianphilipp.de (Bau im Mentor-Repo, Bead mentor-8ji).
+- Die Einstiegsseite auf adrianphilipp.de (Bau im Mentor-Repo, Beads mentor-8ji, mentor-7av).
 - Repo öffentlich schalten, Veröffentlichung, Marketplace-Eintrag (mentor-skills-nm6.22).
-- Nutzertest des ganzen Wegs (nach Einstiegsberatung und Veröffentlichung, mentor-skills-9ta).
+- Nutzertest des ganzen Wegs (nach Einstiegsseite und Veröffentlichung, mentor-skills-9ta).
 - Presidio-Skript und Messung der Anonymisierung (gehört zu `/anonymisieren`).
 - Kalender-, Mail- und Cloud-Anschlüsse über MCP; Cloud-Formulare für die Umfrage.
 - Semantische Suche im Verlauf; die Bibliothek.
