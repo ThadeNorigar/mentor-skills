@@ -90,9 +90,25 @@ def remove(rundir: Path) -> None:
     shutil.rmtree(rundir)
 
 
-def converse(script: list[str], work: Path, model: str) -> tuple[str, str]:
-    """Spielt die Nutzerzeilen nacheinander ein; wartet je Zeile auf das result-Ereignis."""
+def max_dauer(script: list[str]) -> dt.timedelta:
+    """Längste mögliche Laufzeit eines Claude-Prozesses: jede Zeile bis zum Timeout, dazu das Ende."""
+    return dt.timedelta(seconds=len(script) * LINE_TIMEOUT + 60)
+
+
+def claude_env(work: Path, today: dt.date, dauer: dt.timedelta, jetzt: dt.datetime | None = None) -> dict:
+    """Umgebung des Claude-Prozesses: Arbeitsordner und eine Zeitzone, in der für die ganze Dauer
+    der Lauftag gilt. Claude Code nimmt sein Datum aus der Uhr des Prozesses (mentor-skills-h9m.21).
+
+    Mit LAUF_HEUTE (Gegenprobe, siehe tests/cases/README.md) sieht Claude bewusst den echten Tag."""
     env = dict(os.environ, PWD=str(work))
+    if "LAUF_HEUTE" not in os.environ:
+        env["TZ"] = ld.zeitzone(today, jetzt or dt.datetime.now(dt.timezone.utc), dauer)
+    return env
+
+
+def converse(script: list[str], work: Path, model: str, today: dt.date) -> tuple[str, str]:
+    """Spielt die Nutzerzeilen nacheinander ein; wartet je Zeile auf das result-Ereignis."""
+    env = claude_env(work, today, max_dauer(script))
     proc = subprocess.Popen(claude_cmd(model), cwd=work, env=env, stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     lines: queue.Queue = queue.Queue()
@@ -136,7 +152,7 @@ def run_one(suite: dict, case: dict, n: int, skills: list[Path], model: str, kee
     t = time.time()
     rundir, work = prepare(case, skills, today)
     before = lp.snapshot(work)
-    text, status = converse(case["script"], work, model)
+    text, status = converse(case["script"], work, model, today)
     outside_clean = sorted(os.listdir(rundir)) == ["work"]
     (rundir / "transcript.jsonl").write_text(text, encoding="utf-8")
     tr = lp.parse_transcript(text)

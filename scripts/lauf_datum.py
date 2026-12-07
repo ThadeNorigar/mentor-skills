@@ -14,6 +14,9 @@ Darum (Bead mentor-skills-h9m.15):
 - Verschoben wird tagesgenau, Wochentage im Ordner wandern darum mit. Die Skills rechnen mit
   Tagesabständen; Wochentage kommen nur aus Nutzereingaben, also aus den Platzhaltern.
 - „Heute“ ist der echte Tag, im Selbsttest vorstellbar über die Umgebungsvariable LAUF_HEUTE.
+- Claude Code nimmt sein Datum aus der Uhr des Prozesses. `zeitzone` wählt je Prozess eine feste
+  Zone, in der beim Start früh am Lauftag ist: Ein Lauf über Mitternacht sieht so bis zum Ende den
+  Lauftag (Bead mentor-skills-h9m.21).
 """
 
 from __future__ import annotations
@@ -47,6 +50,23 @@ def heute() -> dt.date:
     return dt.date.fromisoformat(value) if value else dt.date.today()
 
 
+def zeitzone(today: dt.date, jetzt: dt.datetime, dauer: dt.timedelta) -> str:
+    """IANA-Zone (Etc/GMT±h), in der von `jetzt` bis `jetzt + dauer` der Lauftag gilt.
+
+    Gewählt wird die Zone, in der es am frühesten am Lauftag ist. Etc/GMT reicht von UTC-12 bis
+    UTC+14; reicht keine Zone für die ganze Dauer, bricht der Lauf ab. Claude Code (Bun) liest
+    nur IANA-Namen, keine POSIX-Angaben wie „XXX-10“.
+    """
+    utc = jetzt.astimezone(dt.timezone.utc)
+    passend = [h for h in range(-12, 15)
+               if (utc + dt.timedelta(hours=h)).date() == today == (utc + dauer + dt.timedelta(hours=h)).date()]
+    if not passend:
+        raise SystemExit(f"Lauftag {today} gilt ab {utc:%Y-%m-%d %H:%M} UTC in keiner Zeitzone mehr "
+                         f"für {dauer}: Lauf neu starten")
+    h = min(passend)
+    return "Etc/GMT" if h == 0 else f"Etc/GMT{-h:+d}"  # Etc/GMT kehrt das Vorzeichen um
+
+
 def _date(y: int, m: int, d: int) -> dt.date | None:
     try:
         return dt.date(y, m, d)
@@ -63,17 +83,16 @@ def _nearest(base: dt.date, month: int, day: int) -> dt.date | None:
     return min(options, key=lambda x: abs(x - base)) if options else None
 
 
-def shift_text(text: str, days: int, ref: dt.date | None = None) -> str:
+def shift_text(text: str, days: int, ref: dt.date) -> str:
     """Verschiebt jedes Datum im Text (Formen siehe DATE) um `days` Tage.
 
-    Ohne Jahr gilt das Jahr, das dem Tag `ref` am nächsten liegt (Voreinstellung heute).
+    Ohne Jahr gilt das Jahr, das dem Tag `ref` (Bezugstag des Ordners) am nächsten liegt.
     Die Form bleibt: führende Nullen nur, wo sie standen. Ungültige Tage bleiben unberührt.
     Grenze: Eine Versionsnummer wie „3.12.“ sieht aus wie ein Tag und wandert mit.
     """
     if days == 0:
         return text
     delta = dt.timedelta(days=days)
-    base = ref or heute()
 
     def one(m: re.Match) -> str:
         g = m.groupdict()
@@ -85,13 +104,13 @@ def shift_text(text: str, days: int, ref: dt.date | None = None) -> str:
             return (d + delta).strftime("%Y%m%d") if d else m.group(0)
         if g["gd"]:
             day, month, year = g["gd"], g["gm"], g["gy"]
-            d = _date(int(year), int(month), int(day)) if year else _nearest(base, int(month), int(day))
+            d = _date(int(year), int(month), int(day)) if year else _nearest(ref, int(month), int(day))
             if not d:
                 return m.group(0)
             n = d + delta
             return f"{_pad(day, n.day)}.{_pad(month, n.month)}." + (str(n.year) if year else "")
         day, month, year = g["wd"], MONTHS.index(g["wm"]) + 1, g["wy"]
-        d = _date(int(year), month, int(day)) if year else _nearest(base, month, int(day))
+        d = _date(int(year), month, int(day)) if year else _nearest(ref, month, int(day))
         if not d:
             return m.group(0)
         n = d + delta

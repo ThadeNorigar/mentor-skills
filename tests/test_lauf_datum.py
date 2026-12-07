@@ -19,6 +19,7 @@ import lauf_datum as ld  # noqa: E402
 import lauf_pruefung as lp  # noqa: E402
 
 D = dt.date
+REF = D(2026, 12, 1)  # Bezugstag für Daten ohne Jahr
 
 
 # --- Text verschieben ------------------------------------------------------------------------
@@ -26,25 +27,25 @@ D = dt.date
 
 def test_shift_iso_dates_in_text_and_file_names():
     text = "date: 2026-11-25\nprofile: 2026-11-01-profile.md\nreview_dates: [2027-02-02]"
-    assert ld.shift_text(text, 10) == "date: 2026-12-05\nprofile: 2026-11-11-profile.md\nreview_dates: [2027-02-12]"
+    assert ld.shift_text(text, 10, REF) == "date: 2026-12-05\nprofile: 2026-11-11-profile.md\nreview_dates: [2027-02-12]"
 
 
 def test_shift_german_dates_keeps_their_form():
-    assert ld.shift_text("Teamrunde 25.11.2026, Frist 5.12., Messe 24.11., Start 01.09.", 7) == \
+    assert ld.shift_text("Teamrunde 25.11.2026, Frist 5.12., Messe 24.11., Start 01.09.", 7, REF) == \
         "Teamrunde 2.12.2026, Frist 12.12., Messe 1.12., Start 08.09."
 
 
 def test_german_date_without_year_crosses_new_year():
-    assert ld.shift_text("bis 28.12.", 10) == "bis 7.1."
+    assert ld.shift_text("bis 28.12.", 10, REF) == "bis 7.1."
 
 
 def test_shift_ics_dates():
-    assert ld.shift_text("DTSTART:20261202T100000\nUNTIL=20270224T235959", 7) == \
+    assert ld.shift_text("DTSTART:20261202T100000\nUNTIL=20270224T235959", 7, REF) == \
         "DTSTART:20261209T100000\nUNTIL=20270303T235959"
 
 
 def test_shift_dates_in_words():
-    assert ld.shift_text("Vertriebsrunde vom 26. November, Inventur am 8. Januar 2027", 10) == \
+    assert ld.shift_text("Vertriebsrunde vom 26. November, Inventur am 8. Januar 2027", 10, REF) == \
         "Vertriebsrunde vom 6. Dezember, Inventur am 18. Januar 2027"
 
 
@@ -61,12 +62,12 @@ def test_copy_keeps_bytes_and_line_ends(tmp_path):
 
 def test_no_dates_no_change():
     for text in ["Version 1.2.3", "00:05:10 Kim", "Betrag 4719", "1.13. ist kein Tag", "Note 2.5"]:
-        assert ld.shift_text(text, 30) == text
+        assert ld.shift_text(text, 30, REF) == text
 
 
 def test_shift_by_zero_is_identity():
     text = "date: 2026-11-25, am 24.11."
-    assert ld.shift_text(text, 0) == text
+    assert ld.shift_text(text, 0, REF) == text
 
 
 # --- Platzhalter in Fällen -------------------------------------------------------------------
@@ -231,3 +232,60 @@ def test_case_references_hit_existing_files_on_any_day(path):
             for line in case["script"]:
                 for ref in re.findall(r"\b[\w/-]*\d{4}-\d\d-\d\d[\w.-]*\.(?:md|vtt|txt)\b", line):
                     assert (work / ref).is_file(), f"{case['id']}: {ref} am {today}"
+
+
+# --- Lauf über Mitternacht (Bead mentor-skills-h9m.21) ------------------------------------------
+# Claude Code nimmt „Today's date“ aus der Uhr seines Prozesses. Die Umgebung des Prozesses legt
+# darum den Lauftag fest, nicht die Uhrzeit beim Start.
+
+
+def _tag_im_prozess(env: dict, jetzt: dt.datetime) -> D:
+    from zoneinfo import ZoneInfo
+    return jetzt.astimezone(ZoneInfo(env["TZ"])).date()
+
+
+ZWEI_STUNDEN = dt.timedelta(hours=2)
+
+
+@pytest.mark.parametrize("jetzt", [
+    dt.datetime(2026, 12, 6, 22, 59, tzinfo=dt.timezone.utc),   # kurz vor Mitternacht MEZ
+    dt.datetime(2026, 12, 6, 23, 30, tzinfo=dt.timezone.utc),   # Tag in MEZ gewechselt
+    dt.datetime(2026, 12, 7, 8, 0, tzinfo=dt.timezone.utc),     # Gesamtlauf über die Nacht
+    dt.datetime(2026, 12, 5, 13, 0, tzinfo=dt.timezone.utc),    # Uhr steht vor dem Lauftag
+])
+def test_claude_sieht_den_lauftag_auch_nach_mitternacht(tmp_path, monkeypatch, jetzt):
+    monkeypatch.delenv("LAUF_HEUTE", raising=False)
+    env = lauf.claude_env(tmp_path, D(2026, 12, 6), ZWEI_STUNDEN, jetzt)
+    assert _tag_im_prozess(env, jetzt) == D(2026, 12, 6)
+    # Bis zum spätesten Ende des Prozesses bleibt es der Lauftag.
+    assert _tag_im_prozess(env, jetzt + ZWEI_STUNDEN) == D(2026, 12, 6)
+
+
+@pytest.mark.parametrize("jetzt", [
+    dt.datetime(2026, 12, 7, 11, 0, tzinfo=dt.timezone.utc),    # Lauftag nur noch eine Stunde erreichbar
+    dt.datetime(2026, 12, 9, 12, 0, tzinfo=dt.timezone.utc),    # Lauftag nirgends mehr heute
+])
+def test_lauftag_ausser_reichweite_bricht_ab(tmp_path, monkeypatch, jetzt):
+    monkeypatch.delenv("LAUF_HEUTE", raising=False)
+    with pytest.raises(SystemExit, match="Lauftag"):
+        lauf.claude_env(tmp_path, D(2026, 12, 6), ZWEI_STUNDEN, jetzt)
+
+
+def test_gegenprobe_mit_lauf_heute_laesst_claude_den_echten_tag(tmp_path, monkeypatch):
+    """LAUF_HEUTE drei Wochen zurück altert die Ordner; Claude sieht dabei bewusst den echten Tag."""
+    monkeypatch.setenv("LAUF_HEUTE", "2026-11-15")
+    monkeypatch.setenv("TZ", "Europe/Berlin")
+    jetzt = dt.datetime(2026, 12, 6, 12, 0, tzinfo=dt.timezone.utc)
+    assert lauf.claude_env(tmp_path, D(2026, 11, 15), ZWEI_STUNDEN, jetzt)["TZ"] == "Europe/Berlin"
+
+
+def test_prozess_dauer_folgt_aus_den_nutzerzeilen():
+    assert lauf.max_dauer(["a", "b", "c"]) == dt.timedelta(seconds=3 * lauf.LINE_TIMEOUT + 60)
+
+
+def test_nur_eine_stelle_bestimmt_den_lauftag():
+    """Das Alte ist weg: Kein Teil des Laufs liest den Tag selbst, alle bekommen ihn von main()."""
+    quellen = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / "scripts").glob("lauf*.py")}
+    tagesquellen = [(n, m.group(0)) for n, t in quellen.items()
+                    for m in re.finditer(r"date\.today\(\)|(?<!def )heute\(\)", t)]
+    assert sorted(tagesquellen) == [("lauf.py", "heute()"), ("lauf_datum.py", "date.today()")]

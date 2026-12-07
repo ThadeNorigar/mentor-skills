@@ -121,8 +121,12 @@ Umfrage-Abstand). Damit ein Lauf in drei Monaten dasselbe prüft wie heute (h9m.
   `{heute-8:%-d.%-m.%Y}`, mit Wochentag `{heute+35@fr}` (erster Freitag ab heute+35; mo di mi do
   fr sa so). Ein Wert, der mit dem Platzhalter beginnt, steht in Anführungszeichen. Ein festes
   Datum außerhalb von Kommentaren lehnt `scripts/check.py` ab.
-- Ein vorgestellter Lauftag geht über `LAUF_HEUTE=JJJJ-MM-TT`. Claude selbst sieht weiter den
-  echten Tag; die Variable dient dem Selbsttest (`tests/test_lauf_datum.py`) und der Gegenprobe:
+- Claude Code nimmt sein Datum aus der Uhr seines Prozesses. `lauf.py` startet jeden Prozess
+  darum in einer festen Zeitzone (`TZ=Etc/GMT±h`), in der bis zu seinem spätesten Ende der
+  Lauftag gilt. Ein Lauf über Mitternacht prüft so durchgehend gegen den Tag, an dem er
+  begann. Reicht keine Zone mehr (Lauf läuft bis in den Mittag des Folgetags), bricht er ab.
+- Ein vorgestellter Lauftag geht über `LAUF_HEUTE=JJJJ-MM-TT`. Claude selbst sieht dann den
+  echten Tag, ohne feste Zeitzone; die Variable dient dem Selbsttest (`tests/test_lauf_datum.py`) und der Gegenprobe:
   `LAUF_HEUTE` drei Wochen vor heute altert die Ordner, als liefe der alte Stand drei Wochen später.
 
 ## Zusatzordner
