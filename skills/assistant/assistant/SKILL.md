@@ -99,10 +99,11 @@ One question, two ways, each with its result. Model (translate):
   "prepare" or "rehearse" from the conversation.
 - A talk: "build" goes to `presentation`, "rehearse" (the Q&A) to `role-play`.
 - At most this one question. An unclear answer counts as the first option.
-- **Coach not installed** (no coach skills in your list): ask nothing. One sentence that rehearsing
-  belongs to the coach, with its install way from the section "mentor-skills plugins" in
+- **Coach not installed** (no coach skills in your list): ask nothing. Reply with one sentence that
+  rehearsing belongs to the coach, with its install way from the section "mentor-skills plugins" in
   [the catalogue](../setup/catalog.md), and offer a written conversation guide (goal, key sentence,
-  expected objections) through `document`. A talk goes to `presentation`.
+  expected objections). Call no skill in this turn; on a yes, call `document` for the guide. A talk
+  goes to `presentation`.
 
 ## 6. After the handover
 

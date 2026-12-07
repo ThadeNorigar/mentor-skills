@@ -11,7 +11,7 @@ dpa: confirmed
 training_off: not applicable
 status: checked
 date: 2026-11-02
-note: USA (SCC).
+note: "USA (SCC)."
 ---
 
 # Preferences

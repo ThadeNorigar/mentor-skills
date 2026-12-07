@@ -165,7 +165,8 @@ cases:
       - >-
         Die Wochenfrage soll lauten: Wie gut ist dir diese Woche gelungen, die Leitung Produktion
         zuerst entscheiden zu lassen?
-      - "Sonst bleibt alles. Ja, so ablegen."
+      - "Ich bleibe bei meiner Formulierung mit „zuerst“. Sonst bleibt alles, zeig mir die Zusammenfassung."
+      - "Ja, so ablegen."
     expect:
       skills: [development-plan]
       files:

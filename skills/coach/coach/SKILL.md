@@ -146,8 +146,8 @@ After the choice and the time question, before the handover. When the newest pro
 Before you hand over to a coach skill, call the Skill tool with "pushback" for the permission only.
 
 - **Yes:** `pushback` stores it; the called skill sees `yes` and asks no more.
-- **No:** say plainly that you do not coach this way and that the assistant stays fully usable.
-  End. The next `/coach` asks again.
+- **No:** say plainly that you do not coach this way and name the assistant by that word (in
+  German: Assistent) as what stays fully usable (`/assistant`). End. The next `/coach` asks again.
 
 ## 11. Hand over
 

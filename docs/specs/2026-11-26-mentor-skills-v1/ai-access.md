@@ -67,7 +67,9 @@ Tarif bestätigt immer der Nutzer. Der Vermerk hält je Punkt fest, ob er **gele
    - Kein Vermerk in der Ablage. Stattdessen eine Zeile für den Kopierblock von `/setup`:
      „Paket geprüft: <Name>, <Datum>“. `privacy` liest sie wie den Vermerk.
    - Fehlt ein Punkt: keine Zeile, dafür der fehlende Punkt und der Link zur Einstiegsberatung.
-9. **Unbekanntes Paket** (nicht in `plans.md`, z. B. freigegebene Firmen-KI, eigener Server):
+9. **Unbekanntes Paket** (nicht in `plans.md`, z. B. ein eigenes Modell, das ein Dienstleister für
+   die Firma betreibt; ein Gateway der IT vor dem Modell eines anderen Anbieters ist das Paket
+   Company gateway):
    - Region, AVV und Training aus als Fragen stellen, mit einem Satz Erklärung je Punkt.
    - Bestätigt der Nutzer alle drei: `status: checked`, `plan: unknown`, `note`: „vom Nutzer bestätigt“.
    - Bekannt ungeeignet (Verbrauchertarife): `status: mismatch`, Grund in einem Satz, Link zur
@@ -104,7 +106,7 @@ Eigener Abschnitt, Feldnamen englisch, Text in Nutzersprache (nm6.7). Beispiele 
 | `training_off` | `confirmed` / `not applicable` / `missing` | `not applicable` |
 | `status` | `checked` / `mismatch` | `checked` |
 | `date` | Datum der Prüfung | `2026-11-26` |
-| `note` | ein Satz, z. B. „USA (SCC)“, „vom Nutzer bestätigt“ | „AVV vom Nutzer bestätigt.“ |
+| `note` | ein Satz in doppelten Anführungszeichen (er enthält oft einen Doppelpunkt), z. B. „USA (SCC)“, „vom Nutzer bestätigt“ | „AVV vom Nutzer bestätigt.“ |
 
 - `privacy` liest nur `status` (im leichten Modus die Zeile „Paket geprüft“).
 - Der Vermerk verfällt nicht. Neu geprüft wird bei Paketwechsel oder neuerer `plans.md` (Schritt 1).

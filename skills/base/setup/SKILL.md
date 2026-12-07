@@ -108,6 +108,9 @@ Look at `setup/`: no files there means **first run**, files there mean **second 
 - Excel and CSV never hold the history: a table row loses the text and the head lines. Offer a
   Markdown folder instead and leave `storage.md` as it is unless the user picks another place.
 - For every choice, call the Skill tool with "privacy" for the data-location sentence and say it.
+- `location` is the folder the user names for the entries, word for word and without a subfolder
+  added ("the vault is in vault/" gives `location: vault/`). Without a named folder it stays
+  `history/`.
 - You never move existing entries. Describe the move as a step for the user and record the old
   place in `previous-location`.
 

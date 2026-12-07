@@ -75,9 +75,11 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
      configuration counts; name the contradiction.
    - Called by `/setup`: hand back; `/setup` closes.
 
-**Unknown plan** (not in `plans.md`: a company AI approved by IT, an own server): ask region,
+**Unknown plan** (not in `plans.md`; [advice.md](advice.md), question 1, names them: an own
+server, Copilot, ChatGPT Enterprise). A gateway the IT runs in front of a model is the listed plan
+Company gateway. For an unknown plan ask region,
 DPA and training off, one sentence of explanation each. All three confirmed: `status: checked`,
-`plan: unknown`, `note: confirmed by the user.` A known unsuitable tier: `status: mismatch`, the
+`plan: unknown`, `note: "confirmed by the user."` A known unsuitable tier: `status: mismatch`, the
 reason in one sentence, then the advice; never block.
 
 **Plan change** (the user says so, or runs `/setup` again for AI access): the advice, then the
@@ -111,8 +113,10 @@ dpa: confirmed | missing
 training_off: confirmed | not applicable | missing
 status: checked | mismatch
 date: <YYYY-MM-DD of the check>
-note: <one sentence, such as "USA (SCC).">
+note: "<one sentence, such as USA (SCC).>"
 ```
+
+`note` always stands in double quotes, with no double quotes inside: it often holds a colon.
 
 A known US link of the operator goes into `note`; it does not change the status. Without a check
 yet, the note holds only `recommendation` and `plan_list_version`. The note does not expire.

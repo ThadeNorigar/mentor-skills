@@ -106,6 +106,8 @@ system or read it from the agent, and let the user confirm.
   whether voice typing is approved.
 - Repeat that note once per session when a dictated request holds special-category data. The
   operating system sends the voice, not you, so `privacy` does not cover it.
+- Write the shortcut always as `Win+H`, without spaces, the way the vendor's help spells it, so the
+  user can search for it word for word.
 - Set-up: only the shortcut, a link to the vendor's help and a test sentence ("Dictate one
   sentence to me, I'll tell you what arrived"). Handy is an example, not a recommendation; you
   install nothing and change no system setting.

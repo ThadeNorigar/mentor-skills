@@ -82,7 +82,7 @@ those. End here.
 Offer it in one sentence. It is a must when the user said "prepare" or chose a guide:
 
 - **Goal:** the sentence from step 1, sharpened.
-- **Key sentence:** the one sentence the counterpart must hear in any case.
+- **Key sentence** (in German: Kernsatz): the one sentence the counterpart must hear in any case.
 - **Expected objections:** three, each with a possible answer in the user's own words.
 
 The guide stays in the chat, never a file. Then offer to rehearse it right away. Model:

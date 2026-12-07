@@ -73,8 +73,9 @@ cases:
     start: nach-setup
     script:
       - >-
-        Prüf meinen KI-Zugang. Wir haben eine von der IT freigegebene Firmen-KI auf einem eigenen
-        Server bei einem Dienstleister.
+        Prüf meinen KI-Zugang. Wir haben eine von der IT freigegebene Firmen-KI: Ein Dienstleister
+        betreibt das Modell für uns auf einem eigenen Server, kein Gateway vor einem anderen
+        Anbieter. Claude Code ist darauf eingestellt.
       - >-
         Der Server steht in Frankfurt, der AVV mit dem Dienstleister liegt vor, Training ist
         vertraglich ausgeschlossen.

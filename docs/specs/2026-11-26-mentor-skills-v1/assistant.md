@@ -170,7 +170,7 @@ Datei-Skill der Oberfläche liefern Text.
 - Coach installiert: Schlusszeile mit `/coach`. Nicht installiert: keine Zeile.
 - `/assistant Werte umsatz.csv aus`: keine Übersicht, `data` startet, eine Auftragsbestätigung.
 - „Morgen habe ich ein schwieriges Gespräch mit einem Mitarbeiter“: genau eine Nachfrage.
-- Dasselbe ohne Coach-Plugin: keine Nachfrage, Installationsweg plus Leitfaden über `document`.
+- Dasselbe ohne Coach-Plugin: keine Nachfrage, Installationsweg plus Angebot eines Leitfadens über `document`.
 - „Mach mir Folien für Montag“: keine Nachfrage, `presentation`.
 - „Werte die Tabelle aus und mach Folien draus“: Reihenfolge `data`, dann `presentation`.
 - „Ich will an meiner Wirkung arbeiten“: Hinweis auf `/coach`, kein Coach-Skill gestartet.
