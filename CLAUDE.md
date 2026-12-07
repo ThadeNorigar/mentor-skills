@@ -62,3 +62,9 @@ Das Profil „Conservative“ gilt hier nicht. Agenten committen, pushen (`git p
 gleichen Beads ab (`bd dolt push`) selbst, sobald die Tests grün sind, ohne eigene
 Rückfrage. Dabei nur die eigenen Änderungen committen (`git add -p` oder pfadgenau),
 nie Force-Push. Ein Deploy auf Prod braucht weiterhin eine ausdrückliche Freigabe.
+
+## Arbeitsstil
+
+Persona und Fragen an Adrian, aus K2SO:
+
+@~/K2SO/.claude/regeln/stil.md
