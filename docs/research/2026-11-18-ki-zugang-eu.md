@@ -15,6 +15,8 @@ Nur Herstellerquellen (Doku, Vertragstexte). **Keine Rechtsberatung.** Gesamt-Co
 
 ## Mistral (La Plateforme / Studio)
 
+- **Korrektur 13.12.2026:** Nur `api.eu.mistral.ai` sichert Verarbeitung in der EU zu,
+  `api.mistral.ai` nicht; siehe `2026-12-13-mistral-wege.md`.
 - **Region:** „By default, your data is hosted in the European Economic Area (EEA).“ Ein US-Endpunkt ist wählbar; manche Funktionen können Daten zeitweise aus der EU bringen, siehe Subprozessorliste ([Hilfe](https://help.mistral.ai/en/articles/347629-where-do-you-store-my-data-or-my-organization-s-data)).
 - **AVV:** Die DPA „forms part of and supplements the Agreement“, gilt ab Vertragsbeginn oder ab erster Verarbeitung (§ 11.1). Unterauftragnehmer unter [trust.mistral.ai/subprocessors](https://trust.mistral.ai/subprocessors) ([DPA](https://legal.mistral.ai/terms/data-processing-addendum)).
 - **Falle Training:** Laut DPA § 2.3 darf Mistral personenbezogene Daten zum Training nutzen, „unless Customer is or has opted-out of training“. Für Pay-as-you-go heißt es nur, man könne jederzeit widersprechen ([Hilfe](https://help.mistral.ai/en/articles/347617-do-you-use-my-user-data-to-train-your-artificial-intelligence-models)). Ob Training standardmäßig an ist: unklar, Confidence 65 %, dass es an ist. **Der Skill muss den Schalter ausschalten lassen.**
