@@ -113,6 +113,8 @@ Hinweise:
   Stockholm, Mailand, Spanien, Irland und Paris; Zürich und London sind von Frankfurt aus **nicht**
   dabei ([Modellkarte](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html)).
   Das schließt die offene Frage aus `docs/research/2026-11-18-ki-zugang-eu.md`.
+- **Aufgelöst 13.12.2026:** 0,5/1,5 $ ist Large 3, für Large 4 gilt die Doku; siehe
+  `2026-12-13-mistral-wege.md`.
 - Mistral widerspricht sich: Die Preisseite nennt „Mistral Large“ mit 0,5 $ / 1,5 $
   ([mistral.ai/pricing](https://mistral.ai/pricing)), die Doku 0,70 $ / 2,10 $ für Large 4. Gerechnet
   ist mit dem höheren Wert. Ob die Preise in $ oder € gelten: Seite hat einen Umschalter, abgerufen

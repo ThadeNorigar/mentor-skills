@@ -105,6 +105,52 @@ Primärquellen. Ergänzt `2026-11-18-ki-zugang-eu.md`, `2026-11-19-souveraenes-p
   Preview. 60 %.
 - Claude Code, Claude Desktop 3P, Kiro: kein Mistral.
 
+## Mistral-Preise (Nachtrag, Ticket `mentor-skills-9r8`)
+
+Abgerufen 13.12.2026, je Mio. Token, netto, Eingabe/Ausgabe
+([Pricing](https://docs.mistral.ai/inference/pricing), [Modelle](https://docs.mistral.ai/models/overview),
+[mistral.ai/pricing](https://mistral.ai/pricing)). Euro etwa 0,85 × Dollar, Umschalter auf der Seite.
+
+| Modell | Preis | Stand |
+|---|---|---|
+| Large 4 | 0,70 / 2,10 $ (0,60 / 1,79 €), Cache 0,07 $ | aktuell |
+| Large 3 | 0,50 / 1,50 $ | abgekündigt 31.10.2026, aus 30.04.2027 |
+| Medium 3.5 | 1,50 / 7,50 $ | abgekündigt |
+| Small 4 | 0,15 / 0,60 $ | aktuell |
+| Ministral 3 14B / 8B / 3B | 0,20 / 0,15 / 0,10 $ (Ein- = Ausgabe) | aktuell |
+| Magistral Small / Medium | 0,50 / 1,50 $; 2 / 5 $ | Übersicht nennt 1.x abgekündigt (60 %) |
+| Devstral, Codestral | – | abgekündigt; Codestral aus 31.12.2026 |
+
+- `api.eu.mistral.ai`: 1,1 × Listenpreis, auch Cache
+  ([Regional inference](https://docs.mistral.ai/inference/regional-inference)).
+- Der Widerspruch aus `2026-11-19-kosten-pakete.md` ist aufgelöst: 0,5/1,5 $ ist Large 3, die
+  FAQ der Preisseite ist veraltet (90 %).
+- Kein kostenloser API-Tarif mehr: Free mode „no API usage“ (HTTP 402); Vibe Pro und Team
+  schließen API-Nutzung ein ([Usage limits](https://docs.mistral.ai/admin/billing-usage/usage-limits)). 80 %.
+- Abos: Vibe Pro 14,99 €, Vibe Team 24,99 € je Platz und Monat, netto; die Karte rechnet mit
+  2 Plätzen, ein Mindestmaß steht nirgends (75 %). Enterprise auf Anfrage.
+- Training: Vibe Free, Pro, Team voreingestellt an, abwählbar; Enterprise aus
+  ([Hilfe](https://help.mistral.ai/en/articles/455207-can-i-opt-out-of-my-input-or-output-data-being-used-for-training)).
+  API-Schalter „Anonymous improvement data“, Voreinstellung nicht belegt.
+
+## Weitere europäische Anbieter (Nachtrag)
+
+Ergänzt die Tabelle in `2026-11-19-souveraenes-paket.md` (Scaleway, OVHcloud, IONOS, STACKIT,
+Mistral, Telekom, Aleph Alpha).
+
+| Anbieter | Sitz, Eigentümer | RZ | Mistral? | Sonst | AVV, Training | Zielgruppe | Beispiel je Mio. Token |
+|---|---|---|---|---|---|---|---|
+| [Infomaniak](https://www.infomaniak.com/en/hosting/ai-services/prices) | Genf, unabhängig | eigene, Schweiz | Ministral 3 14B, Small 4 | Gemma 4, Qwen, Kimi, Apertus | keine Speicherung, kein Training; AVV nicht geprüft | Firmen, Entwickler | Small 4: 0,20 / 0,75 CHF |
+| [Berget AI](https://berget.ai/en/pricing) | Schweden, Startup | Schweden | Small 3.2 | GLM, Kimi, Gemma 4 | AVV in allen Tarifen, keine Speicherung | Firmen, Probetarif | Small 3.2: 0,30 / 0,30 € |
+| [Regolo.ai](https://www.regolo.ai/pricing) | Seeweb (IT) | eigene, Frosinone und Mailand | Small 4 | gpt-oss, Qwen, DeepSeek, Apertus | AVV Art. 28, keine Speicherung | Firmen | gpt-oss-120b: 0,20 / 0,70 € |
+| [Hetzner](https://www.hetzner.com/de/ai/inference-api/) | Deutschland, inhabergeführt | eigene, EU | nein | GLM 5.3, Kolibri 1 (Aleph Alpha); OpenAI- und Anthropic-kompatibel; seit 01.12.2026 | keine Speicherung, kein Training; AVV fürs Produkt nicht belegt | Firmen und Privat | GLM 5.3 Flash: 0,10 / 0,40 € netto |
+| [Cortecs](https://cortecs.ai/pricing) | Wien | Router über EU-Anbieter, nicht benannt | nur OCR | 150+ Modelle, auch Claude, GPT | AVV verlinkt, 3,5 % Gebühr | Firmen | Qwen3.8 27B: 0,09 / 0,36 € |
+| [Exoscale](https://www.exoscale.com/ai-cloud-infrastructure/managed-inference/) | A1 Digital (Mutter América Móvil, 80 %) | Wien, Vorschau | nein | nur Qwen3.8-27B | AVV verlinkt, keine Speicherung | Firmen | 0,40 / 2,40, Währung unklar |
+| [Nebius](https://tokenfactory.nebius.com/api/public/models_info) | Amsterdam, Nasdaq, früher Yandex | je Modell Finnland, USA oder UK | nein | gpt-oss, Qwen, DeepSeek | Zero Retention wählbar; AVV nicht geprüft | Firmen | gpt-oss-120b (FI): 0,15 / 0,60 $ |
+
+Nicht aufgenommen: Open Telekom Cloud (= Telekom LLM Hub), gridscale (kein KI-Angebot), plusserver
+(nur GPU-Server), GWDG/KISSKI (Forschung), Public AI (läuft auf AWS ohne EU-Zusage).
+
 ## Folgen für mentor-skills
 
 - `plans.md`, Kiro: „no Mistral, no own endpoints“ ergänzen.
