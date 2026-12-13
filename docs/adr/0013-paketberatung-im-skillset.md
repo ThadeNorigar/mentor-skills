@@ -1,6 +1,7 @@
 # 0013 Paketberatung im Skillset, Website zeigt nur noch die Installation
 
-**Status:** angenommen, 06.12.2026 (Adrian), Bead mentor-skills-h9m.22. Ersetzt den Teil von
+**Status:** angenommen, 06.12.2026 (Adrian), Bead mentor-skills-h9m.22. Teils ergänzt durch ADR 0014
+(Datenart als Untergrenze vor der Zuordnung, Entscheidung vor Ort durch DSB oder GF). Ersetzt den Teil von
 ADR 0009 zur Paketwahl (vier Fragen, Kosten, Einrichtung je Paket). Ort der Website und
 öffentliche Seite aus ADR 0009 bleiben.
 
