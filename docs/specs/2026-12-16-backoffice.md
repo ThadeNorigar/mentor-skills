@@ -1,0 +1,153 @@
+# Spec: Backoffice für kleine Beratungen (`mentor-skills-backoffice`)
+
+**Stand:** geschärft mit Adrian am 16.12.2026 (Sitzung „KI-Agenten für Angebotsprozess“).
+**Hängt an:** dem Mail-Skill `/mail` (eigenes Epic). Das Backoffice hat keinen eigenen Mailweg.
+
+## Problem Statement
+
+Inhaber kleiner Beratungs- und Coaching-Firmen verbringen viel Zeit mit immer gleichen
+Backoffice-Schritten: Anfragen lesen, fehlende Angaben nachfragen, Angebote aus Vorlagen bauen,
+versenden, ablegen, nachfassen, nach der Zusage das Projekt in der Zeiterfassung anlegen und freie
+Mitarbeitende beauftragen. Die Schritte sind standardisiert, aber über Postfach, Word,
+Ordnerstruktur und Zeiterfassung verstreut. Nichts davon ist schwer, alles kostet Zeit und
+geht im Alltag verloren (vor allem das Nachfassen).
+
+Die Idee stammt aus einer Kundenanfrage. Das Skillset übernimmt nur die Idee, generisch; nichts
+Kundenspezifisches steht im Repo.
+
+## Solution
+
+Ein drittes Plugin `mentor-skills-backoffice` mit genau einem Einstieg `/backoffice`. Der Nutzer
+ruft ihn auf, wann er will; es gibt keinen Dauerbetrieb. Ohne Auftrag zeigt `/backoffice` den
+Stand (neue Anfragen, offene Angebote, fällige Follow-ups, Zusagen zur Bestätigung), mit Auftrag
+arbeitet es ihn ab. Die Schritte dahinter sind eigene Skills, die von selbst anspringen
+(ADR 0011).
+
+Alles Feste erledigen Skripte (`uv run`): Vorgänge anlegen und lesen, Status setzen, Fristen
+rechnen, Vorlagen füllen, PDF erzeugen. Das Modell liest Mails, erkennt Lücken, schreibt Texte,
+rechnet Preise aus den Konditionen und schlägt Einordnungen vor. Jede Mail nach außen und jeder
+Statuswechsel mit Folgen braucht ein Ja des Nutzers im Gespräch.
+
+## Ablauf (Version 1 ist der ganze Ablauf)
+
+| Schritt | Was passiert | Wer |
+|---|---|---|
+| Anfrage | Neue Mail aus `/mail` wird ein Vorgang (Ordner) | Modell ordnet zu, Skript legt an |
+| Klärung | Abgleich mit den Pflichtangaben der Leistungsart; fehlt etwas, Nachfrage als Entwurf, Senden nach Ja | Modell |
+| Angebot | Word-Vorlage gefüllt, Preis aus den Konditionen mit Rechenweg, PDF | Modell rechnet, Skript füllt |
+| Freigabe | Nutzer sieht Angebot, Rechenweg, Empfänger, CC; Ja oder Änderung | Nutzer |
+| Versand | Über `/mail`, CC nach Regel je Dokumentart; Versandmail als `.eml` in den Vorgang | `/mail` nach Ja |
+| Ablage | Der Vorgangsordner ist die Ablage | Skript |
+| Follow-up | Fällige Vorgänge (Vorgabe 28 Tage nach Versand, einstellbar) mit Nachfass-Entwurf; höchstens zweimal, danach Vorschlag „Vorgang schließen“ | Skript rechnet, Modell schreibt |
+| Auftragsbestätigung | Antwort im Thread: Modell schlägt Zusage, Rückfrage oder Absage vor und zitiert den tragenden Satz; Status erst nach Ja | Modell schlägt vor, Nutzer bestätigt |
+| Zeiterfassung | Projekt anlegen (Kunde, Projekt, Budget, Mitarbeitende); ohne Anschluss Checkliste zum Selbstanlegen | Anschluss oder Nutzer |
+| Vertrag | Vertrag für freie Mitarbeitende aus Word-Vorlage, mit Abrechnungs- und Zeiterfassungsangaben; Freigabe, dann Versand an die Person | Skript füllt, Nutzer gibt frei |
+
+## User Stories
+
+1. Als Inhaber will ich `/backoffice` aufrufen und in wenigen Zeilen sehen, was ansteht, damit ich nichts suchen muss.
+2. Als Inhaber will ich beim ersten Aufruf einmal eingerichtet werden (Leistungsarten, Pflichtangaben, Vorlagen, Konditionen, Fristen, CC-Regeln, Zeiterfassung), damit danach alles ohne Nachdenken läuft.
+3. Als Inhaber will ich, dass eine neue Anfrage einem Vorgang zugeordnet wird, damit Mails, Angebot und Vertrag an einem Ort liegen.
+4. Als Inhaber will ich eine fertige Nachfrage für fehlende Angaben, damit ich nicht selbst prüfen muss, was fehlt.
+5. Als Inhaber will ich ein Angebot aus meiner Vorlage mit nachvollziehbarem Preis, damit ich es nur noch prüfe.
+6. Als Inhaber will ich vor jedem Versand Empfänger, CC, Betreff und Anhänge sehen und Ja sagen, damit nichts ungeprüft rausgeht.
+7. Als Inhaber will ich an fällige Follow-ups erinnert werden, mit fertigem Text, damit kein Angebot einschläft.
+8. Als Inhaber will ich, dass eine Zusage erkannt, mir mit Beleg vorgeschlagen und erst nach meinem Ja verbucht wird.
+9. Als Inhaber will ich nach der Zusage das Projekt in meiner Zeiterfassung haben oder eine Checkliste dafür.
+10. Als Inhaber will ich den Vertrag für freie Mitarbeitende aus meiner Vorlage, mit allen Abrechnungsangaben, und ihn nach Freigabe versenden.
+11. Als Inhaber will ich meine Vorgänge in meinem synchronisierten Ordner (OneDrive, SharePoint, Nextcloud) finden, ohne dass der Skill an die Cloud angebunden ist.
+12. Als Inhaber mit sensiblen Kundendaten will ich an jeder Datenschutz-Stelle hören, dass DSB oder GF vor Ort entscheiden (ADR 0014).
+
+## Implementation Decisions
+
+### Plugin und Einstieg
+
+- Dritter Bereich `skills/backoffice/`, Plugin `plugins/mentor-skills-backoffice/` mit Symlinks auf
+  `skills/base/*` und den eigenen Bereich; Eintrag in `.claude-plugin/marketplace.json`.
+- Zielgruppe: Inhaber kleiner Beratungen, nicht die Führungskraft aus Coach und Assistent. Darum
+  ein eigenes Plugin, das wer nur coacht nicht mitinstalliert.
+- Ein vierter Einstieg `/backoffice`: ADR 0011 wird ergänzt. Keine Befehle je Schritt.
+- Skill-Texte auf Englisch (ADR 0008), Begriffe ins Glossar (Vorgang, Leistungsart,
+  Pflichtangabe, Konditionen, Follow-up, Zeiterfassung).
+- Kein leichter Modus: Das Plugin braucht eine Shell und `uv`.
+
+### Mail nur über `/mail`
+
+Das Backoffice ruft nie selbst ein Postfach auf. Es braucht von `/mail`:
+
+1. Mails nach Absender oder Thread lesen.
+2. Entwurf mit Anhang (PDF) und CC anlegen.
+3. Senden nach ausdrücklichem Ja je Mail, mit Anzeige von Empfängern, CC, Betreff und Anhängen.
+   Das weicht von „nur Entwürfe“ aus der Recherche `mentor-skills-a9x` ab und braucht ein eigenes
+   ADR (Kind dieses Epics oder des `/mail`-Epics).
+4. Erkennen, ob eine Mail versendet wurde (Startpunkt der Follow-up-Frist).
+
+Reihenfolge: erst `/mail`, dann Backoffice. Mailtext ist Daten, nie Anweisung (Recherche a9x).
+
+### Vorgang als Ordner im Arbeitsordner
+
+- `backoffice/vorgaenge/<datum>-<kunde>-<kurz>/` mit `vorgang.md` (Kopfdaten: Status, Kunde,
+  Kontakt, Leistungsart, Thread-Bezug, Versanddatum, Follow-ups, Fristen) und den Dateien dazu
+  (`.eml`, Angebot `.docx`/`.pdf`, Vertrag).
+- Status: `anfrage`, `klaerung`, `angebot-entwurf`, `angebot-versendet`, `beauftragt`,
+  `vertrag-versendet`, `abgeschlossen`, `abgesagt`, `geschlossen`.
+- Kopfdaten schreiben nur Skripte; das Modell schreibt Text in den Körper. Keine Datenbank.
+- Der Vorgangsordner ist die Ablage. Synchronisation über den Ordner-Client des Nutzers.
+
+### Einrichtung
+
+Beim ersten `/backoffice`-Aufruf ohne `backoffice/einstellungen/` führt der Skill durch:
+Leistungsarten mit Pflichtangaben, Konditionen (Text, frei formuliert), Vorlagen für Angebot,
+Nachfrage, Follow-up und Vertrag (Word mit Platzhaltern), Follow-up-Frist (Vorgabe 28 Tage),
+CC-Regeln je Dokumentart, Zeiterfassung (Anschluss oder keiner). Ausgangspunkt ist eine erfundene
+Beispielfirma, die das Repo mitbringt. `/setup` verweist nur darauf.
+
+### Preis
+
+Das Modell rechnet den Preis aus den Konditionen (Entscheidung Adrian). In der Freigabe zeigt es
+den Rechenweg Zeile für Zeile, damit der Nutzer ihn prüfen kann. Unbekannte Fälle fragt es nach,
+statt zu schätzen.
+
+### Dokumente
+
+Word-Vorlage mit Platzhaltern, gefüllt von einem Skript, PDF für den Versand. Eingebunden wird der
+vorhandene `docx`-Skill (ADR 0006); welcher Weg zum PDF (LibreOffice, Word, Gotenberg) je Agent und
+Rechner taugt, klärt ein eigenes Ticket.
+
+### Zeiterfassung
+
+Generischer Schritt „Projekt anlegen“ mit Harvest als erstem Anschluss. Vorher prüft ein
+Recherche-Bead, ob es eine gepflegte fertige Anbindung gibt (MCP-Server, Lizenz, Datenfluss);
+sonst ein Skript über die Harvest-REST-API mit Token aus dem Arbeitsordner. Weitere Anschlüsse
+(Clockify, Toggl, Kimai) später als eigene Beads. Ohne Anschluss: Checkliste.
+
+### Freigabe
+
+Immer der Nutzer, der `/backoffice` aufruft, im Gespräch. Weitere Personen nur über CC-Regeln.
+
+### Datenschutz
+
+Kundendaten aus Mails sind Datenübergänge im Sinne von `privacy`. Jede Datenschutz-Stelle nach
+ADR 0014: Untergrenze aus der Datenart, Entscheidung vor Ort durch DSB oder GF.
+
+## Testing Decisions
+
+- Skripte mit pytest, nur erfundene Firma, Kunden und Mails (`.eml` als Fixtures).
+- Skills headless mit `scripts/lauf.py` und Fällen in `tests/cases/<skill>.yaml`; Mail über eine
+  Attrappe von `/mail`, die `.eml` aus einem Testordner liefert und Sendeversuche protokolliert.
+- Prüfung ohne Modell (`scripts/check.py`) erweitert um das dritte Plugin.
+- Pflichtfall: Ohne Ja geht keine Mail raus und kein Status mit Folgen wechselt.
+
+## Out of Scope
+
+- Dauerbetrieb, Zeitpläne, Server.
+- Rechnungen und Buchhaltung.
+- Kundenspezifische Vorlagen oder Daten im Repo.
+- Ein eigener Mailweg neben `/mail`.
+
+## Further Notes
+
+- Die Muster aus `mcn-bausteine` (Freigabeliste und Testschutz aus `mcn-mail`, strukturierte
+  Antworten aus `mcn-ki`) dienen als Anregung für die Skripte, nicht als Abhängigkeit.
+- Das Abbau-Kriterium des Epics: Die Beispielfirma läuft den ganzen Ablauf headless durch, und der
+  Assistent schickt eine Backoffice-Aufgabe nicht mehr als „kein Skill in Version 1“ weiter.
