@@ -1,0 +1,66 @@
+"""Landkarte docs/landkarte.html (mentor-skills-nn1) gegen den Ist-Stand der Skills.
+
+Die Karte trägt ihre Daten als JSON-Block `<script type="application/json" id="skills-data">`.
+Geprüft wird: jeder Skill-Ordner erscheint genau einmal, kein Skill ist erfunden, und die
+Aufrufe auf der Karte stimmen mit den Aufrufzeilen der SKILL.md überein.
+"""
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+KARTE = ROOT / "docs" / "landkarte.html"
+CALL = re.compile(r'Skill tool with\s+"([a-z-]+)"')
+
+
+def skill_folders() -> dict[str, Path]:
+    return {p.parent.name: p.parent for p in sorted((ROOT / "skills").glob("*/*/SKILL.md"))}
+
+
+def karte() -> dict:
+    text = KARTE.read_text(encoding="utf-8")
+    m = re.search(r'<script type="application/json" id="skills-data">(.*?)</script>', text, re.DOTALL)
+    assert m, "JSON-Block skills-data fehlt"
+    return json.loads(m.group(1))
+
+
+def test_html_rahmen():
+    text = KARTE.read_text(encoding="utf-8")
+    assert text.startswith("<!doctype html>")
+    for needle in ('<html lang="de">', '<meta charset="utf-8">', 'name="viewport"', "<title>"):
+        assert needle in text, needle
+    assert not re.search(r'<(script|link)[^>]+(src|href)="https?://', text), "alles inline, nichts von außen"
+
+
+def test_jeder_skill_genau_einmal():
+    data = karte()
+    ids = [s["id"] for s in data["skills"]]
+    assert len(ids) == len(set(ids)), "Skill doppelt auf der Karte"
+    assert set(ids) == set(skill_folders()), "Karte und skills/*/ weichen ab"
+
+
+def test_bereich_wie_ordner():
+    folders = skill_folders()
+    area = {"base": "basis", "assistant": "assistent", "coach": "coach"}
+    for s in karte()["skills"]:
+        assert s["bereich"] == area[folders[s["id"]].parent.name], s["id"]
+
+
+@pytest.mark.parametrize("name", sorted(skill_folders()))
+def test_aufrufe_wie_skill_md(name):
+    skill = {s["id"]: s for s in karte()["skills"]}[name]
+    text = (skill_folders()[name] / "SKILL.md").read_text(encoding="utf-8")
+    calls = set(CALL.findall(text)) - {name}
+    fremd = {f["id"] for f in karte()["fremd"]}
+    assert set(skill.get("ruft", [])) == calls - fremd, name
+    # Fremd-Skills: jede Aufrufzeile steht auf der Karte; data nutzt xlsx über setup/tools.md ohne Aufrufzeile.
+    assert calls & fremd <= set(skill.get("nutzt", [])), name
+
+
+def test_jeder_skill_hat_platz_und_text():
+    for s in karte()["skills"]:
+        for key in ("titel", "zweck", "start", "x", "y"):
+            assert s.get(key) not in (None, ""), f"{s['id']}: {key} fehlt"
