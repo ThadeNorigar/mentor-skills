@@ -25,6 +25,7 @@ Die Spalte **English** ist verbindlich für die Skill-Texte (ADR 0008); die Erkl
 | **Ablage** | storage | Der vom Nutzer gewählte Ort für seinen Coaching-Verlauf (Markdown-Ordner, Obsidian, Nextcloud, Notion …). Beschrieben in einer Ablage-Anleitung. | Vault, Speicher, Backend |
 | **Ablage-Anleitung** | storage guide | Vom Setup geschriebene Prosa-Datei „so legst du hier ab“, die alle Skills lesen (Muster: Matts `issue-tracker.md`). | Adapter, Konfig |
 | **Datenübergang** | data handover | Moment, in dem Daten den Ort wechseln: eine Datei wird eingelesen, etwas kommt in die Ablage, etwas geht nach außen. Nur hier greift der Datenschutz-Baustein. | Upload, Datenfluss |
+| **Ja je Versand** | yes per send | Ausdrückliche Zustimmung des Nutzers zu genau einem Versand nach dessen Vorschau (Empfänger, Inhalt, Anhänge). Gilt nicht für weitere Versände; nach jeder Änderung neue Vorschau (Datenschutz-Baustein, ADR 0015). | Pauschalfreigabe, Auto-Senden |
 | **Gegenwind** | pushback | Grundhaltung und Coach-Skill: Selbstbilder hinterfragen statt bestätigen. Jeder Coach-Skill ruft ihn auf. | Grilling (das ist Matts Begriff) |
 | **Grundstufe** | base level | Die feste Stärke des Gegenwinds für alle Nutzer. Nur Belege heben sie, neue Belege senken sie wieder. | Level, Härtegrad |
 | **Spiegel** | mirror | Höchste Stufe des Gegenwinds, vom Nutzer eingeschaltet: prüft jede Erklärung zum eigenen Handeln, ob sie die Ursache außen sieht, sich innen abwertet oder eine Wahl benennt. Hart am Satz, nie an der Person. | Responsibility Process (Marke), Brutal-Modus |

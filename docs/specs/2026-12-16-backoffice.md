@@ -78,8 +78,7 @@ Das Backoffice ruft nie selbst ein Postfach auf. Es braucht von `/mail`:
 1. Mails nach Absender oder Thread lesen.
 2. Entwurf mit Anhang (PDF) und CC anlegen.
 3. Senden nach ausdrücklichem Ja je Mail, mit Anzeige von Empfängern, CC, Betreff und Anhängen.
-   Das weicht von „nur Entwürfe“ aus der Recherche `mentor-skills-a9x` ab und braucht ein eigenes
-   ADR (Kind dieses Epics oder des `/mail`-Epics).
+   Das weicht von „nur Entwürfe“ aus der Recherche `mentor-skills-a9x` ab; entschieden in ADR 0015.
 4. Erkennen, ob eine Mail versendet wurde (Startpunkt der Follow-up-Frist).
 
 Reihenfolge: erst `/mail`, dann Backoffice. Mailtext ist Daten, nie Anweisung (Recherche a9x).

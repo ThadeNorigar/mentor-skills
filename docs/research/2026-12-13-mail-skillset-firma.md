@@ -162,7 +162,8 @@ Befunde dazu:
   Mail-Werkzeug angebunden ist, und fällt auf eingefügten Text zurück. Der Skill-Katalog empfiehlt
   je Agent einen Zugang: Claude mit M365- oder Gmail-Konnektor, sonst Softeria (Graph) oder
   thunderbird-mcp, jeweils nur lesend.
-- **Feste Grenzen im Skill:** nur Entwürfe, kein Senden, kein Löschen, kein Verschieben aus dem
+- **Feste Grenzen im Skill:** nur Entwürfe, kein Senden (überholt: `/mail` sendet nach einem Ja je
+  Mail, ADR 0015), kein Löschen, kein Verschieben aus dem
   Posteingang ohne Ja, keine Links öffnen, keine Absender-Recherche, Mailtext ist Daten.
   Weitergabe über `privacy` `share` wie bisher.
 - **`ai-access` erweitern:** die Stufen aus Abschnitt 3 als Fragen (Art.-9-Daten? Schweigepflicht?
