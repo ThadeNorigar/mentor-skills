@@ -3,7 +3,7 @@
 Prüft alle SKILL.md und Manifeste nach der Spec Version 1, „Billige Prüfung ohne Modell“:
 Kopf, Sperrfelder der Einstiege, Plugin-Ordner mit Symlinks, Marketplace, fremde Marken,
 Plugin-Präfixe, Testfall-Dateien ohne Skill, Rückfall-Kurzregeln bei Aufrufen von privacy und
-escalation (Wortlaut in docs/agents/fallback-rules.md). Aufruf: `uv run python scripts/check.py [repo-wurzel]`. Exit 1 bei Fehlern.
+escalation (Wortlaut in docs/agents/fallback-rules.md), Entscheidung vor Ort (ADR 0014). Aufruf: `uv run python scripts/check.py [repo-wurzel]`. Exit 1 bei Fehlern.
 """
 
 from __future__ import annotations
@@ -232,6 +232,39 @@ def check_cases(root: Path, skills: dict[str, list[Path]]) -> list[str]:
     return errs
 
 
+# ADR 0014: Ob etwas datenschutzrechtlich erlaubt ist, entscheiden DSB oder GF vor Ort. Die Skills
+# mit eigener Entscheidungsstelle verweisen auf den Baustein; kein Skill erteilt selbst eine Erlaubnis.
+WHO_DECIDES = Path("skills/base/privacy/who-decides.md")
+DECIDERS = ("ai-access", "privacy", "setup", "escalation", "stakeholder-survey", "talk-to-ai")
+PERMISSIONS = [
+    re.compile(r"\bfine for most work\b", re.IGNORECASE),
+    re.compile(r"\bGDPR[- ]compliant\b(?!\?)", re.IGNORECASE),
+    re.compile(r"\b(?:you|they|the user|users) may\b", re.IGNORECASE),
+    re.compile(r"\b(?:darf|dürfen)\b", re.IGNORECASE),
+]
+
+
+def check_who_decides(root: Path, skills: dict[str, list[Path]]) -> list[str]:
+    errs = []
+    if (root / WHO_DECIDES).is_file():
+        for area, folders in skills.items():
+            for folder in folders:
+                if folder.name not in DECIDERS:
+                    continue
+                texts = (p.read_text(encoding="utf-8") for p in folder.rglob("*.md"))
+                if not any(WHO_DECIDES.name in text for text in texts):
+                    errs.append(f"skills/{area}/{folder.name}: decision point without link to {WHO_DECIDES.name}")
+    for area, folders in skills.items():
+        for folder in folders:
+            for path in sorted(folder.rglob("*.md")):
+                text = path.read_text(encoding="utf-8")
+                for pattern in PERMISSIONS:
+                    for m in pattern.finditer(text):
+                        errs.append(f"{path.relative_to(root)}: own permission '{m.group(0)}', "
+                                    f"say who decides instead ({WHO_DECIDES.name})")
+    return errs
+
+
 def check(root: Path) -> list[str]:
     root = Path(root)
     skills = skill_dirs(root)
@@ -244,6 +277,7 @@ def check(root: Path) -> list[str]:
     errs += check_text(root)
     errs += check_cases(root, skills)
     errs += check_fallbacks(root, skills)
+    errs += check_who_decides(root, skills)
     return errs
 
 

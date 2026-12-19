@@ -40,7 +40,7 @@ create nothing in `setup/`.
 
   Before you read the data file, call the Skill tool with "privacy" for the handover "read".
 
-  Then read it through the spreadsheet skill. CSV and plain-text tables you may read yourself.
+  Then read it through the spreadsheet skill. CSV and plain-text tables you read yourself.
 - **A table pasted into the chat:** already in front of you; no handover, no privacy call.
 - **Google Sheets:** ask for an export as .xlsx or .csv. If `setup/tools.md` records the cloud
   connection as approved, read it directly; if approval is open, help with the request mail from

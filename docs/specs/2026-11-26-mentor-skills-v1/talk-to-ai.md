@@ -162,11 +162,14 @@ Dauer: eine Aufgabe, etwa 10 bis 15 Minuten (Schätzung, nicht gemessen).
   | Word/Outlook (M365) | Diktieren-Knopf | Microsoft-Cloud | wie Win+H |
   | Linux | nichts eingebaut; nerd-dictation (nicht geprüft) | lokal | nur nennen |
 
-- **Datenschutzhinweis zu Win+H**, Muster:
+- **Datenschutzhinweis zu Win+H**, Muster (seit ADR 0014 ohne eigenes Urteil, die Entscheidung
+  liegt vor Ort, Baustein `skills/base/privacy/who-decides.md`):
 
   ```
-  Win+H sends your voice to Microsoft to turn it into text. Fine for most work. For anything about
-  other people's health, staff matters or confidential deals, use a local app such as Handy instead.
+  Win+H sends your voice to Microsoft to turn it into text. Whether that suits your work is for
+  your data protection officer to decide, or your management if there is none. For other people's
+  health, staff matters or confidential deals, a local app such as Handy keeps your voice on your
+  computer.
   ```
 
 - **Wann der Hinweis kommt:** einmal beim ersten Zeigen von Win+H. Zusätzlich einmal je Sitzung,

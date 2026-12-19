@@ -155,9 +155,11 @@ Name anonymity honestly, one sentence per channel, before the user confirms:
 
 For the history say "without names", never "anonymised".
 
-When staff are among the respondents, once per session: surveys of employees in a company often
-concern the works council or HR. No blocker, no legal advice; if the user asks whether they may,
-that is a stage 3 question for `escalation`.
+When staff are among the respondents, once per session, say: whether the company runs a survey
+of its staff is for the data protection officer to decide, or the management if there is none;
+it often concerns the works council or HR too. Add the reason from the staff survey pattern in
+[who-decides.md](../privacy/who-decides.md) (an on-site decision). No blocker, no legal advice; a
+question whether the survey is allowed is a stage 3 question for `escalation`.
 
 ### 6.6 Preview and yes
 
@@ -168,7 +170,8 @@ Writing to the coaching history: other people by role, never by name; their spec
 Sending anything out: list the people and special-category data it contains, then wait for a yes for this one send. A mail for the user to send that names other people counts as sending; give its text only after the yes.
 
 In the preview, name the recipients as roles and count, and say whether answers arrive
-anonymously. Model (translate):
+anonymously. The preview describes; the survey text itself, subject line included, follows only
+after the yes. Model (translate):
 
 > Before this goes out, to: 6 people (2 peers, 4 from your team), by mail
 > - People: no names in the text

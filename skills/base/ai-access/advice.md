@@ -18,8 +18,9 @@ skip any the user has already answered. Offer the answers below in the user's wo
      **unknown plan**. Add: ask IT whether it loads skills in the `SKILL.md` format and may write
      files.
    - None → questions 2 to 4.
-2. **Operator:** "Who may process your conversations technically?" Add: a data centre in Frankfurt
-   does not protect against US authorities if Amazon, Microsoft or Google run it (CLOUD Act).
+2. **Operator:** "Which operator is cleared to process your conversations technically?" This is
+   an on-site decision: say who decides and why, as in [who-decides.md](../privacy/who-decides.md) (pattern: US operator,
+   EU data centre). The user answers with that decision.
    - `eu-company`: only European companies, in Europe. No US company sees the content; a little
      more setup, and the model is less sensitive in conversation than the best-known ones.
    - `eu-place`: a data centre in Europe is enough, also with a US operator. Stronger models.

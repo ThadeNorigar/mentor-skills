@@ -351,3 +351,48 @@ def test_wrapped_call_line_still_needs_fallback(repo):
     path = repo / "skills/coach/check-in/SKILL.md"
     path.write_text(path.read_text() + 'Then call the Skill tool with\n  "escalation" as stage 3.\n')
     assert any("check-in" in e and "escalation fallback" in e for e in errors(repo))
+
+
+# --- Entscheidung vor Ort (mentor-skills-8jf.2, ADR 0014) ---------------
+
+
+def write_who_decides(repo):
+    (repo / "skills/base/privacy/who-decides.md").write_text("# Who decides\n", encoding="utf-8")
+
+
+def test_decider_without_who_decides_link(repo):
+    write_who_decides(repo)
+    errs = errors(repo)
+    for name in ("privacy", "setup"):
+        assert any(f"skills/base/{name}" in e and "who-decides.md" in e for e in errs)
+    for name in ("privacy", "setup"):
+        path = repo / f"skills/base/{name}/SKILL.md"
+        path.write_text(path.read_text() + "\nSay who decides, as in [who decides](../privacy/who-decides.md).\n")
+    assert errors(repo) == []
+
+
+def test_deciders_unchecked_without_block(repo):
+    assert errors(repo) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Win+H sends your voice to Microsoft. Fine for most work.",
+        "The user may go on working.",
+        "If they may send it, go on.",
+        "You may share it with the team.",
+        "Plan A is GDPR-compliant.",
+        "Das darf der Nutzer selbst.",
+    ],
+)
+def test_own_permission_wording(repo, line):
+    path = repo / "skills/assistant/minutes/SKILL.md"
+    path.write_text(path.read_text() + f"\n{line}\n")
+    assert any("minutes" in e and "permission" in e for e in errors(repo))
+
+
+def test_quoted_user_questions_pass(repo):
+    path = repo / "skills/base/privacy/SKILL.md"
+    path.write_text(path.read_text() + '\nLegal questions ("May I do this?", "Is this GDPR-compliant?") go on.\n')
+    assert errors(repo) == []

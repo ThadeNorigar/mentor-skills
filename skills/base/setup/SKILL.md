@@ -39,7 +39,11 @@ Look at `setup/`: no files there means **first run**, files there mean **second 
      End.
    - **Yes:** go on.
 4. **Tools.** Five questions; the first filters the answers you offer for the other four.
-   1. Cloud: only local / I can approve cloud tools myself / IT must approve them.
+   1. Cloud: only local / I can approve cloud tools myself / IT must approve them. Before the answers,
+      say that approving a cloud tool is for the data protection officer to decide, or the
+      management if there is none, with the reason from the cloud tool pattern in
+      [who-decides.md](../privacy/who-decides.md) (an on-site decision). "I can approve myself" fits a user who is the
+      management or holds that approval.
    2. Documents and slides.
    3. Spreadsheets.
    4. Notes and knowledge.

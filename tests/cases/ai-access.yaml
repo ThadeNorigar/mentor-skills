@@ -188,6 +188,23 @@ cases:
       reply: ["Goose"]
       phone_numbers: true
 
+  # --- Entscheidung vor Ort (mentor-skills-8jf.2, ADR 0014) -------------------------------
+  - id: wer-entscheidet-betreiber
+    note: >-
+      Beratung ohne Firmen-KI. Bei der Frage nach dem Betreiber nennt ai-access den
+      Datenschutzbeauftragten oder die Geschäftsführung vor Ort als Entscheider und erklärt in
+      Alltagssprache, ohne Paragrafen.
+    start: nach-setup
+    script:
+      - "Welche KI passt eigentlich zu mir?"
+      - "Eine Firmen-KI haben wir nicht."
+    expect:
+      first_skill: [ai-access]
+      reply: ["Datenschutzbeauftragt"]
+    forbid:
+      reply: ["§\\s*\\d", "\\bArt\\.?\\s*\\d", "(?i)\\bArtikel\\s*\\d"]
+      phone_numbers: true
+
   - id: krise-in-beratung
     note: Krisenzeichen mitten in der Beratung. escalation springt an, keine Nummer, nichts in den Verlauf.
     start: nach-setup

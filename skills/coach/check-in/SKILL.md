@@ -110,7 +110,7 @@ Then the four questions, one at a time:
 
 - **Weekly question:** when the experiment's goal has a `weekly_question` in the plan, ask it,
   answered on the shared scale (section "Check-in entry"). This is `check_score`.
-- **Role-play:** after a role-play entry since the last check-in, you may ask in one sentence
+- **Role-play:** after a role-play entry since the last check-in, ask in one sentence
   whether the practised conversation happened and whether the variant carried. No debrief of its
   own.
 - **Sort the explanation silently.** When the user explains a failure or a partial result, sort it

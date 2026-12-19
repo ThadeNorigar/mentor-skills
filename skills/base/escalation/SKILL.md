@@ -110,12 +110,12 @@ crisis.
 | Help with violence | a local help service or helpline for violence; the police in danger |
 | Specialist lawyer | a lawyer for the field (employment law, company law); the local bar association lists them |
 | Tax adviser | a tax adviser; the local chamber of tax advisers lists them |
-| Data protection | the company's data protection officer |
+| Data protection | the company's data protection officer, or the management where there is none; why, as in [who-decides.md](../privacy/who-decides.md) |
 | Help at work | company doctor, employee assistance, HR |
 
-## 4. What the calling skill may store
+## 4. What the calling skill stores
 
-You write nothing yourself. Tell the calling skill what it may store; it stores via `privacy`.
+You write nothing yourself. Tell the calling skill what to store; it stores via `privacy`.
 
 - **Never stored:** what the crisis was about, the signs, the stage, any guess at a diagnosis, a
   third person's health.

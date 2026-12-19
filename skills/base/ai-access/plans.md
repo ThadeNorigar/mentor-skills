@@ -4,8 +4,8 @@ List date: **2026-12-06**. Write this date as `plan_list_version`. Which plan fi
 [advice.md](advice.md).
 
 A **plan** is agent + model provider + tier. It is checked when three points hold: region,
-data processing agreement (DPA), training off. "Read" fields are configuration fields you may
-read; everything else the user confirms. "Runs in" names the agents the plan works in.
+data processing agreement (DPA), training off. "Read" fields are configuration fields you read;
+everything else the user confirms. "Runs in" names the agents the plan works in.
 "Company only" plans count only when the user's company approved them. "Setup" is for the user to
 follow; you guide, the user types every key into the agent's own settings, never into the chat.
 
@@ -20,7 +20,7 @@ follow; you guide, the user types every key into the agent's own settings, never
   Configure Third-Party Inference.
 - DPA: part of the AWS service terms, no separate step.
 - Training switch: none, Bedrock does not train on prompts. Write `training_off: not applicable`.
-- Independence: low. GDPR-compliant, but Amazon and Anthropic are US companies.
+- Independence: low. EU region and DPA, but Amazon and Anthropic are US companies.
 - Setup effort: high, one to two hours with help. On Windows the install needs administrator rights.
 - Setup:
   1. Create an AWS account. In the Bedrock console enable the Anthropic models (use case form),
@@ -128,7 +128,7 @@ follow; you guide, the user types every key into the agent's own settings, never
 - Training switch: none, content of enterprise users is not used. `training_off: not applicable`.
 - Independence: low. AWS and the model makers are US companies.
 - Setup effort: as Bedrock, plus a fixed monthly fee. Hint: Kiro is a code editor, and it cannot
-  lock the three entries, so they may start on their own.
+  lock the three entries, so they can start on their own.
 - Setup: the IT adds the user to Kiro with the Frankfurt profile; install Kiro, sign in through
   the company, pick a fixed EU model.
 - Note: AWS is a US company.

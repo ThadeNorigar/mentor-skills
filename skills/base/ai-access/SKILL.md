@@ -68,9 +68,12 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
    and switch names as `plans.md` gives them, untranslated: the user looks for that label.
 6. **Result.** Write the plan note, then:
    - All three points hold: `status: checked` and one sentence: "Checked. From now on the
-     assistant reads your files without a notice."
+     assistant reads your files without a notice." Add that which files about other people go
+     into the AI stays an on-site decision, as in [who-decides.md](../privacy/who-decides.md).
    - A point is missing: `status: mismatch`, name the point and one next step (switch it off,
-     pick the `eu.` profile, or a plan from the advice). The user may go on working.
+     pick the `eu.` profile, or a plan from the advice). The user goes on working. Whether
+     to keep using this plan until then is an on-site decision: say who decides and why, as in
+     [who-decides.md](../privacy/who-decides.md).
    - Read contradicts confirmed (the user says EU, the configuration shows `global.`): the
      configuration counts; name the contradiction.
    - Called by `/setup`: hand back; `/setup` closes.

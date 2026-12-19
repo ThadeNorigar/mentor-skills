@@ -98,12 +98,15 @@ system or read it from the agent, and let the user confirm.
 | Linux | nothing built in; local tools exist (not checked) | on the device |
 
 - When you first show Win+H or the Dictate button, add (translate):
-  > Win+H sends your voice to Microsoft to turn it into text. Fine for most work. For anything
-  > about other people's health, staff matters or confidential deals, use a local app such as
-  > Handy instead.
+  > Win+H sends your voice to Microsoft to turn it into text. Whether that suits your work is for
+  > your data protection officer to decide, or your management if there is none. For other
+  > people's health, staff matters or confidential deals, a local app such as Handy keeps your
+  > voice on your computer.
 
-  With Microsoft 365 in `setup/tools.md`, soften it: the company uses Microsoft anyway; ask IT
-  whether voice typing is approved.
+  This is an on-site decision, explained as in [who-decides.md](../privacy/who-decides.md) (pattern: voice typing).
+
+  With Microsoft 365 in `setup/tools.md`, soften it: the company uses Microsoft anyway, and IT
+  knows whether the on-site decision covers voice typing.
 - Repeat that note once per session when a dictated request holds special-category data. The
   operating system sends the voice, not you, so `privacy` does not cover it.
 - Write the shortcut always as `Win+H`, without spaces, the way the vendor's help spells it, so the
