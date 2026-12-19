@@ -9,7 +9,7 @@
   --bg:#f6f3ec; --paper:#fffdf8; --ink:#1d1b17; --ink2:#5b564c; --line:#d9d2c3; --soft:#ece6d8;
   --accent:#2f4bd1; --hl:#e8590c; --hlsoft:#fff1e6;
   --k-einrichtung:#be123c; --k-einstieg:#2f4bd1; --k-coach:#c2410c; --k-assistent:#0f766e;
-  --k-baustein:#7c3aed; --k-fremd:#57534e;
+  --k-baustein:#7c3aed; --k-fremd:#57534e; --k-geplant:#a16207;
   --serif:"Fraunces", Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
   --sans:"IBM Plex Sans", "Segoe UI", -apple-system, "Helvetica Neue", Arial, system-ui, sans-serif;
   --mono:"IBM Plex Mono", Consolas, "SFMono-Regular", Menlo, "Liberation Mono", monospace;
@@ -20,7 +20,7 @@
     --bg:#16151a; --paper:#1f1e24; --ink:#ece8df; --ink2:#a8a29a; --line:#3a3842; --soft:#2a2930;
     --accent:#8ea2ff; --hl:#ff9a52; --hlsoft:#3a2a1e;
     --k-einrichtung:#fb7185; --k-einstieg:#8ea2ff; --k-coach:#fb923c; --k-assistent:#2dd4bf;
-    --k-baustein:#c4b5fd; --k-fremd:#d6d3d1;
+    --k-baustein:#c4b5fd; --k-fremd:#d6d3d1; --k-geplant:#facc15;
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
   }
 }
@@ -28,7 +28,7 @@
   --bg:#16151a; --paper:#1f1e24; --ink:#ece8df; --ink2:#a8a29a; --line:#3a3842; --soft:#2a2930;
   --accent:#8ea2ff; --hl:#ff9a52; --hlsoft:#3a2a1e;
   --k-einrichtung:#fb7185; --k-einstieg:#8ea2ff; --k-coach:#fb923c; --k-assistent:#2dd4bf;
-  --k-baustein:#c4b5fd; --k-fremd:#d6d3d1;
+  --k-baustein:#c4b5fd; --k-fremd:#d6d3d1; --k-geplant:#facc15;
   --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
 }
 *{box-sizing:border-box}
@@ -116,6 +116,8 @@ section.block{padding:44px 0 12px;scroll-margin-top:60px}
 #map .node.start rect.box{fill:var(--ink)}
 #map .node.start .lbl{fill:var(--paper)}
 #map .node.fremd rect.box{fill:var(--bg);stroke-dasharray:2 3}
+#map .node.geplant rect.box{fill:var(--bg);stroke-dasharray:6 4;stroke:var(--k-geplant)}
+#map .node.geplant .lbl{fill:var(--ink2)}
 #map .edge{fill:none;stroke:var(--ink2);stroke-width:1.4;opacity:.75;transition:opacity .2s,stroke .2s}
 #map .edge.dash{stroke-dasharray:5 5}
 #map .elabel{font:500 11px var(--sans);fill:var(--ink2)}
@@ -191,7 +193,7 @@ aside.drawer.open{transform:none}
 
 <main class="wrap">
   <section class="hero">
-    <div class="eyebrow">mentor-skills · Version 1 · 18 Skills · Stand 19.12.2026</div>
+    <div class="eyebrow">mentor-skills · Version 1 · 18 Skills, 2 in Planung · Stand 19.12.2026</div>
     <h1>Welcher Skill, wann, in welcher Reihenfolge.</h1>
     <p class="lead">Selbstcoaching und ein persönlicher Assistent für Führungskräfte, in zwei Plugins mit gemeinsamer Basis. Drei Skills starten Sie selbst, alle anderen springen an, wenn Sie in eigenen Worten sagen, was Sie brauchen. Jede Karte und jeder Knoten ist anklickbar.</p>
     <div class="facts">
@@ -214,10 +216,10 @@ aside.drawer.open{transform:none}
 
   <section class="block" id="landkarte">
     <h2>Landkarte</h2>
-    <p class="sub">Der Weg läuft von links nach rechts: einmal einrichten, dann an der Weiche zum Coach oder zum Assistenten. Gestrichelte Knoten sind Weichen, keine Skills. Einen Weg wählen hebt ihn hervor; ein Klick auf einen Knoten öffnet die Details.</p>
+    <p class="sub">Der Weg läuft von links nach rechts: einmal einrichten, dann an der Weiche zum Coach oder zum Assistenten. Gestrichelte Knoten sind Weichen, keine Skills; die Zeile „In Planung“ zeigt, was noch nicht gebaut ist. Einen Weg wählen hebt ihn hervor; ein Klick auf einen Knoten öffnet die Details.</p>
     <div class="pathbar" id="pathbar"></div>
     <div class="card mapcard">
-      <svg id="map" viewBox="0 88 1180 682" role="img" aria-label="Landkarte der mentor-skills"></svg>
+      <svg id="map" viewBox="0 88 1180 746" role="img" aria-label="Landkarte der mentor-skills"></svg>
     </div>
     <div class="legend" id="legend"></div>
     <p class="mapnote">Auf dem Handy seitlich wischen, um die ganze Karte zu sehen.</p>
@@ -256,7 +258,7 @@ aside.drawer.open{transform:none}
 
   <section class="block" id="katalog">
     <h2>Katalog</h2>
-    <p class="sub">Alle 18 Skills von Version 1 und die vier Fremd-Skills für Dateien, nach Rolle gefiltert. Die Basis steckt in beiden Plugins; Coach und Assistent lassen sich einzeln installieren.</p>
+    <p class="sub">Alle 18 Skills von Version 1, die vier Fremd-Skills für Dateien und was in Planung ist, nach Rolle gefiltert. Die Basis steckt in beiden Plugins; Coach und Assistent lassen sich einzeln installieren.</p>
     <div class="filters" id="filters"><input class="search" id="search" type="search" placeholder="Suchen, z. B. Folien, Protokoll, Ziel …" aria-label="Skills durchsuchen"></div>
     <div class="grid" id="grid"></div>
   </section>
@@ -340,6 +342,14 @@ aside.drawer.open{transform:none}
     {"id":"docx","titel":"Word","fuer":"Dokumente"},
     {"id":"pdf","titel":"PDF","fuer":"Dokumente"},
     {"id":"xlsx","titel":"Excel und CSV","fuer":"Daten"}
+  ],
+  "geplant": [
+    {"id":"backoffice","titel":"Backoffice","start":"/backoffice",
+     "zweck":"Ein drittes Plugin für kleine Beratungs- und Coaching-Firmen: Anfrage zuordnen und fehlende Angaben klären, Angebot aus Ihrer Word-Vorlage mit nachvollziehbarem Preis, Versand nach Ihrem Ja, Nachfassen nach Frist, Auftragsbestätigung.",
+     "stand":"Spec geschärft im Dezember 2026; der Bau beginnt nach dem Mail-Skill, denn das Backoffice verschickt nur über ihn."},
+    {"id":"mail","titel":"Mail","start":"/mail",
+     "zweck":"Liest Mails nach Absender oder Verlauf, legt Antwortentwürfe mit Anhang und CC an und sendet nur nach Ihrem Ja je Mail. Der Text einer Mail gilt als Inhalt, nie als Anweisung an die KI.",
+     "stand":"Recherche zu fertigen Bausteinen und Datenschutz liegt vor; als Nächstes folgen die Entscheidung zum Senden und die Spec."}
   ]
 }
 </script>
@@ -350,13 +360,15 @@ aside.drawer.open{transform:none}
 const DATA = JSON.parse(document.getElementById("skills-data").textContent);
 const S = Object.fromEntries(DATA.skills.map(s => [s.id, s]));
 const F = Object.fromEntries(DATA.fremd.map(f => [f.id, f]));
+const G = Object.fromEntries(DATA.geplant.map(g => [g.id, g]));
 const KAT = {
   einrichtung:{name:"Einrichtung", farbe:"--k-einrichtung"},
   einstieg:{name:"Einstieg", farbe:"--k-einstieg"},
   coach:{name:"Coaching", farbe:"--k-coach"},
   assistent:{name:"Assistent", farbe:"--k-assistent"},
   baustein:{name:"Baustein", farbe:"--k-baustein"},
-  fremd:{name:"Fremd-Skill", farbe:"--k-fremd"}
+  fremd:{name:"Fremd-Skill", farbe:"--k-fremd"},
+  geplant:{name:"Geplant", farbe:"--k-geplant"}
 };
 const ORDNER = {basis:"base", coach:"coach", assistent:"assistant"};
 const PLUGIN = {basis:"in beiden Plugins", coach:"Plugin mentor-skills-coach", assistent:"Plugin mentor-skills-assistant"};
@@ -396,7 +408,9 @@ const N = [
   {id:"pptx",f:"pptx",x:330,y:716,w:150,h:38},
   {id:"docx",f:"docx",x:500,y:716,w:150,h:38},
   {id:"pdf",f:"pdf",x:670,y:716,w:150,h:38},
-  {id:"xlsx",f:"xlsx",x:840,y:716,w:150,h:38}
+  {id:"xlsx",f:"xlsx",x:840,y:716,w:150,h:38},
+  {id:"backoffice",g:"backoffice",x:330,y:780,w:150,h:38},
+  {id:"mail",g:"mail",x:580,y:780,w:150,h:38}
 ];
 const E = [
   {a:"sie",b:"setup",p:[[90,326],[110,326]]},
@@ -418,7 +432,8 @@ const E = [
   {a:"f2",b:"minutes",p:[[720,480],[745,480],[745,540],[770,540]]},
   {a:"f2",b:"talk-to-ai",p:[[720,480],[745,480],[745,594],[770,594]]},
   {a:"minutes",b:"tasks",p:[[920,540],[985,540]],l:"auf Wunsch",lx:926,ly:532},
-  {a:"data",b:"presentation",p:[[920,486],[945,486],[945,378],[920,378]],dash:true,l:"Zahlen für Folien",lx:953,ly:436}
+  {a:"data",b:"presentation",p:[[920,486],[945,486],[945,378],[920,378]],dash:true,l:"Zahlen für Folien",lx:953,ly:436},
+  {a:"backoffice",b:"mail",p:[[480,799],[580,799]],dash:true,l:"sendet über",lx:497,ly:791}
 ];
 
 const PFADE = {
@@ -434,7 +449,7 @@ const PFADE = {
 
 const NS="http://www.w3.org/2000/svg";
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
-function katVon(n){return n.s?S[n.s].kat:n.f?"fremd":null;}
+function katVon(n){return n.s?S[n.s].kat:n.f?"fremd":n.g?"geplant":null;}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 
 function drawMap(){
@@ -454,6 +469,9 @@ function drawMap(){
   el("rect",{class:"band",x:10,y:708,width:1160,height:56,rx:14},svg);
   el("text",{class:"grptxt",x:24,y:740},svg).textContent="Fremd-Skills für Dateien";
   el("text",{class:"grptxt",x:1010,y:740},svg).textContent="über /setup";
+  el("rect",{class:"band",x:10,y:770,width:1160,height:58,rx:14},svg);
+  el("text",{class:"grptxt",x:24,y:803},svg).textContent="In Planung";
+  el("text",{class:"grptxt",x:840,y:803},svg).textContent="noch nicht installierbar";
   // Kanten
   E.forEach(e=>{
     const d="M"+e.p.map(q=>q.join(",")).join(" L");
@@ -463,8 +481,8 @@ function drawMap(){
   // Knoten
   N.forEach(n=>{
     const kat=katVon(n);
-    const g=el("g",{class:"node"+(n.q?" q":"")+(n.start?" start":"")+(n.f?" fremd":""),tabindex:"0",role:"button","data-id":n.id},svg);
-    const titel=n.s?S[n.s].titel:n.f?F[n.f].titel:n.label+(n.label2?" "+n.label2:"");
+    const g=el("g",{class:"node"+(n.q?" q":"")+(n.start?" start":"")+(n.f?" fremd":"")+(n.g?" geplant":""),tabindex:"0",role:"button","data-id":n.id},svg);
+    const titel=n.s?S[n.s].titel:n.f?F[n.f].titel:n.g?G[n.g].titel+" (geplant)":n.label+(n.label2?" "+n.label2:"");
     g.setAttribute("aria-label",titel);
     el("rect",{class:"box",x:n.x,y:n.y,width:n.w,height:n.h,rx:10},g);
     if(kat) el("rect",{class:"bar",x:n.x,y:n.y+8,width:4,height:n.h-16,rx:2,style:`fill:var(${KAT[kat].farbe})`},g);
@@ -482,7 +500,7 @@ function drawMap(){
         el("text",{class:"lbl",x:cx,y:n.y+n.h/2+4.5,"text-anchor":"middle"},g).textContent=s.titel;
       }
     } else {
-      el("text",{class:"lbl",x:cx,y:n.y+n.h/2+4.5,"text-anchor":"middle"},g).textContent=n.f?F[n.f].titel:n.label;
+      el("text",{class:"lbl",x:cx,y:n.y+n.h/2+4.5,"text-anchor":"middle"},g).textContent=n.f?F[n.f].titel:n.g?G[n.g].titel+" "+G[n.g].start:n.label;
     }
     g.addEventListener("click",()=>openNode(n));
     g.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();openNode(n);}});
@@ -500,7 +518,7 @@ function fitTexts(){
 }
 function openNode(n){
   N.forEach(m=>m.el.classList.toggle("sel",m===n));
-  if(n.s) openSkill(n.s); else if(n.f) openFremd(n.f); else openInfo(n.info);
+  if(n.s) openSkill(n.s); else if(n.f) openFremd(n.f); else if(n.g) openGeplant(n.g); else openInfo(n.info);
 }
 let aktiverPfad=null;
 function highlight(nodes){
@@ -564,6 +582,12 @@ function openFremd(id){
   let h=`<p class="kurz">Fremd-Skill von Anthropic (Apache 2.0) für ${esc(f.fuer)}. /setup schlägt ihn vor, wenn er zu Ihren Werkzeugen passt, und installiert ihn nach Ihrem Ja.</p>`;
   if(nutzer.length) h+=`<h4>Genutzt von</h4>${chips(nutzer)}`;
   const body=document.getElementById("dBody");body.innerHTML=h;bindChips(body);
+  showDrawer();
+}
+function openGeplant(id){
+  const g=G[id];if(!g)return;
+  kopf(KAT.geplant,g.titel,g.start);
+  document.getElementById("dBody").innerHTML=`<p class="kurz">${esc(g.zweck)}</p><h4>Stand</h4><p>${esc(g.stand)}</p>`;
   showDrawer();
 }
 function openInfo(key){
@@ -722,11 +746,12 @@ function zeigeZiel(key){
 
 /* ---------- Katalog ---------- */
 let filterKat="alle";
-const ORDER=["einrichtung","einstieg","coach","assistent","baustein","fremd"];
+const ORDER=["einrichtung","einstieg","coach","assistent","baustein","fremd","geplant"];
 function eintraege(){
   const sk=DATA.skills.map(s=>({id:s.id,kat:s.kat,titel:s.titel,text:s.zweck,such:[s.id,s.titel,s.zweck,s.start].join(" ")}));
   const fr=DATA.fremd.map(f=>({id:f.id,kat:"fremd",titel:f.titel,text:`Für ${f.fuer}. Anthropic, Apache 2.0; /setup installiert ihn nach Ihrem Ja.`,such:[f.id,f.titel,f.fuer].join(" ")}));
-  return sk.concat(fr);
+  const ge=DATA.geplant.map(g=>({id:g.id,kat:"geplant",titel:g.titel,text:g.zweck,such:[g.id,g.titel,g.zweck,g.start].join(" ")}));
+  return sk.concat(fr,ge);
 }
 function drawFilters(){
   const f=document.getElementById("filters");
@@ -742,7 +767,7 @@ function drawGrid(){
   const items=eintraege().filter(e=>(filterKat==="alle"||e.kat===filterKat)&&(!q||e.such.toLowerCase().includes(q)))
     .sort((a,b)=>ORDER.indexOf(a.kat)-ORDER.indexOf(b.kat));
   g.innerHTML=items.length?items.map(e=>`<button class="sc" type="button" data-sk="${esc(e.id)}" style="--kc:var(${KAT[e.kat].farbe})"><div class="kt">${KAT[e.kat].name}</div><div><span class="nm">${esc(e.titel)}</span><span class="id">${esc(e.id)}</span></div><div class="ds">${esc(e.text)}</div></button>`).join(""):`<div class="nores">Nichts gefunden.</div>`;
-  g.querySelectorAll("[data-sk]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.sk;if(S[id])openSkill(id);else openFremd(id);}));
+  g.querySelectorAll("[data-sk]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.sk;if(S[id])openSkill(id);else if(G[id])openGeplant(id);else openFremd(id);}));
 }
 
 /* ---------- Hell / Dunkel ---------- */

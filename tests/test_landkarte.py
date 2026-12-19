@@ -86,3 +86,15 @@ def test_karte_siezt_ausser_in_zitaten():
     text = re.sub(r"„[^“]*“", "", KARTE.read_text(encoding="utf-8"))
     treffer = re.findall(r"\b(?:du|dich|dir|dein\w*)\b", text, re.IGNORECASE)
     assert treffer == [], treffer
+
+
+def test_geplantes_ist_noch_nicht_gebaut_und_steht_auf_der_karte():
+    """Geplante Skills (Mail, Backoffice) zeigt die Karte gestrichelt. Sobald es den Ordner unter
+    skills/ gibt, gehört der Eintrag aus "geplant" zu "skills"."""
+    text = KARTE.read_text(encoding="utf-8")
+    gebaut = set(skill_folders())
+    for g in karte()["geplant"]:
+        assert g["id"] not in gebaut, f"{g['id']} ist gebaut: aus 'geplant' nach 'skills' verschieben"
+        for key in ("titel", "start", "zweck", "stand"):
+            assert g.get(key), f"{g['id']}: {key} fehlt"
+        assert len(re.findall(r'\{id:"%s",g:"%s"' % (g["id"], g["id"]), text)) == 1, g["id"]
