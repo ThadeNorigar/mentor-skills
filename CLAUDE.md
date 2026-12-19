@@ -20,9 +20,10 @@ gleichnamigen Ordner daneben.
 - `plugins/mentor-skills-assistant/`, `plugins/mentor-skills-coach/`: je `.claude-plugin/plugin.json`,
   in `skills/` nur Symlinks auf `skills/base/*` und den eigenen Bereich. Neuer Skill: Ordner unter
   `skills/<bereich>/` anlegen, Symlink in jedes betroffene Plugin
-  (`ln -s ../../../skills/<bereich>/<name> plugins/<plugin>/skills/<name>`) und einen Eintrag
-  im JSON-Block von `docs/landkarte.html` (Landkarte für Menschen; `tests/test_landkarte.py`
-  gleicht sie mit `skills/` und den Aufrufzeilen ab).
+  (`ln -s ../../../skills/<bereich>/<name> plugins/<plugin>/skills/<name>`) und in
+  `docs/landkarte.html` einen Eintrag im JSON-Block plus einen Knoten im Array `N`
+  (`tests/test_landkarte.py` gleicht beides mit `skills/` und den Aufrufzeilen ab). Form und
+  Stil der Karte folgen `docs/vorbild/matt-skills-anleitung.html`.
 - Die Landkarte ist öffentlich: Mentor zeigt sie unter `/einstieg/landkarte` aus dem Submodul
   `vendor/mentor-skills` und siezt. Nach einer Änderung zieht Mentor das Submodul nach
   (`git submodule update --remote vendor/mentor-skills`, Commit, Deploy; mentor-av3).

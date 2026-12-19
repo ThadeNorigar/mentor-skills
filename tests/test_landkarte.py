@@ -60,10 +60,24 @@ def test_aufrufe_wie_skill_md(name):
     assert calls & fremd <= set(skill.get("nutzt", [])), name
 
 
-def test_jeder_skill_hat_platz_und_text():
+def test_jeder_skill_hat_text_und_rolle():
     for s in karte()["skills"]:
-        for key in ("titel", "zweck", "start", "x", "y"):
+        for key in ("titel", "zweck", "start", "kat"):
             assert s.get(key) not in (None, ""), f"{s['id']}: {key} fehlt"
+        assert s["kat"] in {"einrichtung", "einstieg", "coach", "assistent", "baustein"}, s["id"]
+        assert (s["kat"] == "baustein") == bool(s.get("baustein")), s["id"]
+        if s["kat"] == "einstieg":
+            assert s.get("einstieg") and s["start"] == "/" + s["id"], s["id"]
+
+
+def test_jeder_skill_steht_genau_einmal_auf_dem_flowchart():
+    """Die Knoten der Landkarte stehen im Skript (Array N); jeder Skill und Fremd-Skill genau einmal."""
+    text = KARTE.read_text(encoding="utf-8")
+    data = karte()
+    for s in data["skills"]:
+        assert len(re.findall(r'\{id:"%s",s:"%s"' % (s["id"], s["id"]), text)) == 1, s["id"]
+    for f in data["fremd"]:
+        assert len(re.findall(r'\{id:"%s",f:"%s"' % (f["id"], f["id"]), text)) == 1, f["id"]
 
 
 def test_karte_siezt_ausser_in_zitaten():

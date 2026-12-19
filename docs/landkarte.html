@@ -6,493 +6,758 @@
 <title>mentor-skills Landkarte</title>
 <style>
 :root{
-  --bg:#f6f5f2; --surface:#ffffff; --surface-2:#efede8; --line:#dcd8cf;
-  --text:#1d1c1a; --muted:#6a665e; --faint:#9a958b;
-  --basis:#4a5d78; --basis-soft:#e4e9f0;
-  --assistent:#1f7a6a; --assistent-soft:#dcefeb;
-  --coach:#b4641b; --coach-soft:#f7e9da;
-  --privacy:#6b4fa0; --privacy-soft:#ece6f6;
-  --escalation:#a83a2c; --escalation-soft:#f6e1dd;
-  --fremd:#7d786e; --fremd-soft:#ebe8e2;
-  --station:#ffffff;
-  --shadow:0 1px 2px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.04);
-  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --mono:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --bg:#f6f3ec; --paper:#fffdf8; --ink:#1d1b17; --ink2:#5b564c; --line:#d9d2c3; --soft:#ece6d8;
+  --accent:#2f4bd1; --hl:#e8590c; --hlsoft:#fff1e6;
+  --k-einrichtung:#be123c; --k-einstieg:#2f4bd1; --k-coach:#c2410c; --k-assistent:#0f766e;
+  --k-baustein:#7c3aed; --k-fremd:#57534e;
+  --serif:"Fraunces", Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  --sans:"IBM Plex Sans", "Segoe UI", -apple-system, "Helvetica Neue", Arial, system-ui, sans-serif;
+  --mono:"IBM Plex Mono", Consolas, "SFMono-Regular", Menlo, "Liberation Mono", monospace;
+  --shadow:0 1px 2px rgba(0,0,0,.05), 0 6px 20px rgba(60,50,30,.07);
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#151617; --surface:#1e2022; --surface-2:#26292b; --line:#34383b;
-    --text:#ecebe7; --muted:#a3a19a; --faint:#76746e;
-    --basis:#9db2d0; --basis-soft:#232b36;
-    --assistent:#5cc4b0; --assistent-soft:#17312c;
-    --coach:#e8a05e; --coach-soft:#3a2a1a;
-    --privacy:#b39ae6; --privacy-soft:#2a2340;
-    --escalation:#ec7d6d; --escalation-soft:#3a1f1b;
-    --fremd:#a8a399; --fremd-soft:#2b2c2c;
-    --station:#1e2022;
-    --shadow:none;
+    --bg:#16151a; --paper:#1f1e24; --ink:#ece8df; --ink2:#a8a29a; --line:#3a3842; --soft:#2a2930;
+    --accent:#8ea2ff; --hl:#ff9a52; --hlsoft:#3a2a1e;
+    --k-einrichtung:#fb7185; --k-einstieg:#8ea2ff; --k-coach:#fb923c; --k-assistent:#2dd4bf;
+    --k-baustein:#c4b5fd; --k-fremd:#d6d3d1;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
   }
 }
 :root[data-theme="dark"]{
-  --bg:#151617; --surface:#1e2022; --surface-2:#26292b; --line:#34383b;
-  --text:#ecebe7; --muted:#a3a19a; --faint:#76746e;
-  --basis:#9db2d0; --basis-soft:#232b36;
-  --assistent:#5cc4b0; --assistent-soft:#17312c;
-  --coach:#e8a05e; --coach-soft:#3a2a1a;
-  --privacy:#b39ae6; --privacy-soft:#2a2340;
-  --escalation:#ec7d6d; --escalation-soft:#3a1f1b;
-  --fremd:#a8a399; --fremd-soft:#2b2c2c;
-  --station:#1e2022;
-  --shadow:none;
+  --bg:#16151a; --paper:#1f1e24; --ink:#ece8df; --ink2:#a8a29a; --line:#3a3842; --soft:#2a2930;
+  --accent:#8ea2ff; --hl:#ff9a52; --hlsoft:#3a2a1e;
+  --k-einrichtung:#fb7185; --k-einstieg:#8ea2ff; --k-coach:#fb923c; --k-assistent:#2dd4bf;
+  --k-baustein:#c4b5fd; --k-fremd:#d6d3d1;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
 }
 *{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5}
-code,.mono{font-family:var(--mono);font-size:.9em}
-.wrap{max-width:1280px;margin:0 auto;padding:0 16px}
-header{padding:28px 0 8px}
-header h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
-header p{margin:0;color:var(--muted);max-width:820px}
-.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
-.theme-btn{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
-nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:16px}
-nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-nav.tabs button{flex:0 0 auto;border:0;background:none;color:var(--muted);font:inherit;font-weight:500;padding:12px 12px 10px;border-bottom:2px solid transparent;cursor:pointer}
-nav.tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--text)}
-nav.tabs .n{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:var(--surface-2);font-size:12px;margin-right:6px}
-section.tab{display:none;padding:22px 0 60px}
-section.tab.on{display:block}
-h2{font-size:20px;margin:0 0 6px}
-h3{font-size:15px;margin:0 0 6px}
-.lead{color:var(--muted);margin:0 0 18px;max-width:860px}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:.92em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:16px;height:54px}
+header.top .brand{font-family:var(--serif);font-weight:700;font-size:18px;white-space:nowrap}
+nav.toc{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+nav.toc a{color:var(--ink2);text-decoration:none;font-size:14px;padding:6px 10px;border-radius:8px;white-space:nowrap}
+nav.toc a:hover{background:var(--soft);color:var(--ink)}
+.themebtn{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 10px;font:500 13px var(--sans);cursor:pointer;white-space:nowrap}
+@media (max-width:640px){nav.toc{display:none}header.top .wrap{justify-content:space-between}}
 
-.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
-.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:4px 11px;font:inherit;font-size:13px;cursor:pointer}
-.chip[aria-pressed="true"]{border-color:var(--text);color:var(--text)}
-.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:0 0 auto}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:0 0 12px}
-.legend span{display:inline-flex;align-items:center;gap:6px}
+.hero{padding:48px 0 24px}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+h1{font-family:var(--serif);font-weight:700;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:10px 0 14px;letter-spacing:-.01em}
+h2{font-family:var(--serif);font-weight:700;font-size:clamp(24px,3.2vw,32px);margin:0 0 6px;letter-spacing:-.005em}
+h3{font-size:17px;margin:0 0 6px}
+.lead{font-size:18px;color:var(--ink2);max-width:760px;margin:0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:28px}
+.fact{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+.fact b{display:block;font-family:var(--serif);font-size:22px;margin-bottom:2px}
+.fact span{color:var(--ink2);font-size:14.5px}
 
-.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
-@media (max-width:1000px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
-.mapbox{padding:8px;overflow-x:auto}
-svg.netz{display:block;width:100%;min-width:860px;height:auto}
-svg.netz text{font-family:var(--sans);fill:var(--text)}
-svg.netz .lbl{font-size:13px;font-weight:600}
-svg.netz .sub{font-size:11px;fill:var(--muted);font-family:var(--mono)}
-svg.netz .lane-t{font-size:11px;font-weight:700;letter-spacing:.08em;fill:var(--muted)}
-svg.netz .note{font-size:12px;fill:var(--muted);font-style:italic}
-svg.netz .st{cursor:pointer}
-svg.netz .st:focus{outline:none}
-svg.netz .st:focus .ring,svg.netz .st.sel .ring{stroke-width:6}
-svg.netz .st.sel .halo{opacity:.35}
-svg.netz .dim{opacity:.18}
-svg.netz g,svg.netz path{transition:opacity .15s}
+section.block{padding:44px 0 12px;scroll-margin-top:60px}
+.sub{color:var(--ink2);margin:0 0 20px;max-width:780px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
 
-aside.detail{padding:16px;position:sticky;top:60px}
-aside.detail .empty{color:var(--muted);margin:0}
-.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 9px;margin-right:4px}
-.b-basis{background:var(--basis-soft);color:var(--basis)}
-.b-assistent{background:var(--assistent-soft);color:var(--assistent)}
-.b-coach{background:var(--coach-soft);color:var(--coach)}
-.b-fremd{background:var(--fremd-soft);color:var(--fremd)}
-.b-entry{background:var(--text);color:var(--bg)}
-.detail h3{font-size:18px;margin:8px 0 0}
-.detail .name{color:var(--muted);font-family:var(--mono);font-size:13px;margin:0 0 10px}
-.detail dl{margin:0}
-.detail dt{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);margin-top:12px}
-.detail dd{margin:2px 0 0}
-.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.links button{border:1px solid var(--line);background:var(--surface-2);color:var(--text);border-radius:6px;padding:2px 8px;font-family:var(--mono);font-size:12px;cursor:pointer}
+/* Wegweiser */
+.guide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px}
+@media (max-width:860px){.guide{grid-template-columns:1fr}}
+.qbox{padding:22px}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;min-height:26px}
+.crumb{font-size:12.5px;background:var(--soft);border-radius:999px;padding:3px 10px;color:var(--ink2)}
+.qtitle{font-family:var(--serif);font-size:22px;font-weight:700;margin:0 0 6px}
+.qhelp{color:var(--ink2);font-size:14.5px;margin:0 0 14px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px 14px;font:500 15px var(--sans);cursor:pointer;transition:border-color .15s,transform .15s,background .15s}
+.opt:hover,.opt:focus-visible{border-color:var(--accent);background:var(--paper);outline:none;transform:translateX(2px)}
+.opt .arrow{margin-left:auto;color:var(--ink2);font-family:var(--mono)}
+.qnav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 14px;font:500 14px var(--sans);cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#111}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.primary{color:#111}}
+.result{padding:22px;min-height:100%}
+.result .empty{color:var(--ink2);display:flex;flex-direction:column;gap:10px;height:100%;justify-content:center;align-items:flex-start}
+.result .empty .big{font-family:var(--serif);font-size:22px;color:var(--ink)}
+.steps{list-style:none;margin:14px 0 0;padding:0;counter-reset:s}
+.steps li{position:relative;padding:10px 12px 10px 48px;border-radius:12px;margin-bottom:6px;background:var(--bg);border:1px solid var(--line);counter-increment:s}
+.steps li::before{content:counter(s);position:absolute;left:12px;top:10px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--paper);font:600 12px/24px var(--mono);text-align:center}
+.steps li.opt-step{border-style:dashed}
+.steps li.opt-step::before{background:var(--k-assistent)}
+.steps .sk{font-family:var(--sans);font-weight:600;color:var(--accent);cursor:pointer;background:none;border:0;padding:0;font-size:15px}
+.steps .sk:hover{text-decoration:underline}
+.steps .n{display:block;color:var(--ink2);font-size:14px;margin-top:2px}
+.steps .sag{display:block;font-size:14px;margin-top:4px}
+.warnline{margin-top:12px;padding:10px 12px;border-left:3px solid var(--hl);background:var(--hlsoft);border-radius:0 10px 10px 0;font-size:14.5px}
 
-.sits{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin-bottom:18px}
-.sits button{text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer}
-.sits button[aria-pressed="true"]{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
-.route{padding:16px}
-.route ol{list-style:none;margin:0;padding:0;counter-reset:s}
-.route li{position:relative;padding:0 0 16px 44px;counter-increment:s}
-.route li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--surface-2);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
-.route li::after{content:"";position:absolute;left:13px;top:30px;bottom:2px;width:2px;background:var(--line)}
-.route li:last-child::after{display:none}
-.route .say{color:var(--muted)}
-.route .hint{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:var(--surface-2);font-size:14px}
-.go{border:0;background:none;color:var(--text);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;padding:0;margin-left:6px}
+/* Landkarte */
+.pathbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 12px;font:500 13.5px var(--sans);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.mapcard{padding:10px;overflow-x:auto}
+#map{display:block;width:100%;min-width:900px;height:auto}
+.mapnote{font-size:13.5px;color:var(--ink2);margin:10px 4px 0}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:12px 4px 0;font-size:13px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 
-.cat h3{margin:22px 0 8px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
-.sk{padding:12px 14px;border-left:4px solid var(--line)}
-.sk.basis{border-left-color:var(--basis)}.sk.assistent{border-left-color:var(--assistent)}.sk.coach{border-left-color:var(--coach)}.sk.fremd{border-left-color:var(--fremd)}
-.sk h4{margin:0;font-size:15px}
-.sk .name{font-family:var(--mono);font-size:12px;color:var(--muted)}
-.sk p{margin:6px 0 0;font-size:14px}
-.sk .say{color:var(--muted)}
-footer{color:var(--faint);font-size:13px;padding:0 0 32px}
+#map .node rect{fill:var(--paper);stroke:var(--line);stroke-width:1.2;transition:opacity .2s,stroke .2s}
+#map .node .bar{stroke:none}
+#map .node text{fill:var(--ink);pointer-events:none}
+#map .node .lbl{font:600 13px var(--sans)}
+#map .node .sl{font:400 10.5px var(--sans);fill:var(--ink2)}
+#map .node .cmd{font:600 10.5px var(--mono);fill:var(--ink2)}
+#map .node{cursor:pointer;transition:opacity .2s}
+#map .node:hover rect.box,#map .node:focus-visible rect.box{stroke:var(--accent);stroke-width:2}
+#map .node:focus{outline:none}
+#map .node.q rect.box{stroke-dasharray:5 4;fill:var(--bg)}
+#map .node.start rect.box{fill:var(--ink)}
+#map .node.start .lbl{fill:var(--paper)}
+#map .node.fremd rect.box{fill:var(--bg);stroke-dasharray:2 3}
+#map .edge{fill:none;stroke:var(--ink2);stroke-width:1.4;opacity:.75;transition:opacity .2s,stroke .2s}
+#map .edge.dash{stroke-dasharray:5 5}
+#map .elabel{font:500 11px var(--sans);fill:var(--ink2)}
+#map .grptxt{font:600 10.5px var(--mono);fill:var(--ink2);letter-spacing:.06em;text-transform:uppercase}
+#map .band{fill:var(--soft);stroke:none}
+#map .lane{fill:none;stroke:var(--line);stroke-dasharray:3 4;stroke-width:1.2}
+#map.focus .node{opacity:.22}
+#map.focus .edge,#map.focus .elabel{opacity:.12}
+#map.focus .node.on{opacity:1}
+#map.focus .node.on rect.box{stroke:var(--hl);stroke-width:2.4}
+#map.focus .edge.on{opacity:1;stroke:var(--hl);stroke-width:2.6}
+#map .node.sel rect.box{stroke:var(--accent);stroke-width:2.6}
+
+/* Was immer mitläuft */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.cols .card{padding:18px;border-top:4px solid var(--k-baustein)}
+.cols ul{margin:8px 0 0;padding-left:18px}
+.cols li{margin-bottom:6px}
+.cols .card .mono{color:var(--ink2);font-size:12.5px}
+
+/* Katalog */
+.filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}
+.search{flex:1 1 220px;min-width:0;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 12px;font:15px var(--sans)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.sc{text-align:left;cursor:pointer;padding:16px 16px 14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);font:inherit;position:relative;overflow:hidden;transition:transform .15s,border-color .15s;box-shadow:var(--shadow)}
+.sc:hover,.sc:focus-visible{transform:translateY(-2px);border-color:var(--accent);outline:none}
+.sc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--kc)}
+.sc .nm{font:600 16px var(--sans)}
+.sc .id{font:500 12.5px var(--mono);color:var(--ink2);margin-left:6px}
+.sc .kt{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--kc);margin-bottom:6px}
+.sc .ds{font-size:14.5px;color:var(--ink2);margin-top:6px}
+.nores{color:var(--ink2);padding:20px 0}
+
+.muted{color:var(--ink2)}
+footer{padding:40px 0 60px;color:var(--ink2);font-size:13.5px}
 footer a{color:inherit}
+
+/* Detail-Panel */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.scrim.open{opacity:1;pointer-events:auto}
+aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--paper);border-left:1px solid var(--line);z-index:50;transform:translateX(100%);transition:transform .25s ease;overflow-y:auto;box-shadow:-10px 0 40px rgba(0,0,0,.15)}
+aside.drawer.open{transform:none}
+.dhead{position:sticky;top:0;background:var(--paper);padding:18px 20px 12px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.dhead .kt{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.dhead h3{font:700 22px var(--serif);margin:4px 0 0}
+.dhead .did{font:500 13px var(--mono);color:var(--ink2)}
+.dhead .x{margin-left:auto;flex:none}
+.dbody{padding:16px 20px 30px}
+.dbody .kurz{font-size:16.5px;margin:0 0 14px}
+.dbody h4{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin:18px 0 6px}
+.dbody p{margin:0}
+.calls{display:flex;flex-wrap:wrap;gap:6px}
+.calls button{font:600 13px var(--sans);border:1px solid var(--line);background:var(--bg);color:var(--accent);border-radius:999px;padding:4px 10px;cursor:pointer}
+.calls button:hover{border-color:var(--accent)}
+.cmdbox{display:inline-block;font:600 14px var(--mono);background:var(--soft);padding:4px 10px;border-radius:8px}
+.srcpath{font:12px var(--mono);color:var(--ink2);word-break:break-all}
 </style>
 </head>
 <body>
 
-<div class="wrap">
-  <header>
-    <div class="top">
-      <div>
-        <h1>mentor-skills: Landkarte</h1>
-        <p>Selbstcoaching und persönlicher Assistent für Führungskräfte. 18 Skills in zwei Plugins mit gemeinsamer Basis. Drei davon starten Sie selbst: <code>/setup</code>, <code>/assistant</code>, <code>/coach</code>. Alle anderen springen an, wenn Sie in eigenen Worten sagen, was Sie brauchen.</p>
-      </div>
-      <button class="theme-btn" id="themeBtn" type="button">Hell / Dunkel</button>
-    </div>
-  </header>
-</div>
-
-<nav class="tabs" role="tablist">
+<header class="top">
   <div class="wrap">
-    <button role="tab" data-tab="netz"><span class="n">1</span>Streckennetz</button>
-    <button role="tab" data-tab="weg"><span class="n">2</span>Wegweiser</button>
-    <button role="tab" data-tab="katalog"><span class="n">3</span>Katalog</button>
+    <div class="brand">mentor-skills</div>
+    <nav class="toc" aria-label="Inhalt">
+      <a href="#wegweiser">Wegweiser</a>
+      <a href="#landkarte">Landkarte</a>
+      <a href="#mitlaeufer">Was immer mitläuft</a>
+      <a href="#katalog">Katalog</a>
+    </nav>
+    <button class="themebtn" id="themeBtn" type="button">Hell / Dunkel</button>
   </div>
-</nav>
+</header>
 
 <main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">mentor-skills · Version 1 · 18 Skills · Stand 19.12.2026</div>
+    <h1>Welcher Skill, wann, in welcher Reihenfolge.</h1>
+    <p class="lead">Selbstcoaching und ein persönlicher Assistent für Führungskräfte, in zwei Plugins mit gemeinsamer Basis. Drei Skills starten Sie selbst, alle anderen springen an, wenn Sie in eigenen Worten sagen, was Sie brauchen. Jede Karte und jeder Knoten ist anklickbar.</p>
+    <div class="facts">
+      <div class="fact"><b>Drei Einstiege, der Rest springt an</b><span>Einmal <code>/setup</code>, danach <code>/coach</code> oder <code>/assistant</code>. Später genügt ein Satz wie „Zeit für meinen Check-in.“</span></div>
+      <div class="fact"><b>Ein Coach mit Gegenwind</b><span>Er hinterfragt Ihr Selbstbild, mit Ihrer Erlaubnis und nur mit Belegen. Jede Woche ein kleines Führungs-Experiment.</span></div>
+      <div class="fact"><b>Nichts geht ohne Ihr Ja hinaus</b><span>Vor jedem Versand eine Vorschau. Ob Ihre KI für die Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort.</span></div>
+    </div>
+  </section>
 
-<section class="tab" id="tab-netz">
-  <h2>Streckennetz</h2>
-  <p class="lead">Jede Linie ist ein Bereich: die Basis richtet ein, der Coach arbeitet mit Ihnen als Führungskraft, der Assistent nimmt Ihnen Alltagsarbeit ab. Unten fahren drei Bausteine auf allen Linien mit. Tippen Sie auf eine Station, dann sehen Sie rechts, was sie tut und wie sie startet.</p>
-  <div class="toolbar" id="filters">
-    <button class="chip" data-f="all" aria-pressed="true">Alle</button>
-    <button class="chip" data-f="basis" aria-pressed="false"><span class="dot" style="background:var(--basis)"></span>Basis</button>
-    <button class="chip" data-f="coach" aria-pressed="false"><span class="dot" style="background:var(--coach)"></span>Coach</button>
-    <button class="chip" data-f="assistent" aria-pressed="false"><span class="dot" style="background:var(--assistent)"></span>Assistent</button>
-  </div>
-  <div class="legend">
-    <span><svg width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="var(--station)" stroke="var(--text)" stroke-width="3"/><circle cx="11" cy="11" r="3" fill="var(--text)"/></svg>Einstieg, starten Sie mit /Befehl</span>
-    <span><svg width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="var(--station)" stroke="var(--text)" stroke-width="3"/></svg>springt von selbst an</span>
-    <span><svg width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="var(--station)" stroke="var(--text)" stroke-width="3" stroke-dasharray="3 2"/></svg>Baustein, nur von anderen Skills gerufen</span>
-    <span><svg width="22" height="22" aria-hidden="true"><rect x="4" y="4" width="14" height="14" rx="3" fill="var(--fremd-soft)" stroke="var(--fremd)" stroke-width="2"/></svg>Fremd-Skill, über /setup installiert</span>
-  </div>
-  <div class="mapgrid">
-    <div class="card mapbox"><svg class="netz" id="netz" viewBox="0 0 1200 860" role="img" aria-label="Streckennetz der mentor-skills"></svg></div>
-    <aside class="card detail" id="detail" aria-live="polite"><p class="empty">Wählen Sie eine Station auf der Karte.</p></aside>
-  </div>
-</section>
+  <section class="block" id="wegweiser">
+    <h2>Wegweiser</h2>
+    <p class="sub">Beantworten Sie ein paar Fragen. Am Ende steht die Abfolge der Skills für Ihre Lage, mit dem Satz, der sie startet, und die Landkarte zeigt den Weg.</p>
+    <div class="guide">
+      <div class="card qbox" id="qbox"></div>
+      <div class="card result" id="result">
+        <div class="empty"><div class="big">Hier erscheint Ihr Weg.</div><div>Links die erste Frage beantworten.</div></div>
+      </div>
+    </div>
+  </section>
 
-<section class="tab" id="tab-weg">
-  <h2>Wegweiser</h2>
-  <p class="lead">Was steht an? Wählen Sie Ihre Lage, dann sehen Sie den Weg in der richtigen Reihenfolge und was Sie dafür sagen.</p>
-  <div class="sits" id="sits"></div>
-  <div class="card route" id="route"><p style="margin:0;color:var(--muted)">Noch keine Lage gewählt.</p></div>
-</section>
+  <section class="block" id="landkarte">
+    <h2>Landkarte</h2>
+    <p class="sub">Der Weg läuft von links nach rechts: einmal einrichten, dann an der Weiche zum Coach oder zum Assistenten. Gestrichelte Knoten sind Weichen, keine Skills. Einen Weg wählen hebt ihn hervor; ein Klick auf einen Knoten öffnet die Details.</p>
+    <div class="pathbar" id="pathbar"></div>
+    <div class="card mapcard">
+      <svg id="map" viewBox="0 88 1180 682" role="img" aria-label="Landkarte der mentor-skills"></svg>
+    </div>
+    <div class="legend" id="legend"></div>
+    <p class="mapnote">Auf dem Handy seitlich wischen, um die ganze Karte zu sehen.</p>
+  </section>
 
-<section class="tab" id="tab-katalog">
-  <h2>Katalog</h2>
-  <p class="lead">Alle Skills von Version 1 nach Bereich. Die Basis steckt in beiden Plugins; Assistent und Coach lassen sich einzeln installieren.</p>
-  <div class="cat" id="cat"></div>
-</section>
+  <section class="block" id="mitlaeufer">
+    <h2>Was immer mitläuft</h2>
+    <p class="sub">Drei Bausteine starten nie von selbst. Die anderen Skills laden sie an den Stellen, an denen es darauf ankommt.</p>
+    <div class="cols">
+      <div class="card">
+        <h3>Gegenwind <span class="mono">pushback</span></h3>
+        <ul>
+          <li>Läuft in jeder Coaching-Sitzung und bei Folien.</li>
+          <li>Erst Ihre Erlaubnis, dann eine Stufe, die sich nur nach Belegen bewegt.</li>
+          <li>„Heute nur zuhören“ ist jederzeit möglich; der Spiegel zeigt, was Sie selbst gesagt haben.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Datenschutz <span class="mono">privacy</span></h3>
+        <ul>
+          <li>Wacht über drei Übergänge: Einlesen einer Datei, Ablegen im Verlauf, Weitergeben.</li>
+          <li>Im Verlauf steht die Rolle, nicht der Name. Vor jedem Versand eine Vorschau und Ihr Ja.</li>
+          <li>Nennt an jeder Datenschutz-Stelle, wer vor Ort entscheidet: Datenschutzbeauftragte, sonst die Geschäftsführung.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Eskalation <span class="mono">escalation</span></h3>
+        <ul>
+          <li>Erkennt Warnzeichen in drei Stufen, auch mitten in einer Aufgabe, und hat Vorrang vor allem anderen.</li>
+          <li>Verweist an Menschen: Notruf, Fachleute, Hilfe im Betrieb.</li>
+          <li>Schreibt nichts über die Krise in den Verlauf.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 
+  <section class="block" id="katalog">
+    <h2>Katalog</h2>
+    <p class="sub">Alle 18 Skills von Version 1 und die vier Fremd-Skills für Dateien, nach Rolle gefiltert. Die Basis steckt in beiden Plugins; Coach und Assistent lassen sich einzeln installieren.</p>
+    <div class="filters" id="filters"><input class="search" id="search" type="search" placeholder="Suchen, z. B. Folien, Protokoll, Ziel …" aria-label="Skills durchsuchen"></div>
+    <div class="grid" id="grid"></div>
+  </section>
 </main>
 
-<div class="wrap"><footer>Stand: Version 1, 19.12.2026. Die Karte folgt den Skills im offenen Repository <a href="https://github.com/ThadeNorigar/mentor-skills">ThadeNorigar/mentor-skills</a>.</footer></div>
+<footer class="wrap">
+  Stand: Version 1, 19.12.2026. Die Karte folgt den Skills im offenen Repository <a href="https://github.com/ThadeNorigar/mentor-skills">ThadeNorigar/mentor-skills</a>; im Zweifel gilt die jeweilige SKILL.md.
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="dTitle" role="dialog">
+  <div class="dhead">
+    <div><div class="kt" id="dKat"></div><h3 id="dTitle"></h3><div class="did" id="dId"></div></div>
+    <button class="btn x" id="dClose" type="button" aria-label="Schließen">Schließen</button>
+  </div>
+  <div class="dbody" id="dBody"></div>
+</aside>
 
 <script type="application/json" id="skills-data">
 {
   "skills": [
-    {"id":"setup","titel":"Einrichten","bereich":"basis","einstieg":true,"start":"/setup","x":130,"y":80,"pos":"l",
+    {"id":"setup","titel":"Einrichten","bereich":"basis","kat":"einrichtung","einstieg":true,"start":"/setup",
      "zweck":"Richtet mentor-skills im Arbeitsordner ein: Sprache und Land, Werkzeuge, passende Fremd-Skills, Vorlagen, Ablage und zum Schluss den KI-Zugang. Ein späterer Lauf ändert genau einen Bereich.",
      "dauer":"einmal, etwa 15 Minuten","ruft":["ai-access","escalation","privacy"]},
-    {"id":"ai-access","titel":"KI-Zugang","bereich":"basis","start":"„Welche KI passt zu mir?“ oder „Prüf meinen KI-Zugang.“","x":360,"y":80,"pos":"b",
+    {"id":"ai-access","titel":"KI-Zugang","bereich":"basis","kat":"einrichtung","start":"„Welche KI passt zu mir?“ oder „Prüf meinen KI-Zugang.“",
      "zweck":"Berät mit vier Fragen zu genau einem geprüften Paket aus Agent, Anbieter und Tarif und prüft EU-Region, Auftragsverarbeitungsvertrag und Training aus. Ob das Paket für eure Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort.",
      "ruft":["escalation"]},
-    {"id":"privacy","titel":"Datenschutz","bereich":"basis","baustein":true,"start":"springt nie selbst an; andere Skills rufen ihn an jedem Datenübergang","x":240,"y":790,"pos":"band",
+    {"id":"privacy","titel":"Datenschutz","bereich":"basis","kat":"baustein","baustein":true,"start":"springt nie selbst an; andere Skills rufen ihn an jedem Datenübergang",
      "zweck":"Wacht über drei Datenübergänge: Einlesen einer Datei, Ablegen im Verlauf (Rolle statt Name) und Weitergeben (Vorschau und ein Ja je Versand). Nennt an jeder Datenschutz-Stelle, wer vor Ort entscheidet.",
      "ruft":["escalation"]},
-    {"id":"escalation","titel":"Eskalation","bereich":"basis","baustein":true,"start":"lädt bei jedem Warnzeichen, auch mitten in einer Aufgabe","x":240,"y":825,"pos":"band",
+    {"id":"escalation","titel":"Eskalation","bereich":"basis","kat":"baustein","baustein":true,"start":"lädt bei jedem Warnzeichen, auch mitten in einer Aufgabe",
      "zweck":"Erkennt Warnzeichen in drei Stufen und verweist an Menschen: Notruf, Fachleute, Hilfe im Betrieb. Nennt nie eine Telefonnummer und schreibt nichts über die Krise in den Verlauf. Hat Vorrang vor allem anderen.",
      "ruft":[]},
 
-    {"id":"coach","titel":"Coach","bereich":"coach","einstieg":true,"start":"/coach","x":130,"y":285,"pos":"l",
+    {"id":"coach","titel":"Coach","bereich":"coach","kat":"einstieg","einstieg":true,"start":"/coach",
      "zweck":"Zeigt in höchstens vier Zeilen, wo Ihr Coaching steht, empfiehlt den nächsten Schritt und übergibt an den passenden Skill. Ohne passenden Skill führt er ein kurzes freies Coaching-Gespräch.",
      "ruft":["baseline","check-in","escalation","privacy","pushback"],"uebergibt":["development-plan","stakeholder-survey","role-play"]},
-    {"id":"baseline","titel":"Standortbestimmung","bereich":"coach","start":"„Ich will mit dem Coaching anfangen.“ oder „Wo stehe ich als Führungskraft?“","x":330,"y":285,"pos":"t",
+    {"id":"baseline","titel":"Standortbestimmung","bereich":"coach","kat":"coach","start":"„Ich will mit dem Coaching anfangen.“ oder „Wo stehe ich als Führungskraft?“",
      "zweck":"Interview über Rolle, Ziele, Stärken, Stolpersteine, Werte, Energie und Schwerpunkte. Ergebnis ist Ihr Coaching-Profil.",
      "dauer":"etwa 30 Minuten","ruft":["development-plan","escalation","privacy","pushback"]},
-    {"id":"development-plan","titel":"Entwicklungsplan","bereich":"coach","start":"„Lass uns meine Entwicklungsziele festlegen.“","x":550,"y":285,"pos":"t",
+    {"id":"development-plan","titel":"Entwicklungsplan","bereich":"coach","kat":"coach","start":"„Lass uns meine Entwicklungsziele festlegen.“",
      "zweck":"Macht aus dem Profil ein bis zwei Verhaltensziele mit Erfolgskriterien, Beobachtern und Überprüfungsterminen, dazu eine Kalenderdatei für den Check-in. Überprüft auch einen laufenden Plan.",
      "dauer":"etwa 30 Minuten","ruft":["baseline","escalation","privacy","pushback"]},
-    {"id":"check-in","titel":"Check-in, jede Woche","bereich":"coach","start":"„Zeit für meinen Check-in.“","x":770,"y":285,"pos":"t",
+    {"id":"check-in","titel":"Check-in, jede Woche","bereich":"coach","kat":"coach","start":"„Zeit für meinen Check-in.“",
      "zweck":"Schaut auf das kleine Führungs-Experiment der Woche: Was ist passiert, hielt die Vermutung, was stand im Weg? Dann setzt er das nächste Experiment.",
      "dauer":"etwa 10 Minuten","ruft":["baseline","development-plan","escalation","privacy","pushback"]},
-    {"id":"stakeholder-survey","titel":"Umfrage im Umfeld","bereich":"coach","start":"„Ich will wissen, wie mein Team mich sieht.“","x":1000,"y":285,"pos":"t",
+    {"id":"stakeholder-survey","titel":"Umfrage im Umfeld","bereich":"coach","kat":"coach","start":"„Ich will wissen, wie mein Team mich sieht.“",
      "zweck":"Baut eine kurze, nach vorn gerichtete Umfrage mit zwei bis sechs Fragen, die Sie selbst verschicken, und vergleicht die Antworten später mit Ihrer Selbsteinschätzung.",
      "dauer":"je etwa 10 Minuten für Bau und Auswertung","ruft":["escalation","privacy","pushback"]},
-    {"id":"role-play","titel":"Rollenspiel","bereich":"coach","start":"„Hilf mir, mein Feedbackgespräch vorzubereiten.“ oder „Spiel meinen Aufsichtsrat.“","x":330,"y":195,"pos":"r",
+    {"id":"role-play","titel":"Rollenspiel","bereich":"coach","kat":"coach","start":"„Hilf mir, mein Feedbackgespräch vorzubereiten.“ oder „Spiel meinen Aufsichtsrat.“",
      "zweck":"Bereitet ein schwieriges Gespräch vor oder probt es: wahlweise ein kurzer Leitfaden, dann spielt die KI die Gegenseite, danach Auswertung und eine Variante zum erneuten Versuch.",
      "ruft":["baseline","escalation","privacy","pushback"]},
-    {"id":"pushback","titel":"Gegenwind","bereich":"coach","baustein":true,"start":"springt nie selbst an; jeder Coach-Skill lädt ihn zu Beginn","x":240,"y":755,"pos":"band",
+    {"id":"pushback","titel":"Gegenwind","bereich":"coach","kat":"baustein","baustein":true,"start":"springt nie selbst an; jeder Coach-Skill lädt ihn zu Beginn",
      "zweck":"Regeln für Gegenwind in jeder Coaching-Sitzung: Ihre Erlaubnis, eine Stufe, die sich nur nach Belegen bewegt, „heute nur zuhören“ und der Spiegel.",
      "ruft":["escalation","privacy"]},
 
-    {"id":"assistant","titel":"Assistent","bereich":"assistent","einstieg":true,"start":"/assistant","x":130,"y":540,"pos":"l",
+    {"id":"assistant","titel":"Assistent","bereich":"assistent","kat":"einstieg","einstieg":true,"start":"/assistant",
      "zweck":"Zeigt in wenigen Zeilen, wobei der Assistent hilft, nimmt Ihre erste Aufgabe und gibt sie an den passenden Skill. Bei einem Gespräch ohne klares Ergebnis fragt er einmal: bauen oder proben?",
      "ruft":["escalation","privacy"],"uebergibt":["presentation","document","data","minutes","tasks","talk-to-ai","role-play"]},
-    {"id":"presentation","titel":"Folien","bereich":"assistent","start":"„Mach mir 10 Folien für die Vorstandssitzung am Montag.“","x":360,"y":420,"pos":"r",
+    {"id":"presentation","titel":"Folien","bereich":"assistent","kat":"assistent","start":"„Mach mir 10 Folien für die Vorstandssitzung am Montag.“",
      "zweck":"Baut Folien in Ihrer Firmenvorlage: Auftrag bestätigen, Gliederung abnehmen lassen, dann die Folien. Zahlen aus einer Tabelle holt er vorher über data.",
      "ruft":["escalation","privacy","pushback"],"nutzt":["pptx"]},
-    {"id":"data","titel":"Daten","bereich":"assistent","start":"„Was fällt dir an dieser Tabelle auf?“","x":360,"y":480,"pos":"r",
+    {"id":"data","titel":"Daten","bereich":"assistent","kat":"assistent","start":"„Was fällt dir an dieser Tabelle auf?“",
      "zweck":"Wertet Ihre eigenen Tabellen aus (Excel, Google Sheets, CSV, Tabellen in PDF oder Word), erklärt Auffälliges in einfachen Worten und baut auf Wunsch ein Dashboard.",
      "ruft":["escalation","privacy"],"nutzt":["xlsx"]},
-    {"id":"document","titel":"Dokumente","bereich":"assistent","start":"„Mach aus diesen Stichpunkten ein Memo ans Team.“","x":360,"y":540,"pos":"r",
+    {"id":"document","titel":"Dokumente","bereich":"assistent","kat":"assistent","start":"„Mach aus diesen Stichpunkten ein Memo ans Team.“",
      "zweck":"Schreibt, überarbeitet, füllt oder wandelt Dokumente: Brief, Memo, Bericht, Konzept, Stellungnahme, Formular. Liest auch ein Dokument und antwortet daraus.",
      "ruft":["escalation","privacy"],"nutzt":["docx","pdf"]},
-    {"id":"minutes","titel":"Protokoll","bereich":"assistent","start":"„Schreib ein Protokoll aus diesem Teams-Transkript.“","x":360,"y":600,"pos":"rb",
+    {"id":"minutes","titel":"Protokoll","bereich":"assistent","kat":"assistent","start":"„Schreib ein Protokoll aus diesem Teams-Transkript.“",
      "zweck":"Macht aus Transkript oder Notizen ein Protokoll mit Entscheidungen und Aufgaben. Die Aufgaben gehen auf Wunsch aufs Board.",
      "ruft":["escalation","privacy","tasks"]},
-    {"id":"tasks","titel":"Aufgaben-Board","bereich":"assistent","start":"„Notier: Budgetentwurf bis 15. Dezember.“ oder „Was ist blockiert?“","x":640,"y":600,"pos":"r",
+    {"id":"tasks","titel":"Aufgaben-Board","bereich":"assistent","kat":"assistent","start":"„Notier: Budgetentwurf bis 15. Dezember.“ oder „Was ist blockiert?“",
      "zweck":"Führt ein Kanban-Board im Arbeitsordner: eigene und delegierte Aufgaben, Spalten, Blockiertes und wie lange etwas liegt.",
      "ruft":["escalation","privacy"]},
-    {"id":"talk-to-ai","titel":"Mit KI reden","bereich":"assistent","start":"„Warum sind deine Antworten so allgemein?“ oder „Wie diktiere ich statt zu tippen?“","x":360,"y":660,"pos":"r",
+    {"id":"talk-to-ai","titel":"Mit KI reden","bereich":"assistent","kat":"assistent","start":"„Warum sind deine Antworten so allgemein?“ oder „Wie diktiere ich statt zu tippen?“",
      "zweck":"Bringt Ihnen an einer echten eigenen Aufgabe bei, gut mit der KI zu reden: Ziel sagen, Kontext geben, Format festlegen, nachschärfen, prüfen und diktieren statt tippen.",
      "ruft":["escalation","privacy"]}
   ],
   "fremd": [
-    {"id":"pptx","titel":"PowerPoint","fuer":"Folien","x":860,"y":440},
-    {"id":"docx","titel":"Word","fuer":"Dokumente","x":860,"y":500},
-    {"id":"pdf","titel":"PDF","fuer":"Dokumente","x":860,"y":560},
-    {"id":"xlsx","titel":"Excel und CSV","fuer":"Daten","x":860,"y":620}
+    {"id":"pptx","titel":"PowerPoint","fuer":"Folien"},
+    {"id":"docx","titel":"Word","fuer":"Dokumente"},
+    {"id":"pdf","titel":"PDF","fuer":"Dokumente"},
+    {"id":"xlsx","titel":"Excel und CSV","fuer":"Daten"}
   ]
 }
 </script>
 
 <script>
-(function(){
+"use strict";
+/* ---------- Daten ---------- */
 const DATA = JSON.parse(document.getElementById("skills-data").textContent);
-const SK = Object.fromEntries(DATA.skills.map(s => [s.id, s]));
-const FR = Object.fromEntries(DATA.fremd.map(f => [f.id, f]));
-const BEREICH = {basis:"Basis", assistent:"Assistent", coach:"Coach"};
-const NS = "http://www.w3.org/2000/svg";
-const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const S = Object.fromEntries(DATA.skills.map(s => [s.id, s]));
+const F = Object.fromEntries(DATA.fremd.map(f => [f.id, f]));
+const KAT = {
+  einrichtung:{name:"Einrichtung", farbe:"--k-einrichtung"},
+  einstieg:{name:"Einstieg", farbe:"--k-einstieg"},
+  coach:{name:"Coaching", farbe:"--k-coach"},
+  assistent:{name:"Assistent", farbe:"--k-assistent"},
+  baustein:{name:"Baustein", farbe:"--k-baustein"},
+  fremd:{name:"Fremd-Skill", farbe:"--k-fremd"}
+};
+const ORDNER = {basis:"base", coach:"coach", assistent:"assistant"};
+const PLUGIN = {basis:"in beiden Plugins", coach:"Plugin mentor-skills-coach", assistent:"Plugin mentor-skills-assistant"};
 
-/* ---------- Theme ---------- */
-const root = document.documentElement;
-try { const t = localStorage.getItem("ms-theme"); if (t) root.dataset.theme = t; } catch(e) {}
-document.getElementById("themeBtn").addEventListener("click", () => {
-  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  root.dataset.theme = dark ? "light" : "dark";
-  try { localStorage.setItem("ms-theme", root.dataset.theme); } catch(e) {}
-});
+const INFO = {
+  sie:{titel:"Sie",kat:"Start",text:"Sie öffnen Ihr KI-Programm im Arbeitsordner. Beim ersten Mal richtet /setup alles ein; danach starten Sie mit /coach oder /assistant, oder Sie sagen in eigenen Worten, was Sie brauchen."},
+  f1:{titel:"Weiche: wofür gerade?",kat:"Weiche",text:"Für die Arbeit an Ihnen als Führungskraft geht es zum Coach, für Alltagsarbeit zum Assistenten. Beide Plugins lassen sich einzeln oder zusammen installieren."},
+  f2:{titel:"Weiche: was soll entstehen?",kat:"Weiche",text:"Folien, ein Dokument, eine Auswertung, ein Protokoll oder bessere Antworten der KI. Der Assistent gibt die Aufgabe an den passenden Skill. Sagen Sie es direkt, springt der Skill auch ohne /assistant an."}
+};
 
-/* ---------- Tabs ---------- */
-const tabs = [...document.querySelectorAll("nav.tabs button")];
-function showTab(name){
-  tabs.forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
-  document.querySelectorAll("section.tab").forEach(s => s.classList.toggle("on", s.id === "tab-" + name));
-  try { history.replaceState(null, "", "#" + name); } catch(e) {}
-}
-tabs.forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
-showTab(["netz","weg","katalog"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "netz");
+/* ---------- Landkarte ---------- */
+const N = [
+  {id:"sie",info:"sie",x:20,y:300,w:70,h:52,label:"Sie",start:true},
+  {id:"setup",s:"setup",x:110,y:300,w:140,h:52,sub:"einmal einrichten"},
+  {id:"ai-access",s:"ai-access",x:110,y:420,w:140,h:52,sub:"KI-Paket prüfen"},
+  {id:"f1",info:"f1",x:275,y:300,w:115,h:52,label:"Wofür",label2:"gerade?",q:true},
 
-/* ---------- Streckennetz ---------- */
-const svg = document.getElementById("netz");
-function el(tag, attrs, parent){
-  const n = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
-  (parent || svg).appendChild(n);
-  return n;
-}
-function text(x, y, str, cls, anchor, parent){
-  const t = el("text", {x, y, class: cls, "text-anchor": anchor || "start"}, parent);
-  t.textContent = str;
-  return t;
-}
+  {id:"coach",s:"coach",x:440,y:150,w:130,h:52,sub:"Stand, nächster Schritt"},
+  {id:"baseline",s:"baseline",x:600,y:150,w:150,h:52,sub:"Profil, 30 Minuten"},
+  {id:"development-plan",s:"development-plan",x:780,y:150,w:150,h:52,sub:"Ziele und Termine"},
+  {id:"check-in",s:"check-in",x:960,y:150,w:190,h:52,sub:"10 Minuten, ein Experiment"},
+  {id:"role-play",s:"role-play",x:600,y:238,w:150,h:46,sub:"Gespräch proben"},
+  {id:"stakeholder-survey",s:"stakeholder-survey",x:780,y:238,w:150,h:46,sub:"Blick von außen"},
 
-// Bereiche als Flächen
-const LANES = [
-  {b:"basis", y:22, h:120, t:"BASIS · in beiden Plugins"},
-  {b:"coach", y:152, h:225, t:"COACH · Plugin mentor-skills-coach"},
-  {b:"assistent", y:387, h:305, t:"ASSISTENT · Plugin mentor-skills-assistant"},
-  {b:"mit", y:702, h:148, t:"FAHREN ÜBERALL MIT"}
+  {id:"assistant",s:"assistant",x:440,y:454,w:130,h:52,sub:"Aufgabe annehmen"},
+  {id:"f2",info:"f2",x:600,y:454,w:120,h:52,label:"Was soll",label2:"entstehen?",q:true},
+  {id:"presentation",s:"presentation",x:770,y:356,w:150,h:44,sub:"in Ihrer Vorlage"},
+  {id:"document",s:"document",x:770,y:410,w:150,h:44,sub:"Brief, Memo, Bericht"},
+  {id:"data",s:"data",x:770,y:464,w:150,h:44,sub:"Tabellen auswerten"},
+  {id:"minutes",s:"minutes",x:770,y:518,w:150,h:44,sub:"Entscheidungen, Aufgaben"},
+  {id:"talk-to-ai",s:"talk-to-ai",x:770,y:572,w:150,h:44,sub:"besser fragen, diktieren"},
+  {id:"tasks",s:"tasks",x:985,y:518,w:165,h:44,sub:"Kanban im Arbeitsordner"},
+
+  {id:"pushback",s:"pushback",x:330,y:654,w:150,h:38,sub:""},
+  {id:"privacy",s:"privacy",x:500,y:654,w:150,h:38,sub:""},
+  {id:"escalation",s:"escalation",x:670,y:654,w:150,h:38,sub:""},
+  {id:"pptx",f:"pptx",x:330,y:716,w:150,h:38},
+  {id:"docx",f:"docx",x:500,y:716,w:150,h:38},
+  {id:"pdf",f:"pdf",x:670,y:716,w:150,h:38},
+  {id:"xlsx",f:"xlsx",x:840,y:716,w:150,h:38}
 ];
-LANES.forEach(l => {
-  el("rect", {x:10, y:l.y, width:1180, height:l.h, rx:14, fill: l.b === "mit" ? "var(--surface-2)" : `var(--${l.b}-soft)`, opacity: l.b === "mit" ? 1 : .55, "data-b": l.b});
-  text(26, l.y + 20, l.t, "lane-t", "start");
-});
-
-// Linien: [Bereich, Pfad, gestrichelt?]
-const LINES = [
-  ["basis", "M130,80 H360"],
-  ["basis", "M360,80 H600", "dash"],
-  ["coach", "M130,285 H1000"],
-  ["coach", "M130,285 V195 H330"],
-  ["coach", "M1000,299 C1000,370 550,370 550,299", "dash"],
-  ["assistent", "M130,540 H240"],
-  ["assistent", "M240,420 V660"],
-  ["assistent", "M240,420 H360"], ["assistent", "M240,480 H360"], ["assistent", "M240,540 H360"],
-  ["assistent", "M240,600 H360"], ["assistent", "M240,660 H360"],
-  ["assistent", "M360,600 H640"],
-  ["coach", "M240,755 H1000", "thin"],
-  ["privacy", "M240,790 H1100", "thin"],
-  ["escalation", "M240,825 H1100", "thin"]
+const E = [
+  {a:"sie",b:"setup",p:[[90,326],[110,326]]},
+  {a:"setup",b:"ai-access",p:[[180,352],[180,420]],l:"am Ende",lx:188,ly:392},
+  {a:"setup",b:"f1",p:[[250,326],[275,326]]},
+  {a:"f1",b:"coach",p:[[332,300],[332,176],[440,176]],l:"an mir arbeiten",lx:340,ly:168},
+  {a:"f1",b:"assistant",p:[[332,352],[332,480],[440,480]],l:"Alltagsarbeit",lx:340,ly:472},
+  {a:"coach",b:"baseline",p:[[570,176],[600,176]]},
+  {a:"baseline",b:"development-plan",p:[[750,176],[780,176]]},
+  {a:"development-plan",b:"check-in",p:[[930,176],[960,176]]},
+  {a:"check-in",b:"check-in",p:[[1030,150],[1030,118],[1080,118],[1080,150]],l:"jede Woche",lx:1026,ly:110},
+  {a:"coach",b:"role-play",p:[[505,202],[505,261],[600,261]]},
+  {a:"development-plan",b:"stakeholder-survey",p:[[825,202],[825,238]]},
+  {a:"stakeholder-survey",b:"development-plan",p:[[885,238],[885,202]],dash:true,l:"Antworten: Plan überprüfen",lx:893,ly:226},
+  {a:"assistant",b:"f2",p:[[570,480],[600,480]]},
+  {a:"f2",b:"presentation",p:[[720,480],[745,480],[745,378],[770,378]]},
+  {a:"f2",b:"document",p:[[720,480],[745,480],[745,432],[770,432]]},
+  {a:"f2",b:"data",p:[[720,480],[745,480],[745,486],[770,486]]},
+  {a:"f2",b:"minutes",p:[[720,480],[745,480],[745,540],[770,540]]},
+  {a:"f2",b:"talk-to-ai",p:[[720,480],[745,480],[745,594],[770,594]]},
+  {a:"minutes",b:"tasks",p:[[920,540],[985,540]],l:"auf Wunsch",lx:926,ly:532},
+  {a:"data",b:"presentation",p:[[920,486],[945,486],[945,378],[920,378]],dash:true,l:"Zahlen für Folien",lx:953,ly:436}
 ];
-LINES.forEach(([b, d, kind]) => {
-  const color = `var(--${b})`;
-  el("path", {d, fill:"none", stroke: color, "stroke-width": kind === "thin" ? 5 : (kind === "dash" ? 4 : 9),
-    "stroke-linecap":"round", "stroke-linejoin":"round", "stroke-dasharray": kind === "dash" ? "8 7" : "none",
-    "data-b": ["privacy","escalation"].includes(b) ? "mit" : b});
-});
-text(610, 84, "danach /assistant oder /coach", "note", "start");
-text(775, 368, "Überprüfung mit den Antworten aus der Umfrage", "note", "middle");
-text(470, 444, "Zahlen für Folien holt presentation über data", "note", "start");
 
-// Fremd-Skills
-text(840, 418, "Fremd-Skills (Anthropic, Apache 2.0)", "lane-t", "start");
-DATA.fremd.forEach(f => {
-  const g = el("g", {class:"st", tabindex:0, role:"button", "aria-label": `${f.titel} (${f.id}), Fremd-Skill`, "data-id": "fremd:" + f.id, "data-b":"assistent"});
-  el("rect", {x:f.x - 9, y:f.y - 9, width:18, height:18, rx:4, fill:"var(--fremd-soft)", stroke:"var(--fremd)", "stroke-width":2, class:"ring"}, g);
-  text(f.x + 18, f.y - 1, f.titel, "lbl", "start", g);
-  text(f.x + 18, f.y + 13, `${f.id} · für ${f.fuer}`, "sub", "start", g);
-});
+const PFADE = {
+  erstes:{name:"Erstes Mal",n:["sie","setup","ai-access","f1"]},
+  coaching:{name:"Coaching beginnen",n:["sie","setup","f1","coach","baseline","development-plan","check-in"]},
+  woche:{name:"Jede Woche",n:["check-in"]},
+  umfeld:{name:"Blick von außen",n:["development-plan","stakeholder-survey"]},
+  gespraech:{name:"Schwieriges Gespräch",n:["coach","role-play"]},
+  folien:{name:"Folien mit Zahlen",n:["assistant","f2","data","presentation","pptx","xlsx"]},
+  dokument:{name:"Dokument",n:["assistant","f2","document","docx","pdf"]},
+  meeting:{name:"Nach dem Meeting",n:["assistant","f2","minutes","tasks"]}
+};
 
-// Stationen
-DATA.skills.forEach(s => {
-  const color = s.id === "privacy" ? "var(--privacy)" : s.id === "escalation" ? "var(--escalation)" : `var(--${s.bereich})`;
-  const g = el("g", {class:"st", tabindex:0, role:"button", "aria-label": `${s.titel} (${s.id})`, "data-id": s.id,
-    "data-b": ["privacy","escalation"].includes(s.id) ? "mit" : s.bereich});
-  const r = s.einstieg ? 13 : 9;
-  el("circle", {cx:s.x, cy:s.y, r:r + 8, fill:color, opacity:0, class:"halo"}, g);
-  el("circle", {cx:s.x, cy:s.y, r, fill:"var(--station)", stroke: s.einstieg ? "var(--text)" : color,
-    "stroke-width":4, "stroke-dasharray": s.baustein ? "4 3" : "none", class:"ring"}, g);
-  if (s.einstieg) el("circle", {cx:s.x, cy:s.y, r:4.5, fill:"var(--text)"}, g);
-  const name = s.einstieg ? s.start : s.id;
-  const p = s.pos || "b";
-  if (p === "l") { text(s.x - r - 10, s.y - 2, s.titel, "lbl", "end", g); text(s.x - r - 10, s.y + 13, name, "sub", "end", g); }
-  else if (p === "r") { text(s.x + r + 9, s.y - 1, s.titel, "lbl", "start", g); text(s.x + r + 9, s.y + 13, name, "sub", "start", g); }
-  else if (p === "band") { text(26, s.y - 1, s.titel, "lbl", "start", g); text(26, s.y + 12, name, "sub", "start", g); }
-  else if (p === "rb") { text(s.x + r + 9, s.y + 19, s.titel, "lbl", "start", g); text(s.x + r + 9, s.y + 33, name, "sub", "start", g); }
-  else if (p === "t") { text(s.x, s.y - r - 20, s.titel, "lbl", "middle", g); text(s.x, s.y - r - 6, name, "sub", "middle", g); }
-  else { text(s.x, s.y + r + 18, s.titel, "lbl", "middle", g); text(s.x, s.y + r + 32, name, "sub", "middle", g); }
-});
-text(264, 748, "nur im Coach, in jeder Sitzung", "note", "start");
-text(264, 783, "vor Einlesen, Ablegen und Weitergeben", "note", "start");
-text(264, 818, "bei jedem Warnzeichen, hat Vorrang", "note", "start");
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function katVon(n){return n.s?S[n.s].kat:n.f?"fremd":null;}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 
-// Auswahl und Detail
-const detail = document.getElementById("detail");
-function callers(id){ return DATA.skills.filter(s => (s.ruft || []).includes(id) || (s.uebergibt || []).includes(id) || (s.nutzt || []).includes(id)).map(s => s.id); }
-function linkBtns(ids){ return `<div class="links">${ids.map(i => `<button type="button" data-go="${esc(i)}">${esc(i)}</button>`).join("")}</div>`; }
-function select(id){
-  svg.querySelectorAll(".st").forEach(g => g.classList.toggle("sel", g.dataset.id === id || g.dataset.id === "fremd:" + id));
-  if (FR[id]) {
-    const f = FR[id];
-    detail.innerHTML = `<span class="badge b-fremd">Fremd-Skill</span>
-      <h3>${esc(f.titel)}</h3><p class="name">${esc(f.id)}</p>
-      <dl><dt>Wofür</dt><dd>Liest und schreibt die Dateien für ${esc(f.fuer)}. Kommt von Anthropic (Apache 2.0) und wird nie ins Repo kopiert.</dd>
-      <dt>So kommt er dazu</dt><dd><code>/setup</code> schlägt ihn vor, wenn er zu Ihren Werkzeugen passt, und installiert ihn nach Ihrem Ja.</dd>
-      <dt>Genutzt von</dt><dd>${linkBtns(callers(id))}</dd></dl>`;
-    return;
-  }
-  const s = SK[id];
-  const art = s.einstieg ? `<span class="badge b-entry">Einstieg</span>` : s.baustein ? `<span class="badge b-fremd">Baustein</span>` : "";
-  const by = callers(id);
-  detail.innerHTML = `<span class="badge b-${s.bereich}">${BEREICH[s.bereich]}</span>${art}
-    <h3>${esc(s.titel)}</h3><p class="name">${esc(s.id)}</p>
-    <dl>
-      <dt>${s.einstieg ? "So starten Sie" : s.baustein ? "Wann" : "Springt an, wenn Sie sagen"}</dt><dd>${s.einstieg ? `<code>${esc(s.start)}</code>` : esc(s.start)}</dd>
-      <dt>Was er tut</dt><dd>${esc(s.zweck)}</dd>
-      ${s.dauer ? `<dt>Dauer</dt><dd>${esc(s.dauer)}</dd>` : ""}
-      ${(s.uebergibt || []).length ? `<dt>Übergibt an</dt><dd>${linkBtns(s.uebergibt)}</dd>` : ""}
-      ${(s.ruft || []).length ? `<dt>Ruft auf</dt><dd>${linkBtns(s.ruft)}</dd>` : ""}
-      ${(s.nutzt || []).length ? `<dt>Braucht</dt><dd>${linkBtns(s.nutzt)}</dd>` : ""}
-      ${by.length ? `<dt>Gerufen von</dt><dd>${linkBtns(by)}</dd>` : ""}
-    </dl>`;
-}
-svg.addEventListener("click", e => { const g = e.target.closest(".st"); if (g) select(g.dataset.id.replace("fremd:", "")); });
-svg.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".st")) { e.preventDefault(); select(e.target.closest(".st").dataset.id.replace("fremd:", "")); } });
-document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) { showTab("netz"); select(b.dataset.go); } });
-
-// Filter
-document.getElementById("filters").addEventListener("click", e => {
-  const c = e.target.closest(".chip"); if (!c) return;
-  document.querySelectorAll("#filters .chip").forEach(x => x.setAttribute("aria-pressed", x === c));
-  const f = c.dataset.f;
-  svg.querySelectorAll("[data-b]").forEach(n => {
-    const b = n.dataset.b;
-    n.classList.toggle("dim", f !== "all" && b !== f && b !== "mit");
+function drawMap(){
+  const svg=document.getElementById("map");
+  const defs=el("defs",{},svg);
+  const mk=(id,col)=>{const m=el("marker",{id,viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"7",markerHeight:"7",orient:"auto-start-reverse"},defs);el("path",{d:"M0,0 L10,5 L0,10 z",fill:col},m);};
+  mk("ah","var(--ink2)");mk("ahOn","var(--hl)");
+  // Bereiche
+  el("rect",{class:"lane",x:420,y:96,width:748,height:206,rx:14},svg);
+  el("text",{class:"grptxt",x:436,y:120},svg).textContent="Coach · Plugin mentor-skills-coach";
+  el("rect",{class:"lane",x:420,y:330,width:748,height:300,rx:14},svg);
+  el("text",{class:"grptxt",x:436,y:354},svg).textContent="Assistent · Plugin mentor-skills-assistant";
+  el("text",{class:"grptxt",x:20,y:280},svg).textContent="Basis · in beiden Plugins";
+  el("rect",{class:"band",x:10,y:644,width:1160,height:58,rx:14},svg);
+  el("text",{class:"grptxt",x:24,y:677},svg).textContent="Bausteine darunter";
+  el("text",{class:"grptxt",x:840,y:677},svg).textContent="laufen in vielen Skills mit";
+  el("rect",{class:"band",x:10,y:708,width:1160,height:56,rx:14},svg);
+  el("text",{class:"grptxt",x:24,y:740},svg).textContent="Fremd-Skills für Dateien";
+  el("text",{class:"grptxt",x:1010,y:740},svg).textContent="über /setup";
+  // Kanten
+  E.forEach(e=>{
+    const d="M"+e.p.map(q=>q.join(",")).join(" L");
+    e.el=el("path",{d,class:"edge"+(e.dash?" dash":""),"marker-end":"url(#ah)"},svg);
+    if(e.l){const t=el("text",{class:"elabel",x:e.lx,y:e.ly},svg);t.textContent=e.l;e.lel=t;}
   });
-});
+  // Knoten
+  N.forEach(n=>{
+    const kat=katVon(n);
+    const g=el("g",{class:"node"+(n.q?" q":"")+(n.start?" start":"")+(n.f?" fremd":""),tabindex:"0",role:"button","data-id":n.id},svg);
+    const titel=n.s?S[n.s].titel:n.f?F[n.f].titel:n.label+(n.label2?" "+n.label2:"");
+    g.setAttribute("aria-label",titel);
+    el("rect",{class:"box",x:n.x,y:n.y,width:n.w,height:n.h,rx:10},g);
+    if(kat) el("rect",{class:"bar",x:n.x,y:n.y+8,width:4,height:n.h-16,rx:2,style:`fill:var(${KAT[kat].farbe})`},g);
+    const cx=n.x+n.w/2;
+    if(n.label2){
+      el("text",{class:"lbl",x:cx,y:n.y+n.h/2-4,"text-anchor":"middle",style:"font-size:12px"},g).textContent=n.label;
+      el("text",{class:"lbl",x:cx,y:n.y+n.h/2+12,"text-anchor":"middle",style:"font-size:12px"},g).textContent=n.label2;
+    } else if(n.s){
+      const s=S[n.s];
+      const zweite=s.einstieg?s.start:n.sub;
+      if(zweite){
+        el("text",{class:"lbl",x:cx,y:n.y+n.h/2-3,"text-anchor":"middle"},g).textContent=s.titel;
+        el("text",{class:s.einstieg?"cmd":"sl",x:cx,y:n.y+n.h/2+12,"text-anchor":"middle"},g).textContent=zweite;
+      } else {
+        el("text",{class:"lbl",x:cx,y:n.y+n.h/2+4.5,"text-anchor":"middle"},g).textContent=s.titel;
+      }
+    } else {
+      el("text",{class:"lbl",x:cx,y:n.y+n.h/2+4.5,"text-anchor":"middle"},g).textContent=n.f?F[n.f].titel:n.label;
+    }
+    g.addEventListener("click",()=>openNode(n));
+    g.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();openNode(n);}});
+    n.el=g;
+  });
+  fitTexts();
+}
+function fitTexts(){
+  N.forEach(n=>{
+    n.el.querySelectorAll("text").forEach(t=>{
+      let fs=parseFloat(getComputedStyle(t).fontSize)||12, guard=0;
+      while(t.getComputedTextLength()>n.w-16 && fs>7 && guard<30){fs-=0.5;t.style.fontSize=fs+"px";guard++;}
+    });
+  });
+}
+function openNode(n){
+  N.forEach(m=>m.el.classList.toggle("sel",m===n));
+  if(n.s) openSkill(n.s); else if(n.f) openFremd(n.f); else openInfo(n.info);
+}
+let aktiverPfad=null;
+function highlight(nodes){
+  const svg=document.getElementById("map");
+  if(!nodes){svg.classList.remove("focus");N.forEach(n=>n.el.classList.remove("on"));E.forEach(e=>{e.el.classList.remove("on");e.el.setAttribute("marker-end","url(#ah)");if(e.lel)e.lel.style.opacity="";});return;}
+  const set=new Set(nodes);
+  svg.classList.add("focus");
+  N.forEach(n=>n.el.classList.toggle("on",set.has(n.id)));
+  E.forEach(e=>{const on=set.has(e.a)&&set.has(e.b);e.el.classList.toggle("on",on);e.el.setAttribute("marker-end",on?"url(#ahOn)":"url(#ah)");if(e.lel)e.lel.style.opacity=on?1:"";});
+}
+function drawPathbar(){
+  const bar=document.getElementById("pathbar");
+  const mk=(key,name)=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=name;b.dataset.key=key;b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>setPfad(aktiverPfad===key?null:key));bar.appendChild(b);};
+  mk("__alle","Alles zeigen");
+  Object.entries(PFADE).forEach(([k,p])=>mk(k,p.name));
+  setPfad(null);
+}
+function setPfad(key){
+  aktiverPfad=key&&key!=="__alle"?key:null;
+  document.querySelectorAll("#pathbar .chip").forEach(c=>c.setAttribute("aria-pressed",String(c.dataset.key===(aktiverPfad||"__alle"))));
+  highlight(aktiverPfad?PFADE[aktiverPfad].n:null);
+}
+function drawLegend(){
+  const lg=document.getElementById("legend");
+  Object.values(KAT).forEach(k=>{const s=document.createElement("span");s.innerHTML=`<i style="background:var(${k.farbe})"></i>${k.name}`;lg.appendChild(s);});
+  const s=document.createElement("span");s.innerHTML=`<i style="border:1.5px dashed var(--ink2);background:transparent"></i>Weiche`;lg.appendChild(s);
+}
+
+/* ---------- Detail-Panel ---------- */
+const drawer=document.getElementById("drawer"),scrim=document.getElementById("scrim");
+let lastFocus=null;
+function chips(ids){return `<div class="calls">${ids.map(r=>`<button type="button" data-sk="${esc(r)}">${esc(S[r]?S[r].titel:F[r]?F[r].titel:r)}</button>`).join("")}</div>`;}
+function kopf(kat,titel,id){
+  const k=document.getElementById("dKat");k.textContent=kat.name;k.style.color=`var(${kat.farbe})`;
+  document.getElementById("dTitle").textContent=titel;
+  document.getElementById("dId").textContent=id||"";
+}
+function bindChips(body){body.querySelectorAll("[data-sk]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.sk;if(S[id])openSkill(id);else openFremd(id);}));}
+function openSkill(id){
+  const s=S[id];if(!s)return;
+  kopf(KAT[s.kat],s.titel,id);
+  let h=`<p class="kurz">${esc(s.zweck)}</p>`;
+  if(s.einstieg) h+=`<h4>So starten Sie</h4><span class="cmdbox">${esc(s.start)}</span>`;
+  else if(s.baustein) h+=`<h4>Wann</h4><p>${esc(s.start)}</p>`;
+  else h+=`<h4>Springt an, wenn Sie sagen</h4><p>${esc(s.start)}</p>`;
+  if(s.dauer) h+=`<h4>Dauer</h4><p>${esc(s.dauer)}</p>`;
+  const ruft=(s.ruft||[]);
+  if(ruft.length) h+=`<h4>Ruft auf</h4>${chips(ruft)}`;
+  if((s.uebergibt||[]).length) h+=`<h4>Übergibt an</h4>${chips(s.uebergibt)}`;
+  const von=DATA.skills.filter(x=>(x.ruft||[]).includes(id)||(x.uebergibt||[]).includes(id)).map(x=>x.id);
+  if(von.length) h+=`<h4>Wird aufgerufen von</h4>${chips(von)}`;
+  if((s.nutzt||[]).length) h+=`<h4>Nutzt für Dateien</h4>${chips(s.nutzt)}`;
+  h+=`<h4>Quelle</h4><div class="srcpath">skills/${ORDNER[s.bereich]}/${esc(id)}/SKILL.md · ${PLUGIN[s.bereich]}</div>`;
+  const body=document.getElementById("dBody");body.innerHTML=h;bindChips(body);
+  showDrawer();
+}
+function openFremd(id){
+  const f=F[id];if(!f)return;
+  kopf(KAT.fremd,f.titel,id);
+  const nutzer=DATA.skills.filter(x=>(x.nutzt||[]).includes(id)).map(x=>x.id);
+  let h=`<p class="kurz">Fremd-Skill von Anthropic (Apache 2.0) für ${esc(f.fuer)}. /setup schlägt ihn vor, wenn er zu Ihren Werkzeugen passt, und installiert ihn nach Ihrem Ja.</p>`;
+  if(nutzer.length) h+=`<h4>Genutzt von</h4>${chips(nutzer)}`;
+  const body=document.getElementById("dBody");body.innerHTML=h;bindChips(body);
+  showDrawer();
+}
+function openInfo(key){
+  const i=INFO[key];
+  kopf({name:i.kat,farbe:"--ink2"},i.titel,"");
+  document.getElementById("dBody").innerHTML=`<p class="kurz">${esc(i.text)}</p>`;
+  showDrawer();
+}
+function showDrawer(){
+  if(!drawer.classList.contains("open")) lastFocus=document.activeElement;
+  drawer.classList.add("open");scrim.classList.add("open");drawer.setAttribute("aria-hidden","false");
+  document.getElementById("dClose").focus({preventScroll:true});
+}
+function closeDrawer(){
+  drawer.classList.remove("open");scrim.classList.remove("open");drawer.setAttribute("aria-hidden","true");
+  N.forEach(m=>m.el&&m.el.classList.remove("sel"));
+  if(lastFocus&&lastFocus.focus) lastFocus.focus({preventScroll:true});
+}
+document.getElementById("dClose").addEventListener("click",closeDrawer);
+scrim.addEventListener("click",closeDrawer);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawer.classList.contains("open"))closeDrawer();});
 
 /* ---------- Wegweiser ---------- */
-const LAGEN = [
-  {t:"Ich fange gerade an", steps:[
-    ["setup","Einmal einrichten: Sprache, Werkzeuge, Vorlagen, Ablage.","/setup"],
-    ["ai-access","Am Ende von /setup: welches KI-Paket passt, und ist es richtig eingestellt?",""],
-    ["assistant","Danach für Alltagsarbeit.","/assistant"],
-    ["coach","Oder für die Arbeit an Ihnen als Führungskraft.","/coach"]],
-   hint:"Öffne die KI jedes Mal im selben Ordner. Alles, was mentor-skills sich merkt, liegt dort."},
-  {t:"Ich will an mir als Führungskraft arbeiten", steps:[
-    ["coach","Zeigt den Stand und schlägt den nächsten Schritt vor.","/coach"],
-    ["baseline","Wo stehen Sie? Rund 30 Minuten, Ergebnis ist Ihr Profil.",""],
-    ["development-plan","Ein bis zwei Verhaltensziele mit Terminen.",""],
-    ["check-in","Jede Woche zehn Minuten: ein kleines Experiment auswerten, das nächste setzen.",""]],
-   hint:"Gegenwind gehört dazu: Der Coach hinterfragt Ihr Selbstbild, mit Ihrer Erlaubnis und nur mit Belegen."},
-  {t:"Ich brauche Folien, ein Dokument oder eine Auswertung", steps:[
-    ["assistant","Sagen Sie einfach, was Sie brauchen, mit oder ohne /assistant.","/assistant"],
-    ["data","Erst die Zahlen, wenn Folien auf einer Tabelle aufbauen.",""],
-    ["presentation","Folien in Ihrer Firmenvorlage.",""],
-    ["document","Brief, Memo, Bericht oder Formular.",""]],
-   hint:"Folien, Word und Excel brauchen einmal die passenden Fremd-Skills. /setup schlägt sie vor (Bereich „Skills“)."},
-  {t:"Ich hatte gerade ein Meeting", steps:[
-    ["minutes","Protokoll aus Transkript oder Notizen, mit Entscheidungen und Aufgaben.",""],
-    ["tasks","Die Aufgaben auf Ihr Board, wenn Sie wollen.",""]],
-   hint:"Eine Audio- oder Videoaufnahme braucht erst ein Transkript. minutes erklärt, wie Sie es bekommen."},
-  {t:"Ein schwieriges Gespräch steht an", steps:[
-    ["role-play","Leitfaden, dann spielt die KI die Gegenseite, danach Auswertung.",""],
-    ["check-in","Beim nächsten Check-in: Hat das Gespräch stattgefunden, und trug die Variante?",""]],
-   hint:"Ohne Coach-Plugin schreibt Ihnen der Assistent einen Gesprächsleitfaden zum Mitnehmen."},
-  {t:"Ich will wissen, wie andere mich sehen", steps:[
-    ["stakeholder-survey","Kurze Umfrage bauen, Sie verschicken sie selbst.",""],
-    ["stakeholder-survey","Wenn die Antworten da sind: Vergleich mit Ihrer Selbsteinschätzung.","„Die Antworten aus der Umfrage sind da.“"],
-    ["development-plan","Den Plan mit dem fremden Blick überprüfen.","„Lass uns meinen Plan überprüfen.“"]],
-   hint:"Befragen Sie Beschäftigte, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort, oft auch mit dem Betriebsrat."},
-  {t:"Ist meine KI datenschutzkonform?", steps:[
-    ["ai-access","Vier Fragen, ein empfohlenes Paket, dann die Prüfung von Region, Vertrag und Training.",""],
-    ["privacy","Danach wacht privacy über jede Datei mit Daten anderer und jeden Versand.",""]],
-   hint:"Ob ein Paket für eure Daten reicht, entscheidet nicht die KI, sondern der oder die Datenschutzbeauftragte, sonst die Geschäftsführung."},
-  {t:"Die KI versteht mich nicht", steps:[
-    ["talk-to-ai","An Ihrer echten Aufgabe üben: Ziel, Kontext, Format, nachschärfen. Auch: diktieren statt tippen.",""]],
-   hint:"Mehr Wörter helfen selten. Ein klares Ziel und ein Beispiel helfen fast immer."},
-  {t:"Mir geht es gerade nicht gut, oder es ist eine Rechtsfrage", steps:[
-    ["escalation","Springt bei jedem Warnzeichen an und nennt die Art von Hilfe, die passt.",""]],
-   hint:"Die KI ersetzt keinen Menschen. In akuter Gefahr: Notruf über die Notruftaste auf dem Sperrbildschirm Ihres Handys."}
-];
-const sits = document.getElementById("sits"), route = document.getElementById("route");
-LAGEN.forEach((l, i) => {
-  const b = document.createElement("button");
-  b.type = "button"; b.textContent = l.t; b.setAttribute("aria-pressed", "false");
-  b.addEventListener("click", () => {
-    sits.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
-    route.innerHTML = `<h3>${esc(l.t)}</h3><ol>${l.steps.map(([id, txt, cmd]) => {
-      const s = SK[id];
-      const say = cmd ? (cmd.startsWith("/") ? `<code>${esc(cmd)}</code>` : `<span class="say">${esc(cmd)}</span>`) : (s.einstieg || s.baustein ? "" : `<span class="say">${esc(s.start)}</span>`);
-      return `<li><b>${esc(s.titel)}</b> <span class="mono" style="color:var(--muted)">${esc(id)}</span><button class="go" type="button" data-go="${esc(id)}">auf der Karte</button><br>${esc(txt)}${say ? `<br>${say}` : ""}</li>`;
-    }).join("")}</ol><p class="hint">${esc(l.hint)}</p>`;
+const FRAGEN = {
+  start:{t:"Was steht an?",o:[
+    {t:"Ich fange gerade an",n:"wofuer"},
+    {t:"Ich will an mir als Führungskraft arbeiten",n:"coachStand"},
+    {t:"Ich brauche ein Arbeitsergebnis",n:"ergebnis"},
+    {t:"Ich hatte gerade ein Meeting",z:"meeting"},
+    {t:"Ein schwieriges Gespräch steht an",z:"gespraech"},
+    {t:"Ist meine KI datenschutzkonform?",z:"ki"},
+    {t:"Die KI versteht mich nicht",z:"talk"},
+    {t:"Mir geht es nicht gut, oder es ist eine Rechtsfrage",z:"hilfe"}]},
+  wofuer:{t:"Wofür wollen Sie mentor-skills vor allem nutzen?",h:"Coach und Assistent lassen sich einzeln oder zusammen installieren.",o:[
+    {t:"Für Alltagsarbeit: Folien, Dokumente, Protokolle",z:"startA"},
+    {t:"Für die Arbeit an mir als Führungskraft",z:"startC"},
+    {t:"Für beides",z:"startB"}]},
+  coachStand:{t:"Wo stehen Sie im Coaching?",h:"Der Coach merkt sich den Stand im Arbeitsordner; /coach zeigt ihn jederzeit.",o:[
+    {t:"Ganz am Anfang",z:"coaching"},
+    {t:"Ich habe einen Plan, eine Woche ist um",z:"woche"},
+    {t:"Ich will wissen, wie andere mich sehen",z:"umfeld"},
+    {t:"Ein schwieriges Gespräch steht an",z:"gespraech"}]},
+  ergebnis:{t:"Was soll am Ende entstehen?",o:[
+    {t:"Folien",n:"zahlen"},
+    {t:"Ein Dokument: Brief, Memo, Bericht, Formular",z:"dokument"},
+    {t:"Eine Auswertung meiner Tabelle",z:"daten"},
+    {t:"Ein Protokoll mit Aufgaben",z:"meeting"}]},
+  zahlen:{t:"Bauen die Folien auf Zahlen aus einer Tabelle auf?",o:[
+    {t:"Ja",z:"folienZahlen"},
+    {t:"Nein",z:"folien"}]}
+};
+const ORDNER_HINWEIS = "Öffnen Sie Ihr KI-Programm jedes Mal im selben Ordner. Alles, was mentor-skills sich merkt, liegt dort.";
+const FREMD_HINWEIS = "Folien, Word und Excel brauchen einmal die passenden Fremd-Skills. /setup schlägt sie vor.";
+const ST = {
+  setup:{s:"setup",n:"Einmal einrichten: Sprache, Werkzeuge, passende Fremd-Skills, Vorlagen, Ablage."},
+  ai:{s:"ai-access",n:"Am Ende von /setup: Welches KI-Paket passt, und ist es richtig eingestellt?"},
+  assistant:{s:"assistant",n:"Zeigt, wobei er hilft, und nimmt Ihre erste Aufgabe."},
+  coach:{s:"coach",n:"Zeigt den Stand und schlägt den nächsten Schritt vor."}
+};
+const ZIELE = {
+  startA:{t:"Erstes Mal, für Alltagsarbeit",nodes:["sie","setup","ai-access","f1","assistant"],s:[ST.setup,ST.ai,ST.assistant],warn:ORDNER_HINWEIS},
+  startC:{t:"Erstes Mal, für das Coaching",nodes:["sie","setup","ai-access","f1","coach"],s:[ST.setup,ST.ai,ST.coach],warn:ORDNER_HINWEIS},
+  startB:{t:"Erstes Mal, für beides",nodes:["sie","setup","ai-access","f1","coach","assistant"],s:[ST.setup,ST.ai,ST.assistant,ST.coach],warn:ORDNER_HINWEIS},
+  coaching:{t:"Coaching beginnen",pfad:"coaching",s:[
+    ST.coach,
+    {s:"baseline",sag:"„Ich will mit dem Coaching anfangen.“",n:"Rund 30 Minuten, Ergebnis ist Ihr Coaching-Profil."},
+    {s:"development-plan",n:"Ein bis zwei Verhaltensziele mit Erfolgskriterien, Beobachtern und Terminen; dazu eine Kalenderdatei für den Check-in."},
+    {s:"check-in",n:"Jede Woche zehn Minuten: ein kleines Experiment auswerten, das nächste setzen."}],
+    warn:"Gegenwind gehört dazu: Der Coach hinterfragt Ihr Selbstbild, mit Ihrer Erlaubnis und nur mit Belegen."},
+  woche:{t:"Die Woche ist um",pfad:"woche",s:[
+    {s:"check-in",sag:"„Zeit für meinen Check-in.“",n:"Was ist passiert, hielt die Vermutung, was stand im Weg? Dann das nächste Experiment."},
+    {s:"development-plan",opt:1,sag:"„Lass uns meinen Plan überprüfen.“",n:"Wenn ein Überprüfungstermin ansteht."}]},
+  umfeld:{t:"Wie andere Sie sehen",pfad:"umfeld",s:[
+    {s:"stakeholder-survey",sag:"„Ich will wissen, wie mein Team mich sieht.“",n:"Kurze Umfrage mit zwei bis sechs Fragen; Sie verschicken sie selbst."},
+    {s:"stakeholder-survey",sag:"„Die Antworten aus der Umfrage sind da.“",n:"Vergleich mit Ihrer Selbsteinschätzung."},
+    {s:"development-plan",sag:"„Lass uns meinen Plan überprüfen.“",n:"Den Plan mit dem fremden Blick überprüfen."}],
+    warn:"Befragen Sie Beschäftigte, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort, oft auch mit dem Betriebsrat."},
+  gespraech:{t:"Ein schwieriges Gespräch",pfad:"gespraech",s:[
+    {s:"role-play",sag:"„Hilf mir, mein Feedbackgespräch vorzubereiten.“",n:"Auf Wunsch ein kurzer Leitfaden, dann spielt die KI die Gegenseite, danach Auswertung und eine Variante."},
+    {s:"check-in",opt:1,n:"Beim nächsten Check-in: Hat das Gespräch stattgefunden, und trug die Variante?"}],
+    warn:"Ohne Coach-Plugin schreibt Ihnen der Assistent einen Gesprächsleitfaden zum Mitnehmen."},
+  folienZahlen:{t:"Folien mit Zahlen",pfad:"folien",s:[
+    {s:"data",sag:"„Was fällt dir an dieser Tabelle auf?“",n:"Erst die Zahlen: Auffälliges in einfachen Worten."},
+    {s:"presentation",sag:"„Mach mir 10 Folien für die Vorstandssitzung am Montag.“",n:"Auftrag bestätigen, Gliederung abnehmen, dann die Folien in Ihrer Firmenvorlage."}],
+    warn:FREMD_HINWEIS},
+  folien:{t:"Folien",nodes:["assistant","f2","presentation","pptx"],s:[
+    {s:"presentation",sag:"„Mach mir 10 Folien für die Vorstandssitzung am Montag.“",n:"Auftrag bestätigen, Gliederung abnehmen, dann die Folien in Ihrer Firmenvorlage."}],
+    warn:FREMD_HINWEIS},
+  dokument:{t:"Ein Dokument",pfad:"dokument",s:[
+    {s:"document",sag:"„Mach aus diesen Stichpunkten ein Memo ans Team.“",n:"Schreibt, überarbeitet, füllt oder wandelt; liest auch ein Dokument und antwortet daraus."}],
+    warn:FREMD_HINWEIS},
+  daten:{t:"Eine Tabelle auswerten",nodes:["assistant","f2","data","xlsx"],s:[
+    {s:"data",sag:"„Was fällt dir an dieser Tabelle auf?“",n:"Auffälliges in einfachen Worten, auf Wunsch ein Dashboard."}]},
+  meeting:{t:"Nach dem Meeting",pfad:"meeting",s:[
+    {s:"minutes",sag:"„Schreib ein Protokoll aus diesem Teams-Transkript.“",n:"Protokoll mit Entscheidungen und Aufgaben."},
+    {s:"tasks",opt:1,n:"Die Aufgaben auf Ihr Board, wenn Sie wollen."}],
+    warn:"Eine Audio- oder Videoaufnahme braucht erst ein Transkript. minutes erklärt, wie Sie es bekommen."},
+  ki:{t:"Ist meine KI datenschutzkonform?",nodes:["ai-access","privacy"],s:[
+    {s:"ai-access",sag:"„Prüf meinen KI-Zugang.“",n:"Vier Fragen, ein empfohlenes Paket, dann die Prüfung von Region, Vertrag und Training."},
+    {s:"privacy",n:"Danach wacht privacy über jede Datei mit Daten anderer und jeden Versand."}],
+    warn:"Ob ein Paket für Ihre Daten reicht, entscheidet nicht die KI, sondern Ihr Datenschutzbeauftragter, sonst die Geschäftsführung."},
+  talk:{t:"Besser mit der KI reden",nodes:["assistant","f2","talk-to-ai"],s:[
+    {s:"talk-to-ai",sag:"„Warum sind deine Antworten so allgemein?“",n:"An Ihrer echten Aufgabe üben: Ziel, Kontext, Format, nachschärfen. Auch: diktieren statt tippen."}],
+    warn:"Mehr Wörter helfen selten. Ein klares Ziel und ein Beispiel helfen fast immer."},
+  hilfe:{t:"Wenn es ernst wird",nodes:["escalation"],s:[
+    {s:"escalation",n:"Springt bei jedem Warnzeichen an und nennt die Art von Hilfe, die passt."}],
+    warn:"Die KI ersetzt keinen Menschen. In akuter Gefahr: Notruf über die Notruftaste auf dem Sperrbildschirm Ihres Handys."}
+};
+let verlauf=[];
+function renderFrage(){
+  const box=document.getElementById("qbox");
+  const cur=verlauf.length?verlauf[verlauf.length-1]:{key:"start"};
+  const f=FRAGEN[cur.key];
+  const crumbs=verlauf.slice(0,-1).map(v=>`<span class="crumb">${esc(v.antwort||"")}</span>`).join("");
+  box.innerHTML=`<div class="crumbs">${crumbs||'<span class="crumb">Schritt 1</span>'}</div>
+    <div class="qtitle">${esc(f.t)}</div><p class="qhelp">${f.h?esc(f.h):""}</p>
+    <div class="opts">${f.o.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${esc(o.t)}<span class="arrow">&rarr;</span></button>`).join("")}</div>
+    <div class="qnav">${verlauf.length>1?'<button class="btn" type="button" id="qBack">Zurück</button>':""}${verlauf.length>1||document.getElementById("result").dataset.has?'<button class="btn" type="button" id="qReset">Neu starten</button>':""}</div>`;
+  box.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>waehle(f.o[+b.dataset.i])));
+  const back=document.getElementById("qBack");if(back)back.addEventListener("click",()=>{verlauf.pop();if(verlauf.length)verlauf[verlauf.length-1].antwort=null;renderFrage();});
+  const rs=document.getElementById("qReset");if(rs)rs.addEventListener("click",reset);
+}
+function waehle(o){
+  if(!verlauf.length) verlauf.push({key:"start"});
+  verlauf[verlauf.length-1].antwort=o.t;
+  if(o.n){verlauf.push({key:o.n});renderFrage();}
+  else {zeigeZiel(o.z);renderFrageNachZiel();}
+}
+function renderFrageNachZiel(){
+  const box=document.getElementById("qbox");
+  const crumbs=verlauf.map(v=>v.antwort?`<span class="crumb">${esc(v.antwort)}</span>`:"").join("");
+  box.innerHTML=`<div class="crumbs">${crumbs}</div><div class="qtitle">Fertig.</div><p class="qhelp">Rechts steht der Weg. Ein Klick auf einen Skill öffnet seine Details.</p>
+    <div class="qnav"><button class="btn" type="button" id="qBack">Letzte Antwort ändern</button><button class="btn" type="button" id="qReset">Neu starten</button></div>`;
+  document.getElementById("qBack").addEventListener("click",()=>{verlauf[verlauf.length-1].antwort=null;renderFrage();});
+  document.getElementById("qReset").addEventListener("click",reset);
+}
+function reset(){verlauf=[];const r=document.getElementById("result");delete r.dataset.has;r.innerHTML='<div class="empty"><div class="big">Hier erscheint Ihr Weg.</div><div>Links die erste Frage beantworten.</div></div>';setPfad(null);renderFrage();}
+function zeigeZiel(key){
+  const z=ZIELE[key];
+  const r=document.getElementById("result");r.dataset.has="1";
+  let h=`<div class="eyebrow">Ihr Weg</div><div class="qtitle" style="margin-top:4px">${esc(z.t)}</div><ol class="steps">`;
+  z.s.forEach(st=>{
+    const s=S[st.s];
+    const start=s.einstieg?` <code>${esc(s.start)}</code>`:"";
+    h+=`<li class="${st.opt?"opt-step":""}"><button class="sk" type="button" data-sk="${st.s}">${esc(s.titel)}</button>${start}${st.opt?' <span class="muted" style="font-size:13px">(bei Bedarf)</span>':""}<span class="n">${esc(st.n)}</span>${st.sag?`<span class="sag">Sie sagen: ${esc(st.sag)}</span>`:""}</li>`;
   });
-  sits.appendChild(b);
-});
+  h+=`</ol>`;
+  if(z.warn) h+=`<div class="warnline">${esc(z.warn)}</div>`;
+  h+=`<div class="qnav"><button class="btn primary" type="button" id="zuKarte">Auf der Landkarte zeigen</button></div>`;
+  r.innerHTML=h;
+  r.querySelectorAll("[data-sk]").forEach(b=>b.addEventListener("click",()=>openSkill(b.dataset.sk)));
+  if(z.pfad) setPfad(z.pfad);
+  else {aktiverPfad="__custom";document.querySelectorAll("#pathbar .chip").forEach(c=>c.setAttribute("aria-pressed","false"));highlight(z.nodes);}
+  document.getElementById("zuKarte").addEventListener("click",()=>document.getElementById("landkarte").scrollIntoView());
+}
 
 /* ---------- Katalog ---------- */
-const cat = document.getElementById("cat");
-const GRUPPEN = [
-  ["basis","Basis: in beiden Plugins"],
-  ["coach","Coach: Plugin mentor-skills-coach"],
-  ["assistent","Assistent: Plugin mentor-skills-assistant"]
-];
-cat.innerHTML = GRUPPEN.map(([b, t]) => `<h3>${esc(t)}</h3><div class="grid">${DATA.skills.filter(s => s.bereich === b).map(s =>
-  `<div class="card sk ${b}"><h4>${esc(s.titel)} ${s.einstieg ? `<span class="badge b-entry">Einstieg</span>` : ""}${s.baustein ? `<span class="badge b-fremd">Baustein</span>` : ""}</h4>
-   <div class="name">${esc(s.einstieg ? s.start : s.id)}</div>
-   <p>${esc(s.zweck)}</p>${s.einstieg || s.baustein ? "" : `<p class="say">${esc(s.start)}</p>`}
-   <p><button class="go" type="button" data-go="${esc(s.id)}" style="margin:0">auf der Karte</button></p></div>`).join("")}</div>`).join("")
-  + `<h3>Fremd-Skills: über /setup installiert</h3><div class="grid">${DATA.fremd.map(f =>
-  `<div class="card sk fremd"><h4>${esc(f.titel)}</h4><div class="name">${esc(f.id)}</div><p>Für ${esc(f.fuer)}. Anthropic, Apache 2.0; /setup installiert ihn nach Ihrem Ja.</p></div>`).join("")}</div>`;
+let filterKat="alle";
+const ORDER=["einrichtung","einstieg","coach","assistent","baustein","fremd"];
+function eintraege(){
+  const sk=DATA.skills.map(s=>({id:s.id,kat:s.kat,titel:s.titel,text:s.zweck,such:[s.id,s.titel,s.zweck,s.start].join(" ")}));
+  const fr=DATA.fremd.map(f=>({id:f.id,kat:"fremd",titel:f.titel,text:`Für ${f.fuer}. Anthropic, Apache 2.0; /setup installiert ihn nach Ihrem Ja.`,such:[f.id,f.titel,f.fuer].join(" ")}));
+  return sk.concat(fr);
+}
+function drawFilters(){
+  const f=document.getElementById("filters");
+  const mk=(key,name)=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=name;b.dataset.k=key;b.addEventListener("click",()=>{filterKat=key;updFilter();drawGrid();});f.insertBefore(b,document.getElementById("search"));};
+  mk("alle","Alle");Object.entries(KAT).forEach(([k,v])=>mk(k,v.name));
+  updFilter();
+  document.getElementById("search").addEventListener("input",drawGrid);
+}
+function updFilter(){document.querySelectorAll("#filters .chip").forEach(c=>c.setAttribute("aria-pressed",String(c.dataset.k===filterKat)));}
+function drawGrid(){
+  const q=document.getElementById("search").value.trim().toLowerCase();
+  const g=document.getElementById("grid");
+  const items=eintraege().filter(e=>(filterKat==="alle"||e.kat===filterKat)&&(!q||e.such.toLowerCase().includes(q)))
+    .sort((a,b)=>ORDER.indexOf(a.kat)-ORDER.indexOf(b.kat));
+  g.innerHTML=items.length?items.map(e=>`<button class="sc" type="button" data-sk="${esc(e.id)}" style="--kc:var(${KAT[e.kat].farbe})"><div class="kt">${KAT[e.kat].name}</div><div><span class="nm">${esc(e.titel)}</span><span class="id">${esc(e.id)}</span></div><div class="ds">${esc(e.text)}</div></button>`).join(""):`<div class="nores">Nichts gefunden.</div>`;
+  g.querySelectorAll("[data-sk]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.sk;if(S[id])openSkill(id);else openFremd(id);}));
+}
+
+/* ---------- Hell / Dunkel ---------- */
+(function(){
+  const root=document.documentElement;
+  try{const t=localStorage.getItem("ms-theme");if(t)root.dataset.theme=t;}catch(e){}
+  document.getElementById("themeBtn").addEventListener("click",()=>{
+    const dunkelJetzt=root.dataset.theme?root.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme=dunkelJetzt?"light":"dark";
+    try{localStorage.setItem("ms-theme",root.dataset.theme);}catch(e){}
+  });
 })();
+
+drawMap();drawPathbar();drawLegend();renderFrage();drawFilters();drawGrid();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTexts);
 </script>
 </body>
 </html>
