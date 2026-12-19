@@ -23,6 +23,9 @@ gleichnamigen Ordner daneben.
   (`ln -s ../../../skills/<bereich>/<name> plugins/<plugin>/skills/<name>`) und einen Eintrag
   im JSON-Block von `docs/landkarte.html` (Landkarte für Menschen; `tests/test_landkarte.py`
   gleicht sie mit `skills/` und den Aufrufzeilen ab).
+- Die Landkarte ist öffentlich: Mentor zeigt sie unter `/einstieg/landkarte` aus dem Submodul
+  `vendor/mentor-skills` und siezt. Nach einer Änderung zieht Mentor das Submodul nach
+  (`git submodule update --remote vendor/mentor-skills`, Commit, Deploy; mentor-av3).
 - `.claude-plugin/marketplace.json`: beide Plugins, `source` je Plugin-Ordner
 - `docs/research/`: Recherchen mit Quellen, `docs/adr/`: Entscheidungen, `GLOSSARY.md`: Begriffe
 

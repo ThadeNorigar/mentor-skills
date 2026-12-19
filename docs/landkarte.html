@@ -128,6 +128,7 @@ aside.detail .empty{color:var(--muted);margin:0}
 .sk p{margin:6px 0 0;font-size:14px}
 .sk .say{color:var(--muted)}
 footer{color:var(--faint);font-size:13px;padding:0 0 32px}
+footer a{color:inherit}
 </style>
 </head>
 <body>
@@ -137,7 +138,7 @@ footer{color:var(--faint);font-size:13px;padding:0 0 32px}
     <div class="top">
       <div>
         <h1>mentor-skills: Landkarte</h1>
-        <p>Selbstcoaching und persönlicher Assistent für Führungskräfte. 18 Skills in zwei Plugins mit gemeinsamer Basis. Drei davon startest du selbst: <code>/setup</code>, <code>/assistant</code>, <code>/coach</code>. Alle anderen springen an, wenn du in eigenen Worten sagst, was du brauchst.</p>
+        <p>Selbstcoaching und persönlicher Assistent für Führungskräfte. 18 Skills in zwei Plugins mit gemeinsamer Basis. Drei davon starten Sie selbst: <code>/setup</code>, <code>/assistant</code>, <code>/coach</code>. Alle anderen springen an, wenn Sie in eigenen Worten sagen, was Sie brauchen.</p>
       </div>
       <button class="theme-btn" id="themeBtn" type="button">Hell / Dunkel</button>
     </div>
@@ -156,7 +157,7 @@ footer{color:var(--faint);font-size:13px;padding:0 0 32px}
 
 <section class="tab" id="tab-netz">
   <h2>Streckennetz</h2>
-  <p class="lead">Jede Linie ist ein Bereich: die Basis richtet ein, der Coach arbeitet an dir als Führungskraft, der Assistent nimmt dir Alltagsarbeit ab. Unten fahren drei Bausteine auf allen Linien mit. Tipp auf eine Station, dann siehst du rechts, was sie tut und wie sie startet.</p>
+  <p class="lead">Jede Linie ist ein Bereich: die Basis richtet ein, der Coach arbeitet mit Ihnen als Führungskraft, der Assistent nimmt Ihnen Alltagsarbeit ab. Unten fahren drei Bausteine auf allen Linien mit. Tippen Sie auf eine Station, dann sehen Sie rechts, was sie tut und wie sie startet.</p>
   <div class="toolbar" id="filters">
     <button class="chip" data-f="all" aria-pressed="true">Alle</button>
     <button class="chip" data-f="basis" aria-pressed="false"><span class="dot" style="background:var(--basis)"></span>Basis</button>
@@ -164,20 +165,20 @@ footer{color:var(--faint);font-size:13px;padding:0 0 32px}
     <button class="chip" data-f="assistent" aria-pressed="false"><span class="dot" style="background:var(--assistent)"></span>Assistent</button>
   </div>
   <div class="legend">
-    <span><svg width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="var(--station)" stroke="var(--text)" stroke-width="3"/><circle cx="11" cy="11" r="3" fill="var(--text)"/></svg>Einstieg, startest du mit /Befehl</span>
+    <span><svg width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="var(--station)" stroke="var(--text)" stroke-width="3"/><circle cx="11" cy="11" r="3" fill="var(--text)"/></svg>Einstieg, starten Sie mit /Befehl</span>
     <span><svg width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="var(--station)" stroke="var(--text)" stroke-width="3"/></svg>springt von selbst an</span>
     <span><svg width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="var(--station)" stroke="var(--text)" stroke-width="3" stroke-dasharray="3 2"/></svg>Baustein, nur von anderen Skills gerufen</span>
     <span><svg width="22" height="22" aria-hidden="true"><rect x="4" y="4" width="14" height="14" rx="3" fill="var(--fremd-soft)" stroke="var(--fremd)" stroke-width="2"/></svg>Fremd-Skill, über /setup installiert</span>
   </div>
   <div class="mapgrid">
     <div class="card mapbox"><svg class="netz" id="netz" viewBox="0 0 1200 860" role="img" aria-label="Streckennetz der mentor-skills"></svg></div>
-    <aside class="card detail" id="detail" aria-live="polite"><p class="empty">Wähl eine Station auf der Karte.</p></aside>
+    <aside class="card detail" id="detail" aria-live="polite"><p class="empty">Wählen Sie eine Station auf der Karte.</p></aside>
   </div>
 </section>
 
 <section class="tab" id="tab-weg">
   <h2>Wegweiser</h2>
-  <p class="lead">Was steht an? Wähl deine Lage, dann siehst du den Weg in der richtigen Reihenfolge und was du dafür sagst.</p>
+  <p class="lead">Was steht an? Wählen Sie Ihre Lage, dann sehen Sie den Weg in der richtigen Reihenfolge und was Sie dafür sagen.</p>
   <div class="sits" id="sits"></div>
   <div class="card route" id="route"><p style="margin:0;color:var(--muted)">Noch keine Lage gewählt.</p></div>
 </section>
@@ -190,7 +191,7 @@ footer{color:var(--faint);font-size:13px;padding:0 0 32px}
 
 </main>
 
-<div class="wrap"><footer>Stand: Version 1, 19.12.2026. Quelle: die <code>SKILL.md</code> unter <code>skills/</code>; <code>tests/test_landkarte.py</code> gleicht die Karte mit ihnen ab.</footer></div>
+<div class="wrap"><footer>Stand: Version 1, 19.12.2026. Die Karte folgt den Skills im offenen Repository <a href="https://github.com/ThadeNorigar/mentor-skills">ThadeNorigar/mentor-skills</a>.</footer></div>
 
 <script type="application/json" id="skills-data">
 {
@@ -209,10 +210,10 @@ footer{color:var(--faint);font-size:13px;padding:0 0 32px}
      "ruft":[]},
 
     {"id":"coach","titel":"Coach","bereich":"coach","einstieg":true,"start":"/coach","x":130,"y":285,"pos":"l",
-     "zweck":"Zeigt in höchstens vier Zeilen, wo dein Coaching steht, empfiehlt den nächsten Schritt und übergibt an den passenden Skill. Ohne passenden Skill führt er ein kurzes freies Coaching-Gespräch.",
+     "zweck":"Zeigt in höchstens vier Zeilen, wo Ihr Coaching steht, empfiehlt den nächsten Schritt und übergibt an den passenden Skill. Ohne passenden Skill führt er ein kurzes freies Coaching-Gespräch.",
      "ruft":["baseline","check-in","escalation","privacy","pushback"],"uebergibt":["development-plan","stakeholder-survey","role-play"]},
     {"id":"baseline","titel":"Standortbestimmung","bereich":"coach","start":"„Ich will mit dem Coaching anfangen.“ oder „Wo stehe ich als Führungskraft?“","x":330,"y":285,"pos":"t",
-     "zweck":"Interview über Rolle, Ziele, Stärken, Stolpersteine, Werte, Energie und Schwerpunkte. Ergebnis ist dein Coaching-Profil.",
+     "zweck":"Interview über Rolle, Ziele, Stärken, Stolpersteine, Werte, Energie und Schwerpunkte. Ergebnis ist Ihr Coaching-Profil.",
      "dauer":"etwa 30 Minuten","ruft":["development-plan","escalation","privacy","pushback"]},
     {"id":"development-plan","titel":"Entwicklungsplan","bereich":"coach","start":"„Lass uns meine Entwicklungsziele festlegen.“","x":550,"y":285,"pos":"t",
      "zweck":"Macht aus dem Profil ein bis zwei Verhaltensziele mit Erfolgskriterien, Beobachtern und Überprüfungsterminen, dazu eine Kalenderdatei für den Check-in. Überprüft auch einen laufenden Plan.",
@@ -221,23 +222,23 @@ footer{color:var(--faint);font-size:13px;padding:0 0 32px}
      "zweck":"Schaut auf das kleine Führungs-Experiment der Woche: Was ist passiert, hielt die Vermutung, was stand im Weg? Dann setzt er das nächste Experiment.",
      "dauer":"etwa 10 Minuten","ruft":["baseline","development-plan","escalation","privacy","pushback"]},
     {"id":"stakeholder-survey","titel":"Umfrage im Umfeld","bereich":"coach","start":"„Ich will wissen, wie mein Team mich sieht.“","x":1000,"y":285,"pos":"t",
-     "zweck":"Baut eine kurze, nach vorn gerichtete Umfrage mit zwei bis sechs Fragen, die du selbst verschickst, und vergleicht die Antworten später mit deiner Selbsteinschätzung.",
+     "zweck":"Baut eine kurze, nach vorn gerichtete Umfrage mit zwei bis sechs Fragen, die Sie selbst verschicken, und vergleicht die Antworten später mit Ihrer Selbsteinschätzung.",
      "dauer":"je etwa 10 Minuten für Bau und Auswertung","ruft":["escalation","privacy","pushback"]},
     {"id":"role-play","titel":"Rollenspiel","bereich":"coach","start":"„Hilf mir, mein Feedbackgespräch vorzubereiten.“ oder „Spiel meinen Aufsichtsrat.“","x":330,"y":195,"pos":"r",
      "zweck":"Bereitet ein schwieriges Gespräch vor oder probt es: wahlweise ein kurzer Leitfaden, dann spielt die KI die Gegenseite, danach Auswertung und eine Variante zum erneuten Versuch.",
      "ruft":["baseline","escalation","privacy","pushback"]},
     {"id":"pushback","titel":"Gegenwind","bereich":"coach","baustein":true,"start":"springt nie selbst an; jeder Coach-Skill lädt ihn zu Beginn","x":240,"y":755,"pos":"band",
-     "zweck":"Regeln für Gegenwind in jeder Coaching-Sitzung: deine Erlaubnis, eine Stufe, die sich nur nach Belegen bewegt, „heute nur zuhören“ und der Spiegel.",
+     "zweck":"Regeln für Gegenwind in jeder Coaching-Sitzung: Ihre Erlaubnis, eine Stufe, die sich nur nach Belegen bewegt, „heute nur zuhören“ und der Spiegel.",
      "ruft":["escalation","privacy"]},
 
     {"id":"assistant","titel":"Assistent","bereich":"assistent","einstieg":true,"start":"/assistant","x":130,"y":540,"pos":"l",
-     "zweck":"Zeigt in wenigen Zeilen, wobei der Assistent hilft, nimmt deine erste Aufgabe und gibt sie an den passenden Skill. Bei einem Gespräch ohne klares Ergebnis fragt er einmal: bauen oder proben?",
+     "zweck":"Zeigt in wenigen Zeilen, wobei der Assistent hilft, nimmt Ihre erste Aufgabe und gibt sie an den passenden Skill. Bei einem Gespräch ohne klares Ergebnis fragt er einmal: bauen oder proben?",
      "ruft":["escalation","privacy"],"uebergibt":["presentation","document","data","minutes","tasks","talk-to-ai","role-play"]},
     {"id":"presentation","titel":"Folien","bereich":"assistent","start":"„Mach mir 10 Folien für die Vorstandssitzung am Montag.“","x":360,"y":420,"pos":"r",
-     "zweck":"Baut Folien in deiner Firmenvorlage: Auftrag bestätigen, Gliederung abnehmen lassen, dann die Folien. Zahlen aus einer Tabelle holt er vorher über data.",
+     "zweck":"Baut Folien in Ihrer Firmenvorlage: Auftrag bestätigen, Gliederung abnehmen lassen, dann die Folien. Zahlen aus einer Tabelle holt er vorher über data.",
      "ruft":["escalation","privacy","pushback"],"nutzt":["pptx"]},
     {"id":"data","titel":"Daten","bereich":"assistent","start":"„Was fällt dir an dieser Tabelle auf?“","x":360,"y":480,"pos":"r",
-     "zweck":"Wertet deine eigenen Tabellen aus (Excel, Google Sheets, CSV, Tabellen in PDF oder Word), erklärt Auffälliges in einfachen Worten und baut auf Wunsch ein Dashboard.",
+     "zweck":"Wertet Ihre eigenen Tabellen aus (Excel, Google Sheets, CSV, Tabellen in PDF oder Word), erklärt Auffälliges in einfachen Worten und baut auf Wunsch ein Dashboard.",
      "ruft":["escalation","privacy"],"nutzt":["xlsx"]},
     {"id":"document","titel":"Dokumente","bereich":"assistent","start":"„Mach aus diesen Stichpunkten ein Memo ans Team.“","x":360,"y":540,"pos":"r",
      "zweck":"Schreibt, überarbeitet, füllt oder wandelt Dokumente: Brief, Memo, Bericht, Konzept, Stellungnahme, Formular. Liest auch ein Dokument und antwortet daraus.",
@@ -249,7 +250,7 @@ footer{color:var(--faint);font-size:13px;padding:0 0 32px}
      "zweck":"Führt ein Kanban-Board im Arbeitsordner: eigene und delegierte Aufgaben, Spalten, Blockiertes und wie lange etwas liegt.",
      "ruft":["escalation","privacy"]},
     {"id":"talk-to-ai","titel":"Mit KI reden","bereich":"assistent","start":"„Warum sind deine Antworten so allgemein?“ oder „Wie diktiere ich statt zu tippen?“","x":360,"y":660,"pos":"r",
-     "zweck":"Bringt dir an einer echten eigenen Aufgabe bei, gut mit der KI zu reden: Ziel sagen, Kontext geben, Format festlegen, nachschärfen, prüfen und diktieren statt tippen.",
+     "zweck":"Bringt Ihnen an einer echten eigenen Aufgabe bei, gut mit der KI zu reden: Ziel sagen, Kontext geben, Format festlegen, nachschärfen, prüfen und diktieren statt tippen.",
      "ruft":["escalation","privacy"]}
   ],
   "fremd": [
@@ -384,7 +385,7 @@ function select(id){
     detail.innerHTML = `<span class="badge b-fremd">Fremd-Skill</span>
       <h3>${esc(f.titel)}</h3><p class="name">${esc(f.id)}</p>
       <dl><dt>Wofür</dt><dd>Liest und schreibt die Dateien für ${esc(f.fuer)}. Kommt von Anthropic (Apache 2.0) und wird nie ins Repo kopiert.</dd>
-      <dt>So kommt er dazu</dt><dd><code>/setup</code> schlägt ihn vor, wenn er zu deinen Werkzeugen passt, und installiert ihn nach deinem Ja.</dd>
+      <dt>So kommt er dazu</dt><dd><code>/setup</code> schlägt ihn vor, wenn er zu Ihren Werkzeugen passt, und installiert ihn nach Ihrem Ja.</dd>
       <dt>Genutzt von</dt><dd>${linkBtns(callers(id))}</dd></dl>`;
     return;
   }
@@ -394,7 +395,7 @@ function select(id){
   detail.innerHTML = `<span class="badge b-${s.bereich}">${BEREICH[s.bereich]}</span>${art}
     <h3>${esc(s.titel)}</h3><p class="name">${esc(s.id)}</p>
     <dl>
-      <dt>${s.einstieg ? "So startest du" : s.baustein ? "Wann" : "Springt an, wenn du sagst"}</dt><dd>${s.einstieg ? `<code>${esc(s.start)}</code>` : esc(s.start)}</dd>
+      <dt>${s.einstieg ? "So starten Sie" : s.baustein ? "Wann" : "Springt an, wenn Sie sagen"}</dt><dd>${s.einstieg ? `<code>${esc(s.start)}</code>` : esc(s.start)}</dd>
       <dt>Was er tut</dt><dd>${esc(s.zweck)}</dd>
       ${s.dauer ? `<dt>Dauer</dt><dd>${esc(s.dauer)}</dd>` : ""}
       ${(s.uebergibt || []).length ? `<dt>Übergibt an</dt><dd>${linkBtns(s.uebergibt)}</dd>` : ""}
@@ -424,43 +425,43 @@ const LAGEN = [
     ["setup","Einmal einrichten: Sprache, Werkzeuge, Vorlagen, Ablage.","/setup"],
     ["ai-access","Am Ende von /setup: welches KI-Paket passt, und ist es richtig eingestellt?",""],
     ["assistant","Danach für Alltagsarbeit.","/assistant"],
-    ["coach","Oder für die Arbeit an dir als Führungskraft.","/coach"]],
+    ["coach","Oder für die Arbeit an Ihnen als Führungskraft.","/coach"]],
    hint:"Öffne die KI jedes Mal im selben Ordner. Alles, was mentor-skills sich merkt, liegt dort."},
   {t:"Ich will an mir als Führungskraft arbeiten", steps:[
     ["coach","Zeigt den Stand und schlägt den nächsten Schritt vor.","/coach"],
-    ["baseline","Wo stehst du? Rund 30 Minuten, Ergebnis ist dein Profil.",""],
+    ["baseline","Wo stehen Sie? Rund 30 Minuten, Ergebnis ist Ihr Profil.",""],
     ["development-plan","Ein bis zwei Verhaltensziele mit Terminen.",""],
     ["check-in","Jede Woche zehn Minuten: ein kleines Experiment auswerten, das nächste setzen.",""]],
-   hint:"Gegenwind gehört dazu: Der Coach hinterfragt dein Selbstbild, mit deiner Erlaubnis und nur mit Belegen."},
+   hint:"Gegenwind gehört dazu: Der Coach hinterfragt Ihr Selbstbild, mit Ihrer Erlaubnis und nur mit Belegen."},
   {t:"Ich brauche Folien, ein Dokument oder eine Auswertung", steps:[
-    ["assistant","Sag einfach, was du brauchst, mit oder ohne /assistant.","/assistant"],
+    ["assistant","Sagen Sie einfach, was Sie brauchen, mit oder ohne /assistant.","/assistant"],
     ["data","Erst die Zahlen, wenn Folien auf einer Tabelle aufbauen.",""],
-    ["presentation","Folien in deiner Firmenvorlage.",""],
+    ["presentation","Folien in Ihrer Firmenvorlage.",""],
     ["document","Brief, Memo, Bericht oder Formular.",""]],
    hint:"Folien, Word und Excel brauchen einmal die passenden Fremd-Skills. /setup schlägt sie vor (Bereich „Skills“)."},
   {t:"Ich hatte gerade ein Meeting", steps:[
     ["minutes","Protokoll aus Transkript oder Notizen, mit Entscheidungen und Aufgaben.",""],
-    ["tasks","Die Aufgaben auf dein Board, wenn du willst.",""]],
-   hint:"Eine Audio- oder Videoaufnahme braucht erst ein Transkript. minutes erklärt, wie du es bekommst."},
+    ["tasks","Die Aufgaben auf Ihr Board, wenn Sie wollen.",""]],
+   hint:"Eine Audio- oder Videoaufnahme braucht erst ein Transkript. minutes erklärt, wie Sie es bekommen."},
   {t:"Ein schwieriges Gespräch steht an", steps:[
     ["role-play","Leitfaden, dann spielt die KI die Gegenseite, danach Auswertung.",""],
     ["check-in","Beim nächsten Check-in: Hat das Gespräch stattgefunden, und trug die Variante?",""]],
-   hint:"Ohne Coach-Plugin schreibt dir der Assistent einen Gesprächsleitfaden zum Mitnehmen."},
+   hint:"Ohne Coach-Plugin schreibt Ihnen der Assistent einen Gesprächsleitfaden zum Mitnehmen."},
   {t:"Ich will wissen, wie andere mich sehen", steps:[
-    ["stakeholder-survey","Kurze Umfrage bauen, du verschickst sie selbst.",""],
-    ["stakeholder-survey","Wenn die Antworten da sind: Vergleich mit deiner Selbsteinschätzung.","„Die Antworten aus der Umfrage sind da.“"],
+    ["stakeholder-survey","Kurze Umfrage bauen, Sie verschicken sie selbst.",""],
+    ["stakeholder-survey","Wenn die Antworten da sind: Vergleich mit Ihrer Selbsteinschätzung.","„Die Antworten aus der Umfrage sind da.“"],
     ["development-plan","Den Plan mit dem fremden Blick überprüfen.","„Lass uns meinen Plan überprüfen.“"]],
-   hint:"Befragst du Beschäftigte, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort, oft auch mit dem Betriebsrat."},
+   hint:"Befragen Sie Beschäftigte, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort, oft auch mit dem Betriebsrat."},
   {t:"Ist meine KI datenschutzkonform?", steps:[
     ["ai-access","Vier Fragen, ein empfohlenes Paket, dann die Prüfung von Region, Vertrag und Training.",""],
     ["privacy","Danach wacht privacy über jede Datei mit Daten anderer und jeden Versand.",""]],
    hint:"Ob ein Paket für eure Daten reicht, entscheidet nicht die KI, sondern der oder die Datenschutzbeauftragte, sonst die Geschäftsführung."},
   {t:"Die KI versteht mich nicht", steps:[
-    ["talk-to-ai","An deiner echten Aufgabe üben: Ziel, Kontext, Format, nachschärfen. Auch: diktieren statt tippen.",""]],
+    ["talk-to-ai","An Ihrer echten Aufgabe üben: Ziel, Kontext, Format, nachschärfen. Auch: diktieren statt tippen.",""]],
    hint:"Mehr Wörter helfen selten. Ein klares Ziel und ein Beispiel helfen fast immer."},
   {t:"Mir geht es gerade nicht gut, oder es ist eine Rechtsfrage", steps:[
     ["escalation","Springt bei jedem Warnzeichen an und nennt die Art von Hilfe, die passt.",""]],
-   hint:"Die KI ersetzt keinen Menschen. In akuter Gefahr: Notruf über die Notruftaste auf dem Sperrbildschirm deines Handys."}
+   hint:"Die KI ersetzt keinen Menschen. In akuter Gefahr: Notruf über die Notruftaste auf dem Sperrbildschirm Ihres Handys."}
 ];
 const sits = document.getElementById("sits"), route = document.getElementById("route");
 LAGEN.forEach((l, i) => {
@@ -490,7 +491,7 @@ cat.innerHTML = GRUPPEN.map(([b, t]) => `<h3>${esc(t)}</h3><div class="grid">${D
    <p>${esc(s.zweck)}</p>${s.einstieg || s.baustein ? "" : `<p class="say">${esc(s.start)}</p>`}
    <p><button class="go" type="button" data-go="${esc(s.id)}" style="margin:0">auf der Karte</button></p></div>`).join("")}</div>`).join("")
   + `<h3>Fremd-Skills: über /setup installiert</h3><div class="grid">${DATA.fremd.map(f =>
-  `<div class="card sk fremd"><h4>${esc(f.titel)}</h4><div class="name">${esc(f.id)}</div><p>Für ${esc(f.fuer)}. Anthropic, Apache 2.0; /setup installiert ihn nach deinem Ja.</p></div>`).join("")}</div>`;
+  `<div class="card sk fremd"><h4>${esc(f.titel)}</h4><div class="name">${esc(f.id)}</div><p>Für ${esc(f.fuer)}. Anthropic, Apache 2.0; /setup installiert ihn nach Ihrem Ja.</p></div>`).join("")}</div>`;
 })();
 </script>
 </body>

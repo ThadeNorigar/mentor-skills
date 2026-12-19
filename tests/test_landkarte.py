@@ -64,3 +64,11 @@ def test_jeder_skill_hat_platz_und_text():
     for s in karte()["skills"]:
         for key in ("titel", "zweck", "start", "x", "y"):
             assert s.get(key) not in (None, ""), f"{s['id']}: {key} fehlt"
+
+
+def test_karte_siezt_ausser_in_zitaten():
+    """Die Karte ist öffentlich unter adrianphilipp.de/einstieg/landkarte (Mentor, mentor-av3) und
+    siezt wie die Einstiegsseite. Duzen bleibt nur in „…“: Das sind Sätze der Nutzer an die KI."""
+    text = re.sub(r"„[^“]*“", "", KARTE.read_text(encoding="utf-8"))
+    treffer = re.findall(r"\b(?:du|dich|dir|dein\w*)\b", text, re.IGNORECASE)
+    assert treffer == [], treffer
