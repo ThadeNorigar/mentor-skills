@@ -25,7 +25,8 @@ gleichnamigen Ordner daneben.
   (`tests/test_landkarte.py` gleicht beides mit `skills/` und den Aufrufzeilen ab). Form und
   Stil der Karte folgen `docs/vorbild/matt-skills-anleitung.html`.
 - Die Landkarte ist öffentlich: Mentor zeigt sie unter `/einstieg/landkarte` aus dem Submodul
-  `vendor/mentor-skills` und siezt. Nach einer Änderung zieht Mentor das Submodul nach
+  `vendor/mentor-skills` und siezt. Die Karte bleibt neutral und steuert ihr Aussehen über
+  CSS-Variablen; APC CI legt Mentor darüber (`static/css/landkarte-ci.css`, mentor-3fr). Nach einer Änderung zieht Mentor das Submodul nach
   (`git submodule update --remote vendor/mentor-skills`, Commit, Deploy; mentor-av3).
 - `.claude-plugin/marketplace.json`: beide Plugins, `source` je Plugin-Ordner
 - `docs/research/`: Recherchen mit Quellen, `docs/adr/`: Entscheidungen, `GLOSSARY.md`: Begriffe
