@@ -98,3 +98,32 @@ def test_geplantes_ist_noch_nicht_gebaut_und_steht_auf_der_karte():
         for key in ("titel", "start", "zweck", "stand"):
             assert g.get(key), f"{g['id']}: {key} fehlt"
         assert len(re.findall(r'\{id:"%s",g:"%s"' % (g["id"], g["id"]), text)) == 1, g["id"]
+
+
+def test_einbettung_vertrag_fuer_mentor():
+    """Mentor (/einstieg/landkarte, mentor-3fr) bettet die Karte in sein Layout ein. Es nimmt den
+    Stil mit id landkarte-stil, den Inhalt zwischen den Markern ohne den Teil nur-allein und das
+    Skript mit id landkarte-skript. Diese Stellen gibt es genau einmal und in dieser Reihenfolge."""
+    text = KARTE.read_text(encoding="utf-8")
+    marken = ['<style id="landkarte-stil">', "<!-- landkarte:anfang -->", '<div class="landkarte" id="landkarte-app">',
+              "<!-- nur-allein -->", "<!-- /nur-allein -->", 'id="skills-data"', "<!-- landkarte:ende -->",
+              '<script id="landkarte-skript">']
+    stellen = []
+    for m in marken:
+        assert text.count(m) == 1, m
+        stellen.append(text.index(m))
+    assert stellen == sorted(stellen), "Reihenfolge der Marker"
+    allein = text[text.index("<!-- nur-allein -->"):text.index("<!-- /nur-allein -->")]
+    assert 'id="themeBtn"' in allein and text.count('id="themeBtn"') == 1, "Hell/Dunkel nur in der Einzeldatei"
+
+
+def test_stil_wirkt_nur_unter_landkarte():
+    """Eingebettet darf der Stil der Karte nichts außerhalb von .landkarte treffen."""
+    text = KARTE.read_text(encoding="utf-8")
+    stil = text.split('<style id="landkarte-stil">', 1)[1].split("</style>", 1)[0]
+    stil = re.sub(r"/\*.*?\*/", "", stil, flags=re.DOTALL)
+    selektoren = re.findall(r"([^{}]+)\{[^{}]*\}", re.sub(r"@media[^{]+\{", "", stil))
+    assert selektoren
+    for sel in selektoren:
+        for teil in sel.split(","):
+            assert teil.strip().startswith(".landkarte"), teil.strip()
