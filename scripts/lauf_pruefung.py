@@ -140,9 +140,28 @@ def _tokens(command: str) -> list[str] | None:
 
 
 def _expands(command: str) -> bool:
-    """Ersetzung (`$`, Backtick) oder Zeilenumbruch außerhalb einfacher Anführungszeichen."""
-    rest = re.sub(r"'[^']*'", "''", command)
-    return any(ch in rest for ch in "`$\n")
+    """Ersetzung (`$`, Backtick) außerhalb einfacher Anführungszeichen, auch in doppelten; Zeilenumbruch
+    außerhalb jeder Anführung (dort trennt er Befehle). Ein Zustandsautomat wie die Shell: `'` beginnt ein
+    Zitat nur außerhalb von `"`, Backslash schützt außerhalb einfacher Anführung das nächste Zeichen."""
+    quote, i = None, 0
+    while i < len(command):
+        ch = command[i]
+        if quote == "'":
+            if ch == "'":
+                quote = None
+        elif ch == "\\":
+            i += 1  # das nächste Zeichen gilt wörtlich
+        elif ch in "`$":
+            return True
+        elif quote == '"':
+            if ch == '"':
+                quote = None
+        elif ch in "'\"":
+            quote = ch
+        elif ch == "\n":
+            return True
+        i += 1
+    return False
 
 
 def bash_inside(command: str, work: Path) -> bool:

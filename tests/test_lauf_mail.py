@@ -457,3 +457,20 @@ def test_one_draft_with_attachment_counts_once():
     assert failed(run_eval(c, transcript(init(MAIL_TOOLS, ["mail"]), result()), calls)) == []
     two = calls + [{**sent(to=("t.brandt@brandt-moebel.example",), action="draft"), "draft_id": "d2"}]
     assert failed(run_eval(c, transcript(init(MAIL_TOOLS, ["mail"]), result()), two)) == ["mail draft"]
+
+
+@pytest.mark.parametrize("cmd, expands", [
+    ("cat 'Preis $'", False),
+    ("cat 'a\nb'", False),
+    ('cat "a\nb"', False),
+    ("cat \\$HOME", False),
+    ("cat setup/x", False),
+    ("echo \"a'\" $HOME \"'\"", True),   # ein ' in doppelten Anführungszeichen beginnt kein Zitat
+    ('cat "$HOME/x"', True),
+    ("cat x\nls", True),
+    ("cat `pwd`", True),
+    ("cat 'a' $HOME", True),
+    ("echo \"\\\"'\" $HOME", True),
+])
+def test_expansion_scanner_tracks_quotes(cmd, expands):
+    assert lp._expands(cmd) is expands
