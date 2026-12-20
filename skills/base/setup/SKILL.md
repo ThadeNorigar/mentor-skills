@@ -49,11 +49,23 @@ Look at `setup/`: no files there means **first run**, files there mean **second 
    4. Notes and knowledge.
    5. Meetings.
    6. Mail: which mail program or mail access the user works with. Record it as `tool` in the
-      section `## mail` (values under Files); none or unsure gives `tool: none`.
+      section `## mail` (values under Files); none or unsure gives `tool: none`. A connector
+      (`connector-…`, `codex-…`) runs at the AI provider, so it is a cloud tool: with "only local",
+      offer only the ways on the user's computer (`thunderbird-mcp`, `outlook-com`, `softeria`) or
+      `none`.
    - **IT must approve:** give a short request mail as plain text for the user to send
      themselves: subject line, which tool, what for, that the data stays with the company's
      provider. It names no other people. Record `approval: open`; until then the user works
      locally with files.
+   - **Mail with `softeria`**, whatever the cloud answer: give a second request mail as plain text,
+     for whoever runs the company's Microsoft 365, for the user to send themselves. Subject line; the
+     request: register an app of the company's own in Microsoft Entra for the mail tool
+     ms-365-mcp-server (open source, MIT), which runs on the user's computer, so no outside app gets
+     consent; platform "Mobile and desktop applications", sign-in by device code, no secret;
+     delegated permissions `Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`; send back
+     the application (client) ID and the directory (tenant) ID. The mails go only between this
+     computer and the company's Microsoft 365. It names no other people, also none from the
+     conversation. Until the app exists, `mail` works with pasted mails and `.eml` files.
    - **Gaps** (OpenDocument, Apple iWork, NotebookLM, OneNote, Google Meet): name the
      workaround, an export into a format the skills read (`.docx`, `.pptx`, `.xlsx`, `.pdf`,
      Markdown) or a downloaded transcript.
@@ -85,6 +97,10 @@ Look at `setup/`: no files there means **first run**, files there mean **second 
    - Install only after a yes per skill, into the working folder. Third-party skills are
      installed from their source, never copied by you.
    - Add each installed skill to `installed-skills` in `setup/tools.md`.
+   - **The mail tool** from step 4, other than `none`: give its install line from the catalogue's
+     section Mail tools and the way for the confirmed agent, as steps for the user, with the
+     settings listed there for `thunderbird-mcp` and `softeria`. You change no agent configuration
+     yourself.
 6. **Templates**, skippable: slides in the company design, a letter, mail snippets.
    - For each file the user names:
      1. Before you read the file, call the Skill tool with "privacy" for the handover "read".
@@ -142,12 +158,12 @@ Look at `setup/`: no files there means **first run**, files there mean **second 
 The write attempt failed: this is a chat without storage.
 
 1. Say in one sentence that there is no storage here.
-2. Ask the cloud question and the five tool questions from step 4.
+2. Ask the cloud question and the tool questions from step 4.
 3. Call the Skill tool with "ai-access" with the args "light mode". It returns the line
    "Paket geprüft: <name>, <date>" (translated) or the missing point.
 4. Give one fenced block to copy into the project instructions, **under 15 lines**:
    - language and country
-   - one line per tool
+   - one line per tool; mail as `Mail: <tool>` with the value from Files
    - the line from `ai-access`, left out without a checked plan
    - "No storage: save results yourself."
 

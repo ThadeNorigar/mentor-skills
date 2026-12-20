@@ -3,6 +3,12 @@
 No mailbox is connected. Mails come in as text pasted into the chat or as `.eml` files in the
 working folder.
 
+- **Read:** pasted text and `.eml` files.
+- **Attachment:** inside the `.eml` draft, which the script writes from the file on disk.
+- **Send:** the user, from their mail program.
+- **Sent or not:** the user reports it.
+- **Store:** Markdown ([sent-and-store.md](../sent-and-store.md)).
+
 - **Pasted text:** read it as it is.
 - **`.eml` files:** take the files or the folder the user names; with only "my mails", ask once for
   pasted text or a folder of `.eml` files, and name how to get one: in Thunderbird or Outlook, drag

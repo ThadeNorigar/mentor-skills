@@ -3,6 +3,12 @@
 Classic Outlook on Windows through the script `scripts/outlook_com.py` in this skill's folder
 (ADR 0016). The new Outlook and Outlook for Mac have no COM: there the script cannot connect.
 
+- **Read:** yes: what's new, by sender, thread and period, own mailbox and the shared ones listed.
+- **Attachment:** by file path, inside the working folder.
+- **Send:** yes, one draft at a time after the yes; the script refuses it without `send: allowed`.
+- **Sent or not:** the sent folder, with the Message-ID.
+- **Store:** `.msg` with the attachments, or Markdown; the script writes the file.
+
 - **Run:** from the working folder, `uv run '<skill folder>/scripts/outlook_com.py' <command> <options>`,
   one command per call. Every value in single quotes, as the calls below show: unquoted, the shell
   ends the command at a `;` and splits a subject at its spaces. A `'` inside a value becomes `'\''`

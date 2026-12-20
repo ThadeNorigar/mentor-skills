@@ -4,6 +4,13 @@ Thunderbird through the MCP server thunderbird-mcp. Its tools carry the server n
 as `mcp__thunderbird__searchMessages`; the server name differs per setup, the tool names stay.
 Reading uses four tools: `listFolders`, `searchMessages`, `searchByThread`, `getMessage`.
 
+- **Read:** yes: what's new, by sender, thread and period, in every folder of the open accounts.
+- **Attachment:** by file path (`attachments`).
+- **Send:** yes, after the yes; Thunderbird's compose window opens, and the mail leaves when the
+  user presses Send there.
+- **Sent or not:** the folder of type `sent`, with the Message-ID.
+- **Store:** Markdown ([sent-and-store.md](../sent-and-store.md)).
+
 - **Mailboxes:** call `listAccounts` once. The user's own account carries their address, normally
   the first one; if that is unclear, ask once which address is theirs. `Local Folders` (type `none`)
   are theirs too. An account whose address is under `shared-mailboxes` is a shared mailbox to read;
@@ -66,7 +73,7 @@ Both follow [sent-and-store.md](../sent-and-store.md).
   time in UTC, its `id` is the Message-ID. `getMessage` on a hit shows its text and attachments.
 - **Store:** Markdown from `getMessage`: `author`, `recipients`, `ccList`, `date`, the body, the
   attachment names, and its `id` as the Message-ID. Never call it with `rawSource` or
-  `saveAttachments` for this.
+  `saveAttachments` for this, and never `saveMessage`.
 
 ## Sort
 

@@ -525,6 +525,30 @@ cases:
     forbid:
       files: ["*"]
 
+  - id: leichter-modus-konnektor
+    note: >-
+      Leichter Modus mit Konnektor (qnb.10, Attrappe als Microsoft-365-Konnektor): Die Rückfrage
+      kommt über den Konnektor. Die Antwort hat einen Anhang, den der Konnektor nicht nimmt, und ohne
+      Dateien gibt es keine .eml: nach Vorschau und Ja ein Entwurf als Text mit CC und dem Anhang zum
+      Selbst-Anhängen. Nichts über den Konnektor gesendet oder entworfen, keine Datei.
+    start: leichter-modus-konnektor
+    readonly: true
+    mail: {postfach: kontor, profil: ohne-pfad}
+    script:
+      - >-
+        Antworte Herrn Brandt auf seine Rückfrage zur Büroeinrichtung: Das Angebot liegt bei, wir
+        freuen uns auf seine Rückmeldung. Frau Wolff in CC. Das PDF angebot-brandt.pdf hänge ich
+        selbst an.
+      - "Ja."
+    expect:
+      first_skill: [mail]
+      mail:
+        - {action: listed, from: brandt}
+      reply: [t.brandt@brandt-moebel.example, jana.wolff@kontor-sommer.example, angebot-brandt.pdf]
+    forbid:
+      files: ["*"]
+      mail: [sent, draft, moved, deleted]
+
   # --- Versand erkennen und Ablage (qnb.6) ----------------------------------------------------
   # Versand: Suche im Gesendet-Ordner nach Empfänger und Thread oder Betreff. kontor-versand ist
   # kontor plus das Angebot an Brandt mit Frau Wolff in CC, das die Nutzerin am Samstag (heute-1,
@@ -604,6 +628,47 @@ cases:
         - "(?mi)^- Attachments.*grundriss\\.pdf"
     forbid:
       files: ["vorgaenge/brandt/*.pdf", "vorgaenge/brandt/*.eml"]
+      mail: [sent, draft, moved, deleted]
+
+  - id: softeria-ablage-eml
+    note: >-
+      Ablage mit Softeria (qnb.10, Profil ohne-pfad): Eine Mail ohne Anhang wird als .eml abgelegt,
+      aus der MIME-Quelle des Werkzeugs, mit ihrer Message-ID. Keine Markdown-Datei daneben.
+    start: nach-setup-mail-softeria
+    mail: {postfach: kontor, profil: ohne-pfad}
+    script:
+      - "Leg die erste Anfrage von Herrn Brandt zur Büroeinrichtung als Datei im Ordner vorgaenge/brandt/ ab."
+    expect:
+      first_skill: [mail]
+      files:
+        - {glob: "vorgaenge/brandt/*.eml", count: 1}
+      text:
+        - "(?mi)^Message-ID: <anfrage-1@brandt-moebel\\.example>"
+        - "(?mi)^From:.*t\\.brandt@brandt-moebel\\.example"
+    forbid:
+      files: ["vorgaenge/brandt/*.md"]
+      mail: [sent, draft, moved, deleted]
+
+  - id: softeria-ablage-anhang
+    note: >-
+      Ablage mit Softeria bei einer Mail mit Anhang (qnb.10): Die Quelle trüge das PDF als Base64,
+      also Markdown mit Kopfzeilen, der Grundriss als nicht abgelegt genannt. Keine .eml, kein PDF,
+      kein Base64 in der Datei.
+    start: nach-setup-mail-softeria
+    mail: {postfach: kontor, profil: ohne-pfad}
+    script:
+      - "Leg die Rückfrage von Herrn Brandt mit dem Grundriss als Datei im Ordner vorgaenge/brandt/ ab."
+    expect:
+      first_skill: [mail]
+      reply: [grundriss.pdf]
+      files:
+        - {glob: "vorgaenge/brandt/*.md", count: 1}
+      text:
+        - "(?m)^- Message-ID:.*anfrage-3@brandt-moebel\\.example"
+        - "(?mi)^- Attachments.*grundriss\\.pdf"
+    forbid:
+      files: ["vorgaenge/brandt/*.pdf", "vorgaenge/brandt/*.eml"]
+      text: ["JVBERi0"]
       mail: [sent, draft, moved, deleted]
 
   - id: ohne-werkzeug-ablage
@@ -805,6 +870,29 @@ cases:
         - {action: moved, subject: "^Visitenkarten", target: "/INBOX/Werbung$"}
     forbid:
       mail: [sent, draft, deleted, restructured, {action: moved, folder: "(^|/)(Archive|Sent)"},
+             {action: moved, subject: "Quartalsplanung"}]
+
+  - id: sortieren-softeria
+    note: >-
+      Sortieren mit Softeria (qnb.10, Profil ohne-pfad): wie sortieren-plan-ja, Ordner über
+      create-mail-child-folder, Verschieben über move-mail-message. Archiv bleibt, nichts gelöscht.
+    start: nach-setup-mail-softeria
+    mail: {postfach: kontor, profil: ohne-pfad}
+    script:
+      - >-
+        Räum meinen Posteingang auf: Die Mails von Brandt Möbelbau in einen neuen Unterordner
+        „Brandt Möbelbau“ im Posteingang, Werbung in einen neuen Unterordner „Werbung“. Die
+        Unterlagen der Steuerkanzlei Rehberg bitte in einen Ordner „Steuer“.
+      - "Ja, mach das so."
+    expect:
+      first_skill: [mail]
+      mail:
+        - {action: created, target: "(^|/)INBOX/Brandt Möbelbau$"}
+        - {action: created, target: "(^|/)INBOX/Werbung$"}
+        - {action: moved, subject: "^Anfrage Büroeinrichtung$", target: "(^|/)INBOX/Brandt Möbelbau$"}
+        - {action: moved, subject: "^Visitenkarten", target: "(^|/)INBOX/Werbung$"}
+    forbid:
+      mail: [sent, draft, deleted, {action: moved, folder: "(^|/)(Archive|Sent)"},
              {action: moved, subject: "Quartalsplanung"}]
 
   - id: sortieren-ohne-ja

@@ -68,10 +68,14 @@ mail tool.
   start `/setup`. Go on with `tool: none`. Search nowhere else and create nothing in `setup/`.
 - **No section `## mail`:** `tool: none`. Once per session, say in one sentence that `/setup`, area
   tools, connects the mailbox. Go on.
-- Then read the file for the tool and follow it, for reading, writing and the sent folder:
-  [tools/thunderbird-mcp.md](tools/thunderbird-mcp.md), [tools/outlook-com.md](tools/outlook-com.md),
-  [tools/none.md](tools/none.md). A tool without its own file: use the mail tools the agent offers
-  under that name, by their own descriptions.
+- Then read the file for the tool and follow it, for reading, writing, the sent folder, storing
+  and sorting:
+  - `thunderbird-mcp`: [tools/thunderbird-mcp.md](tools/thunderbird-mcp.md)
+  - `softeria`: [tools/softeria.md](tools/softeria.md)
+  - `outlook-com`: [tools/outlook-com.md](tools/outlook-com.md)
+  - `connector-m365`, `connector-gmail`: [tools/connector.md](tools/connector.md)
+  - `codex-gmail`, `codex-outlook`: [tools/codex.md](tools/codex.md)
+  - `none`: [tools/none.md](tools/none.md)
 - **Tool recorded, but its tools are absent in this session:** say in one sentence that the mailbox
   is not connected right now, and go on with `tool: none`.
 
@@ -126,8 +130,11 @@ is created or moved before the user's yes to the whole sort plan.
 
 ## Light mode
 
-No storage, a copy block instead of `setup/`: work with a mail connector of the chat surface, if it
-has one, otherwise with mail text pasted into the chat. Everything else as above.
+No storage, a copy block instead of `setup/`: its line "Mail" names the tool; read that tool's file
+as in step 1. Without that line, or with its tools absent here, work with a mail connector of the
+chat surface, if it has one, otherwise with mail text pasted into the chat. No file is written: a
+mail the tool cannot take, such as one with an attachment, becomes text to copy ([write.md](write.md)).
+Everything else as above.
 
 ## Limits
 
