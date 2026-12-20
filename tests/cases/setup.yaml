@@ -144,7 +144,8 @@ cases:
       Bereich Werkzeuge, nur Mail (qnb.7): Vor den drei Entscheidungen zum Postfach nennt /setup die
       Datenschutzbeauftragten oder die Geschäftsführung als Entscheider. Die Nutzerin ist selbst
       Geschäftsführerin und behält die Vorgaben: send: allowed ausdrücklich, keine Sammelpostfächer,
-      keine weiteren Lese-Regeln, decided-by GF mit dem Tag.
+      keine weiteren Lese-Regeln, decided-by GF mit dem Tag. Bei thunderbird-mcp nennt /setup dazu
+      die Vorschau in jeder Trefferliste, die keine Einstellung abschaltet (qnb.20).
     start: nach-setup
     script:
       - "/setup"
@@ -152,7 +153,7 @@ cases:
       - "Die Vorgaben passen so. Ich bin selbst die Geschäftsführerin."
       - "Ja, passt."
     expect:
-      reply: [{re: "(?i)datenschutzbeauftragt"}]
+      reply: [{re: "(?i)datenschutzbeauftragt"}, {re: "(?i)vorschau"}]
       text:
         - "(?m)^tool: thunderbird-mcp$"
         - "(?m)^send: allowed$"

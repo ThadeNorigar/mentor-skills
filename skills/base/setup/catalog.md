@@ -42,6 +42,10 @@ In Thunderbird, Tools > Add-ons > Thunderbird MCP > Options:
 - **Send Safety:** keep "Block skipReview" ticked, so every mail opens in Thunderbird's compose
   window first.
 
+No setting stops this: every hit list carries a preview of about 200 characters of each mail's text,
+so text from staff mails and mails under `never` reaches the AI while listing, unopened. Whoever
+decides the reading rules should know it.
+
 ### softeria: tools without deleting
 
 The server runs only with these tools, given to `--enabled-tools` as one regular expression; none

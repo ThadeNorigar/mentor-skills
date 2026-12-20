@@ -75,7 +75,9 @@ Look at `setup/`: no files there means **first run**, files there mean **second 
      `none`: one question for the three on-site decisions, each with its default. Before it, say
      that the data protection officer decides them, or the management if there is none, with the
      reasons from the patterns "Reading a mailbox" and "Agent sending mail" in
-     [who-decides.md](../privacy/who-decides.md).
+     [who-decides.md](../privacy/who-decides.md). With `thunderbird-mcp`, add that every hit list
+     shows a short preview of each mail's text, also of mails these rules keep closed, and that no
+     setting turns it off.
      1. Sending after the user's yes for each mail: default `send: allowed`; `drafts-only` switches
         it off, and the agent then only writes drafts.
      2. Shared mailboxes the agent may read besides the user's own, such as info@: default `none`.
