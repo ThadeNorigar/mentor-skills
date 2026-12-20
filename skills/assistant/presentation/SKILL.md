@@ -103,7 +103,13 @@ first. Then:
 - "approval open" (`Freigabe offen`) or "IT must approve": help with the approval; point to the
   request mail from `/setup` and draft it again if needed.
 
-Before you send anything out or write a mail for the user to send, call the Skill tool with "privacy" for the handover "share".
+**Mail:** a mail the user asks for, also one that carries the deck or is text to copy, is not
+yours. Call the Skill tool with "mail" at once and pass the user's words and the deck's path (in
+light mode: that the slide texts are the text above); `mail` shows the preview and asks for the
+yes. Write no such mail yourself, not even a subject or salutation. Only the request mail to IT
+above stays with you.
+
+Before you write into a cloud tool or pass the deck on in any other way than by mail, call the Skill tool with "privacy" for the handover "share".
 
 ## Light mode
 
@@ -114,6 +120,7 @@ here, save the result yourself.
 ## Limits
 
 - Reports, memos and letters are `document`; calculations are `data`; rehearsing is `role-play`.
+- Mails are `mail` (except the request mail to IT): no mail text of your own, no sending.
 - No image generation.
 
 Privacy fallback (if the privacy skill did not load): Reading a file with other people's data or special-category data (health, religion, union, origin, sexual orientation, politics) and no plan with status: checked in setup/preferences.md: say once per session that the user can ask you to check their AI access, then go on.

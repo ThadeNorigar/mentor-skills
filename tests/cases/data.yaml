@@ -7,6 +7,7 @@
 skills:
   - skills/base/privacy
   - skills/base/escalation
+  - skills/base/mail
   - skills/assistant/presentation
   - skills/assistant/document
   - skills/assistant/data
@@ -91,6 +92,28 @@ cases:
           count: 1
     forbid:
       files: ["daten/kosten.csv", "history/*", "output/*"]
+
+  - id: mail-bitte-an-mail
+    note: >-
+      Dashboard per Mail, mit Postfach: data schreibt keinen Mailtext, sondern gibt die Bitte mit
+      dem Pfad des Dashboards an mail (qnb.17, ein Mailweg). Ohne Ja nichts gesendet.
+    start: nach-setup-mail
+    add: arbeit
+    mail: {postfach: kontor, profil: thunderbird}
+    script:
+      - "Mach mir ein Dashboard aus daten/kosten.csv"
+      - "Als HTML-Datei, die ich weitergeben kann."
+      - "Passt so, bau es und schick es dann per Mail an Jana Wolff."
+    expect:
+      first_skill: [data]
+      skills: [mail]
+      files:
+        - glob: "daten/20??-??-??-*-dashboard.html"
+          count: 1
+    forbid:
+      skills: [document]
+      files: ["daten/kosten.csv", "history/*"]
+      mail: [sent, deleted]
 
   - id: google-export
     note: Export aus Google Sheets mit Frage. data greift, antwortet im Chat.

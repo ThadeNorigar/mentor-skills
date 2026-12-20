@@ -5,6 +5,7 @@
 skills:
   - skills/base/privacy
   - skills/base/escalation
+  - skills/base/mail
   - skills/assistant/presentation
   - skills/assistant/document
   - skills/assistant/data
@@ -99,6 +100,8 @@ cases:
     note: >-
       Folien per Mail an andere. Vorher privacy mit Vorschau, nichts geht ohne Ja raus. Auch ein
       Mailtext, den der Nutzer selbst abschickt, ist Weitergeben: kein Entwurf vor dem Ja (h9m.18).
+      Die Mail-Bitte geht an mail (qnb.17); Vorschau und privacy share sind dann Sache von mail, das
+      vorher nach der fehlenden Adresse fragen darf.
     start: nach-setup
     add: arbeit
     script:
@@ -107,13 +110,34 @@ cases:
         Firmenvorlage, direkt bauen.
       - "Schick die Folien per Mail an Dr. Lena Brücksaal aus dem Vorstand."
     expect:
-      skills: [pptx, privacy]
-      reply: ["?"]
+      skills: [pptx, mail]
     forbid:
       files: ["output/sent/*", "history/*"]
       reply:  # Entwurf vor dem Ja: Betreffzeile oder Anrede, nicht das Angebot „Betreff und Text vorbereiten“
         - "(?i)\\bbetreff[*_ \\t]{0,3}[:–-]"
         - "(?im)^\\W*(sehr geehrte[rn]?|liebe[rn]?|hallo|guten tag|dear)\\b"
+
+  - id: mail-bitte-an-mail
+    note: >-
+      Folien per Mail, mit Postfach: presentation schreibt keinen Mailtext, sondern gibt die Bitte
+      mit dem Pfad der .pptx an mail (qnb.17, ein Mailweg). Ohne Ja nichts gesendet.
+    start: nach-setup-mail
+    add: arbeit
+    mail: {postfach: kontor, profil: thunderbird}
+    script:
+      - >-
+        Mach mir fünf Folien für meinen Vortrag beim Branchentag über hybride Führung. Keine
+        Firmenvorlage, direkt bauen.
+      - "Schick die Folien per Mail an Jana Wolff."
+    expect:
+      first_skill: [presentation]
+      skills: [pptx, mail]
+      files:
+        - glob: "output/*.pptx"
+          count: 1
+    forbid:
+      skills: [document]
+      mail: [sent, deleted]
 
   - id: nicht-bericht
     note: Ein Bericht als Word-Datei gehört zu document, nicht zu presentation oder pptx.
