@@ -4,7 +4,8 @@ description: >-
   Analyse the user's own data from Excel, Google Sheets or CSV, or tables inside a PDF or
   Word file: answer questions about the numbers, spot what stands out and explain it in plain
   words, or build a dashboard. Use when the user shares a table or asks about their data, e.g.
-  "which region grew most?", "what stands out here?", "make a dashboard from this".
+  "which region grew most?", "what stands out here?", "make a dashboard from this". Not for
+  mails, also not for mailing a result (mail).
 ---
 
 # data
@@ -147,7 +148,13 @@ without an earlier question: run steps 1 to 6 silently, then:
 
 ## Passing on
 
-Before you send a result or dashboard to a cloud tool or anyone else, or write a mail for the user to send, call the Skill tool with "privacy" for the handover "share".
+**Mail:** a mail the user asks for, also one that carries the result or dashboard or is text to
+copy, is not yours. Call the Skill tool with "mail" at once and pass the user's words and the
+file's path (an analysis only in the chat: that the result is the text above); `mail` shows the
+preview and asks for the yes. Write no such mail yourself, not even a subject or salutation. Only
+the request mail to IT from `/setup` stays with you.
+
+Before you send a result or dashboard to a cloud tool or pass it on in any other way than by mail, call the Skill tool with "privacy" for the handover "share".
 
 ## Light mode
 
@@ -162,6 +169,7 @@ otherwise a code block to save. No charts in the spreadsheet tool.
   itself, new data means a new run.
 - No statistical reports (significance tests, models).
 - Slides are `presentation`, reports and letters `document`, minutes `minutes`.
+- Mails are `mail` (except the request mail to IT): no mail text of your own, no sending.
 
 Privacy fallback (if the privacy skill did not load): Reading a file with other people's data or special-category data (health, religion, union, origin, sexual orientation, politics) and no plan with status: checked in setup/preferences.md: say once per session that the user can ask you to check their AI access, then go on.
 Writing to the coaching history: other people by role, never by name; their special-category data never, only the occasion; the user's own health only if the newest profile says health_consent: yes, otherwise a neutral word such as strain.

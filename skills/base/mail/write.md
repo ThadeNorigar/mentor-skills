@@ -25,8 +25,10 @@ the working folder; the tool file names the calls.
    - **Text** in the language from `setup/preferences.md`, short, with salutation and closing. For
      the signature, look in `setup/templates.md` for a mail signature or mail snippets and use that
      file; without one, close with the user's name.
-   - **Attachments** only as a file in the working folder that the user names. Check with your file
-     tools that it exists; hand its path to the tool or the `.eml` script, never its content.
+   - **Attachments** only as a file in the working folder that the user names, or that the skill
+     handing you the task passes on as its result (`document`, `minutes`, `presentation`, `data`).
+     Check with your file tools that it exists; hand its path to the tool or the `.eml` script,
+     never its content.
    - **Commitment** (German: „Zusage“): when the text promises a price, discount, date, deadline or
      contract term, write a note naming it and saying it could go beyond the user's authority to bind
      the company.

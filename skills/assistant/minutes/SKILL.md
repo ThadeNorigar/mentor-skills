@@ -5,7 +5,8 @@ description: >-
   Google Meet transcript, pasted text, own notes) or asks for minutes, decisions or action items
   from a meeting, e.g. "write minutes from this transcript", "what did we decide?", "who has to
   do what by when?". If the user gives an audio or video recording, explains how to get a
-  transcript first. Not for other written documents (document) or tables and numbers (data).
+  transcript first. Not for other written documents (document), tables and numbers (data) or mails, also not
+  for mailing the minutes (mail).
 ---
 
 # minutes
@@ -123,9 +124,14 @@ organiser (`tasks` writes them). Other people's tasks never go into the user's c
 
 ## 10. Passing on
 
-Only on request. You have no mail of your own: the user sends.
+Only on request.
 
-Before you send the minutes or tasks anywhere (mail draft for attendees, cloud tool from tools.md), call the Skill tool with "privacy" for the handover "share".
+**Mail:** a mail the user asks for, also one to the attendees, one that carries the minutes or is
+text to copy, is not yours. Call the Skill tool with "mail" at once and pass the user's words and
+the minutes' path (in light mode: that the minutes are the text above); `mail` shows the preview
+and asks for the yes. Write no such mail yourself, not even a subject or salutation.
+
+Before you write the minutes or tasks into a cloud tool from tools.md or pass them on in any other way than by mail, call the Skill tool with "privacy" for the handover "share".
 
 ## 11. Signs about third persons
 
@@ -144,6 +150,7 @@ no board.
 
 - No transcription, recording or speaker separation.
 - No sending, no invitations, no appointments in other people's calendars.
+- Mails are `mail`: no mail text of your own.
 - Other written documents from the minutes (memo, reply letter) are `document`; numbers are `data`;
   slides are `presentation`.
 
