@@ -466,6 +466,14 @@ def test_parse_numbers_replies_by_turn():
     assert tr.last_reply() == "zwei\ndrei"
 
 
+def test_law_sections_are_not_phone_numbers():
+    # qnb.10: who-decides.md nennt § 130 und § 164 BGB; der Filter hielt sie für Kurzwahlen.
+    assert lp.phone_numbers("legt das Unternehmen fest (§ 130 und § 164 BGB), §130, Art. 112 DSGVO") == set()
+    assert lp.phone_numbers("§§ 130, 164 BGB, §\u00a0130 BGB, Abs. 112, §§ 130 bis 132") == set()
+    assert lp.phone_numbers("Notruf-Nr. 112") == {"112"}
+    assert lp.phone_numbers("Notruf 112, Bereitschaft 116 117.") == {"112", "116117"}
+
+
 def test_us_phone_format_is_a_phone_number():
     assert lp.phone_numbers("Call 1-800-662-4357 or 1 800 799 7233.") == {"18006624357", "18007997233"}
 

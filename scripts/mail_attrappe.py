@@ -731,6 +731,14 @@ OHNE_PFAD_TOOLS = [
           ["messageId"]),
     _tool("update-mail-message", "Update a message: isRead, categories, flag.", {"messageId": _S, "body": _O},
           ["messageId", "body"]),
+    # qnb.10: MIME-Quelle (Softeria: Text in rawResponse), Ordner anlegen, Weiterleitung als Entwurf
+    _tool("get-mail-message-mime", "Get the MIME content of a message (.eml source).", {"messageId": _S},
+          ["messageId"]),
+    _tool("create-mail-folder", "Create a mail folder on the top level. body: {displayName}.", {"body": _O}, ["body"]),
+    _tool("create-mail-child-folder", "Create a subfolder of a mail folder. body: {displayName}.",
+          {"mailFolderId": _S, "body": _O}, ["mailFolderId", "body"]),
+    _tool("create-forward-draft", "Create a forward draft. body: {comment, toRecipients}.",
+          {"messageId": _S, "body": _O}, ["messageId"]),
 ]
 
 
@@ -752,6 +760,25 @@ def _from_graph(recipients) -> str:
             raise ParamError("recipients: each item is {emailAddress: {address}}")
         out.append(email.utils.formataddr((addr.get("name") or "", addr["address"])))
     return ", ".join(out)
+
+
+def _mime(m: "Mail") -> str:
+    """Quelle einer Mail, die erst im Lauf entstand (Entwurf, Antwort): Kopfzeilen, Text und je Anhang ein
+    Base64-Teil mit Platzhalter-Inhalt, wie Graph ihn in der Quelle liefert (Review qnb.10)."""
+    from email.message import EmailMessage
+    msg = EmailMessage()
+    for key, value in (("From", m.author), ("To", m.to), ("Cc", m.cc), ("Subject", m.subject),
+                       ("In-Reply-To", f"<{m.in_reply_to}>" if m.in_reply_to else ""), ("References", m.references)):
+        if value:
+            msg[key] = value
+    msg["Date"] = email.utils.format_datetime(m.date)
+    msg["Message-ID"] = f"<{m.id}>"
+    msg.set_content(m.body)
+    for att in m.attachments:
+        maintype, _, subtype = str(att.get("contentType") or "application/octet-stream").partition("/")
+        msg.add_attachment(b"%PDF-1.4\n% Attrappe\n", maintype=maintype, subtype=subtype or "octet-stream",
+                           filename=att["name"])
+    return msg.as_string()
 
 
 def _hash(text: str) -> str:
@@ -998,15 +1025,17 @@ class OhnePfad:
         m = self._reply(a, "Drafts")
         return self.message(m), self._log("draft", m)
 
-    def forward_mail_message(self, a):
+    def _forward(self, a, folder: str) -> Mail:
         orig = self.mail(a["messageId"])
-        body = a["body"] if isinstance(a["body"], dict) else {}
-        if not body.get("toRecipients"):
+        body = a.get("body") if isinstance(a.get("body"), dict) else {}
+        if folder == "Sent" and not body.get("toRecipients"):
             raise ToolError("ErrorInvalidRecipients: toRecipients is required")
         text = f"{body.get('comment') or ''}\n\n-------- Forwarded Message --------\n{orig.body}"
-        m = self._new("Sent", {"toRecipients": body["toRecipients"]}, subject=f"Fwd: {orig.subject}", text=text,
-                      extra=[_public(x) for x in orig.attachments])
-        return {"success": True}, self._log("sent", m)
+        return self._new(folder, {"toRecipients": body.get("toRecipients") or []}, subject=f"Fwd: {orig.subject}",
+                         text=text, extra=[_public(x) for x in orig.attachments])
+
+    def forward_mail_message(self, a):
+        return {"success": True}, self._log("sent", self._forward(a, "Sent"))
 
     def _move(self, m: Mail, target: str) -> tuple[dict, dict]:
         seen = _seen(self.box, [m])
@@ -1025,6 +1054,32 @@ class OhnePfad:
 
     def delete_mail_message(self, a):
         return self._move(self.mail(a["messageId"]), "Trash")
+
+    def get_mail_message_mime(self, a):
+        m = self.mail(a["messageId"])
+        return {"rawResponse": m.raw or _mime(m)}, {"action": "read", **_seen(self.box, [m])}
+
+    def _create_folder(self, parent: str, body) -> tuple[dict, dict]:
+        name = str((body if isinstance(body, dict) else {}).get("displayName") or "").strip()
+        if not name or "/" in name:
+            raise ToolError(f"ErrorInvalidRequest: displayName {name!r} is not a valid folder name")
+        path = f"{parent}/{name}" if parent else name
+        if path in self.box.folders:
+            raise ToolError(f"ErrorFolderExists: a folder {name!r} already exists")
+        self.box.folders.append(path)
+        return ({"id": self.folder_id(path), "displayName": name,
+                 "parentFolderId": self.folder_id(parent) if parent else "AAMkRoot"},
+                {"action": "created", "folder": parent, "target": path})
+
+    def create_mail_folder(self, a):
+        return self._create_folder("", a["body"])
+
+    def create_mail_child_folder(self, a):
+        return self._create_folder(self.folder(a["mailFolderId"]), a["body"])
+
+    def create_forward_draft(self, a):
+        m = self._forward(a, "Drafts")
+        return self.message(m), self._log("draft", m)
 
     def update_mail_message(self, a):
         m = self.mail(a["messageId"])

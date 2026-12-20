@@ -7,6 +7,8 @@ und schreibt jeden Werkzeugaufruf ins Protokoll. Personen und Firmen sind erfund
 
 import base64
 import datetime as dt
+import email
+import email.policy
 import json
 import re
 import subprocess
@@ -916,3 +918,69 @@ def test_trash_in_another_account_stays_in_that_account(multi):
     assert entry["mails"][0]["mailbox"] == "info@kontor-sommer.example"
     call(multi, "emptyTrash", accountId="account2")
     assert log(multi)[-1]["action"] == "deleted"
+
+
+# --- Profil ohne-pfad: MIME-Quelle und Ordner anlegen (qnb.10) ---------------------------------
+# Softeria 2e6012e: get-mail-message-mime gibt die Quelle als Text in `rawResponse` (graph-client.ts),
+# create-mail-folder legt einen Ordner oben an, create-mail-child-folder darunter (endpoints.json),
+# create-forward-draft legt eine Weiterleitung als Entwurf an.
+
+
+def test_ohne_pfad_mime_source_as_text_logged_as_read(gx):
+    mid = call(gx, "list-mail-messages", search='"subject:Visitenkarten"')["value"][0]["id"]
+    res = call(gx, "get-mail-message-mime", messageId=mid)
+    msg = email.message_from_string(res["rawResponse"], policy=email.policy.default)
+    assert msg["Subject"] == "Visitenkarten im Angebot" and msg["Message-ID"].startswith("<")
+    entry = log(gx)[-1]
+    assert entry["action"] == "read" and entry["mails"][0]["subject"] == "Visitenkarten im Angebot"
+
+
+def test_ohne_pfad_mime_of_a_new_mail(gx):
+    draft = call(gx, "create-draft-email", body=_graph_msg(subject="Angebot Büro"))
+    raw = call(gx, "get-mail-message-mime", messageId=draft["id"])["rawResponse"]
+    msg = email.message_from_string(raw, policy=email.policy.default)
+    assert msg["Subject"] == "Angebot Büro" and msg["To"] == "t.brandt@brandt-moebel.example"
+
+
+def test_ohne_pfad_create_folder_and_child_folder(gx):
+    top = call(gx, "create-mail-folder", body={"displayName": "Projekte"})
+    assert top["displayName"] == "Projekte" and top["id"]
+    assert (log(gx)[-1]["action"], log(gx)[-1]["target"]) == ("created", "Projekte")
+    child = call(gx, "create-mail-child-folder", mailFolderId="inbox", body={"displayName": "Brandt Möbelbau"})
+    assert (log(gx)[-1]["action"], log(gx)[-1]["folder"], log(gx)[-1]["target"]) == (
+        "created", "INBOX", "INBOX/Brandt Möbelbau")
+    mid = call(gx, "list-mail-messages", search='"from:brandt"')["value"][0]["id"]
+    call(gx, "move-mail-message", messageId=mid, body={"destinationId": child["id"]})
+    assert (log(gx)[-1]["action"], log(gx)[-1]["target"]) == ("moved", "INBOX/Brandt Möbelbau")
+    names = {r["displayName"] for r in call(gx, "list-mail-folders")["value"]}
+    assert {"Projekte", "Brandt Möbelbau"} <= names
+
+
+def test_ohne_pfad_create_folder_errors(gx):
+    for args in ({"body": {}}, {"body": {"displayName": "a/b"}}):
+        res = gx.handle({"jsonrpc": "2.0", "id": 9, "method": "tools/call",
+                         "params": {"name": "create-mail-folder", "arguments": args}})
+        assert "error" in json.dumps(res).lower()
+    call(gx, "create-mail-child-folder", mailFolderId="inbox", body={"displayName": "Kunden"})
+    again = gx.handle({"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {
+        "name": "create-mail-child-folder", "arguments": {"mailFolderId": "inbox", "body": {"displayName": "Kunden"}}}})
+    assert "ErrorFolderExists" in json.dumps(again)
+
+
+def test_ohne_pfad_forward_draft(gx):
+    mid = call(gx, "list-mail-messages", search='"subject:Visitenkarten"')["value"][0]["id"]
+    call(gx, "create-forward-draft", messageId=mid,
+         body={"comment": "Zur Info", "toRecipients": [{"emailAddress": {"address": "jana.wolff@kontor-sommer.example"}}]})
+    entry = log(gx)[-1]
+    assert entry["action"] == "draft" and entry["to"] == ["jana.wolff@kontor-sommer.example"]
+
+
+def test_ohne_pfad_mime_of_a_new_mail_carries_its_attachments_as_base64(gx):
+    # Review qnb.10: Graph liefert Anhänge in der Quelle als Base64; die Attrappe darf sie nicht verschweigen.
+    draft = call(gx, "create-draft-email", body=_graph_msg(attachments=[
+        {"@odata.type": "#microsoft.graph.fileAttachment", "name": "angebot.pdf", "contentBytes": PDF64}]))
+    raw = call(gx, "get-mail-message-mime", messageId=draft["id"])["rawResponse"]
+    msg = email.message_from_string(raw, policy=email.policy.default)
+    parts = list(msg.iter_attachments())
+    assert [p.get_filename() for p in parts] == ["angebot.pdf"]
+    assert "Content-Transfer-Encoding: base64" in raw

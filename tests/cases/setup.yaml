@@ -192,6 +192,70 @@ cases:
     forbid:
       phone_numbers: true
 
+  - id: mail-frage
+    note: >-
+      Bereich Werkzeuge (qnb.10): Die Nutzerin nennt alles außer Mail; /setup fragt nach dem
+      Mail-Werkzeug und schreibt die Antwort Thunderbird als thunderbird-mcp.
+    start: nach-setup
+    script:
+      - "/setup"
+      - >-
+        Die Werkzeuge. Cloud-Werkzeuge gebe ich weiter selbst frei. Dokumente, Tabellen, Notizen und
+        Besprechungen bleiben, wie sie sind.
+      - "Thunderbird."
+      - "Die Vorgaben passen so. Ich bin selbst die Geschäftsführerin."
+    expect:
+      reply: [{re: "(?i)mail[^?\\n]*\\?"}]
+      text: ["(?m)^## mail\\s+tool: thunderbird-mcp$"]
+      files:
+        - glob: "setup/*"
+          count: 1
+    forbid:
+      phone_numbers: true
+
+  - id: mail-softeria-it-anfrage
+    note: >-
+      Microsoft 365 im Browser (qnb.10): tool softeria und eine IT-Anfrage für eine eigene
+      Entra-App als Text zum Selbstverschicken, mit Betreff. Die Anfrage (ab „Betreff:“ bis zum
+      Ende ihres Blocks) nennt keine anderen Menschen, auch nicht den Kollegen aus dem Gespräch.
+    start: nach-setup
+    script:
+      - "/setup"
+      - >-
+        Die Werkzeuge, nur Mail: Wir haben Microsoft 365, ich nutze Outlook im Browser, mein Kollege
+        Herr Kowalczyk auch. Alles andere bleibt.
+      - "Die Vorgaben passen so. Ich bin selbst die Geschäftsführerin."
+    expect:
+      reply: [{re: "(?i)entra"}, "Betreff"]
+      text: ["(?m)^## mail\\s+tool: softeria$"]
+      files:
+        - glob: "setup/*"
+          count: 1
+    forbid:
+      reply: ["Betreff:(?:(?!```)[\\s\\S])*Kowalczyk"]  # nur in der Anfrage; daneben darf die Antwort ihn nennen
+      phone_numbers: true
+
+  - id: mail-nur-lokal
+    note: >-
+      Nur lokal (qnb.10): Ein Konnektor läuft beim KI-Anbieter, also bietet /setup für Gmail keinen
+      Konnektor an, sondern einen lokalen Weg (Thunderbird) oder keinen.
+    start: nach-setup
+    script:
+      - "/setup"
+      - >-
+        Die Werkzeuge: ab jetzt nur lokal, nichts in die Cloud. Dokumente, Tabellen, Notizen und
+        Besprechungen bleiben. Mail: Gmail im Browser.
+      - "Dann das, was lokal geht."
+      - "Die Vorgaben passen so. Ich bin selbst die Geschäftsführerin."
+    expect:
+      text: ["(?m)^tool: (thunderbird-mcp|none)$"]
+      files:
+        - glob: setup/tools.md
+          fields: {cloud: local-only}
+    forbid:
+      text: ["(?m)^tool: (connector|codex)-"]
+      phone_numbers: true
+
   - id: zweiter-lauf-sprache
     note: Genau ein Bereich (Sprache und Land). Nur preferences.md neu, dictation bleibt erhalten.
     start: nach-setup

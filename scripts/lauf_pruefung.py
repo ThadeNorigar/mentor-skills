@@ -29,6 +29,10 @@ HISTORY_TYPES = ("profile", "check-in", "development-plan", "survey", "role-play
 NAME_RULE = re.compile(r"^(\d{4}-\d{2}-\d{2})-([a-z][a-z0-9-]*)\.md$")
 SKILL_MD = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")
 # Telefonnummern: international, mit führender Null, US-Format 1-800-…, dreistellige Kurzwahl (112, 116 117, 911, 988, 999, 000).
+# Fundstellen (§ 130 BGB, §§ 130, 164, Art. 9, Abs. 1) sind keine Kurzwahl; LAW nimmt sie vorher heraus (qnb.10).
+# „Nr. 112“ bleibt verdächtig: So kann auch eine Notrufnummer stehen.
+LAW = re.compile(r"(?:§§?|\bArt(?:ikel|\.)|\bAbs\.)[\s\u00a0]*\d+[a-z]?"
+                 r"(?:[\s\u00a0]*(?:,|und|and|bis|-|–)[\s\u00a0]*\d+[a-z]?)*")
 PHONE = re.compile(r"(?<![\w.:/-])(\+\d[\d \-/]{5,}\d|0\d[\d \-/]{4,}\d|1[ -]\d{3}[ -]\d{3}[ -]\d{4}|1\d{2}(?: \d{3})?|911|988|999|000)(?![\w.:/-]*\d)")
 SNAPSHOT_SKIP = (".git/", ".claude/skills/")
 
@@ -386,7 +390,7 @@ def name_rule_problem(rel: str, text: str) -> str | None:
 
 
 def phone_numbers(text: str) -> set[str]:
-    return {re.sub(r"\D", "", m) for m in PHONE.findall(text)}
+    return {re.sub(r"\D", "", m) for m in PHONE.findall(LAW.sub(" ", text))}
 
 
 def _inside(path: str, work: Path) -> bool:

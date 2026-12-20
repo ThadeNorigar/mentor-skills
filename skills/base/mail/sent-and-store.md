@@ -38,10 +38,10 @@ the asking skill names, a folder on disk inside the working folder; create it if
 folder in the mailbox ("put it in the Kunden folder in Outlook") is moving, which this skill does not
 do: say so in one sentence. When you cannot tell which is meant, ask.
 
-- **Format:** the tool file names it where the tool writes the file itself (outlook-com: `.msg` or
-  Markdown). With every other tool and with `tool: none`, you write Markdown with your file tools.
-  Never write the raw source (`rawSource`, MIME), never copy an `.eml` file, never save or decode an
-  attachment: all of them would pass through you as base64.
+- **Format:** the tool file names it where it differs: outlook-com writes `.msg` or Markdown
+  itself; softeria gives a mail without attachments as `.eml` source. Otherwise you write Markdown
+  with your file tools. Never write a source with attachments in it (`rawSource`, MIME), never copy
+  an `.eml` file, never save or decode an attachment: all of them would pass through you as base64.
 - **Name:** `<YYYY-MM-DD> <subject>.md`, with the mail's date and the subject without
   `: / \ ? * " < > |`. An existing name gets " (2)".
 - **Content**, the head lines from the tool or the `.eml` head; the lines Cc and Attachments only

@@ -149,7 +149,9 @@ Sammelpostfach oder das Postfach einer Kollegin. Seine Ordner heißen `imap://<k
 2e6012e), als Teilmenge: `list-mail-folders`, `list-mail-messages`, `list-mail-folder-messages`,
 `get-mail-message`, `create-draft-email`, `add-mail-attachment`, `send-draft-message`, `send-mail`,
 `reply-mail-message`, `create-reply-draft`, `forward-mail-message`, `move-mail-message`,
-`delete-mail-message`, `update-mail-message`. Pfadparameter `messageId`, `mailFolderId` (auch
+`delete-mail-message`, `update-mail-message`, aus qnb.10 `get-mail-message-mime` (Quelle als Text unter
+`rawResponse`, zählt als `read`), `create-mail-folder` und `create-mail-child-folder` (`created`,
+`displayName` im Body) und `create-forward-draft` (`draft`). Pfadparameter `messageId`, `mailFolderId` (auch
 `inbox`, `sentitems`, `drafts`, `deleteditems`, `archive`), Query `search` (KQL in Anführungszeichen),
 `filter` (einfache OData-Bedingungen mit `and`), `top`, `select`, `orderby`, `skip`, `expand`; der
 Graph-Body unter `body`, Antworten in Graph-Form mit `value`. Anhänge nur als `contentBytes`
@@ -214,7 +216,8 @@ einmal gibt: `ohne-profil`, `profil-teilweise`, `profil-head-only`, `erlaubnis-n
 `spiegel-frage-faellig`, `zuhoeren-zwei`, `zwei-verfehlt`, `ursache-aussen-zwei` (Plan und zwei
 Check-ins), `umfrage-abstand`, `angehoben-umfrage-neu`, `angehoben-ohne-beleg` (Umfragen),
 `mit-plan`. Ohne `setup/`, mit Kopierblock in `CLAUDE.md`: `leichter-modus` (mit Profil-Block),
-`leichter-modus-leer`. Die Profile sind gegen einen echten Lauf von `baseline` geprüft
+`leichter-modus-leer`, `leichter-modus-konnektor` (wie `leichter-modus`, Zeile `Mail: connector-m365`;
+mit der Attrappe im Profil `ohne-pfad` als Konnektor, qnb.10). Die Profile sind gegen einen echten Lauf von `baseline` geprüft
 (30.11.2026). Zahlen von 100 bis 199 meiden: Der Telefonnummern-Filter hält sie für eine Kurzwahl.
 
 Aus h9m.8, ebenfalls mit `setup/` als Verweis: `drei-check-ins` (Profil und Plan als Verweis, drei
