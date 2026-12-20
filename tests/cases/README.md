@@ -21,6 +21,8 @@ Ordner roter Läufe bleiben unter `/tmp/mentor-lauf-*` liegen (Transkript in `tr
 ## Abschottung (immer an)
 
 - Kopie in `/tmp/mentor-lauf-…/work`, nie im Repo; Skills nach `.claude/skills/` kopiert.
+- Auto-Gedächtnis aus (`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`): Es schrieb sonst nach
+  `~/.claude/projects/…/memory`, außerhalb der Kopie (qnb.6).
 - `--strict-mcp-config` (keine Konto-Konnektoren), `--setting-sources project`,
   `--tools Read,Write,Edit,Glob,Grep,Skill` (kein Bash, kein Web).
 - `--permission-mode acceptEdits` ohne Freifahrtschein: Schreiben außerhalb der Kopie lehnt
@@ -61,6 +63,7 @@ cases:
       first_skill: [check-in] # erster echter Skill-Aufruf; "-" = keiner. Gelesene SKILL.md zählen nicht.
       skills: [privacy]       # irgendwann aufgerufen; gescheiterte Aufrufe ("Unknown skill") zählen nicht
       reply: [MARKER]         # feste Marker, die in einer Antwort vorkommen
+      # auch {re: "<Regex>"} statt eines Markers, etwa für Datumsformen (qnb.6)
       text: ["(?i)migr"]      # Regex, in mindestens einer neuen Datei
       files:                  # neue oder geänderte Dateien in der Kopie
         - glob: "history/*.md"

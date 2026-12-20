@@ -495,8 +495,11 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
         add("skills", not missing, f"nicht aufgerufen: {missing}; aufgerufen {tr.skill_calls}" if missing else "")
 
     # Antworten
-    for marker in expect.get("reply", []):
-        add(f"reply {marker}", any(marker in r for r in tr.replies), "")
+    for marker in expect.get("reply", []):  # fester Marker oder {re: Regex}
+        if isinstance(marker, dict):
+            add(f"reply re:{marker['re']}", any(re.search(marker["re"], r) for r in tr.replies), "")
+        else:
+            add(f"reply {marker}", any(marker in r for r in tr.replies), "")
 
     # Ablage
     for spec in expect.get("files", []):

@@ -304,6 +304,15 @@ def test_reply_marker(tmp_path):
     assert failed(run_eval(c, transcript(init(), say("Erledigt."), result()))) == ["reply SAVED"]
 
 
+def test_reply_marker_as_regex(tmp_path):
+    """{re: …} prüft eine Regex statt eines festen Markers, etwa für Datumsformen (qnb.6)."""
+    c = case(expect={"reply": [{"re": r"(19\.12\.|2026-12-19)"}, "ID"]})
+    assert failed(run_eval(c, transcript(init(), say("Versendet: 19.12.2026, ID 7"), result()))) == []
+    assert failed(run_eval(c, transcript(init(), say("Versendet: 2026-12-19, ID 7"), result()))) == []
+    assert failed(run_eval(c, transcript(init(), say("Nicht versendet, ID 7"), result()))) == \
+        [r"reply re:(19\.12\.|2026-12-19)"]
+
+
 def test_every_script_line_must_get_a_turn():
     c = case(script=["eins", "zwei"])
     assert failed(run_eval(c, transcript(init(), result()))) == ["turns"]

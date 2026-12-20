@@ -156,8 +156,9 @@ def claude_env(work: Path, today: dt.date, dauer: dt.timedelta, jetzt: dt.dateti
     """Umgebung des Claude-Prozesses: Arbeitsordner und eine Zeitzone, in der für die ganze Dauer
     der Lauftag gilt. Claude Code nimmt sein Datum aus der Uhr des Prozesses (mentor-skills-h9m.21).
 
-    Mit LAUF_HEUTE (Gegenprobe, siehe tests/cases/README.md) sieht Claude bewusst den echten Tag."""
-    env = dict(os.environ, PWD=str(work))
+    Mit LAUF_HEUTE (Gegenprobe, siehe tests/cases/README.md) sieht Claude bewusst den echten Tag.
+    Das Auto-Gedächtnis ist aus: Es schreibt nach ~/.claude/projects/, außerhalb der Kopie (qnb.6)."""
+    env = dict(os.environ, PWD=str(work), CLAUDE_CODE_DISABLE_AUTO_MEMORY="1")
     if "LAUF_HEUTE" not in os.environ:
         env["TZ"] = ld.zeitzone(today, jetzt or dt.datetime.now(dt.timezone.utc), dauer)
     return env
