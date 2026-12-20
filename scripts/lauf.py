@@ -101,7 +101,8 @@ def prepare_mail(case: dict, rundir: Path, work: Path, today: dt.date) -> Path:
     ld.copy_shifted(box, mail / "postfach", today)
     server = {"type": "stdio", "command": sys.executable,
               "args": [str(ATTRAPPE), "--postfach", str(mail / "postfach"), "--profil", case["mail"]["profil"],
-                       "--protokoll", str(mail / "protokoll.jsonl"), "--arbeit", str(work)]}
+                       "--protokoll", str(mail / "protokoll.jsonl"), "--arbeit", str(work),
+                       "--heute", today.isoformat()]}
     cfg = mail / "mcp.json"
     cfg.write_text(json.dumps({"mcpServers": {lp.MAIL_SERVER: server}}, indent=2), encoding="utf-8")
     return cfg

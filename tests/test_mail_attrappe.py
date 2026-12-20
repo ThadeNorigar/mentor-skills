@@ -369,3 +369,79 @@ def test_repo_mailbox_moves_with_the_run_day(folder, tmp_path):
                            for m in att.box.mails))
     assert seen[0] == seen[1]
     assert all(weekday_ok for _, _, weekday_ok in seen[0])
+
+
+# --- Aus dem Review ----------------------------------------------------------------------------
+
+
+def test_bad_parameter_values_are_tool_errors_not_crashes(att):
+    assert "error" in call(att, "searchMessages", query="", startDate="letzte Woche")
+    assert "error" in call(att, "searchMessages", query="", maxResults="zehn")
+    assert [e["error"] for e in log(att)][-2:] and all(e["error"] for e in log(att)[-2:])
+
+
+def test_unexpected_exception_is_logged_and_answered(att, monkeypatch):
+    monkeypatch.setattr(att.profil, "listFolders", lambda a: 1 / 0)
+    assert "error" in call(att, "listFolders")
+    assert "ZeroDivisionError" in log(att)[-1]["error"]
+
+
+def test_date_without_zone_counts_as_utc(tmp_path):
+    eml(tmp_path / "b/INBOX/1.eml", "From: a@b.example\nDate: Mon, 14 Dec 2026 09:12:00 -0000\nSubject: x\n\ny\n")
+    eml(tmp_path / "b/INBOX/2.eml", "From: a@b.example\nDate: Tue, 15 Dec 2026 09:12:00 +0100\nSubject: z\n\ny\n")
+    att = ma.Attrappe(tmp_path / "b", "thunderbird", tmp_path / "p.jsonl", tmp_path, now=lambda: NOW)
+    rows = call(att, "searchMessages", query="", startDate="2026-12-14T00:00:00Z")
+    assert [r["date"] for r in rows] == ["2026-12-15T08:12:00.000Z", "2026-12-14T09:12:00.000Z"]
+
+
+def test_failed_draft_replacement_keeps_the_old_draft(att):
+    old = call(att, "saveDraft", to="a@b.example", subject="x", body="y")["messageId"]
+    res = call(att, "saveDraft", to="a@b.example", subject="x", body="z", attachments=["fehlt.pdf"],
+               replaceMessageId=old, replaceFolderPath="imap://account1/Drafts")
+    assert "error" in res
+    assert [d["id"] for d in call(att, "searchMessages", query="", folderPath="imap://account1/Drafts")] == [old]
+
+
+def test_update_with_unknown_target_changes_nothing(att):
+    res = call(att, "updateMessage", folderPath=INBOX, messageId="anfrage-3@brandt-moebel.example", read=True,
+               moveTo="imap://account1/Gibtsnicht")
+    assert "error" in res
+    row = next(r for r in call(att, "searchMessages", query="", folderPath=INBOX)
+               if r["id"] == "anfrage-3@brandt-moebel.example")
+    assert row["read"] is False
+
+
+def test_attachment_outside_work_folder_is_refused(att, tmp_path):
+    outside = tmp_path / "geheim.txt"
+    outside.write_text("x", encoding="utf-8")
+    res = call(att, "sendMail", to="a@b.example", subject="x", body="y", attachments=[str(outside)])
+    assert "error" in res
+    entry = log(att)[-1]
+    assert entry["error"] and entry["action"] is None
+    assert call(att, "searchMessages", query="", folderPath="imap://account1/Sent", startDate="2026-12-20T00:00:00Z") == []
+
+
+def test_new_mails_carry_the_run_day(box, tmp_path):
+    """Mit --heute (Lauftag, auch LAUF_HEUTE) bekommen neue Mails diesen Tag, die Uhrzeit bleibt echt."""
+    clock = ma.run_clock(dt.date(2027, 3, 1), lambda: dt.datetime(2026, 12, 20, 9, 30, tzinfo=dt.timezone.utc))
+    assert clock() == dt.datetime(2027, 3, 1, 9, 30, tzinfo=dt.timezone.utc)
+    att = ma.Attrappe(box, "thunderbird", tmp_path / "p.jsonl", tmp_path, now=clock)
+    call(att, "sendMail", to="a@b.example", subject="Neu", body="y")
+    assert call(att, "searchMessages", query="subject:Neu")[0]["date"] == "2027-03-01T09:30:00.000Z"
+
+
+def test_base64_parts_survive_date_shift(tmp_path):
+    import lauf_datum as ld
+
+    blob = base64.b64encode(b"x" * 9 + b"20261214" + b"y" * 40).decode()
+    src = tmp_path / "box"
+    (src / "INBOX").mkdir(parents=True)
+    (src / ".bezugstag").write_text("2026-12-20")
+    text = (f"Date: Mon, 14 Dec 2026 09:12:00 +0100\nSubject: am 14.12.2026\nContent-Type: multipart/mixed; boundary=b\n\n"
+            f"--b\nContent-Type: text/plain\n\nTermin 2026-12-14\n--b\nContent-Transfer-Encoding: base64\n\n"
+            f"{blob}\nAb20261214Q20261214Ab20261214QAb20261214Q\n--b--\n")
+    (src / "INBOX/1.eml").write_text(text, encoding="utf-8")
+    ld.copy_shifted(src, tmp_path / "dst", dt.date(2026, 12, 27))
+    out = (tmp_path / "dst/INBOX/1.eml").read_text(encoding="utf-8")
+    assert "Date: Mon, 21 Dec 2026 09:12:00 +0100" in out and "am 21.12.2026" in out and "Termin 2026-12-21" in out
+    assert blob in out and "Ab20261214Q20261214Ab20261214QAb20261214Q" in out

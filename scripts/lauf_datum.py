@@ -42,7 +42,7 @@ DATE = re.compile(r"""(?<![\d.])(?:
 # Mail-Attrappe (mentor-skills-qnb.2). Der Wochentag wird neu berechnet.
 MAIL_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 MAIL_DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-MAIL_DATE = re.compile(r"(?:(?P<wd>" + "|".join(MAIL_DAYS) + r"), )?(?P<d>\d{1,2}) (?P<m>" + "|".join(MAIL_MONTHS)
+MAIL_DATE = re.compile(r"(?<!\w)(?:(?P<wd>" + "|".join(MAIL_DAYS) + r"), )?(?P<d>\d{1,2}) (?P<m>" + "|".join(MAIL_MONTHS)
                        + r") (?P<y>\d{4})(?= \d\d:\d\d)")
 # Nur ein Monat, etwa im Glob history/2026-12-*: kippt am Monatsende ebenso.
 MONTH = re.compile(r"(?<![\d.])\d{4}-[01]\d(?!\d)")
@@ -133,6 +133,16 @@ def shift_text(text: str, days: int, ref: dt.date) -> str:
     return DATE.sub(one, MAIL_DATE.sub(mail, text))
 
 
+# Eine Zeile eines base64-kodierten Mailteils: bleibt beim Verschieben unberührt.
+BASE64_LINE = re.compile(r"^[A-Za-z0-9+/]{16,}={0,2}\r?\n?$")
+
+
+def shift_eml(text: str, days: int, ref: dt.date) -> str:
+    """shift_text für eine .eml-Datei, Zeile für Zeile, ohne base64-Zeilen (Anhänge bleiben heil)."""
+    return "".join(line if BASE64_LINE.match(line) else shift_text(line, days, ref)
+                   for line in text.splitlines(keepends=True))
+
+
 def expand(obj, today: dt.date):
     """Setzt {heute±n[@wochentag][:format]} in Strings, Listen und Dicts für den Lauftag ein."""
     if isinstance(obj, str):
@@ -170,7 +180,8 @@ def copy_shifted(src: Path, dst: Path, today: dt.date) -> None:
                 text = f.read()
         except UnicodeDecodeError:
             text = None
-        shifted = shift_text(text, days, ref) if text is not None else None
+        shift = shift_eml if s.endswith(".eml") else shift_text
+        shifted = shift(text, days, ref) if text is not None else None
         if shifted is None or shifted == text:
             shutil.copy2(s, target)
             return

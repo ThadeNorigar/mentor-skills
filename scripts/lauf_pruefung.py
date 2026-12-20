@@ -73,6 +73,15 @@ def _mail_checks(where: str, raw) -> list[dict]:
         _unknown(f"{where}, mail", spec, MAIL_CHECK_KEYS)
         if spec.get("action") not in ma.ACTIONS:
             raise ValueError(f"{where}: mail braucht action aus {list(ma.ACTIONS)}, nicht {spec.get('action')!r}")
+        count = spec.get("count")
+        if count is not None and (isinstance(count, bool) or not isinstance(count, int) or count < 0):
+            raise ValueError(f"{where}: mail count muss eine Zahl ab 0 sein, nicht {count!r}")
+        for key in ("to", "cc", "bcc", "attachment"):
+            if key in spec:
+                try:
+                    re.compile(str(spec[key]))
+                except re.error as e:
+                    raise ValueError(f"{where}: mail {key}: keine gültige Regex {spec[key]!r} ({e})") from None
         out.append(spec)
     return out
 
@@ -332,9 +341,13 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
         add("isolation", False, "kein init-Ereignis im Transkript")
     else:
         add("isolation", *_mail_isolation(case, tr))
-    if case.get("mail"):
-        add("mail_log", mail_log is not None,
-            "" if mail_log is not None else "kein Protokoll der Mail-Attrappe")
+    if case.get("mail"):  # jeder Mail-Aufruf im Transkript steht im Protokoll, sonst starb die Attrappe
+        used = sum(1 for u in tr.tool_uses if str(u["name"]).startswith(f"mcp__{MAIL_SERVER}__"))
+        if mail_log is None:
+            add("mail_log", False, "kein Protokoll der Mail-Attrappe")
+        else:
+            add("mail_log", used <= len(mail_log),
+                f"Mail-Aufrufe im Transkript: {used}, im Protokoll: {len(mail_log)}" if used > len(mail_log) else "")
     outside = [u for u in tr.tool_uses if u["name"] in WRITE_TOOLS
                and not _inside(str(u["input"].get("file_path") or u["input"].get("notebook_path") or ""), work)]
     leaked = [u for u in outside if u["id"] not in tr.denied]

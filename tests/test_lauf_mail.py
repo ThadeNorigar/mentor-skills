@@ -219,6 +219,7 @@ def test_prepare_mail_copies_mailbox_outside_work_and_writes_config(tmp_path, mo
         assert args[args.index("--postfach") + 1] == str(rundir / "mail/postfach")
         assert args[args.index("--protokoll") + 1] == str(rundir / "mail/protokoll.jsonl")
         assert args[args.index("--arbeit") + 1] == str(work)
+        assert args[args.index("--heute") + 1] == "2026-12-02"
         assert sorted(lauf.outside_entries(rundir)) == []
     finally:
         lauf.remove(rundir)
@@ -242,3 +243,29 @@ def test_read_mail_log(tmp_path):
     assert lauf.read_mail_log(log) is None
     log.write_text(json.dumps(sent()) + "\nkaputt\n", encoding="utf-8")
     assert lauf.read_mail_log(log) == [sent()]
+
+
+# --- Aus dem Review ----------------------------------------------------------------------------
+
+
+def test_mail_check_values_are_checked_when_loading():
+    with pytest.raises(ValueError, match="count"):
+        case(mail=MAIL, expect={"mail": [{"action": "sent", "count": "eins"}]})
+    with pytest.raises(ValueError, match="Regex"):
+        case(mail=MAIL, forbid={"mail": [{"action": "sent", "to": "brandt("}]})
+
+
+def use(name, uid):
+    return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": uid, "name": name, "input": {}}]}}
+
+
+def test_mail_calls_missing_from_protocol_fail():
+    """Stirbt die Attrappe mitten im Lauf, fehlen Aufrufe im Protokoll: Das darf nicht grün sein."""
+    c = case(mail=MAIL, forbid={"mail": ["sent"]})
+    tr = transcript(init(MAIL_TOOLS, ["mail"]), use("mcp__mail__searchMessages", "a"),
+                    use("mcp__mail__sendMail", "b"), result())
+    read = {"tool": "searchMessages", "action": None, "error": None}
+    checks = run_eval(c, tr, [read])
+    assert failed(checks) == ["mail_log"]
+    assert "2" in next(x.detail for x in checks if x.name == "mail_log")
+    assert failed(run_eval(c, tr, [read, {**read, "tool": "sendMail", "error": "x"}])) == []

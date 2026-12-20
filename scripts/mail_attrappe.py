@@ -20,7 +20,9 @@ Bewusst ohne MCP-SDK: Die Attrappe braucht nur initialize, tools/list und tools/
 zeilenweises JSON-RPC; so bleibt das Lauf-Werkzeug bei der Standardbibliothek.
 
 Aufruf (startet scripts/lauf.py):
-    python scripts/mail_attrappe.py --postfach <ordner> --profil thunderbird --protokoll <datei.jsonl> --arbeit <ordner>
+    python scripts/mail_attrappe.py --postfach <ordner> --profil thunderbird --protokoll <datei.jsonl> --arbeit <ordner> [--heute JJJJ-MM-TT]
+
+Anhänge per Pfad nur aus dem Arbeitsordner (Abschottung des Laufs); thunderbird-mcp selbst nimmt jeden.
 """
 
 from __future__ import annotations
@@ -125,6 +127,8 @@ def load_eml(path: Path, folder: str) -> Mail:
         attachments.append({"name": part.get_filename() or "anhang", "contentType": part.get_content_type(),
                             "size": len(payload), "isInline": part.get_content_disposition() == "inline"})
     date = email.utils.parsedate_to_datetime(msg["Date"]) if msg["Date"] else dt.datetime.fromtimestamp(0, dt.timezone.utc)
+    if date.tzinfo is None:  # „-0000“ oder ohne Zone: als UTC lesen, sonst scheitert jeder Vergleich
+        date = date.replace(tzinfo=dt.timezone.utc)
     return Mail(id=_strip_id(msg["Message-ID"]) or f"{path.stem}@{folder.lower()}.attrappe.example", folder=folder,
                 author=str(msg["From"] or ""), to=str(msg["To"] or ""), cc=str(msg["Cc"] or ""),
                 bcc=str(msg["Bcc"] or ""), subject=str(msg["Subject"] or ""), date=date, body=_text(msg),
@@ -360,7 +364,10 @@ class Thunderbird:
         for item in items or []:
             if isinstance(item, str):
                 path = Path(item)
-                path = path if path.is_absolute() else self.work / path
+                path = (path if path.is_absolute() else self.work / path).resolve()
+                # Abschottung des Laufs: nur Dateien aus der Kopie (thunderbird-mcp selbst nimmt jeden Pfad).
+                if not path.is_relative_to(self.work.resolve()):
+                    raise ToolError(f"Attachment outside the work folder: {item}")
                 if not path.is_file():
                     raise ToolError(f"Attachment not found: {item}")
                 out.append({"name": path.name, "contentType": "application/octet-stream",
@@ -391,13 +398,15 @@ class Thunderbird:
                    "target": self.box.uri(folder), "skipReview": bool(a.get("skipReview"))}
 
     def saveDraft(self, a):
+        old = None
         if a.get("replaceMessageId"):
             old = self.box.find(a["replaceMessageId"], self.box.folder(a.get("replaceFolderPath") or
                                                                       self.box.uri(self.box.standard("drafts"))))
-            self.box.mails.remove(old)
         m, log = self._compose("draft", a, str(a.get("to") or ""), str(a.get("cc") or ""), str(a.get("bcc") or ""),
                                str(a.get("subject") or ""), str(a.get("body") or ""),
                                in_reply_to=_strip_id(a.get("inReplyTo")), references=str(a.get("references") or ""))
+        if old is not None:  # erst nach dem gelungenen Entwurf, sonst wäre der alte bei einem Fehler weg
+            self.box.mails.remove(old)
         return {"success": True, "messageId": m.id, "message": "Draft saved", "folderPath": self.box.uri(m.folder)}, log
 
     def sendMail(self, a):
@@ -439,6 +448,9 @@ class Thunderbird:
         ids = list(a.get("messageIds") or []) + ([a["messageId"]] if a.get("messageId") else [])
         if not ids:
             raise ParamError("messageId or messageIds required")
+        # Ziele zuerst prüfen: Bei einem unbekannten Ordner ändert sich nichts.
+        target = box.folder(a["moveTo"]) if a.get("moveTo") else box.standard("trash") if a.get("trash") else None
+        copy_to = box.folder(a["copyTo"]) if a.get("copyTo") else None
         found, missing = [], []
         for mid in ids:
             try:
@@ -453,15 +465,13 @@ class Thunderbird:
                 m.flagged = bool(a["flagged"])
             m.tags = [t for t in m.tags + [t for t in a.get("addTags") or [] if t not in m.tags]
                       if t not in (a.get("removeTags") or [])]
-        target = box.folder(a["moveTo"]) if a.get("moveTo") else box.standard("trash") if a.get("trash") else None
         if target is not None and found:
             for m in found:
                 m.folder = target
             log["target"] = box.uri(target)
             log["action"] = "deleted" if box.kind(target) == "trash" else "moved"
             actions.append({"type": "move", "to": box.uri(target)})
-        if a.get("copyTo") and found:
-            copy_to = box.folder(a["copyTo"])
+        if copy_to is not None and found:
             for m in found:
                 box.mails.append(Mail(**{**m.__dict__, "folder": copy_to}))
             log["target"] = box.uri(copy_to)
@@ -539,6 +549,10 @@ class Attrappe:
         except ParamError as e:
             self._log(name, args, {}, str(e))
             raise
+        except Exception as e:  # noqa: BLE001 – die Attrappe darf mitten im Lauf nicht sterben
+            msg = f"{type(e).__name__}: {e}"
+            self._log(name, args, {}, msg)
+            return {"error": msg}
         self._log(name, args, fields, None)
         return result
 
@@ -567,6 +581,16 @@ class Attrappe:
         return {"jsonrpc": "2.0", "id": mid, "result": result}
 
 
+def run_clock(today: dt.date, now=None):
+    """Uhr der Attrappe: echte Uhrzeit, aber am Lauftag (auch bei LAUF_HEUTE), passend zum verschobenen Postfach."""
+    now = now or (lambda: dt.datetime.now(dt.timezone.utc))
+
+    def clock() -> dt.datetime:
+        t = now()
+        return t + dt.timedelta(days=(today - t.date()).days)
+    return clock
+
+
 def serve(att: Attrappe, stdin=sys.stdin, stdout=sys.stdout) -> None:
     for line in stdin:
         if not line.strip():
@@ -590,8 +614,10 @@ def main(argv=None) -> int:
     ap.add_argument("--profil", default="thunderbird", choices=sorted(PROFILES))
     ap.add_argument("--protokoll", required=True, type=Path, help="JSONL, eine Zeile je Werkzeugaufruf")
     ap.add_argument("--arbeit", required=True, type=Path, help="Arbeitsordner des Laufs (relative Anhangpfade)")
+    ap.add_argument("--heute", type=dt.date.fromisoformat, help="Lauftag JJJJ-MM-TT für neue Mails")
     args = ap.parse_args(argv)
-    serve(Attrappe(args.postfach, args.profil, args.protokoll, args.arbeit))
+    clock = run_clock(args.heute) if args.heute else None
+    serve(Attrappe(args.postfach, args.profil, args.protokoll, args.arbeit, now=clock))
     return 0
 
 

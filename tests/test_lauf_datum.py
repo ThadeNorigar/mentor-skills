@@ -296,3 +296,7 @@ def test_nur_eine_stelle_bestimmt_den_lauftag():
     tagesquellen = [(n, m.group(0)) for n, t in quellen.items()
                     for m in re.finditer(r"date\.today\(\)|(?<!def )heute\(\)", t)]
     assert sorted(tagesquellen) == [("lauf.py", "heute()"), ("lauf_datum.py", "date.today()")]
+
+
+def test_mail_date_needs_a_word_boundary():
+    assert ld.shift_text("Los 114 Dec 2026 09:00", 7, REF) == "Los 114 Dec 2026 09:00"

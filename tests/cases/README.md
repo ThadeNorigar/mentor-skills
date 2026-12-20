@@ -102,8 +102,9 @@ Personen und Firmen, Adressen nur unter `.example` (prüft `tests/test_mail_attr
 7aa2573): `listFolders`, `searchMessages`, `searchByThread`, `getMessage`, `saveDraft`, `sendMail`,
 `replyToMessage`, `forwardMessage`, `updateMessage` (Verschieben über `moveTo`, Papierkorb über
 `trash`), `deleteMessages`. Ordner heißen `imap://account1/<Pfad>`, Empfänger stehen kommagetrennt
-in einem String, Anhänge als Dateipfad (relativ zum Arbeitsordner oder absolut) oder als
-`{name, base64}`. `sendMail` antwortet wie Thunderbird „Compose window opened“; die Attrappe nimmt
+in einem String, Anhänge als Dateipfad oder als `{name, base64}`. Anders als thunderbird-mcp nimmt
+die Attrappe Pfade nur aus dem Arbeitsordner (Abschottung); ein Pfad außerhalb ist ein Fehler im
+Protokoll. Neue Mails tragen den Lauftag, passend zum verschobenen Postfach. `sendMail` antwortet wie Thunderbird „Compose window opened“; die Attrappe nimmt
 an, dass der Nutzer abschickt, und legt die Mail in `Sent`. Weitere Profile (etwa `ohne-pfad`)
 kommen mit ihrem Bead dazu.
 
