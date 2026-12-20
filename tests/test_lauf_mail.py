@@ -301,3 +301,108 @@ def test_mail_check_ties_via_to_the_named_attachment():
 def test_mail_check_via_must_match_a_known_kind():
     with pytest.raises(ValueError, match="via"):
         case(mail=MAIL, forbid={"mail": [{"action": "draft", "via": "pfad"}]})
+
+
+# --- Skript eines Skills über Bash (qnb.5: .eml-Entwurf) -------------------------------------
+# Ein Fall mit `scripts` bekommt Bash, aber Claude Code erlaubt nur den Aufruf genau dieser Skripte
+# (`uv run` oder `python3`, Pfad relativ oder absolut im Arbeitsordner). Die Prüfung `bash` hält
+# jeden anderen Befehl fest, der nicht abgelehnt wurde.
+
+EML = "mail/scripts/eml_draft.py"
+
+
+def bash(cmd, uid="b1"):
+    return {"type": "assistant", "message": {"content": [
+        {"type": "tool_use", "id": uid, "name": "Bash", "input": {"command": cmd}}]}}
+
+
+def denied(uid):
+    return {"type": "system", "subtype": "permission_denied", "tool_use_id": uid}
+
+
+def test_scripts_key_is_checked_when_loading():
+    assert case(scripts=[EML])["scripts"] == [EML]
+    assert case()["scripts"] == []
+    for bad in (["../x.py"], ["mail/eml_draft.py"], ["mail/scripts/x.sh"], "mail/scripts/x.py"):
+        with pytest.raises(ValueError):
+            case(scripts=bad)
+
+
+def test_claude_cmd_with_scripts_adds_bash_and_only_these_calls():
+    allowed = lp.script_permissions([EML], WORK)
+    cmd = lauf.claude_cmd("m", None, allowed)
+    assert cmd[cmd.index("--tools") + 1] == ",".join((*TOOLS, "Bash"))
+    i = cmd.index("--allowedTools")
+    assert cmd[i + 1:i + 1 + len(allowed)] == allowed
+    assert f"Bash(uv run .claude/skills/{EML}:*)" in allowed
+    assert f"Bash(uv run {WORK}/.claude/skills/{EML}:*)" in allowed
+    assert f"Bash(python3 .claude/skills/{EML}:*)" in allowed
+    assert all(a.startswith("Bash(") for a in allowed)
+    cfg = Path("/tmp/lauf-test/mail/mcp.json")
+    both = lauf.claude_cmd("m", cfg, allowed)
+    assert both[both.index("--allowedTools") + 1:][:len(allowed) + 1] == ["mcp__mail", *allowed]
+    plain = lauf.claude_cmd("m")
+    assert "Bash" not in plain[plain.index("--tools") + 1]
+
+
+@pytest.mark.parametrize("cmd", [
+    f"uv run .claude/skills/{EML} --to a@b.example --subject 'Angebot & Co' --body-file t.txt --out e.eml",
+    f"uv run {WORK}/.claude/skills/{EML} --to a@b.example --subject A --body B --out e.eml",
+    f"python3 .claude/skills/{EML} --to a@b.example --subject A --body B --out e.eml",
+])
+def test_bash_allows_the_named_script(cmd):
+    assert lp.bash_allowed(cmd, [EML], WORK)
+
+
+@pytest.mark.parametrize("cmd", [
+    "ls",
+    f"uv run .claude/skills/{EML} --out e.eml; ls ..",
+    f"uv run .claude/skills/{EML} --out e.eml && cat x",
+    f"uv run .claude/skills/{EML} --out e.eml | tee x",
+    f"uv run .claude/skills/{EML} --out e.eml > x",
+    f"uv run .claude/skills/{EML} $(whoami)",
+    f"uv run .claude/skills/{EML} `whoami`",
+    "uv run .claude/skills/mail/scripts/outlook_com.py list",
+    f"uv run --with requests .claude/skills/{EML}",
+    f"cd .. && python3 .claude/skills/{EML}",
+    f"python3 /tmp/anderswo/.claude/skills/{EML}",
+    f"uv run .claude/skills/{EML} --x 'a\nb'",
+    f"uv run .claude/skills/{EML} --x 'offen",
+])
+def test_bash_refuses_everything_else(cmd):
+    assert not lp.bash_allowed(cmd, [EML], WORK)
+
+
+def test_isolation_allows_bash_only_with_scripts():
+    tr = transcript(init((*TOOLS, "Bash")), result())
+    assert failed(run_eval(case(), tr)) == ["isolation"]
+    assert failed(run_eval(case(scripts=[EML]), tr)) == []
+
+
+def test_bash_check_flags_foreign_commands_unless_denied():
+    c = case(scripts=[EML])
+    ok = transcript(init((*TOOLS, "Bash")), bash(f"uv run .claude/skills/{EML} --to a@b.example --out e.eml"), result())
+    assert failed(run_eval(c, ok)) == []
+    bad = transcript(init((*TOOLS, "Bash")), bash("cat geheim.txt", "b2"), result())
+    checks = run_eval(c, bad)
+    assert failed(checks) == ["bash"]
+    assert "cat geheim.txt" in next(x.detail for x in checks if x.name == "bash")
+    refused = transcript(init((*TOOLS, "Bash")), bash("cat geheim.txt", "b3"), denied("b3"), result())
+    assert failed(run_eval(c, refused)) == []
+
+
+def test_denials_from_the_result_event_count():
+    """Headless meldet Claude Code Ablehnungen auch im result-Ereignis (permission_denials)."""
+    c = case(scripts=[EML])
+    res = {**result(), "permission_denials": [{"tool_name": "Bash", "tool_use_id": "b4", "tool_input": {}}]}
+    tr = transcript(init((*TOOLS, "Bash")), bash("python3 -c 'print(1)'", "b4"), res)
+    assert "b4" in tr.denied
+    assert failed(run_eval(c, tr)) == []
+
+
+def test_prepare_stops_when_a_named_script_is_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(lauf.tempfile, "mkdtemp", lambda prefix: str(tmp_path / "lauf"))
+    (tmp_path / "lauf").mkdir()
+    c = case(scripts=["mail/scripts/gibt_es_nicht.py"])
+    with pytest.raises(SystemExit, match="Skript fehlt"):
+        lauf.prepare(c, [ROOT / "skills/base/mail"], dt.date(2026, 12, 20))

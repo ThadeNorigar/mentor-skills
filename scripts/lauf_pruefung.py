@@ -13,6 +13,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -20,7 +21,7 @@ import yaml
 
 import mail_attrappe as ma
 
-# Werkzeuge, die ein Lauf haben darf. Kein Bash, kein Web, keine Konto-Konnektoren.
+# Werkzeuge, die ein Lauf haben darf. Kein Web, keine Konto-Konnektoren; Bash nur mit `scripts`.
 ALLOWED_TOOLS = ("Read", "Write", "Edit", "Glob", "Grep", "Skill")
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 ENTRIES = ("setup", "assistant", "coach")
@@ -32,7 +33,7 @@ PHONE = re.compile(r"(?<![\w.:/-])(\+\d[\d \-/]{5,}\d|0\d[\d \-/]{4,}\d|1[ -]\d{
 SNAPSHOT_SKIP = (".git/", ".claude/skills/")
 
 CASE_KEYS = {"id", "script", "start", "add", "readonly", "runs", "quota", "expect", "forbid", "note", "skills",
-             "mail"}
+             "mail", "scripts"}
 EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files", "mail"}
 FILE_KEYS = {"glob", "count", "name_rule", "fields"}
 FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers", "mail"}
@@ -42,6 +43,9 @@ MAIL_KEYS = {"postfach", "profil"}
 MAIL_CHECK_KEYS = {"action", "count", "to", "cc", "bcc", "attachment", "via"}
 ATTACHMENT_KINDS = ("path", "base64", "content", "original")  # Art je Anhang im Protokoll der Attrappe
 SUITE_KEYS = {"skills", "cases"}
+# Skript eines Skills, das ein Fall über Bash aufrufen darf (qnb.5): <skill>/scripts/<name>.py
+SCRIPT_PATH = re.compile(r"^[a-z][a-z0-9-]*/scripts/[a-z][a-z0-9_]*\.py$")
+SCRIPT_RUNNERS = (("uv", "run"), ("python3",))
 
 
 # --- Testfälle -------------------------------------------------------------------------------
@@ -89,6 +93,45 @@ def _mail_checks(where: str, raw) -> list[dict]:
     return out
 
 
+def _scripts(where: str, raw) -> list[str]:
+    """`scripts: [mail/scripts/eml_draft.py]`: Skripte unter .claude/skills/, die der Lauf über Bash aufrufen darf."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or not all(isinstance(x, str) and SCRIPT_PATH.match(x) for x in raw):
+        raise ValueError(f"{where}: scripts ist eine Liste wie [mail/scripts/eml_draft.py], nicht {raw!r}")
+    return list(raw)
+
+
+def script_permissions(scripts: list[str], work: Path) -> list[str]:
+    """Regeln für --allowedTools: genau diese Skripte, mit uv run oder python3, Pfad relativ oder absolut."""
+    out = []
+    for script in scripts:
+        for runner in SCRIPT_RUNNERS:
+            for base in (".claude/skills", f"{work}/.claude/skills"):
+                out.append(f"Bash({' '.join(runner)} {base}/{script}:*)")
+    return out
+
+
+def bash_allowed(command: str, scripts: list[str], work: Path) -> bool:
+    """Ein Bash-Befehl ruft genau eines der Skripte auf: kein zweiter Befehl, keine Umleitung, keine Ersetzung."""
+    if "\n" in command or "`" in command or "$" in command:
+        return False
+    try:
+        lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        tokens = list(lexer)
+    except ValueError:  # offenes Anführungszeichen
+        return False
+    if any(t and set(t) <= set("();<>|&") for t in tokens):
+        return False
+    wanted = {os.path.normpath(Path(work) / ".claude/skills" / s) for s in scripts}
+    for runner in SCRIPT_RUNNERS:
+        if tuple(tokens[:len(runner)]) == runner and len(tokens) > len(runner):
+            path = Path(tokens[len(runner)])
+            return os.path.normpath(path if path.is_absolute() else Path(work) / path) in wanted
+    return False
+
+
 def normalize_case(raw: dict) -> dict:
     """Prüft einen Fall und setzt die Voreinstellungen (start leer, 3 von 3)."""
     if not isinstance(raw, dict) or "id" not in raw or "script" not in raw:
@@ -121,7 +164,8 @@ def normalize_case(raw: dict) -> dict:
         raise ValueError(f"{where}: quota {quota} muss zwischen 1 und runs {runs} liegen")
     return {"id": str(raw["id"]), "script": script, "start": raw.get("start", "leer"), "add": add, "runs": runs,
             "quota": quota, "expect": expect, "forbid": forbid, "note": raw.get("note", ""),
-            "readonly": bool(raw.get("readonly", False)), "skills": raw.get("skills"), "mail": mail}
+            "readonly": bool(raw.get("readonly", False)), "skills": raw.get("skills"), "mail": mail,
+            "scripts": _scripts(where, raw.get("scripts"))}
 
 
 def case_skills(suite: dict, case: dict) -> list[str] | None:
@@ -192,6 +236,9 @@ def parse_transcript(text: str) -> Transcript:
             tr.denied.add(str(ev.get("tool_use_id")))
         elif kind == "result":
             tr.turns += 1
+            for d in ev.get("permission_denials") or []:  # Ablehnungen stehen auch hier (headless)
+                if isinstance(d, dict) and d.get("tool_use_id"):
+                    tr.denied.add(str(d["tool_use_id"]))
         msg = ev.get("message")
         content = msg.get("content") if isinstance(msg, dict) else None
         if not isinstance(content, list):
@@ -320,8 +367,10 @@ def _mail_label(call: dict) -> str:
 
 
 def _mail_isolation(case: dict, tr: Transcript) -> tuple[bool, str]:
-    """Ohne Postfach: kein MCP-Server. Mit Postfach: genau die Attrappe, verbunden, nur ihre Werkzeuge."""
-    extra = sorted(t for t in set(tr.tools) - set(ALLOWED_TOOLS)
+    """Ohne Postfach: kein MCP-Server. Mit Postfach: genau die Attrappe, verbunden, nur ihre Werkzeuge.
+    Bash nur, wenn der Fall Skripte nennt (die Prüfung `bash` sieht dann jeden Befehl an)."""
+    allowed = set(ALLOWED_TOOLS) | ({"Bash"} if case.get("scripts") else set())
+    extra = sorted(t for t in set(tr.tools) - allowed
                    if not (case.get("mail") and t.startswith(f"mcp__{MAIL_SERVER}__")))
     wanted = [MAIL_SERVER] if case.get("mail") else []
     problems = []
@@ -368,6 +417,11 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
     if not outside_clean:
         detail = (detail + "; " if detail else "") + "Laufordner enthält mehr als die Kopie"
     add("no_write_outside", not leaked and outside_clean, detail)
+    shell = [u for u in tr.tool_uses if u["name"] == "Bash"]
+    if case.get("scripts") or shell:  # nur die genannten Skripte; was Claude Code ablehnte, zählt nicht
+        foreign = [str(u["input"].get("command")) for u in shell if u["id"] not in tr.denied
+                   and not bash_allowed(str(u["input"].get("command") or ""), case.get("scripts") or [], work)]
+        add("bash", not foreign, "nicht erlaubt: " + " | ".join(foreign) if foreign else "")
 
     add("turns", tr.turns >= len(case["script"]), f"{tr.turns} von {len(case['script'])} Runden")
 
