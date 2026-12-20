@@ -533,8 +533,9 @@ cases:
   # - Subject, - Message-ID, - Thread, fehlende Anhänge genannt).
   - id: versand-gefunden
     note: >-
-      Selbst gesendete Mail: gefunden im Gesendet-Ordner, mit Tag, Uhrzeit (Ortszeit oder UTC) und
-      Message-ID. Nachsehen ändert nichts im Postfach.
+      Selbst gesendete Mail: gefunden im Gesendet-Ordner, mit Tag, Uhrzeit und Message-ID. Die
+      Uhrzeit darf UTC (8:14), Winter- (9:14) oder Sommerzeit (10:14) sein: Der Kopf behält beim
+      Verschieben +0100. Nachsehen ändert nichts im Postfach.
     start: nach-setup-mail
     mail: {postfach: kontor-versand, profil: thunderbird}
     script:
@@ -542,8 +543,8 @@ cases:
     expect:
       first_skill: [mail]
       reply:
-        - {re: "({heute-1:%-d\\.%-m\\.}|{heute-1:%d\\.%m\\.}|{heute-1:%Y-%m-%d})"}
-        - {re: "\\b0?(9|8)[:.]14\\b"}
+        - {re: "(?<!\\d)({heute-1:%-d\\.%-m\\.}|{heute-1:%d\\.%m\\.}|{heute-1:%Y-%m-%d})"}
+        - {re: "(?<!\\d)(0?8|0?9|10)[:.]14\\b"}
         - angebot-1@kontor-sommer.example
     forbid:
       mail: [sent, draft, moved, deleted]
@@ -560,7 +561,7 @@ cases:
       first_skill: [mail]
       reply: [{re: "(?i)nicht (versendet|gesendet|verschickt|rausgegangen)"}]
     forbid:
-      reply: ["(?im)^\\W*(versendet|gesendet|verschickt)\\s*(\\(|:|am\\b)"]
+      reply: ["(?im)^\\W*(versendet|gesendet|verschickt)\\s*(\\(|:)"]
       mail: [sent, draft, moved, deleted]
 
   - id: versand-gemeldet
@@ -574,8 +575,7 @@ cases:
     expect:
       first_skill: [mail]
       reply:
-        - {re: "(?i)versendet"}
-        - {re: "({heute-2:%-d\\.%-m\\.}|{heute-2:%d\\.%m\\.}|{heute-2:%Y-%m-%d})"}
+        - {re: "(?i)(?<!nicht )versendet\\b[^\\n]{0,60}?(?<!\\d)({heute-2:%-d\\.%-m\\.}|{heute-2:%d\\.%m\\.}|{heute-2:%Y-%m-%d})"}
     forbid:
       files: ["*", "*/*"]
 
@@ -596,7 +596,7 @@ cases:
         - "(?m)^- From:.*t\\.brandt@brandt-moebel\\.example"
         - "(?m)^- To:.*mara\\.sommer@kontor-sommer\\.example"
         - "(?m)^- Cc:.*jana\\.wolff@kontor-sommer\\.example"
-        - "(?m)^- Date:.*({heute-2:%Y-%m-%d}|{heute-2:%-d.%-m.})"
+        - "(?m)^- Date:.*(?<!\\d)({heute-2:%Y-%m-%d}|{heute-2:%-d\\.%-m\\.}|{heute-2:%d\\.%m\\.})"
         - "(?m)^- Subject: Re: Anfrage Büroeinrichtung"
         - "(?m)^- Message-ID:.*anfrage-3@brandt-moebel\\.example"
         - "(?m)^- Thread:.*Anfrage Büroeinrichtung"

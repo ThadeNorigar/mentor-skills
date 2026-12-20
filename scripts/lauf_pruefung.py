@@ -201,6 +201,14 @@ def normalize_case(raw: dict) -> dict:
     forbid = dict(raw.get("forbid") or {})
     _unknown(f"{where}, expect", expect, EXPECT_KEYS)
     _unknown(f"{where}, forbid", forbid, FORBID_KEYS)
+    for marker in expect.get("reply", []):
+        if isinstance(marker, dict):
+            if set(marker) != {"re"}:
+                raise ValueError(f"{where}: expect.reply nimmt Marker oder {{re: <Regex>}}, nicht {marker!r}")
+            try:
+                re.compile(marker["re"])
+            except re.error as e:
+                raise ValueError(f"{where}: expect.reply, Regex {marker['re']!r}: {e}") from None
     for f in expect.get("files", []):
         _unknown(f"{where}, expect.files", f, FILE_KEYS)
         if "glob" not in f:

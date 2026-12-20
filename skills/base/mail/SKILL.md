@@ -3,8 +3,8 @@ name: mail
 description: >-
   Mail and inbox: list new mails, read and summarise mails from a sender, a whole thread or a
   period, also from pasted mail text or .eml files; write replies and new mails with CC and
-  attachments, sent only after the user's yes; tell whether and when a mail went out; file a mail
-  in a folder. Use when the user asks about their mails or wants
+  attachments, sent only after the user's yes; tell whether and when a mail went out; save a
+  mail as a file. Use when the user asks about their mails or wants
   one written, e.g. "what's new in my inbox?", "what did Brandt write?", "sum up the thread on the
   offer", "mails since Monday", "reply to Brandt with the offer attached, Jana in CC".
 ---
@@ -90,7 +90,7 @@ Nothing is sent, forwarded or saved as a draft before the user's yes to exactly 
 
 ## 6. Sent or not, store
 
-Whether or when a mail went out, or a mail to file in a folder: read
+Whether or when a mail went out, or a mail to save as a file on disk: read
 [sent-and-store.md](sent-and-store.md) and follow it.
 
 ## Light mode
@@ -100,7 +100,7 @@ has one, otherwise with mail text pasted into the chat. Everything else as above
 
 ## Limits
 
-- This skill reads, writes, checks the sent folder and files mails. Moving, sorting and deleting are outside it: say so in one
+- This skill reads, writes, checks the sent folder and saves mails as files. Moving, sorting and deleting are outside it: say so in one
   sentence when asked, and change nothing in the mailbox.
 - Your own mailbox only, through the recorded tool.
 

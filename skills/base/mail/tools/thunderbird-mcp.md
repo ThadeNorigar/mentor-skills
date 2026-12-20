@@ -58,5 +58,6 @@ Both follow [sent-and-store.md](../sent-and-store.md).
 - **Sent or not:** `searchMessages` with the `folderPath` of the folder of type `sent`, `query`
   `to:<address or name>` (`cc:` for a person in copy) and `startDate`. Each hit's `date` is the send
   time in UTC, its `id` is the Message-ID. `getMessage` on a hit shows its text and attachments.
-- **Store:** Markdown from `getMessage` and the hit (`author`, `recipients`, `ccList`, `date`,
-  `id` as Message-ID). Never call `getMessage` with `rawSource` or `saveAttachments` for this.
+- **Store:** Markdown from `getMessage`: `author`, `recipients`, `ccList`, `date`, the body, the
+  attachment names, and its `id` as the Message-ID. Never call it with `rawSource` or
+  `saveAttachments` for this.

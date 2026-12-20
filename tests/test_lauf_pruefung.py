@@ -385,6 +385,13 @@ def test_load_case_file_rejects_duplicate_ids(tmp_path):
         lp.load_suite(f)
 
 
+@pytest.mark.parametrize("marker, error", [({"regex": "x"}, "re"), ({"re": "(unclosed"}, "Regex")])
+def test_load_case_checks_reply_regex_markers(marker, error):
+    """Ein falscher {re: …}-Marker scheitert beim Laden, nicht erst nach dem Lauf."""
+    with pytest.raises(ValueError, match=error):
+        lp.normalize_case({"id": "a", "script": ["x"], "expect": {"reply": ["ok", marker]}})
+
+
 def test_quota():
     assert lp.verdict([True, True, True], 3) == "bestanden"
     assert lp.verdict([True, False, True], 3) == "nicht bestanden"

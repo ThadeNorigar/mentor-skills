@@ -34,14 +34,16 @@ follow-up deadline starts then.
 ## Store a mail
 
 On request ("file Brandt's mail in vorgaenge/brandt/"): one file per mail in the folder the user or
-the asking skill names, inside the working folder; create the folder if it is missing.
+the asking skill names, a folder on disk inside the working folder; create it if it is missing. A
+folder in the mailbox ("put it in the Kunden folder in Outlook") is moving, which this skill does not
+do: say so in one sentence. When you cannot tell which is meant, ask.
 
 - **Format:** the tool file names it where the tool writes the file itself (outlook-com: `.msg` or
   Markdown). With every other tool and with `tool: none`, you write Markdown with your file tools.
   Never write the raw source (`rawSource`, MIME), never copy an `.eml` file, never save or decode an
   attachment: all of them would pass through you as base64.
-- **Name:** `<YYYY-MM-DD> <subject>.md`, with the mail's date and the subject without characters a
-  file name cannot hold. An existing name gets " (2)".
+- **Name:** `<YYYY-MM-DD> <subject>.md`, with the mail's date and the subject without
+  `: / \ ? * " < > |`. An existing name gets " (2)".
 - **Content**, the head lines from the tool or the `.eml` head; the lines Cc and Attachments only
   when there are any:
 
@@ -60,5 +62,5 @@ the asking skill names, inside the working folder; create the folder if it is mi
   <the body text>
   ```
 
-- **Then** one sentence: where the file lies, and that the original attachments are not in it, by
-  file name; the user saves them from the mail program.
+- **Then** one sentence: where the file lies. For Markdown, also that the original attachments are
+  not in it, by file name; the user saves them from the mail program. A `.msg` keeps them.
