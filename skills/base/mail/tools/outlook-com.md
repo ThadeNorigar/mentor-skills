@@ -12,20 +12,24 @@ Classic Outlook on Windows through the script `scripts/outlook_com.py` in this s
 - **Run:** from the working folder, `uv run '<skill folder>/scripts/outlook_com.py' <command> <options>`,
   one command per call. Every value in single quotes, as the calls below show: unquoted, the shell
   ends the command at a `;` and splits a subject at its spaces. A `'` inside a value becomes `'\''`
-  in bash or zsh, `''` in PowerShell. The first run installs `pywin32`. Outlook must be installed;
-  it starts on its own if closed.
+  in bash or zsh, `''` in PowerShell. Windows PowerShell 5.1 breaks a value with a `"` inside: leave
+  `"` out of values, give addresses alone, without a name in quotes, and write „…“ in a subject. The
+  first run installs `pywin32`. Outlook must be installed; it starts on its own if closed.
 - **Output:** always JSON. `"ok": true` with the result, or `"ok": false` with `error`: tell the user
   the error in one sentence and change nothing else. An error naming Windows or pywin32 means the
   mailbox is not connected right now.
 - **Ids:** every mail carries an `id`; take it from `list`, `search` or `thread` and pass it on as
   `--id`. A moved mail gets a new `id`, given in the answer.
 - **Folders:** `folders` lists each mail folder's `path`, `kind` (`inbox`, `sent`, `drafts`,
-  `deleted`, `junk`, `outbox`, `archive`, `other`), `items` and `unread`, for every mailbox in the
-  profile. `--folder`, `--to` and `--parent` take a `path` or one of `inbox`, `sent`, `drafts`.
+  `deleted`, `junk`, `outbox`, `archive`, `other`), `items` and `unread`, for each mailbox it
+  opens. `--folder`, `--to` and `--parent` take a `path` or one of `inbox`, `sent`, `drafts`.
 - **Dates:** `--since` and `--until` as `YYYY-MM-DD`, both days included. Times in the answer are
   the computer's local time.
 - **Paths:** attachments, body files, plan files and save folders lie inside the working folder,
   relative or absolute; the script refuses anything outside it.
+- **Mailboxes:** the script opens the user's own mailbox and those under `shared-mailboxes` in
+  `setup/tools.md` only; `folders` leaves the others out, and an `id` or `path` in one of them is
+  refused.
 
 ## Read
 
@@ -44,8 +48,6 @@ Classic Outlook on Windows through the script `scripts/outlook_com.py` in this s
   `--until`; several criteria must all match. Without `--folder` it searches the user's own mailbox
   only; add `--mailbox '<name>'` (the first part of a `path`) for each shared mailbox from
   `shared-mailboxes`, never for others.
-- `folders` also lists other mailboxes in the Outlook profile. Pass a `path` of one only when it is
-  the user's own mailbox or under `shared-mailboxes` (SKILL.md, **Reading rules**).
 
 ## Draft, send, store
 
