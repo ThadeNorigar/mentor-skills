@@ -67,3 +67,19 @@ Both follow [sent-and-store.md](../sent-and-store.md).
 - **Store:** Markdown from `getMessage`: `author`, `recipients`, `ccList`, `date`, the body, the
   attachment names, and its `id` as the Message-ID. Never call it with `rawSource` or
   `saveAttachments` for this.
+
+## Sort
+
+Sorting follows [sort.md](../sort.md) and uses `createFolder`, `listFolders` and `updateMessage`, only
+after the yes to the whole plan.
+
+- **New folder:** `createFolder` with the parent's `path` as `parentFolderPath` and `name`. Then
+  `listFolders` and take the new folder's `path` from there (on IMAP it can take a moment to appear).
+- **Move:** `updateMessage` with the mails' current folder as `folderPath`, their `id`s as
+  `messageIds` and the target `path` as `moveTo`: one call per source and target folder.
+- **Category:** `updateMessage` with `addTags`, a tag key of Thunderbird: `$label1` (Important),
+  `$label2` (Work), `$label3` (Personal), `$label4` (To Do), `$label5` (Later). Another category goes
+  into the plan as a folder.
+- Never call `deleteMessages`, `deleteFolder`, `emptyTrash`, `emptyJunk`, `renameFolder` or
+  `moveFolder`, never pass `trash` or `copyTo`, never `moveTo` a folder of type `trash` or `junk`,
+  and never `updateMessage` a mail whose folder is of type `archive` or below it.
