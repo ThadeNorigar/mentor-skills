@@ -133,6 +133,10 @@ Selbsttest: `tests/fixtures/cases/probe-mail.yaml` mit dem Probe-Skill `probe-ma
 - `setup-vorlage`: `setup/` und eine Brief-Vorlage mit Angaben über Dritte in `eingang/`.
 - `opencode-mistral`: `setup/` und eine `opencode.json` mit EU-Endpunkt und erfundenem Schlüssel.
 
+Für `/mail` (qnb.3, qnb.4), mit `setup/` als Verweis auf `nach-setup-geprueft` außer `tools.md`:
+`nach-setup-mail` (`tool: thunderbird-mcp`, `send: allowed`), `nach-setup-mail-entwurf`
+(`send: drafts-only`), `nach-setup-mail-ohne-send` (Abschnitt `mail` ohne Feld `send`).
+
 Das Format der Dateien in `setup/` legt `skills/base/setup/SKILL.md` fest (Abschnitt Files), den
 Paket-Vermerk `skills/base/ai-access/SKILL.md`. Das Profil-Format legt `baseline` fest.
 Weitere Ausgangsordner (etwa mit drei Check-ins) legt der Bead des Skills an, der das Format
@@ -192,6 +196,8 @@ blockierten und einer überfälligen Karte, zwei Müller-Karten und einer alten 
 mit Namen (Team 4, gleiche Ebene 2), einer Gesundheitsangabe und einer auffälligen wörtlichen Wendung.
 `board-faellig` und `board-ruhig` (h9m.9): Board mit zwei eigenen und einer fremden überfälligen
 Karte, sonst ruhig; und eines ganz ohne Fälliges, für den Board-Hinweis von `/assistant`.
+`angebot` (qnb.4): `angebote/angebot-brandt.pdf`, ein kleines PDF ohne Inhalt als Anhang für
+Entwürfe und Senden mit der Mail-Attrappe.
 Mehrere Zusatzordner als Liste: `add: [besprechung, board]`.
 
 Fremde Office-Skills stehen im Lauf als Platzhalter `tests/fixtures/skills/{pptx,docx,pdf,xlsx}`:

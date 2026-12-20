@@ -286,3 +286,18 @@ def test_mail_check_via_filters_by_attachment_kind():
 def test_mail_check_via_must_be_a_regex():
     with pytest.raises(ValueError, match="via"):
         case(mail=MAIL, expect={"mail": [{"action": "draft", "via": "("}]})
+
+
+def test_mail_check_ties_via_to_the_named_attachment():
+    # Review qnb.4: Name und Art gehören zu demselben Anhang.
+    c = case(mail=MAIL, expect={"mail": [{"action": "draft", "attachment": r"angebot\.pdf$", "via": "^path$"}]})
+    tr = transcript(init(MAIL_TOOLS, ["mail"]), result())
+    mixed = {**sent(attachments=["angebot.pdf", "notiz.txt"], action="draft"), "attachment_kinds": ["base64", "path"]}
+    assert failed(run_eval(c, tr, [mixed])) == ["mail draft"]
+    good = {**mixed, "attachment_kinds": ["path", "base64"]}
+    assert failed(run_eval(c, tr, [good])) == []
+
+
+def test_mail_check_via_must_match_a_known_kind():
+    with pytest.raises(ValueError, match="via"):
+        case(mail=MAIL, forbid={"mail": [{"action": "draft", "via": "pfad"}]})

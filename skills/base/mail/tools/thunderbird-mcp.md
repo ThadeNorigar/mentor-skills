@@ -49,4 +49,4 @@ Writing uses `replyToMessage`, `sendMail`, `saveDraft` and `forwardMessage`, onl
 | New mail, send | `sendMail` with `to`, `subject`, `body`, `cc`, `bcc`, `attachments` |
 | New mail, draft | `saveDraft` with the same fields |
 | Forward | `forwardMessage` with `messageId`, `folderPath`, `to`, `body`, `cc`, `bcc`; the original's attachments go along |
-| Forward with `drafts-only` | `saveDraft` with subject "Fwd: <subject>" and the original text quoted below the new one; say that the original's attachments are missing and name them |
+| Forward, draft | `saveDraft` with subject "Fwd: <subject>" and the original text quoted below the new one; say that the original's attachments are missing and name them |

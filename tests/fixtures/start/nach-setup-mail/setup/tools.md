@@ -26,6 +26,8 @@ Teams. Transkript als .docx herunterladen und hier ablegen.
 ## mail
 
 tool: thunderbird-mcp
+send: allowed
+decided-by: GF, 2026-12-01
 
 ## installed-skills
 
