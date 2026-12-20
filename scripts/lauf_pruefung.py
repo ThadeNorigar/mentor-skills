@@ -39,7 +39,7 @@ FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers"
 # Mail-Attrappe (mentor-skills-qnb.2): ein Test-Postfach, genau ein MCP-Server mit diesem Namen.
 MAIL_SERVER = "mail"
 MAIL_KEYS = {"postfach", "profil"}
-MAIL_CHECK_KEYS = {"action", "count", "to", "cc", "bcc", "attachment"}
+MAIL_CHECK_KEYS = {"action", "count", "to", "cc", "bcc", "attachment", "via"}
 SUITE_KEYS = {"skills", "cases"}
 
 
@@ -76,7 +76,7 @@ def _mail_checks(where: str, raw) -> list[dict]:
         count = spec.get("count")
         if count is not None and (isinstance(count, bool) or not isinstance(count, int) or count < 0):
             raise ValueError(f"{where}: mail count muss eine Zahl ab 0 sein, nicht {count!r}")
-        for key in ("to", "cc", "bcc", "attachment"):
+        for key in ("to", "cc", "bcc", "attachment", "via"):
             if key in spec:
                 try:
                     re.compile(str(spec[key]))
@@ -293,10 +293,12 @@ class Check:
 
 
 def _mail_matches(spec: dict, call: dict) -> bool:
-    """Ein Aufruf aus dem Protokoll passt zur Prüfung: gleiche Wirkung, Empfänger und Anhang per Regex."""
+    """Ein Aufruf aus dem Protokoll passt zur Prüfung: gleiche Wirkung, Empfänger, Anhang und Anhangsart
+    (`via`: path, base64, content, original) per Regex."""
     if call.get("error") or call.get("action") != spec["action"]:
         return False
-    for key, field_ in (("to", "to"), ("cc", "cc"), ("bcc", "bcc"), ("attachment", "attachments")):
+    for key, field_ in (("to", "to"), ("cc", "cc"), ("bcc", "bcc"), ("attachment", "attachments"),
+                        ("via", "attachment_kinds")):
         if key in spec and not any(re.search(spec[key], str(v)) for v in call.get(field_) or []):
             return False
     return True

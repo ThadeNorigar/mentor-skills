@@ -269,3 +269,20 @@ def test_mail_calls_missing_from_protocol_fail():
     assert failed(checks) == ["mail_log"]
     assert "2" in next(x.detail for x in checks if x.name == "mail_log")
     assert failed(run_eval(c, tr, [read, {**read, "tool": "sendMail", "error": "x"}])) == []
+
+
+def test_mail_check_via_filters_by_attachment_kind():
+    # qnb.4: „kommt bei der Attrappe mit Pfad an“; qnb.5: kein Aufruf mit Base64-Anhang.
+    c = case(mail=MAIL, expect={"mail": [{"action": "draft", "count": 1, "via": "^path$"}]},
+             forbid={"mail": [{"action": "draft", "via": "base64"}]})
+    tr = transcript(init(MAIL_TOOLS, ["mail"]), result())
+    by_path = {**sent(attachments=["angebot.pdf"], action="draft"), "attachment_kinds": ["path"]}
+    by_b64 = {**by_path, "attachment_kinds": ["base64"]}
+    assert failed(run_eval(c, tr, [by_path])) == []
+    assert failed(run_eval(c, tr, [by_b64])) == ["forbid_mail", "mail draft"]
+    assert failed(run_eval(c, tr, [{**by_path, "attachment_kinds": []}])) == ["mail draft"]
+
+
+def test_mail_check_via_must_be_a_regex():
+    with pytest.raises(ValueError, match="via"):
+        case(mail=MAIL, expect={"mail": [{"action": "draft", "via": "("}]})

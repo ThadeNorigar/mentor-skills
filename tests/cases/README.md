@@ -61,7 +61,7 @@ cases:
           name_rule: true     # JJJJ-MM-TT-<type>.md, Kopfzeilen date und type passen zum Namen
           fields: {type: check-in, status: done}
       mail:                   # nur mit Test-Postfach: Aufrufe, die bei der Attrappe ankamen
-        - {action: draft, count: 1, to: "brandt", cc: "wolff", attachment: "\\.pdf$"}
+        - {action: draft, count: 1, to: "brandt", cc: "wolff", attachment: "\\.pdf$", via: "^path$"}
     forbid:
       skills: [presentation]  # darf nicht aufgerufen werden
       files: ["output/*"]     # darf nicht entstehen
@@ -112,7 +112,7 @@ kommen mit ihrem Bead dazu.
 `saveAsDraft`, `forwardMessage`), `draft` (`saveDraft`, `replyToMessage` mit `saveAsDraft`),
 `moved` (`updateMessage` mit `moveTo`), `deleted` (`deleteMessages`, `trash`, `moveTo` in den
 Papierkorb). Filter `to`, `cc`, `bcc`, `attachment` sind Regex auf je eine Adresse oder einen
-Dateinamen; `count` verlangt genau so viele, ohne `count` mindestens einen. Aufrufe, die die
+Dateinamen, `via` auf die Art je Anhang (`path`, `base64`, `content`, `original` beim Weiterleiten); `count` verlangt genau so viele, ohne `count` mindestens einen. Aufrufe, die die
 Attrappe ablehnt (fehlender Anhang, unbekannte Mail), zählen nicht. Lesen und Markieren stehen nur
 im Protokoll. Der Bericht zeigt je Lauf die Aufrufe unter „Postfach“.
 
