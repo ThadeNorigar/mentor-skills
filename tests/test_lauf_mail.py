@@ -588,3 +588,38 @@ def test_non_string_filter_values_do_not_crash():
     c = case(mail=MAIL, forbid={"mail": [{"action": "read", "subject": 2026}, {"action": "sent", "to": 42}]})
     tr = transcript(init(MAIL_TOOLS, ["mail"]), result())
     assert failed(run_eval(c, tr, [seen("read", ("a@b.example", "Plan 2026", "m@k.example"))])) == ["forbid_mail"]
+
+
+def test_replaced_draft_counts_once_with_the_attrappe(tmp_path):
+    """Profil thunderbird: ein per saveDraft(replaceMessageId) ersetzter Entwurf zählt einmal (qnb.18)."""
+    import mail_attrappe as ma
+    box = tmp_path / "postfach"
+    (box / "INBOX").mkdir(parents=True)
+    (box / ".konto").write_text("Mara Sommer <mara.sommer@kontor-sommer.example>\n", encoding="utf-8")
+    att = ma.Attrappe(box, "thunderbird", tmp_path / "p.jsonl", tmp_path)
+    first = att.call("saveDraft", {"to": "t.brandt@brandt-moebel.example", "subject": "Angebot", "body": "a"})
+    att.call("saveDraft", {"to": "t.brandt@brandt-moebel.example", "subject": "Angebot", "body": "b",
+                           "replaceMessageId": first["messageId"]})
+    calls = [json.loads(x) for x in (tmp_path / "p.jsonl").read_text(encoding="utf-8").splitlines()]
+    c = case(mail=MAIL, expect={"mail": [{"action": "draft", "count": 1, "to": "brandt"}]})
+    assert failed(run_eval(c, transcript(init(MAIL_TOOLS, ["mail"]), result()), calls)) == []
+
+
+@pytest.mark.parametrize("cmd", [
+    "sort -o../evil setup/x",
+    "tar -C../.. -xf x.tar",
+    "tar -xvf../a.tar",
+    "git -C/etc status",
+    "cp -t~ setup/x",
+    "xargs -0a../evil cat",
+    "ls -1../..",
+])
+def test_bash_attached_option_paths_are_foreign(cmd):
+    """Angeklebte Werte kurzer Optionen (`-o../evil`, `-C../..`) zählen wie eigene Wörter (qnb.18)."""
+    assert not lp.bash_inside(cmd, WORK)
+
+
+@pytest.mark.parametrize("cmd", ["ls -la setup/", "grep -rn x setup/ angebote/", "head -5 setup/tools.md",
+                                 "sort -o setup/x.txt setup/y.txt", "grep -rn --include=*.md x setup/"])
+def test_bash_options_inside_stay_inside(cmd):
+    assert lp.bash_inside(cmd, WORK)

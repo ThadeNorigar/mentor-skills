@@ -357,6 +357,7 @@ class Thunderbird:
 
     def __init__(self, box: Postfach, work: Path, now):
         self.box, self.work, self.now = box, Path(work), now
+        self._drafts = {}  # Message-ID eines Entwurfs -> die des ersten, den er ersetzt (draft_id)
         roots = []
         for m in sorted(box.mails, key=lambda m: m.date):
             if m.root not in roots:
@@ -503,6 +504,9 @@ class Thunderbird:
                                in_reply_to=_strip_id(a.get("inReplyTo")), references=str(a.get("references") or ""))
         if old is not None:  # erst nach dem gelungenen Entwurf, sonst wäre der alte bei einem Fehler weg
             self.box.mails.remove(old)
+        # Ein ersetzter Entwurf ist derselbe: gleiche draft_id, damit er in der Bewertung einmal zählt (qnb.18).
+        self._drafts[m.id] = self._drafts.get(old.id, old.id) if old is not None else m.id
+        log["draft_id"] = self._drafts[m.id]
         return {"success": True, "messageId": m.id, "message": "Draft saved", "folderPath": self.box.uri(m.folder)}, log
 
     def sendMail(self, a):

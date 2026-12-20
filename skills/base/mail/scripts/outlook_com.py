@@ -11,8 +11,9 @@ every value in single quotes so `;` and spaces reach the script; a `'` inside a 
 Commands: folders, list, search, thread, read, move, category, create-folder, plan, draft, send,
 save. Nothing here removes a mail, moves one to the trash, empties a folder or forwards a mail;
 `send` sends one draft from the Drafts folder and only with `send: allowed` under `## mail` in
-`setup/tools.md`. Attachments, body files, plan files and save folders must lie inside the
-working folder.
+`setup/tools.md`. Only the user's own mailbox and those under `shared-mailboxes` there are opened;
+every other mailbox in the Outlook profile stays hidden and closed. Attachments, body files, plan
+files and save folders must lie inside the working folder, the current folder.
 
 Origin: patterns adapted from anasahmed07/Outlook-Classic-MCP, MIT licence,
 Copyright (c) 2026 Anas Ahmed Shaikh, commit 6e764389bf79bb92bbb06a08226d93dca3427017:
@@ -50,7 +51,8 @@ NO_TARGET = {"deleted", "junk", "outbox"}          # never move into these or cr
 NO_SEARCH = {"deleted", "junk", "outbox", "drafts"}  # left out of searches over all folders
 OL_MAIL_ITEM, OL_MAIL_CLASS, OL_MSG_UNICODE, OL_FORMAT_HTML = 0, 43, 9, 2
 NO_DATE_YEAR = 4501  # Outlook's "no date"
-ARCHIVE_FOLDER = re.compile(r"archiv(e|es)?", re.I)
+# "Archiv", "Archive 2025", "Archiv-alt", not "Archivierung"
+ARCHIVE_FOLDER = re.compile(r"archiv(e|es)?(?![^\W\d_])", re.I)
 ARCHIVE_STORE = re.compile(r"(online[- ]?|in-place )?archiv(e|es)?\b", re.I)
 
 PROP = "http://schemas.microsoft.com/mapi/proptag/"
@@ -58,6 +60,7 @@ PR_MESSAGE_ID = PROP + "0x1035001F"
 PR_IN_REPLY_TO = PROP + "0x1042001F"
 PR_REFERENCES = PROP + "0x1039001F"
 PR_SENDER_SMTP = PROP + "0x5D01001F"
+PR_MAILBOX_OWNER_ENTRYID = PROP + "0x661B0102"  # owner of an Exchange mailbox store; a PST has none
 FROM_FIELDS = ("urn:schemas:httpmail:fromname", "urn:schemas:httpmail:fromemail", PR_SENDER_SMTP)
 TO_FIELDS = ("urn:schemas:httpmail:displayto", "urn:schemas:httpmail:displaycc")
 SUBJECT_FIELDS = ("urn:schemas:httpmail:subject",)
@@ -90,15 +93,27 @@ def existing_file(root: Path, raw: str, what: str) -> Path:
     return path
 
 
-def send_setting(root: Path) -> str | None:
+def mail_setting(root: Path, key: str) -> str | None:
+    """The value of `key:` under `## mail` in setup/tools.md, the whole rest of the line."""
     tools = root / "setup" / "tools.md"
     if not tools.is_file():
         return None
     section = re.search(r"^## mail[ \t]*\n(.*?)(?=^## |\Z)", tools.read_text(encoding="utf-8"), re.M | re.S)
     if not section:
         return None
-    value = re.search(r"^send:[ \t]*(\S+)", section.group(1), re.M)
-    return value.group(1) if value else None
+    value = re.search(rf"^{re.escape(key)}:(.*)$", section.group(1), re.M)
+    return value.group(1).strip() if value else None
+
+
+def send_setting(root: Path) -> str | None:
+    """`allowed` or `drafts-only`, exactly; anything else, the format line `allowed | drafts-only` too, is None."""
+    value = mail_setting(root, "send")
+    return value if value in ("allowed", "drafts-only") else None
+
+
+def shared_mailboxes(root: Path) -> list[str]:
+    value = mail_setting(root, "shared-mailboxes") or ""
+    return [v.strip().lower() for v in value.split(",") if v.strip() and v.strip().lower() != "none"]
 
 
 # --- values ------------------------------------------------------------------------------------
@@ -182,10 +197,13 @@ def connect():
 class Mailbox:
     """Outlook, connected on first use, so a refused command never touches it."""
 
-    def __init__(self, app=None):
+    def __init__(self, app=None, shared=()):
         self._app = app
         self._ns = None
         self._defaults = None
+        self._shared = [s.lower() for s in shared]
+        self._own = None
+        self._owners = {}
 
     @property
     def app(self):
@@ -201,10 +219,10 @@ class Mailbox:
 
     # folders
     def defaults(self) -> list[tuple[str, str]]:
-        """(EntryID, kind) of each default folder in every store."""
+        """(EntryID, kind) of each default folder in every open store."""
         if self._defaults is None:
             self._defaults = []
-            for store in self.ns.Stores:
+            for store in self.open_stores():
                 for kind, number in DEFAULT_FOLDERS.items():
                     try:
                         self._defaults.append((store.GetDefaultFolder(number).EntryID, kind))
@@ -229,35 +247,83 @@ class Mailbox:
             return "archive"  # every folder of an archive mailbox, its inbox too
         if own:
             return own
-        if ARCHIVE_FOLDER.fullmatch(folder.Name):
-            return "archive"
         parent = folder.Parent
         if getattr(parent, "EntryID", None) and getattr(parent, "Parent", None) is not None:
-            inherited = self.kind(parent)
+            inherited = self.kind(parent)  # first: an "Archive" below the trash is trash
             if inherited in ("deleted", "junk", "archive"):
                 return inherited
+        if ARCHIVE_FOLDER.match(folder.Name):
+            return "archive"
         return "other"
 
-    def walk(self, mailboxes=None):
-        """Mail folders of every mailbox, or only of the named ones (store display names)."""
+    # mailboxes
+    def own_store(self):
+        if self._own is None:
+            self._own = self.ns.GetDefaultFolder(DEFAULT_FOLDERS["inbox"]).Store
+        return self._own
+
+    def owner(self, store) -> str | None:
+        """SMTP address of the store's owner (Exchange), read from the store itself; None for a PST."""
+        if store.StoreID not in self._owners:
+            try:
+                access = store.PropertyAccessor
+                entry = access.BinaryToString(access.GetProperty(PR_MAILBOX_OWNER_ENTRYID))
+                user = self.ns.GetAddressEntryFromID(entry).GetExchangeUser()
+                self._owners[store.StoreID] = user.PrimarySmtpAddress.lower() or None
+            except Exception:
+                self._owners[store.StoreID] = None
+        return self._owners[store.StoreID]
+
+    def is_open(self, store) -> bool:
+        """The user's own mailbox, its online archive, or one under shared-mailboxes: by StoreID, by
+        the whole display name, or by the owner's address. Never by a part of a name."""
+        own = self.own_store()
+        if store.StoreID == own.StoreID:
+            return True
+        mine = {n for n in (own.DisplayName.lower(), self.owner(own)) if n}
+        name = store.DisplayName.lower()
+        if name in mine or name in self._shared:
+            return True
+        archive = re.fullmatch(ARCHIVE_STORE.pattern + r"\s*[-–]\s*(.+)", name, re.I)
+        if archive and archive.group(archive.lastindex).strip() in mine:
+            return True  # "Online-Archiv - <own address>"
+        owner = self.owner(store)
+        return bool(owner) and (owner in mine or owner in self._shared)
+
+    def open_stores(self) -> list:
+        return [s for s in self.ns.Stores if self.is_open(s)]
+
+    def require_open(self, store, what: str) -> None:
+        if not self.is_open(store):
+            raise Fail(f"{what} is in a mailbox that stays closed; only the user's own mailbox and those "
+                       f"under shared-mailboxes in setup/tools.md are opened")
+
+    def walk(self, mailboxes=None, stores=None):
+        """Mail folders of every open mailbox, of the named ones (store display names) or of `stores`."""
         def down(folder):
             for sub in folder.Folders:
                 if sub.DefaultItemType == OL_MAIL_ITEM:
                     yield sub
                     yield from down(sub)
-        stores = list(self.ns.Stores)
+        if stores is None:
+            stores = self.open_stores()
         if mailboxes is not None:
-            wanted = {m.lower() for m in mailboxes}
-            unknown = wanted - {s.DisplayName.lower() for s in stores}
-            if unknown:
-                raise Fail(f"mailbox {', '.join(sorted(unknown))} not found; the command folders lists them")
-            stores = [s for s in stores if s.DisplayName.lower() in wanted]
+            every, chosen = list(self.ns.Stores), set()
+            for name in {m.lower() for m in mailboxes}:
+                named = [s for s in every if s.DisplayName.lower() == name]
+                if not named:
+                    raise Fail(f"mailbox {name} not found; the command folders lists them")
+                opened = [s.StoreID for s in named if self.is_open(s)]
+                if not opened:
+                    self.require_open(named[0], f"mailbox {named[0].DisplayName}")
+                chosen.update(opened)
+            stores = [s for s in stores if s.StoreID in chosen]
         for store in stores:
             yield from down(store.GetRootFolder())
 
     def own(self) -> str:
         """Display name of the user's own mailbox: the store of the default inbox."""
-        return self.ns.GetDefaultFolder(DEFAULT_FOLDERS["inbox"]).Store.DisplayName
+        return self.own_store().DisplayName
 
     def folder(self, name: str | None):
         name = (name or "inbox").strip()
@@ -265,10 +331,12 @@ class Mailbox:
             return self.ns.GetDefaultFolder(DEFAULT_FOLDERS[ALIASES[name.lower()]])
         parts = [p for p in name.split("\\") if p]
         current = None
-        for store in self.ns.Stores:
-            if parts and store.DisplayName.lower() == parts[0].lower():
-                current, parts = store.GetRootFolder(), parts[1:]
-                break
+        named = [s for s in self.ns.Stores if parts and s.DisplayName.lower() == parts[0].lower()]
+        if named:
+            opened = [s for s in named if self.is_open(s)]
+            if not opened:
+                self.require_open(named[0], f"folder '{name}'")
+            current, parts = opened[0].GetRootFolder(), parts[1:]
         if current is None:
             current = self.ns.GetDefaultFolder(DEFAULT_FOLDERS["inbox"]).Parent
         for part in parts:
@@ -281,10 +349,14 @@ class Mailbox:
 
     def item(self, ident: str):
         store, _, entry = ident.rpartition(".")
+        closed = next((s for s in self.ns.Stores if s.StoreID == store and not self.is_open(s)), None)
+        if closed is not None:  # refuse before Outlook opens the mail
+            self.require_open(closed, f"mail {ident}")
         try:
             mail = self.ns.GetItemFromID(entry, store) if store else self.ns.GetItemFromID(entry)
         except Exception:
             raise Fail(f"no mail with id {ident}; take ids from list, search or thread") from None
+        self.require_open(mail.Parent.Store, f"mail {ident}")
         if getattr(mail, "Class", OL_MAIL_CLASS) != OL_MAIL_CLASS:
             raise Fail(f"item {ident} is not a mail")
         return mail
@@ -415,11 +487,12 @@ def cmd_thread(box, args, root):
                 yield item
                 yield from down(conversation.GetChildren(item))
         found = [m for m in down(conversation.GetRootItems())
-                 if getattr(m, "Class", OL_MAIL_CLASS) == OL_MAIL_CLASS and box.kind(m.Parent) not in NO_SEARCH]
+                 if getattr(m, "Class", OL_MAIL_CLASS) == OL_MAIL_CLASS and box.is_open(m.Parent.Store)
+                 and box.kind(m.Parent) not in NO_SEARCH]
     else:
         via = "topic"
         topic = anchor.ConversationTopic.replace("'", "''")
-        for folder in box.walk([anchor.Parent.Store.DisplayName]):
+        for folder in box.walk(stores=[anchor.Parent.Store]):
             if box.kind(folder) not in NO_SEARCH:
                 found += list(box.mails_in(folder, dasl=f"\"{TOPIC_FIELD}\" = '{topic}'")[0])
         if anchor.ConversationID:
@@ -639,13 +712,43 @@ def cmd_save(box, args, root):
 # --- command line ------------------------------------------------------------------------------
 
 class Parser(argparse.ArgumentParser):
+    """Usage errors as JSON; options only spelled out, so `--subj` never half works (glue_values)."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(*args, **kwargs)
+
     def error(self, message):
         raise Fail(f"usage: {message}")
 
 
+# Same function in eml_draft.py; both scripts run on their own, without a shared module.
+def glue_values(p: argparse.ArgumentParser, argv: list[str]) -> list[str]:
+    """`--subject -Rückfrage` becomes `--subject=-Rückfrage`: argparse reads a value starting with `-`
+    as an option. A known option after an option stays an option, so a missing value is still an error."""
+    parsers, takes, known = [p], set(), set()
+    while parsers:
+        for action in parsers.pop()._actions:
+            known.update(action.option_strings)
+            if action.option_strings and action.nargs != 0:
+                takes.update(action.option_strings)
+            if isinstance(action, argparse._SubParsersAction):
+                parsers.extend(action.choices.values())
+    out, i = [], 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg in takes and i + 1 < len(argv) and argv[i + 1].startswith("-") \
+                and argv[i + 1].split("=", 1)[0] not in known:
+            out.append(f"{arg}={argv[i + 1]}")
+            i += 2
+            continue
+        out.append(arg)
+        i += 1
+    return out
+
+
 def parser() -> Parser:
     p = Parser(prog="outlook_com.py", description="Classic Outlook over COM for the mail skill; output JSON.")
-    p.add_argument("--root", default=".", help="working folder (default: current folder)")
     sub = p.add_subparsers(dest="command", required=True, parser_class=Parser)
 
     sub.add_parser("folders", help="list mail folders with path and kind")
@@ -708,12 +811,14 @@ def parser() -> Parser:
     return p
 
 
-def execute(argv: list[str], app=None) -> tuple[int, dict]:
+def execute(argv: list[str], app=None, root: Path | None = None) -> tuple[int, dict]:
+    """Run one command; `root` is the working folder, the current folder unless a test passes one."""
     try:
-        args = parser().parse_args(argv)
-        root = Path(args.root).resolve()
+        p = parser()
+        args = p.parse_args(glue_values(p, argv))
+        root = Path(root or Path.cwd()).resolve()
         handler = globals()["cmd_" + args.command.replace("-", "_")]
-        out = handler(Mailbox(app), args, root)
+        out = handler(Mailbox(app, shared_mailboxes(root)), args, root)
     except Fail as err:
         return 1, {"ok": False, "error": str(err)}
     except Exception as err:
@@ -722,8 +827,8 @@ def execute(argv: list[str], app=None) -> tuple[int, dict]:
     return (0 if out["ok"] else 1), out
 
 
-def main(argv: list[str] | None = None, app=None) -> int:
-    code, out = execute(sys.argv[1:] if argv is None else argv, app)
+def main(argv: list[str] | None = None, app=None, root: Path | None = None) -> int:
+    code, out = execute(sys.argv[1:] if argv is None else argv, app, root)
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except (AttributeError, ValueError):

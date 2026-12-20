@@ -33,6 +33,8 @@ DELETED = f"\\\\{ME}\\Gelöschte Elemente"
 JUNK = f"\\\\{ME}\\Junk-E-Mail"
 ARCHIVE = f"\\\\{ME}\\Archiv"
 TOOLS_ALLOWED = "# Tools\n\n## mail\ntool: outlook-com\nsend: allowed\n\n## installed-skills\n"
+SHARED = "info@kontor-sommer.example"
+TOOLS_SHARED = f"# Tools\n\n## mail\ntool: outlook-com\nsend: drafts-only\nshared-mailboxes: {SHARED}\n"
 
 
 def d(day, hour=9, minute=0):
@@ -45,8 +47,8 @@ class Box:
     def __init__(self, root: Path, conversations=True):
         self.root = root
         self.app = oa.Application(conversations=conversations)
-        me = self.app.add_store(ME, archive_name="Archiv")
-        info = self.app.add_store("info@kontor-sommer.example")
+        me = self.app.add_store(ME, archive_name="Archiv", owner=ME)
+        info = self.app.add_store("info@kontor-sommer.example", owner="info@kontor-sommer.example")
         f = {k: me._defaults[v] for k, v in
              (("inbox", oa.INBOX), ("sent", oa.SENT), ("drafts", oa.DRAFTS), ("deleted", oa.DELETED), ("junk", oa.JUNK))}
         self.folders = f
@@ -90,7 +92,7 @@ class Box:
 
 
 def run(app, root, *args):
-    code, out = oc.execute(["--root", str(root), *args], app=app)
+    code, out = oc.execute(list(args), app=app, root=root)
     return code, out
 
 
@@ -106,6 +108,7 @@ def box(tmp_path):
 # --- Ordner ---------------------------------------------------------------------------------
 
 def test_folders_lists_mail_folders_with_kind(box):
+    box.write_tools(TOOLS_SHARED)
     code, out = box.run("folders")
     assert code == 0 and out["ok"]
     by_path = {f["path"]: f for f in out["folders"]}
@@ -165,6 +168,7 @@ def test_list_reads_only_what_it_shows(box, monkeypatch):
 
 
 def test_list_other_folder_by_short_name_and_path(box):
+    box.write_tools(TOOLS_SHARED)
     code, out = box.run("list", "--folder", "sent")
     assert [m["subject"] for m in out["mails"]] == ["AW: Anfrage Büroeinrichtung"]
     assert out["mails"][0]["sent"] == "2026-12-15T11:00:00"
@@ -217,6 +221,7 @@ def test_search_period_over_all_folders(box):
 
 
 def test_search_shared_mailbox_only_when_named(box):
+    box.write_tools(TOOLS_SHARED)
     code, out = box.run("search", "--from", "Ober")
     assert code == 0 and out["mails"] == []
     code, out = box.run("search", "--from", "Ober", "--mailbox", "info@kontor-sommer.example")
@@ -308,6 +313,7 @@ def test_move_never_into_a_non_mail_folder(box):
 
 
 def test_store_named_like_archive_word_is_no_archive(box):
+    box.write_tools(TOOLS_SHARED.replace(SHARED, "archivierung@kontor-sommer.example"))
     store = box.app.add_store("archivierung@kontor-sommer.example")
     mail = box.app.mail(store._defaults[oa.INBOX], subject="Scan", sender="Karl Ober",
                         address="k.ober@beispiel-mail.example", received=d(19))
@@ -508,6 +514,8 @@ def test_send_draft_when_allowed(box):
     "## mail\ntool: outlook-com\nsend: drafts-only\n",
     "## mail\ntool: outlook-com\n",
     "## mail\ntool: outlook-com\nsend: maybe\n",
+    "## mail\ntool: outlook-com\nsend: allowed | drafts-only\n",  # die Formatzeile aus setup/SKILL.md (qnb.18)
+    "## mail\ntool: outlook-com\nsend: allowed, later drafts-only\n",
     "## meetings\nsend: allowed\n",
     None,
 ])
@@ -528,7 +536,7 @@ def test_send_refused_for_drafts_only_names_drafts_folder(box):
 
 def test_send_refusal_never_touches_outlook(tmp_path, monkeypatch):
     monkeypatch.setattr(oc, "connect", lambda: pytest.fail("Outlook angefasst"))
-    code, out = oc.execute(["--root", str(tmp_path), "send", "--id", "S1.E1"])
+    code, out = oc.execute(["send", "--id", "S1.E1"], root=tmp_path)
     assert code == 1 and "setup/tools.md" in out["error"]
 
 
@@ -586,7 +594,7 @@ def test_save_outside_working_folder(box, tmp_path_factory):
 def test_without_windows_names_what_is_needed(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, "win32com", None)
     monkeypatch.setitem(sys.modules, "win32com.client", None)
-    code, out = oc.execute(["--root", str(tmp_path), "folders"])
+    code, out = oc.execute(["folders"], root=tmp_path)
     assert code == 1 and "Windows" in out["error"] and "pywin32" in out["error"]
 
 
@@ -596,7 +604,7 @@ def test_usage_error_is_json(box):
 
 
 def test_cli_prints_json_on_stdout(box, capsys):
-    code = oc.main(["--root", str(box.root), "list", "--max", "1"], app=box.app)
+    code = oc.main(["list", "--max", "1"], app=box.app, root=box.root)
     data = json.loads(capsys.readouterr().out)
     assert code == 0 and len(data["mails"]) == 1
 
@@ -747,3 +755,244 @@ def test_tool_md_quotes_every_value():
     bare = [s for s in calls if "<" in re.sub(r"'[^']*'", "", s).replace(" <command> <options>", "")]
     assert not bare, bare
     assert "uv run '<skill folder>/scripts/outlook_com.py'" in text
+
+
+# --- Befunde aus dem Gesamt-Review (qnb.18) -------------------------------------------------
+
+def test_root_option_is_gone(box, tmp_path_factory):
+    """Kein --root: Pfad-Sandbox und send-Schalter gelten immer für das aktuelle Verzeichnis."""
+    assert "--root" not in SCRIPT.read_text(encoding="utf-8")
+    other = tmp_path_factory.mktemp("fremd")
+    (other / "setup").mkdir()
+    (other / "setup/tools.md").write_text(TOOLS_ALLOWED, encoding="utf-8")
+    code, out = oc.execute(["--root", str(other), "send", "--id", "S1.E1"], app=box.app, root=box.root)
+    assert code == 1 and out["ok"] is False and out["error"].startswith("usage:")
+    assert not box.app.sent
+
+
+def test_send_setting_reads_the_working_folder_only(box, tmp_path_factory, monkeypatch):
+    other = tmp_path_factory.mktemp("fremd")
+    (other / "setup").mkdir()
+    (other / "setup/tools.md").write_text(TOOLS_ALLOWED, encoding="utf-8")
+    draft = make_draft(box)
+    monkeypatch.chdir(box.root)
+    code, out = oc.execute(["send", "--id", draft], app=box.app)
+    assert code == 1 and "setup/tools.md" in out["error"] and not box.app.sent
+
+
+@pytest.mark.parametrize("parent", ["deleted", "junk"])
+def test_archive_below_trash_or_junk_is_trash_or_junk(box, parent):
+    """Gelöschte Elemente\\Archiv ist Papierkorb, kein Archiv: kein Verschieben hinein."""
+    sub = box.folders[parent]._child("Archiv")
+    code, out = box.run("move", "--id", ident(box.anfrage), "--to", sub.FolderPath)
+    assert code == 1 and "not allowed" in out["error"]
+    assert not [e for e in box.app.log if e[0] == "move"]
+    code, out = box.run("folders")
+    assert {f["path"]: f["kind"] for f in out["folders"]}[sub.FolderPath] == parent
+
+
+@pytest.mark.parametrize("name", ["Archive 2025", "Archiv 2024", "Archiv-alt", "Archives_2023", "archive2022"])
+def test_archive_name_variants_are_archives(box, name):
+    folder = box.app._ns._stores[0]._root._child(name)
+    old = box.app.mail(folder, subject="Alt", sender="Karl Ober", address="k.ober@beispiel-mail.example",
+                       received=d(1))
+    code, out = box.run("move", "--id", ident(old), "--to", "inbox")
+    assert code == 1 and "archive" in out["error"]
+    assert old in folder._items
+
+
+@pytest.mark.parametrize("name", ["Archivierung", "Archivar"])
+def test_words_starting_with_archiv_are_no_archive(box, name):
+    folder = box.app._ns._stores[0]._root._child(name)
+    mail = box.app.mail(folder, subject="Scan", sender="Karl Ober", address="k.ober@beispiel-mail.example",
+                        received=d(1))
+    code, out = box.run("move", "--id", ident(mail), "--to", "inbox")
+    assert code == 0, out
+
+
+class ForeignBox(Box):
+    """Dazu das persönliche Postfach eines Kollegen, das Mara Sommer im Profil sehen kann."""
+
+    def __init__(self, root):
+        super().__init__(root)
+        chef = self.app.add_store("jonas.keller@kontor-sommer.example", owner="jonas.keller@kontor-sommer.example")
+        self.chef_inbox = chef._defaults[oa.INBOX]
+        self.chef = self.app.mail(self.chef_inbox, subject="Gehalt 2027", sender="Karl Ober",
+                                  address="k.ober@beispiel-mail.example", received=d(18), conversation="C-BRANDT")
+
+
+@pytest.fixture
+def foreign(tmp_path):
+    return ForeignBox(tmp_path)
+
+
+CHEF = "jonas.keller@kontor-sommer.example"
+
+
+def test_foreign_mailbox_is_hidden_in_folders(foreign):
+    code, out = foreign.run("folders")
+    paths = [f["path"] for f in out["folders"]]
+    assert code == 0 and paths
+    assert not any(CHEF in p for p in paths)
+    assert not any(SHARED in p for p in paths), "Sammelpostfach nur mit shared-mailboxes"
+    foreign.write_tools(TOOLS_SHARED)
+    code, out = foreign.run("folders")
+    paths = [f["path"] for f in out["folders"]]
+    assert any(SHARED in p for p in paths) and not any(CHEF in p for p in paths)
+
+
+@pytest.mark.parametrize("args", [
+    ("list", "--folder", f"\\\\{CHEF}\\Posteingang"),
+    ("search", "--from", "Ober", "--mailbox", CHEF),
+    ("search", "--from", "Ober", "--folder", f"\\\\{CHEF}\\Posteingang"),
+    ("read", "--id", "CHEF"),
+    ("thread", "--id", "CHEF"),
+    ("move", "--id", "CHEF", "--to", "inbox"),
+    ("move", "--id", "ANFRAGE", "--to", f"\\\\{CHEF}\\Posteingang"),
+    ("category", "--id", "CHEF", "--name", "Kunde"),
+    ("save", "--id", "CHEF", "--dir", "ablage", "--format", "md"),
+    ("draft", "--reply-to", "CHEF", "--body", "x"),
+    ("create-folder", "--parent", f"\\\\{CHEF}\\Posteingang", "--name", "Neu"),
+])
+def test_foreign_mailbox_is_refused(foreign, args):
+    foreign.write_tools(TOOLS_SHARED)
+    ids = {"CHEF": ident(foreign.chef), "ANFRAGE": ident(foreign.anfrage)}
+    code, out = foreign.run(*[ids.get(a, a) for a in args])
+    assert code == 1 and out["ok"] is False, out
+    assert "closed" in out["error"] and "shared-mailboxes" in out["error"]
+    assert "Gehalt" not in json.dumps(out, ensure_ascii=False)
+    assert not [e for e in foreign.app.log if e[0] in ("move", "save", "saveas", "create-folder")]
+    assert foreign.chef in foreign.chef_inbox._items
+
+
+def test_shared_mailbox_needs_shared_mailboxes(box):
+    code, out = box.run("search", "--from", "Ober", "--mailbox", SHARED)
+    assert code == 1 and "closed" in out["error"]
+    code, out = box.run("read", "--id", ident(box.info))
+    assert code == 1 and "closed" in out["error"]
+    box.write_tools(TOOLS_SHARED)
+    code, out = box.run("read", "--id", ident(box.info))
+    assert code == 0 and out["mail"]["subject"] == "Frage zu Öffnungszeiten"
+
+
+def test_thread_leaves_out_mails_of_a_foreign_mailbox(foreign):
+    code, out = foreign.run("thread", "--id", ident(foreign.rueck))
+    assert code == 0
+    assert "Gehalt 2027" not in [m["subject"] for m in out["mails"]]
+    assert len(out["mails"]) == 3
+
+
+def test_own_online_archive_stays_open(box):
+    online = box.app.add_store(f"Online-Archiv - {ME}")
+    old = box.app.mail(online._defaults[oa.INBOX], subject="Alt", sender="Karl Ober",
+                       address="k.ober@beispiel-mail.example", received=d(1))
+    code, out = box.run("read", "--id", ident(old))
+    assert code == 0, out
+
+
+@pytest.mark.parametrize("subject", ["-Rückfrage", "--Rückfrage", "- Rückfrage zum Angebot"])
+def test_value_with_leading_dash_is_a_value(box, subject):
+    code, out = box.run("draft", "--to", "t.brandt@brandt-moebel.example", "--subject", subject, "--body", "-x")
+    assert code == 0, out
+    assert out["subject"] == subject
+    assert box.folders["drafts"]._items[0].Body == "-x"
+
+
+def test_missing_value_is_still_an_error(box):
+    code, out = box.run("draft", "--to", "--subject", "x", "--body", "y")
+    assert code == 1 and out["ok"] is False
+
+
+def test_tool_md_leading_dash_subject_survives_a_real_shell(shell):
+    (shell.work / "text.txt").write_text("Kurze Rückfrage.", encoding="utf-8")
+    out = shell("draft", {"to": "t.brandt@brandt-moebel.example", "subject": "-Rückfrage", "body-file": "text.txt"})
+    assert out["subject"] == "-Rückfrage"
+    out = shell("search --folder sent", {"subject": "-Rückfrage", "since": "2026-12-20"})
+    assert out["mails"] == []
+
+
+def test_tool_md_names_the_powershell_quote_rule():
+    """Windows PowerShell 5.1 zerlegt einen Wert mit `"` beim Aufruf; die Regel steht in outlook-com.md."""
+    text = tool_text()
+    assert "PowerShell 5.1" in text and '`"`' in text
+
+
+def test_tool_md_values_without_double_quotes_survive_a_real_shell(shell):
+    """Was die PowerShell-Regel empfiehlt (Adresse ohne Namen in Anführungszeichen, „…“ im Betreff),
+    kommt durch eine echte Shell ganz an."""
+    (shell.work / "text.txt").write_text("Anbei.", encoding="utf-8")
+    out = shell("draft", {"to": "jana.wolff@kontor-sommer.example", "subject": "Angebot „Premium“",
+                          "body-file": "text.txt"})
+    assert out["to"] == "jana.wolff@kontor-sommer.example" and out["subject"] == "Angebot „Premium“"
+
+
+# --- Befunde aus dem Review zu qnb.18 -------------------------------------------------------
+
+def test_shared_mailbox_named_by_display_name_opens_by_its_owner_address(box):
+    """Outlook zeigt ein Sammelpostfach oft unter seinem Anzeigenamen; freigegeben ist seine Adresse."""
+    store = box.app.add_store("Einkauf Kontor Sommer", owner="einkauf@kontor-sommer.example")
+    mail = box.app.mail(store._defaults[oa.INBOX], subject="Bestellung", sender="Karl Ober",
+                        address="k.ober@beispiel-mail.example", received=d(19))
+    code, out = box.run("read", "--id", ident(mail))
+    assert code == 1 and "closed" in out["error"]
+    box.write_tools(TOOLS_SHARED.replace(SHARED, "einkauf@kontor-sommer.example"))
+    code, out = box.run("read", "--id", ident(mail))
+    assert code == 0 and out["mail"]["subject"] == "Bestellung"
+    code, out = box.run("search", "--from", "Ober", "--mailbox", "Einkauf Kontor Sommer")
+    assert [m["subject"] for m in out["mails"]] == ["Bestellung"]
+
+
+@pytest.mark.parametrize("name, owner", [
+    (f"{ME} (alt)", None),
+    (f"Team {ME}", "team@kontor-sommer.example"),
+    ("Mara Sommer Team", "team@kontor-sommer.example"),
+])
+def test_store_merely_containing_the_own_name_stays_closed(box, name, owner):
+    store = box.app.add_store(name, owner=owner)
+    mail = box.app.mail(store._defaults[oa.INBOX], subject="Intern", sender="Karl Ober",
+                        address="k.ober@beispiel-mail.example", received=d(19))
+    code, out = box.run("read", "--id", ident(mail))
+    assert code == 1 and "closed" in out["error"]
+
+
+def test_own_online_archive_without_owner_stays_open(box):
+    online = box.app.add_store(f"Online-Archiv - {ME}")
+    old = box.app.mail(online._defaults[oa.INBOX], subject="Alt", sender="Karl Ober",
+                       address="k.ober@beispiel-mail.example", received=d(1))
+    code, out = box.run("read", "--id", ident(old))
+    assert code == 0, out
+
+
+@pytest.mark.parametrize("args", [("folders",), ("search", "--from", "Ober"), ("list",),
+                                  ("move", "--id", "ANFRAGE", "--to", INBOX + "\\Kunden")])
+def test_closed_mailbox_folders_are_never_opened(foreign, args):
+    code, out = foreign.run(*[ident(foreign.anfrage) if a == "ANFRAGE" else a for a in args])
+    assert code == 0, out
+    assert CHEF not in foreign.app.touched and SHARED not in foreign.app.touched
+
+
+def test_foreign_id_is_refused_before_opening_the_mail(foreign):
+    code, out = foreign.run("read", "--id", ident(foreign.chef))
+    assert code == 1 and "closed" in out["error"]
+    assert foreign.chef.Parent.StoreID not in foreign.app.opened
+
+
+def test_two_stores_with_one_name_search_only_the_open_one(box):
+    box.write_tools(TOOLS_SHARED.replace(SHARED, "einkauf@kontor-sommer.example"))
+    good = box.app.add_store("Einkauf", owner="einkauf@kontor-sommer.example")
+    bad = box.app.add_store("Einkauf", owner="jonas.keller@kontor-sommer.example")
+    for store, subject in ((good, "Bestellung"), (bad, "Gehalt")):
+        box.app.mail(store._defaults[oa.INBOX], subject=subject, sender="Karl Ober",
+                     address="k.ober@beispiel-mail.example", received=d(19))
+    code, out = box.run("search", "--from", "Ober", "--mailbox", "Einkauf")
+    assert code == 0 and [m["subject"] for m in out["mails"]] == ["Bestellung"]
+    code, out = box.run("list", "--folder", "\\\\Einkauf\\Posteingang")
+    assert code == 0 and [m["subject"] for m in out["mails"]] == ["Bestellung"]
+
+
+def test_abbreviated_options_are_refused(box):
+    """Nur ausgeschriebene Optionen: `--subj` wäre sonst mal Abkürzung, mal Fehler (glue_values)."""
+    code, out = box.run("draft", "--to", "a@b.example", "--subj", "-Rückfrage", "--body", "x")
+    assert code == 1 and out["error"].startswith("usage:")
+    code, out = box.run("draft", "--to", "a@b.example", "--subj", "Rückfrage", "--body", "x")
+    assert code == 1 and out["error"].startswith("usage:")

@@ -500,3 +500,35 @@ def test_mail_tool_list_with_blank_line_is_still_checked(repo):
     assert any("softeria" in e and "tool file" in e for e in errors(repo))
     setup.write_text(setup.read_text().replace("tool: thunderbird-mcp", "werkzeug: thunderbird-mcp"), encoding="utf-8")
     assert any("setup/SKILL.md" in e and "tool:" in e for e in errors(repo)), folder
+
+
+@pytest.mark.parametrize("old, new", [
+    ("| Skill | Fits | Source | Licence | Checked |\n|---|---|---|---|---|\n| `docx` | Word | https://example.org/docx | Apache 2.0 | 2026-11-26 |",
+     "| Skill | Fits | Source |\n|---|---|---|\n| `docx` | Word | https://example.org/docx |"),
+    ("| Tool | Fits | Source | Licence | Checked | Install |", "| Tool | Fits | Source | Lizenz | Checked | Install |"),
+    ("| Tool | Fits | Source | Licence | Checked | Install |", "| Tool | Fits | Source | Licence | Geprüft | Install |"),
+])
+def test_catalog_table_without_licence_or_checked_column_fails(repo, old, new):
+    """In ## Skills und ## Mail tools fehlt eine Spalte Licence oder Checked: Fehler statt Überspringen (qnb.18)."""
+    assert CATALOG.count(old) == 1
+    write_catalog(repo, CATALOG.replace(old, new))
+    assert any("catalog.md" in e and ("Licence" in e or "Checked" in e) for e in errors(repo)), errors(repo)
+
+
+def test_catalog_other_tables_need_no_licence(repo):
+    write_catalog(repo, CATALOG + "\n## One install way per agent\n\n| Agent | Way |\n|---|---|\n| Codex | x |\n")
+    assert errors(repo) == []
+
+
+def test_catalog_subsection_tables_need_no_licence(repo):
+    write_catalog(repo, CATALOG + "\n### Connect per agent\n\n| Agent | Way |\n|---|---|\n| Codex | x |\n")
+    assert errors(repo) == []
+
+
+def test_catalog_hash_line_in_code_block_is_no_heading(repo):
+    """Eine `#`-Zeile in einem Codeblock wechselt den Abschnitt nicht (Review qnb.18)."""
+    text = CATALOG.replace("| Skill | Fits | Source | Licence | Checked |",
+                           "```bash\n# install\n```\n\n| Skill | Fits | Source | Licence | Checked |")
+    write_catalog(repo, text.replace("| Skill | Fits | Source | Licence | Checked |\n|---|---|---|---|---|",
+                                     "| Skill | Fits | Source |\n|---|---|---|"))
+    assert any("catalog.md" in e and "Licence" in e for e in errors(repo)), errors(repo)

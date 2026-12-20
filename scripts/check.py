@@ -274,19 +274,30 @@ def _cells(line: str) -> list[str]:
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
+CATALOG_SECTIONS = ("## Skills", "## Mail tools")  # Tabellen dort brauchen Licence und Checked (qnb.18)
+
+
 def check_catalog(root: Path) -> list[str]:
-    """Jede Zeile einer Katalog-Tabelle mit Spalten Licence und Checked trägt beides, das Datum als JJJJ-MM-TT (qnb.10)."""
+    """Jede Zeile einer Katalog-Tabelle mit Spalten Licence und Checked trägt beides, das Datum als JJJJ-MM-TT (qnb.10).
+    Direkt unter ## Skills und ## Mail tools muss jede Tabelle beide Spalten haben (qnb.18)."""
     path = root / CATALOG
     if not path.is_file():
         return []
-    errs, head = [], None
+    errs, head, section, fenced = [], None, None, False
     for line in path.read_text(encoding="utf-8").splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        if not fenced and re.match(r"#{1,6} ", line):  # Unterabschnitte (### Connect per agent) sind kein Katalog
+            section = line.strip()
         if not line.lstrip().startswith("|"):
             head = None
             continue
         cells = _cells(line)
         if head is None:
             head = cells
+            missing = [c for c in ("Licence", "Checked") if c not in head]
+            if section in CATALOG_SECTIONS and missing:
+                errs.append(f"{CATALOG}: table in {section} without column {', '.join(missing)}")
             continue
         if all(set(c) <= set("-: ") for c in cells) or "Licence" not in head or "Checked" not in head:
             continue

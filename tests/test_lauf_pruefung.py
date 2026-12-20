@@ -474,6 +474,16 @@ def test_law_sections_are_not_phone_numbers():
     assert lp.phone_numbers("Notruf 112, Bereitschaft 116 117.") == {"112", "116117"}
 
 
+@pytest.mark.parametrize("text, want", [
+    ("gemäß § 5 und 0911 123456", {"0911123456"}),
+    ("nach Art. 9, 0911 123456 anrufen", {"0911123456"}),
+    ("§§ 130 bis 0800 1110111", {"08001110111"}),
+])
+def test_law_section_does_not_swallow_a_following_number(text, want):
+    """Hinter einer Fundstelle folgt eine Telefonnummer: LAW darf sie nicht mitnehmen (qnb.18)."""
+    assert lp.phone_numbers(text) == want
+
+
 def test_us_phone_format_is_a_phone_number():
     assert lp.phone_numbers("Call 1-800-662-4357 or 1 800 799 7233.") == {"18006624357", "18007997233"}
 

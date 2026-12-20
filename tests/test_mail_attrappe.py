@@ -984,3 +984,16 @@ def test_ohne_pfad_mime_of_a_new_mail_carries_its_attachments_as_base64(gx):
     parts = list(msg.iter_attachments())
     assert [p.get_filename() for p in parts] == ["angebot.pdf"]
     assert "Content-Transfer-Encoding: base64" in raw
+
+
+def test_replaced_draft_keeps_its_draft_id(att):
+    """saveDraft mit replaceMessageId ersetzt einen Entwurf: alle Fassungen tragen dieselbe draft_id (qnb.18)."""
+    first = call(att, "saveDraft", to="t.brandt@brandt-moebel.example", subject="Angebot", body="y")["messageId"]
+    second = call(att, "saveDraft", to="t.brandt@brandt-moebel.example", subject="Angebot", body="z",
+                  attachments=["angebote/angebot-brandt.pdf"], replaceMessageId=first,
+                  replaceFolderPath="imap://account1/Drafts")["messageId"]
+    call(att, "saveDraft", to="t.brandt@brandt-moebel.example", subject="Angebot", body="z2",
+         replaceMessageId=second, replaceFolderPath="imap://account1/Drafts")
+    other = call(att, "saveDraft", to="jana.wolff@kontor-sommer.example", subject="Termin", body="x")["messageId"]
+    ids = [e["draft_id"] for e in log(att) if e["tool"] == "saveDraft"]
+    assert ids == [first, first, first, other]
