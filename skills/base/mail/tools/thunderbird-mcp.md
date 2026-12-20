@@ -6,22 +6,26 @@ Reading uses four tools: `listFolders`, `searchMessages`, `searchByThread`, `get
 
 - **Folders:** `listFolders` gives each folder's `path` (`imap://…/INBOX`) and `type` (`inbox`,
   `sent`, `archive`, …). Call it once and take the paths from there.
-- **Search:** `searchMessages` with `query` and optional `folderPath`, `startDate`, `endDate` (ISO,
-  such as `2026-12-17T00:00:00`), `unreadOnly`, `maxResults`. Words in `query` must all match;
+- **Search:** `searchMessages` with `query` and optional `folderPath`, `startDate`, `endDate`,
+  `unreadOnly`, `maxResults`. Dates are ISO with the user's time zone offset: a period starts at
+  `T00:00:00` of its first day and ends at `T23:59:59` of its last day, such as
+  `2026-12-17T00:00:00+01:00`. Words in `query` must all match;
   `from:`, `subject:`, `to:`, `cc:` limit a word to that field. `query: ""` matches all. Without
-  `folderPath` it searches every folder. Each hit carries `id`, `threadId`, `folderPath`, `author`,
+  `folderPath` it searches every folder; leave out hits in folders of type `trash`, `junk` and
+  `drafts` unless the user asks for them. Each hit carries `id`, `threadId`, `folderPath`, `author`,
   `subject`, `date`, `read` and a short `preview`.
 - **Read:** `getMessage` with the hit's `id` as `messageId` and its `folderPath`. It gives the body
   and the attachment names.
-- **Thread:** `searchByThread` with `messageId` and `folderPath` finds the thread inside one folder.
-  The user's own replies lie in the sent folder: search there too, with `subject:` and the subject
-  without "Re:", "AW:", "Fwd:", and keep the hits with the same `threadId`.
+- **Thread:** `searchByThread` with `messageId` and `folderPath` finds the thread inside one folder
+  only. The user's own replies lie in the sent folder, older mails may lie in the archive: search all
+  folders too, with `subject:` and the subject without "Re:", "AW:", "Fwd:", and keep the hits with
+  the same `threadId`.
 
 | Request | Calls |
 |---|---|
 | What's new | `searchMessages` with `query: ""`, inbox `folderPath`, `unreadOnly: true` |
 | From a sender | `searchMessages` with `from:<name or address>`, no `folderPath` |
-| Thread | one hit, then `searchByThread` in its folder and the sent-folder search above |
+| Thread | one hit, then `searchByThread` in its folder and the all-folder search above |
 | Period | `searchMessages` with `query: ""`, `startDate` (and `endDate`), no `folderPath` |
 
 Read with `getMessage` the mails you summarise; for a list the hits are enough.

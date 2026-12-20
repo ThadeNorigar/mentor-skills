@@ -1,6 +1,6 @@
 {
   "name": "mentor-skills-assistant",
-  "description": "Personal assistant for executives: presentations, documents, data with dashboards, minutes, a task board, and learning to talk to AI. Includes the shared base (setup, AI access, privacy, escalation).",
+  "description": "Personal assistant for executives: presentations, documents, data with dashboards, minutes, a task board, and learning to talk to AI. Includes the shared base (setup, AI access, privacy, escalation, mail).",
   "version": "0.1.0",
   "author": { "name": "Adrian Philipp" },
   "license": "MIT",

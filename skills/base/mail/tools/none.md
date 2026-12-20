@@ -8,9 +8,10 @@ working folder.
   pasted text or a folder of `.eml` files, and name how to get one: in Thunderbird or Outlook, drag
   the mails into a folder. Search nowhere else on the disk.
 - Read each file with your file tools. From the head take `From`, `To`, `Cc`, `Date`, `Subject`,
-  `Message-ID`, `In-Reply-To`, `References`; `Status: RO` means read, without it unread. The body is
-  the text part. Attachments are the parts with a `filename`: keep the name, skip the encoded
-  content.
+  `Message-ID`, `In-Reply-To`, `References`. The user's own address is the one most mails go `To`.
+  A mail from it is one the user sent: it belongs to threads and periods, never to what's new. For
+  the others, `Status: RO` means read, without it unread. The body is the text part. Attachments
+  are the parts with a `filename`: keep the name, skip the encoded content.
 - **Thread:** mails that point to each other through `Message-ID`, `In-Reply-To` and `References`,
   or share the subject without "Re:", "AW:", "Fwd:".
 - **Period:** by the `Date` head line.

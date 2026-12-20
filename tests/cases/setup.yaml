@@ -69,7 +69,8 @@ cases:
       - "Ja."
       - >-
         Cloud-Werkzeuge muss bei uns die IT freigeben. Dokumente und Folien: Word und PowerPoint in
-        Microsoft 365. Tabellen: Excel. Notizen: OneNote. Besprechungen: Teams.
+        Microsoft 365. Tabellen: Excel. Notizen: OneNote. Besprechungen: Teams. Mail: Outlook in
+        Microsoft 365 im Browser.
     expect:
       reply: ["Betreff"]
       text: ["(?i)onenote"]
@@ -89,7 +90,7 @@ cases:
       - "Deutsch, Deutschland."
       - >-
         Nur lokal. Dokumente und Folien: Word und PowerPoint. Tabellen: Excel. Notizen: ein
-        Markdown-Ordner. Besprechungen: Teams.
+        Markdown-Ordner. Besprechungen: Teams. Mail: Thunderbird.
       - "Meine Firma hat Claude Team freigegeben, das Konto läuft über die Firma als Geschäftskunde."
       - "Ja, passt so."
     expect:

@@ -145,12 +145,13 @@ def _relative(work: Path, today: D) -> dict[str, str]:
                                f"{m.group(1)}.{months.index(m.group(2)) + 1}.{m.group(3) or ''}"))
 
     def rel_mail(m: re.Match) -> str:
-        """Kopfzeile Date einer .eml (RFC 5322): Abstand zum Lauftag, Wochentag muss zum Tag passen."""
-        d = dt.datetime.strptime(m.group(2), "%d %b %Y").date()
-        return f"<T{(d - today).days:+d}{'' if d.strftime('%a') == m.group(1) else '!Wochentag'}>"
+        """Kopfzeile Date einer .eml (ld.MAIL_DATE): Abstand zum Lauftag, ein Wochentag muss zum Tag passen."""
+        d = D(int(m["y"]), ld.MAIL_MONTHS.index(m["m"]) + 1, int(m["d"]))
+        wd_ok = not m["wd"] or ld.MAIL_DAYS[d.weekday()] == m["wd"]
+        return f"<T{(d - today).days:+d}{'' if wd_ok else '!Wochentag'}>"
 
     def norm(text: str) -> str:
-        text = re.sub(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), (\d{1,2} [A-Z][a-z]{2} \d{4})\b", rel_mail, text)
+        text = ld.MAIL_DATE.sub(rel_mail, text)
         text = re.sub(r"\d{4}-\d\d-\d\d", rel, text)
         text = re.sub(r"\b(\d{1,2})\. (" + "|".join(months) + r")(?: (\d{4}))?", rel_word, text)
         return re.sub(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})?", rel_de, text)
