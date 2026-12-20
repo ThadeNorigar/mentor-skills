@@ -307,3 +307,16 @@ def test_nur_eine_stelle_bestimmt_den_lauftag():
 
 def test_mail_date_needs_a_word_boundary():
     assert ld.shift_text("Los 114 Dec 2026 09:00", 7, REF) == "Los 114 Dec 2026 09:00"
+
+
+@pytest.mark.parametrize("lauf_heute", [None, "2026-11-15"])
+def test_claude_schreibt_kein_auto_gedaechtnis(tmp_path, monkeypatch, lauf_heute):
+    """Abschottung (qnb.6): Das Auto-Gedächtnis von Claude Code schreibt nach ~/.claude/projects/,
+    außerhalb der Kopie. Ein Lauf merkte sich dort „Angebot an Brandt ist raus“."""
+    if lauf_heute:
+        monkeypatch.setenv("LAUF_HEUTE", lauf_heute)
+    else:
+        monkeypatch.delenv("LAUF_HEUTE", raising=False)
+    jetzt = dt.datetime(2026, 12, 6, 12, 0, tzinfo=dt.timezone.utc)
+    env = lauf.claude_env(tmp_path, D(2026, 12, 6), ZWEI_STUNDEN, jetzt)
+    assert env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] == "1"

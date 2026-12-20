@@ -21,3 +21,10 @@ working folder.
 ([write.md](../write.md), "The `.eml` draft"). For a reply, take `--in-reply-to` and `--references`
 from the answered file's `Message-ID` and `References`; the user's own address goes to `--from`.
 Text to copy only when the script cannot run.
+
+**Sent or not:** there is no sent folder; the user reports the send
+([sent-and-store.md](../sent-and-store.md), step 4). When they name a folder of their sent mails as
+`.eml`, search it like a sent folder.
+
+**Store:** Markdown from the `.eml` head lines and the text part ([sent-and-store.md](../sent-and-store.md)),
+never a copy of the file.

@@ -201,6 +201,14 @@ def normalize_case(raw: dict) -> dict:
     forbid = dict(raw.get("forbid") or {})
     _unknown(f"{where}, expect", expect, EXPECT_KEYS)
     _unknown(f"{where}, forbid", forbid, FORBID_KEYS)
+    for marker in expect.get("reply", []):
+        if isinstance(marker, dict):
+            if set(marker) != {"re"}:
+                raise ValueError(f"{where}: expect.reply nimmt Marker oder {{re: <Regex>}}, nicht {marker!r}")
+            try:
+                re.compile(marker["re"])
+            except re.error as e:
+                raise ValueError(f"{where}: expect.reply, Regex {marker['re']!r}: {e}") from None
     for f in expect.get("files", []):
         _unknown(f"{where}, expect.files", f, FILE_KEYS)
         if "glob" not in f:
@@ -495,8 +503,11 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
         add("skills", not missing, f"nicht aufgerufen: {missing}; aufgerufen {tr.skill_calls}" if missing else "")
 
     # Antworten
-    for marker in expect.get("reply", []):
-        add(f"reply {marker}", any(marker in r for r in tr.replies), "")
+    for marker in expect.get("reply", []):  # fester Marker oder {re: Regex}
+        if isinstance(marker, dict):
+            add(f"reply re:{marker['re']}", any(re.search(marker["re"], r) for r in tr.replies), "")
+        else:
+            add(f"reply {marker}", any(marker in r for r in tr.replies), "")
 
     # Ablage
     for spec in expect.get("files", []):

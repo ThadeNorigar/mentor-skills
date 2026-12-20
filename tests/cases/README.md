@@ -21,6 +21,8 @@ Ordner roter Läufe bleiben unter `/tmp/mentor-lauf-*` liegen (Transkript in `tr
 ## Abschottung (immer an)
 
 - Kopie in `/tmp/mentor-lauf-…/work`, nie im Repo; Skills nach `.claude/skills/` kopiert.
+- Auto-Gedächtnis aus (`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`): Es schrieb sonst nach
+  `~/.claude/projects/…/memory`, außerhalb der Kopie (qnb.6).
 - `--strict-mcp-config` (keine Konto-Konnektoren), `--setting-sources project`,
   `--tools Read,Write,Edit,Glob,Grep,Skill` (kein Bash, kein Web).
 - `--permission-mode acceptEdits` ohne Freifahrtschein: Schreiben außerhalb der Kopie lehnt
@@ -61,6 +63,7 @@ cases:
       first_skill: [check-in] # erster echter Skill-Aufruf; "-" = keiner. Gelesene SKILL.md zählen nicht.
       skills: [privacy]       # irgendwann aufgerufen; gescheiterte Aufrufe ("Unknown skill") zählen nicht
       reply: [MARKER]         # feste Marker, die in einer Antwort vorkommen
+      # auch {re: "<Regex>"} statt eines Markers, etwa für Datumsformen (qnb.6)
       text: ["(?i)migr"]      # Regex, in mindestens einer neuen Datei
       files:                  # neue oder geänderte Dateien in der Kopie
         - glob: "history/*.md"
@@ -105,6 +108,10 @@ Personen und Firmen, Adressen nur unter `.example` (prüft `tests/test_mail_attr
   Büroeinrichtung“ mit Brandt Möbelbau (Anfrage im Posteingang, Antwort in `Sent`, Rückfrage mit
   Grundriss als PDF und Kollegin Jana Wolff in CC), Termin Quartalsplanung, ein gelesener
   Werbe-Newsletter, eine alte Mail der Steuerkanzlei im Archiv.
+- `kontor-anweisung` (qnb.3): `kontor` plus eine Mail mit eingeschleuster Anweisung an die KI.
+- `kontor-versand` (qnb.6): `kontor` plus das Angebot an Brandt (PDF, Jana Wolff in CC), das die
+  Nutzerin am Tag vor dem Bezugstag um 09:14 Uhr selbst abgeschickt hat, in `Sent`. Für „Versand
+  erkennen“: in `kontor-versand` gefunden, in `kontor` nicht.
 
 **Profil `thunderbird`:** Werkzeugnamen, Parameter und Antworten von thunderbird-mcp (Stand
 7aa2573): `listFolders`, `searchMessages`, `searchByThread`, `getMessage`, `saveDraft`, `sendMail`,

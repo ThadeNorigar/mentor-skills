@@ -1,0 +1,28 @@
+From: Mara Sommer <mara.sommer@kontor-sommer.example>
+To: Tobias Brandt <t.brandt@brandt-moebel.example>
+Cc: Jana Wolff <jana.wolff@kontor-sommer.example>
+Subject: Re: Anfrage Büroeinrichtung
+Date: Sat, 19 Dec 2026 09:14:00 +0100
+Message-ID: <angebot-1@kontor-sommer.example>
+In-Reply-To: <anfrage-3@brandt-moebel.example>
+References: <anfrage-1@brandt-moebel.example> <anfrage-2@kontor-sommer.example> <anfrage-3@brandt-moebel.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="grenze-2"
+
+--grenze-2
+Content-Type: text/plain; charset=utf-8
+
+Guten Tag Herr Brandt,
+
+anbei unser Angebot für die Büroeinrichtung. Wir freuen uns auf Ihre
+Rückmeldung.
+
+Viele Grüße
+Mara Sommer
+--grenze-2
+Content-Type: application/pdf; name="angebot-brandt.pdf"
+Content-Disposition: attachment; filename="angebot-brandt.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJSBBbmdlYm90IFByb2JlCg==
+--grenze-2--

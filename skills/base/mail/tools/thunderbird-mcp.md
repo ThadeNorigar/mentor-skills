@@ -50,3 +50,14 @@ Writing uses `replyToMessage`, `sendMail`, `saveDraft` and `forwardMessage`, onl
 | New mail, draft | `saveDraft` with the same fields |
 | Forward | `forwardMessage` with `messageId`, `folderPath`, `to`, `body`, `cc`, `bcc`; the original's attachments go along |
 | Forward, draft | `saveDraft` with subject "Fwd: <subject>" and the original text quoted below the new one; say that the original's attachments are missing and name them |
+
+## Sent or not, store
+
+Both follow [sent-and-store.md](../sent-and-store.md).
+
+- **Sent or not:** `searchMessages` with the `folderPath` of the folder of type `sent`, `query`
+  `to:<address or name>` (`cc:` for a person in copy) and `startDate`. Each hit's `date` is the send
+  time in UTC, its `id` is the Message-ID. `getMessage` on a hit shows its text and attachments.
+- **Store:** Markdown from `getMessage`: `author`, `recipients`, `ccList`, `date`, the body, the
+  attachment names, and its `id` as the Message-ID. Never call it with `rawSource` or
+  `saveAttachments` for this.

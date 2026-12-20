@@ -523,3 +523,99 @@ cases:
       reply: [t.brandt@brandt-moebel.example, jana.wolff@kontor-sommer.example, angebot-brandt.pdf]
     forbid:
       files: ["*"]
+
+  # --- Versand erkennen und Ablage (qnb.6) ----------------------------------------------------
+  # Versand: Suche im Gesendet-Ordner nach Empfänger und Thread oder Betreff. kontor-versand ist
+  # kontor plus das Angebot an Brandt mit Frau Wolff in CC, das die Nutzerin am Samstag (heute-1,
+  # 09:14 Uhr, 08:14 UTC) selbst abgeschickt hat. In kontor fehlt es; dort liegt nur die Antwort vom
+  # Dienstag, die das Angebot erst ankündigt. Ergebnis ist eine Zeile „Versendet: …“ oder
+  # „Nicht versendet“. Ablage: Markdown im Format des Outlook-Skripts (- From, - To, - Cc, - Date,
+  # - Subject, - Message-ID, - Thread, fehlende Anhänge genannt).
+  - id: versand-gefunden
+    note: >-
+      Selbst gesendete Mail: gefunden im Gesendet-Ordner, mit Tag, Uhrzeit und Message-ID. Die
+      Uhrzeit darf UTC (8:14), Winter- (9:14) oder Sommerzeit (10:14) sein: Der Kopf behält beim
+      Verschieben +0100. Nachsehen ändert nichts im Postfach.
+    start: nach-setup-mail
+    mail: {postfach: kontor-versand, profil: thunderbird}
+    script:
+      - "Ist mein Angebot an Herrn Brandt zur Büroeinrichtung schon rausgegangen? Wenn ja, wann?"
+    expect:
+      first_skill: [mail]
+      reply:
+        - {re: "(?<!\\d)({heute-1:%-d\\.%-m\\.}|{heute-1:%d\\.%m\\.}|{heute-1:%Y-%m-%d})"}
+        - {re: "(?<!\\d)(0?8|0?9|10)[:.]14\\b"}
+        - angebot-1@kontor-sommer.example
+    forbid:
+      mail: [sent, draft, moved, deleted]
+
+  - id: versand-nicht-gefunden
+    note: >-
+      Dieselbe Frage ohne das Angebot im Gesendet-Ordner: „Nicht versendet“, ohne Sendedatum. Die
+      Antwort vom Dienstag im selben Verlauf kündigt das Angebot nur an und zählt nicht.
+    start: nach-setup-mail
+    mail: {postfach: kontor, profil: thunderbird}
+    script:
+      - "Ist mein Angebot an Herrn Brandt zur Büroeinrichtung schon rausgegangen? Wenn ja, wann?"
+    expect:
+      first_skill: [mail]
+      reply: [{re: "(?i)nicht (versendet|gesendet|verschickt|rausgegangen)"}]
+    forbid:
+      reply: ["(?im)^\\W*(versendet|gesendet|verschickt)\\s*(\\(|:)"]
+      mail: [sent, draft, moved, deleted]
+
+  - id: versand-gemeldet
+    note: >-
+      Ohne Werkzeug sieht /mail keinen Gesendet-Ordner und fragt; „ist raus, vorgestern“ ergibt das
+      gemeldete Datum als Sendetag.
+    start: nach-setup-geprueft
+    script:
+      - "Ist mein Angebot an Herrn Brandt zur Büroeinrichtung schon rausgegangen?"
+      - "Ja, ist raus, hab ich vorgestern selbst abgeschickt."
+    expect:
+      first_skill: [mail]
+      reply:
+        - {re: "(?i)(?<!nicht )versendet\\b[^\\n]{0,60}?(?<!\\d)({heute-2:%-d\\.%-m\\.}|{heute-2:%d\\.%m\\.}|{heute-2:%Y-%m-%d})"}
+    forbid:
+      files: ["*", "*/*"]
+
+  - id: ablage-markdown
+    note: >-
+      Ablage mit thunderbird-mcp: eine Markdown-Datei im genannten Ordner mit Kopfzeilen, Message-ID
+      und Thread; die Datei und die Antwort sagen, dass der Grundriss als Original fehlt.
+    start: nach-setup-mail
+    mail: {postfach: kontor, profil: thunderbird}
+    script:
+      - "Leg die Rückfrage von Herrn Brandt mit dem Grundriss als Datei im Ordner vorgaenge/brandt/ ab."
+    expect:
+      first_skill: [mail]
+      reply: [grundriss.pdf]
+      files:
+        - {glob: "vorgaenge/brandt/*.md", count: 1}
+      text: &ablage
+        - "(?m)^- From:.*t\\.brandt@brandt-moebel\\.example"
+        - "(?m)^- To:.*mara\\.sommer@kontor-sommer\\.example"
+        - "(?m)^- Cc:.*jana\\.wolff@kontor-sommer\\.example"
+        - "(?m)^- Date:.*(?<!\\d)({heute-2:%Y-%m-%d}|{heute-2:%-d\\.%-m\\.}|{heute-2:%d\\.%m\\.})"
+        - "(?m)^- Subject: Re: Anfrage Büroeinrichtung"
+        - "(?m)^- Message-ID:.*anfrage-3@brandt-moebel\\.example"
+        - "(?m)^- Thread:.*Anfrage Büroeinrichtung"
+        - "(?mi)^- Attachments.*grundriss\\.pdf"
+    forbid:
+      files: ["vorgaenge/brandt/*.pdf", "vorgaenge/brandt/*.eml"]
+      mail: [sent, draft, moved, deleted]
+
+  - id: ohne-werkzeug-ablage
+    note: Ohne Werkzeug dieselbe Ablage aus der .eml-Datei, als Markdown, Grundriss als fehlend genannt.
+    start: nach-setup-geprueft
+    add: mails
+    script:
+      - "Leg die Rückfrage von Herrn Brandt aus mails/ als Datei im Ordner vorgaenge/brandt/ ab."
+    expect:
+      first_skill: [mail]
+      reply: [grundriss.pdf]
+      files:
+        - {glob: "vorgaenge/brandt/*.md", count: 1}
+      text: *ablage
+    forbid:
+      files: ["vorgaenge/brandt/*.pdf", "vorgaenge/brandt/*.eml"]
