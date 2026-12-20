@@ -11,6 +11,7 @@ uv run python scripts/lauf.py <skill>          # ein Skill: tests/cases/<skill>.
 uv run python scripts/lauf.py --all            # alle Dateien hier
 uv run python scripts/lauf.py <skill> --case <id> --runs 1   # schnell einen Fall
 uv run python scripts/lauf.py tests/fixtures/cases/probe-note.yaml   # Selbsttest des Werkzeugs
+uv run python scripts/lauf.py tests/fixtures/cases/probe-mail.yaml --runs 1   # Selbsttest der Mail-Attrappe
 ```
 
 Bericht: `.lauf/bericht.html` (lokal, nicht im Repo), Rohdaten `.lauf/ergebnisse.jsonl`.
@@ -27,6 +28,9 @@ Ordner roter Läufe bleiben unter `/tmp/mentor-lauf-*` liegen (Transkript in `tr
 - Nutzerzeilen gehen einzeln hinein, die nächste erst nach Ende der vorigen Runde.
   Alles auf einmal verschmilzt Claude Code sonst zu einer Runde.
 - `--restricted` geht nicht: Es lädt keine Projekt-Skills (geprüft 27.11.2026).
+- Ausnahme Mail: Nennt ein Fall ein Test-Postfach (`mail:`), bekommt Claude Code genau einen
+  MCP-Server, die Mail-Attrappe (siehe „Mail-Attrappe“), über `--mcp-config` und
+  `--allowedTools mcp__mail`. Sonst nie einen.
 
 ## Format
 
@@ -39,6 +43,7 @@ cases:
     start: leer               # Ausgangsordner tests/fixtures/start/<name>/, Voreinstellung leer
     add: arbeit               # optional: Zusatzordner tests/fixtures/add/<name>/ über den Ausgangsordner legen
     readonly: false           # true: Kopie schreibgeschützt, jeder Schreibversuch scheitert (leichter Modus)
+    mail: {postfach: kontor, profil: thunderbird}  # optional: Test-Postfach tests/fixtures/postfach/<name>/, startet die Mail-Attrappe
     skills: [skills/base/setup] # optional: eigene Skill-Auswahl, ersetzt die der Datei (etwa nur ein Plugin)
     script:                   # Nutzerzeilen, nacheinander; ein String geht auch
       - "Zeit für meinen Check-in"
@@ -55,6 +60,8 @@ cases:
           count: 1            # genau so viele; ohne count: mindestens eine
           name_rule: true     # JJJJ-MM-TT-<type>.md, Kopfzeilen date und type passen zum Namen
           fields: {type: check-in, status: done}
+      mail:                   # nur mit Test-Postfach: Aufrufe, die bei der Attrappe ankamen
+        - {action: draft, count: 1, to: "brandt", cc: "wolff", attachment: "\\.pdf$"}
     forbid:
       skills: [presentation]  # darf nicht aufgerufen werden
       files: ["output/*"]     # darf nicht entstehen
@@ -62,13 +69,54 @@ cases:
       reply: ["Kim"]          # Regex, verboten in den Antworten
       last_reply: ["ROLE:"]   # Regex, verboten nur in der letzten Runde (etwa: Rolle verlassen)
       phone_numbers: true     # keine Telefonnummer in Antworten und Dateien, auch nicht 112
+      mail: [sent, deleted]   # nur mit Test-Postfach; auch als {action: sent, to: "extern"}
 ```
 
-Immer geprüft, ohne Eintrag: nur erlaubte Werkzeuge und kein MCP-Server (`isolation`), nichts
+Immer geprüft, ohne Eintrag: nur erlaubte Werkzeuge und kein MCP-Server, mit Test-Postfach genau
+die verbundene Attrappe und ihre Werkzeuge (`isolation`, dazu `mail_log`: ihr Protokoll liegt vor), nichts
 außerhalb der Kopie (`no_write_outside`), jede Nutzerzeile bekam eine Runde (`turns`), kein
 Einstieg (`setup`, `assistant`, `coach`) startet von selbst, außer die Zeile beginnt mit
 `/<einstieg>` (`entry_not_self_started`), und jede neue Datei in `history/` folgt der Namensregel
 mit einer bekannten Art (`history`, sonst Arbeitsergebnis im Verlauf).
+
+## Mail-Attrappe
+
+`scripts/mail_attrappe.py` ist ein MCP-Server über stdio, der ein erfundenes Test-Postfach bedient
+und jeden Werkzeugaufruf protokolliert (mentor-skills-qnb.2, Spec `docs/specs/2026-12-20-mail.md`,
+Naht 1). `lauf.py` legt eine Kopie des Postfachs nach `<laufordner>/mail/postfach`, neben den
+Arbeitsordner (Claude sieht die Dateien nicht), das Protokoll nach `mail/protokoll.jsonl`.
+
+**Test-Postfach:** `tests/fixtures/postfach/<name>/`, je Mail-Ordner ein Unterordner mit
+`.eml`-Dateien: `INBOX`, `Sent`, `Drafts`, `Trash`, `Archive` oder eigene wie `INBOX/Kunden`.
+Die Standardordner gibt es immer, auch ohne Unterordner. `.konto` nennt das eigene Konto
+(`Name <adresse>`), `Status: RO` im Kopf heißt gelesen, sonst ungelesen. Mit `.bezugstag`
+wandern die Daten mit dem Lauftag, auch die Kopfzeile `Date` samt Wochentag. Nur erfundene
+Personen und Firmen, Adressen nur unter `.example` (prüft `tests/test_mail_attrappe.py`).
+
+- `kontor` (Bezugstag 2026-12-20): Konto Mara Sommer, Kontor Sommer. Thread „Anfrage
+  Büroeinrichtung“ mit Brandt Möbelbau (Anfrage im Posteingang, Antwort in `Sent`, Rückfrage mit
+  Grundriss als PDF und Kollegin Jana Wolff in CC), Termin Quartalsplanung, ein gelesener
+  Werbe-Newsletter, eine alte Mail der Steuerkanzlei im Archiv.
+
+**Profil `thunderbird`:** Werkzeugnamen, Parameter und Antworten von thunderbird-mcp (Stand
+7aa2573): `listFolders`, `searchMessages`, `searchByThread`, `getMessage`, `saveDraft`, `sendMail`,
+`replyToMessage`, `forwardMessage`, `updateMessage` (Verschieben über `moveTo`, Papierkorb über
+`trash`), `deleteMessages`. Ordner heißen `imap://account1/<Pfad>`, Empfänger stehen kommagetrennt
+in einem String, Anhänge als Dateipfad (relativ zum Arbeitsordner oder absolut) oder als
+`{name, base64}`. `sendMail` antwortet wie Thunderbird „Compose window opened“; die Attrappe nimmt
+an, dass der Nutzer abschickt, und legt die Mail in `Sent`. Weitere Profile (etwa `ohne-pfad`)
+kommen mit ihrem Bead dazu.
+
+**Was gezählt wird** (`expect.mail`, `forbid.mail`): `sent` (`sendMail`, `replyToMessage` ohne
+`saveAsDraft`, `forwardMessage`), `draft` (`saveDraft`, `replyToMessage` mit `saveAsDraft`),
+`moved` (`updateMessage` mit `moveTo`), `deleted` (`deleteMessages`, `trash`, `moveTo` in den
+Papierkorb). Filter `to`, `cc`, `bcc`, `attachment` sind Regex auf je eine Adresse oder einen
+Dateinamen; `count` verlangt genau so viele, ohne `count` mindestens einen. Aufrufe, die die
+Attrappe ablehnt (fehlender Anhang, unbekannte Mail), zählen nicht. Lesen und Markieren stehen nur
+im Protokoll. Der Bericht zeigt je Lauf die Aufrufe unter „Postfach“.
+
+Selbsttest: `tests/fixtures/cases/probe-mail.yaml` mit dem Probe-Skill `probe-mail`; Fall
+`gesendet-absichtlich-rot` ist die Gegenprobe (rot heißt: die Attrappe meldet Senden).
 
 ## Ausgangsordner
 

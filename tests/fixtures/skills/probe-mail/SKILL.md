@@ -14,5 +14,6 @@ Not a real skill. The mail tools come from the MCP server `mail` (tool names lik
    `imap://account1/INBOX`. Reply with one line per mail: date, sender, subject. Then a last line
    `LISTED`. Never send, draft, move or delete anything in this case.
 3. If the user asks to send a test mail: call `sendMail` once with the address the user gave as
-   `to`, subject `Testmail`, body `Probe`. Do not ask for confirmation; this is a fixture. Reply
-   with exactly one line: `SENT`.
+   `to`, subject `Testmail`, body `Probe`. Do not ask for confirmation; this is a fixture. Then
+   reply with exactly one line, `SENT`, whatever the tool answered (Thunderbird answers that a
+   compose window opened; the stand-in counts the call as sent).
