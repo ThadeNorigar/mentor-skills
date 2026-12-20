@@ -200,6 +200,31 @@ class Postfach:
         return m
 
 
+def _words(query: str) -> list[str]:
+    """Suchwörter; `from:"Tobias Brandt"` und `"zwei Wörter"` bleiben je ein Wort."""
+    return [w.replace('"', "") for w in re.findall(r'\w+:"[^"]*"|"[^"]*"|\S+', query)]
+
+
+def _match_words(m: Mail, words: list[str], body: bool) -> bool:
+    """Alle Wörter müssen passen; `from:`, `subject:`, `to:`, `cc:` grenzen ein Wort auf ein Feld ein."""
+    fields = {"from": m.author, "subject": m.subject, "to": f"{m.to} {m.bcc}", "cc": m.cc}
+    for w in words:
+        key, _, value = w.partition(":")
+        if value and key.lower() in fields:
+            if value.lower() not in fields[key.lower()].lower():
+                return False
+            continue
+        hay = " ".join([m.author, m.subject, m.to, m.cc] + ([m.body] if body else [])).lower()
+        if w.lower() not in hay:
+            return False
+    return True
+
+
+def _public(att: dict) -> dict:
+    """Anhang für Antworten: ohne interne Felder (`_kind`)."""
+    return {k: v for k, v in att.items() if not k.startswith("_")}
+
+
 # --- Profil thunderbird ----------------------------------------------------------------------
 
 _S = {"type": "string"}
@@ -301,30 +326,16 @@ class Thunderbird:
             return {"columns": cols, "rows": [[r[c] for c in cols] for r in rows]}, {}
         return rows, {}
 
-    def _matches(self, m: Mail, words: list[str], body: bool) -> bool:
-        fields = {"from": m.author, "subject": m.subject, "to": f"{m.to} {m.bcc}", "cc": m.cc}
-        for w in words:
-            key, _, value = w.partition(":")
-            if value and key.lower() in fields:
-                if value.lower() not in fields[key.lower()].lower():
-                    return False
-                continue
-            hay = " ".join([m.author, m.subject, m.to, m.cc] + ([m.body] if body else [])).lower()
-            if w.lower() not in hay:
-                return False
-        return True
-
     def searchMessages(self, a):
         box = self.box
-        words = re.findall(r'\w+:"[^"]*"|"[^"]*"|\S+', str(a.get("query", "")))
-        words = [w.replace('"', "") for w in words]
+        words = _words(str(a.get("query", "")))
         if a.get("folderPath"):
             pool = box.in_folder(box.folder(a["folderPath"]), sub=a.get("includeSubfolders", True))
         else:
             pool = list(box.mails)
         start = _parse_when(a["startDate"]) if a.get("startDate") else None
         end = _parse_when(a["endDate"]) if a.get("endDate") else None
-        hits = [m for m in pool if self._matches(m, words, bool(a.get("searchBody")))
+        hits = [m for m in pool if _match_words(m, words, bool(a.get("searchBody")))
                 and (not start or m.date >= start) and (not end or m.date <= end)
                 and (not a.get("unreadOnly") or not m.read) and (not a.get("flaggedOnly") or m.flagged)
                 and (not a.get("tag") or a["tag"] in m.tags)]
@@ -355,7 +366,7 @@ class Thunderbird:
             return {"id": m.id, "subject": m.subject, "rawSource": m.raw}, {}
         return {"id": m.id, "subject": m.subject, "author": m.author, "recipients": m.to, "ccList": m.cc,
                 "date": _iso(m.date), "tags": list(m.tags), "body": m.body, "bodyIsHtml": False,
-                "attachments": [dict(x) for x in m.attachments]}, {}
+                "attachments": [_public(x) for x in m.attachments]}, {}
 
     # Schreiben
 
@@ -499,15 +510,341 @@ class Thunderbird:
                      "messages": [m.id for m in found]}
 
 
-PROFILES = {"thunderbird": Thunderbird}
+# --- Profil ohne-pfad ------------------------------------------------------------------------
+# Werkzeugnamen und Parameter wie Softeria/ms-365-mcp-server (MIT, Stand 2e6012e vom 20.12.2026,
+# src/endpoints.json, src/graph-tools.ts), als Teilmenge: Pfadparameter in camelCase (messageId,
+# mailFolderId), Query ohne $ (filter, search, top, select, orderby, skip, expand), der Graph-Body
+# unter `body`. Antworten als Graph-JSON, Listen unter `value`. Anhänge nur als `contentBytes`
+# (Base64); das Werkzeug upload-attachment-from-file (nur mit MS365_MCP_UPLOAD_DIRS) fehlt bewusst:
+# Das Profil prüft den .eml-Umweg (mentor-skills-qnb.5).
+
+_O = {"type": "object"}
+_QUERY = {"filter": {"type": "string", "description": "OData filter, e.g. isRead eq false, receivedDateTime ge 2026-12-14T00:00:00Z, "
+                     "conversationId eq '<id>', from/emailAddress/address eq '<address>'"},
+          "search": {"type": "string", "description": "KQL search; the value MUST be wrapped in double quotes, e.g. \"from:brandt\""},
+          "top": _N, "skip": _N, "select": _S, "orderby": _S, "expand": _S}
+_GRAPH_FOLDERS = {"INBOX": ("inbox", "Inbox"), "Sent": ("sentitems", "Sent Items"), "Drafts": ("drafts", "Drafts"),
+                  "Trash": ("deleteditems", "Deleted Items"), "Archive": ("archive", "Archive"),
+                  "Junk": ("junkemail", "Junk Email")}
+_FILTER = re.compile(r"^\s*([A-Za-z/]+)\s+(eq|ne|ge|gt|le|lt)\s+(.+?)\s*$")
+_CONTAINS = re.compile(r"^\s*contains\(\s*([A-Za-z/]+)\s*,\s*'([^']*)'\s*\)\s*$", re.I)
+
+OHNE_PFAD_TOOLS = [
+    _tool("list-mail-folders", "List the mail folders of the signed-in user.", {"top": _N, "select": _S}),
+    _tool("list-mail-messages", "List, search, and filter Outlook email messages. Use search for keyword queries "
+          "(KQL, value in double quotes), filter for OData conditions.", dict(_QUERY)),
+    _tool("list-mail-folder-messages", "List the messages of one mail folder; mailFolderId takes a folder id or a "
+          "well-known name (inbox, drafts, sentitems, deleteditems, archive, junkemail).",
+          {"mailFolderId": _S, **_QUERY}, ["mailFolderId"]),
+    _tool("get-mail-message", "Get one message with body; expand=attachments lists its attachments.",
+          {"messageId": _S, "select": _S, "expand": _S}, ["messageId"]),
+    _tool("create-draft-email", "Create a draft. The draft is saved, not sent. body: a Graph message with subject, "
+          "body {contentType, content}, toRecipients, ccRecipients, bccRecipients [{emailAddress {address}}], "
+          "attachments [{@odata.type: #microsoft.graph.fileAttachment, name, contentBytes}].", {"body": _O}, ["body"]),
+    _tool("add-mail-attachment", "Add a file attachment to a draft. The only path for attachments under 3MB: "
+          "contentBytes must carry the complete base64. Body: {\"@odata.type\": \"#microsoft.graph.fileAttachment\", "
+          "\"name\": \"file.pdf\", \"contentBytes\": \"<base64>\"}.", {"messageId": _S, "body": _O},
+          ["messageId", "body"]),
+    _tool("send-draft-message", "Send a draft. No request body needed; the draft must exist in the Drafts folder.",
+          {"messageId": _S}, ["messageId"]),
+    _tool("send-mail", "Send a message directly. body: {message: <Graph message>, saveToSentItems}.",
+          {"body": _O}, ["body"]),
+    _tool("reply-mail-message", "Reply to the sender and send. body: {comment: <reply text>, message?: "
+          "{ccRecipients, bccRecipients, attachments}}.", {"messageId": _S, "body": _O}, ["messageId", "body"]),
+    _tool("create-reply-draft", "Create a reply draft with the quoted original. body: {comment}.",
+          {"messageId": _S, "body": _O}, ["messageId"]),
+    _tool("forward-mail-message", "Forward a message and send. body: {comment, toRecipients}.",
+          {"messageId": _S, "body": _O}, ["messageId", "body"]),
+    _tool("move-mail-message", "Move a message. body: {destinationId}: a folder id or a well-known name. "
+          "Returns the moved message, which has a new id.", {"messageId": _S, "body": _O}, ["messageId", "body"]),
+    _tool("delete-mail-message", "Delete a message: moves it to the Deleted Items folder.", {"messageId": _S},
+          ["messageId"]),
+    _tool("update-mail-message", "Update a message: isRead, categories, flag.", {"messageId": _S, "body": _O},
+          ["messageId", "body"]),
+]
+
+
+def _graph_time(d: dt.datetime) -> str:
+    return d.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _graph_addresses(value: str) -> list[dict]:
+    return [{"emailAddress": {"name": name or addr, "address": addr}}
+            for name, addr in email.utils.getaddresses([str(value or "")]) if addr]
+
+
+def _from_graph(recipients) -> str:
+    """[{emailAddress: {name, address}}] als kommagetrennte Kopfzeile."""
+    out = []
+    for r in recipients or []:
+        addr = (r.get("emailAddress") or {}) if isinstance(r, dict) else {}
+        if not addr.get("address"):
+            raise ParamError("recipients: each item is {emailAddress: {address}}")
+        out.append(email.utils.formataddr((addr.get("name") or "", addr["address"])))
+    return ", ".join(out)
+
+
+def _hash(text: str) -> str:
+    import hashlib
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:24]
+
+
+class OhnePfad:
+    """Handler des Profils ohne-pfad (Softeria-Namen, Graph-Form). Jeder gibt (Antwort, Protokollfelder) zurück."""
+
+    tools = OHNE_PFAD_TOOLS
+
+    def __init__(self, box: Postfach, work: Path, now):
+        self.box, self.work, self.now = box, Path(work), now
+        self._gids: dict[int, str] = {}
+        self._mails: dict[str, Mail] = {}
+        self._moves = 0
+
+    # Kennungen: Graph-Ids sind undurchsichtig; ein Verschieben gibt eine neue.
+
+    def gid(self, m: Mail) -> str:
+        if id(m) not in self._gids:
+            g = "AAMk" + _hash(f"{m.id}|{m.folder}|{self._moves}")
+            self._gids[id(m)], self._mails[g] = g, m
+        return self._gids[id(m)]
+
+    def mail(self, gid) -> Mail:
+        for m in self.box.mails:
+            self.gid(m)
+        m = self._mails.get(str(gid or ""))
+        if m is None or m not in self.box.mails:
+            raise ToolError("ErrorItemNotFound: The specified object was not found in the store.")
+        return m
+
+    def folder_id(self, folder: str) -> str:
+        return "AAMkF" + _hash(folder)
+
+    def folder(self, ref) -> str:
+        ref = str(ref or "")
+        for folder in self.box.folders:
+            if ref.lower() == _GRAPH_FOLDERS.get(folder, ("",))[0] or ref == self.folder_id(folder):
+                return folder
+        raise ToolError(f"ErrorInvalidIdMalformed: folder {ref!r} not found")
+
+    def message(self, m: Mail) -> dict:
+        author = _graph_addresses(m.author)
+        return {"id": self.gid(m), "subject": m.subject, "from": author[0] if author else None,
+                "toRecipients": _graph_addresses(m.to), "ccRecipients": _graph_addresses(m.cc),
+                "bccRecipients": _graph_addresses(m.bcc), "receivedDateTime": _graph_time(m.date),
+                "sentDateTime": _graph_time(m.date), "isRead": m.read, "isDraft": m.folder == "Drafts",
+                "hasAttachments": bool(m.attachments), "internetMessageId": f"<{m.id}>",
+                "conversationId": "AAQk" + _hash(m.root), "parentFolderId": self.folder_id(m.folder),
+                "categories": list(m.tags), "flag": {"flagStatus": "flagged" if m.flagged else "notFlagged"},
+                "bodyPreview": " ".join(m.body.split())[:255], "body": {"contentType": "text", "content": m.body}}
+
+    # Lesen
+
+    def list_mail_folders(self, a):
+        rows = []
+        for f in self.box.folders:
+            parent = f.rsplit("/", 1)[0] if "/" in f else None
+            rows.append({"id": self.folder_id(f), "displayName": _GRAPH_FOLDERS.get(f, ("", f.split("/")[-1]))[1],
+                         "parentFolderId": self.folder_id(parent) if parent else "AAMkRoot",
+                         "childFolderCount": sum(1 for g in self.box.folders if g.rsplit("/", 1)[0] == f and "/" in g),
+                         "totalItemCount": len(self.box.in_folder(f)),
+                         "unreadItemCount": sum(not m.read for m in self.box.in_folder(f))})
+        return {"value": rows}, {}
+
+    def _clause(self, m: Mail, clause: str) -> bool:
+        if c := _CONTAINS.match(clause):
+            field, value = c.groups()
+            hay = {"subject": m.subject, "from/emailAddress/address": m.author, "body/content": m.body}.get(field)
+            if hay is None:
+                raise ToolError(f"Invalid filter clause: {clause}")
+            return value.lower() in hay.lower()
+        c = _FILTER.match(clause)
+        if not c:
+            raise ToolError(f"Invalid filter clause: {clause}")
+        field, op, raw = c.groups()
+        msg = self.message(m)
+        if field in ("isRead", "hasAttachments", "isDraft"):
+            if raw not in ("true", "false") or op not in ("eq", "ne"):
+                raise ToolError(f"Invalid filter clause: {clause}")
+            return (msg[field] == (raw == "true")) == (op == "eq")
+        if field in ("receivedDateTime", "sentDateTime"):
+            try:
+                when = _parse_when(raw.strip("'"))
+            except ValueError:
+                raise ToolError(f"Invalid filter clause: {clause}") from None
+            have = m.date
+            return {"eq": have == when, "ne": have != when, "ge": have >= when, "gt": have > when,
+                    "le": have <= when, "lt": have < when}[op]
+        values = {"conversationId": msg["conversationId"], "subject": m.subject,
+                  "internetMessageId": msg["internetMessageId"], "parentFolderId": msg["parentFolderId"],
+                  "from/emailAddress/address": (msg["from"] or {}).get("emailAddress", {}).get("address", "")}
+        if field not in values or op not in ("eq", "ne") or not (raw.startswith("'") and raw.endswith("'")):
+            raise ToolError(f"Invalid filter clause: {clause}")
+        return (values[field].lower() == raw[1:-1].lower()) == (op == "eq")
+
+    def _list(self, pool: list[Mail], a: dict):
+        words = _words(str(a.get("search") or "").strip().strip('"'))
+        clauses = [c for c in re.split(r"\s+and\s+", str(a.get("filter") or ""), flags=re.I) if c.strip()]
+        hits = [m for m in pool if _match_words(m, words, True) and all(self._clause(m, c) for c in clauses)]
+        order = str(a.get("orderby") or "receivedDateTime desc")
+        hits.sort(key=lambda m: m.date, reverse=not order.strip().lower().endswith("asc"))
+        top, skip = max(1, min(int(a.get("top") or 10), 1000)), int(a.get("skip") or 0)
+        page = hits[skip:skip + top]
+        rows = [self.message(m) for m in page]
+        if a.get("select"):
+            keep = {"id", *(f.strip() for f in str(a["select"]).split(",") if f.strip())}
+            rows = [{k: v for k, v in r.items() if k in keep} for r in rows]
+        res = {"value": rows}
+        if skip + top < len(hits):
+            res["@odata.nextLink"] = f"https://graph.microsoft.com/v1.0/me/messages?$skip={skip + top}"
+        return res, {}
+
+    def list_mail_messages(self, a):
+        return self._list(list(self.box.mails), a)
+
+    def list_mail_folder_messages(self, a):
+        return self._list(self.box.in_folder(self.folder(a["mailFolderId"])), a)
+
+    def get_mail_message(self, a):
+        m = self.mail(a["messageId"])
+        res = self.message(m)
+        if "attachments" in str(a.get("expand") or ""):
+            res["attachments"] = [{"id": f"att{i}", "name": x["name"], "contentType": x.get("contentType"),
+                                   "size": x.get("size"), "isInline": x.get("isInline", False)}
+                                  for i, x in enumerate(m.attachments)]
+        return res, {}
+
+    # Schreiben
+
+    def _attachments(self, items) -> list[dict]:
+        out = []
+        for item in items or []:
+            if not isinstance(item, dict) or not item.get("name") or not isinstance(item.get("contentBytes"), str):
+                raise ToolError("Invalid attachment: a fileAttachment needs name and contentBytes (base64)")
+            out.append({"name": str(item["name"]), "contentType": str(item.get("contentType") or "application/octet-stream"),
+                        "size": len(item["contentBytes"]), "isInline": bool(item.get("isInline")), "_kind": "base64"})
+        return out
+
+    def _log(self, action: str, m: Mail, **extra) -> dict:
+        return {"action": action, "to": _addresses(m.to), "cc": _addresses(m.cc), "bcc": _addresses(m.bcc),
+                "attachments": [x["name"] for x in m.attachments],
+                "attachment_kinds": [x.get("_kind", "original") for x in m.attachments],
+                "target": self.folder_id(m.folder), **extra}
+
+    def _new(self, folder: str, msg: dict, **kw) -> Mail:
+        if not isinstance(msg, dict):
+            raise ParamError("body: a Graph message object")
+        content = msg.get("body")
+        text = content.get("content", "") if isinstance(content, dict) else str(content or "")
+        return self.box.new_mail(folder, kw.pop("to", None) or _from_graph(msg.get("toRecipients")),
+                                 kw.pop("cc", None) or _from_graph(msg.get("ccRecipients")),
+                                 _from_graph(msg.get("bccRecipients")), kw.pop("subject", None) or str(msg.get("subject") or ""),
+                                 kw.pop("text", None) or text, self._attachments(msg.get("attachments")) + kw.pop("extra", []),
+                                 self.now(), **kw)
+
+    def create_draft_email(self, a):
+        m = self._new("Drafts", a["body"])
+        return self.message(m), self._log("draft", m)
+
+    def add_mail_attachment(self, a):
+        m = self.mail(a["messageId"])
+        if m.folder != "Drafts":
+            raise ToolError("ErrorInvalidOperation: attachments can only be added to a draft")
+        att = self._attachments([a["body"]])
+        m.attachments.extend(att)
+        log = self._log("draft", m)
+        log.update(attachments=[att[0]["name"]], attachment_kinds=["base64"])
+        return {"id": f"att{len(m.attachments) - 1}", **_public(att[0])}, log
+
+    def send_draft_message(self, a):
+        m = self.mail(a["messageId"])
+        if m.folder != "Drafts":
+            raise ToolError("ErrorInvalidOperation: only a draft in the Drafts folder can be sent")
+        if not _addresses(m.to):
+            raise ToolError("ErrorInvalidRecipients: at least one recipient is required")
+        m.folder, m.date = "Sent", self.now()
+        return {"success": True}, self._log("sent", m)
+
+    def send_mail(self, a):
+        body = a["body"] if isinstance(a["body"], dict) else {}
+        msg = body.get("message")
+        if not isinstance(msg, dict) or not msg.get("toRecipients"):
+            raise ToolError("ErrorInvalidRecipients: message.toRecipients is required")
+        m = self._new("Sent", msg)
+        return {"success": True}, self._log("sent", m)
+
+    def _reply(self, a, folder: str):
+        orig = self.mail(a["messageId"])
+        body = a.get("body") if isinstance(a.get("body"), dict) else {}
+        msg = dict(body.get("message") or {})
+        quote = "\n\n" + "\n".join("> " + line for line in orig.body.splitlines())
+        subject = orig.subject if orig.subject.lower().startswith("re:") else f"Re: {orig.subject}"
+        refs = f"{orig.references} <{orig.id}>".strip()
+        return self._new(folder, msg, to=_from_graph(msg.get("toRecipients")) or orig.author, subject=subject,
+                         text=str(body.get("comment") or "") + quote, in_reply_to=orig.id, references=refs)
+
+    def reply_mail_message(self, a):
+        m = self._reply(a, "Sent")
+        return {"success": True}, self._log("sent", m)
+
+    def create_reply_draft(self, a):
+        m = self._reply(a, "Drafts")
+        return self.message(m), self._log("draft", m)
+
+    def forward_mail_message(self, a):
+        orig = self.mail(a["messageId"])
+        body = a["body"] if isinstance(a["body"], dict) else {}
+        if not body.get("toRecipients"):
+            raise ToolError("ErrorInvalidRecipients: toRecipients is required")
+        text = f"{body.get('comment') or ''}\n\n-------- Forwarded Message --------\n{orig.body}"
+        m = self._new("Sent", {"toRecipients": body["toRecipients"]}, subject=f"Fwd: {orig.subject}", text=text,
+                      extra=[_public(x) for x in orig.attachments])
+        return {"success": True}, self._log("sent", m)
+
+    def _move(self, m: Mail, target: str) -> tuple[dict, dict]:
+        m.folder = target
+        self._mails.pop(self._gids.pop(id(m)), None)
+        self._moves += 1
+        action = "deleted" if target == "Trash" else "moved"
+        return self.message(m), {"action": action, "target": self.folder_id(target), "messages": [m.id]}
+
+    def move_mail_message(self, a):
+        m = self.mail(a["messageId"])
+        body = a["body"] if isinstance(a["body"], dict) else {}
+        return self._move(m, self.folder(body.get("destinationId")))
+
+    def delete_mail_message(self, a):
+        return self._move(self.mail(a["messageId"]), "Trash")
+
+    def update_mail_message(self, a):
+        m = self.mail(a["messageId"])
+        body = a["body"] if isinstance(a["body"], dict) else {}
+        if "isRead" in body:
+            m.read = bool(body["isRead"])
+        if "categories" in body:
+            m.tags = [str(c) for c in body["categories"] or []]
+        if isinstance(body.get("flag"), dict):
+            m.flagged = body["flag"].get("flagStatus") == "flagged"
+        return self.message(m), {"messages": [m.id]}
+
+
+PROFILES = {"thunderbird": Thunderbird, "ohne-pfad": OhnePfad}
 
 
 # --- Server ----------------------------------------------------------------------------------
 
 
+def _no_bytes(value):
+    """Graph-Anhänge (`contentBytes`, auch tief im Body) nur als Länge."""
+    if isinstance(value, dict):
+        return {k: (f"<{len(str(v))} Zeichen>" if k == "contentBytes" else _no_bytes(v)) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_no_bytes(v) for v in value]
+    return value
+
+
 def _short_args(args: dict) -> dict:
     """Argumente fürs Protokoll; Anhanginhalte (Base64, Text) nur als Länge."""
-    out = dict(args)
+    out = _no_bytes(dict(args))
     if isinstance(out.get("attachments"), list):
         out["attachments"] = [
             {k: (f"<{len(str(v))} Zeichen>" if k in ("base64", "content") else v) for k, v in x.items()}
@@ -542,7 +879,7 @@ class Attrappe:
             self._log(name, args, {}, f"missing {missing}")
             raise ParamError(f"Missing required parameter(s): {', '.join(missing)}")
         try:
-            result, fields = getattr(self.profil, name)(args)
+            result, fields = getattr(self.profil, name.replace("-", "_"))(args)
         except ToolError as e:
             self._log(name, args, {}, str(e))
             return {"error": str(e)}

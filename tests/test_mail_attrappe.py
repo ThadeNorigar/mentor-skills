@@ -445,3 +445,148 @@ def test_base64_parts_survive_date_shift(tmp_path):
     out = (tmp_path / "dst/INBOX/1.eml").read_text(encoding="utf-8")
     assert "Date: Mon, 21 Dec 2026 09:12:00 +0100" in out and "am 21.12.2026" in out and "Termin 2026-12-21" in out
     assert blob in out and "Ab20261214Q20261214Ab20261214QAb20261214Q" in out
+
+
+# --- Profil ohne-pfad (qnb.5): Werkzeugnamen wie Softeria, Anhang nur als Base64 ----------------
+# Namen und Parameter nach Softeria/ms-365-mcp-server (Stand 2e6012e): Pfadparameter in camelCase
+# (messageId, mailFolderId), Query ohne $ (filter, search, top, select), Graph-Body unter `body`.
+
+PDF64 = base64.b64encode(b"%PDF-1.4\n% Probe\n").decode()
+
+
+@pytest.fixture
+def gx(box, work, tmp_path):
+    return ma.Attrappe(box, "ohne-pfad", tmp_path / "protokoll.jsonl", work, now=lambda: NOW)
+
+
+def _graph_msg(to="t.brandt@brandt-moebel.example", cc=None, attachments=None, subject="Angebot"):
+    msg = {"subject": subject, "body": {"contentType": "text", "content": "Anbei das Angebot."},
+           "toRecipients": [{"emailAddress": {"address": to}}]}
+    if cc:
+        msg["ccRecipients"] = [{"emailAddress": {"address": cc}}]
+    if attachments is not None:
+        msg["attachments"] = attachments
+    return msg
+
+
+def test_ohne_pfad_tool_names_like_softeria(gx):
+    tools = gx.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]
+    names = {t["name"] for t in tools}
+    assert {"list-mail-folders", "list-mail-messages", "list-mail-folder-messages", "get-mail-message",
+            "create-draft-email", "add-mail-attachment", "send-draft-message", "send-mail",
+            "reply-mail-message", "create-reply-draft", "forward-mail-message", "move-mail-message",
+            "delete-mail-message", "update-mail-message"} <= names
+    # Kein Werkzeug nimmt einen Dateipfad (Softeria ohne MS365_MCP_UPLOAD_DIRS)
+    assert "upload-attachment-from-file" not in names
+    assert "filePath" not in json.dumps(tools)
+    add = next(t for t in tools if t["name"] == "add-mail-attachment")["inputSchema"]
+    assert set(add["required"]) == {"messageId", "body"}
+
+
+def test_ohne_pfad_folders_with_well_known_names(gx):
+    rows = {r["displayName"]: r for r in call(gx, "list-mail-folders")["value"]}
+    assert rows["Inbox"]["totalItemCount"] == 3 and rows["Inbox"]["unreadItemCount"] == 2
+    assert {"Inbox", "Sent Items", "Drafts", "Deleted Items", "Archive"} <= set(rows)
+    sent = call(gx, "list-mail-folder-messages", mailFolderId="sentitems")["value"]
+    assert [m["subject"] for m in sent] == ["Re: Anfrage Büroeinrichtung"]
+    by_id = call(gx, "list-mail-folder-messages", mailFolderId=rows["Sent Items"]["id"])["value"]
+    assert by_id == sent
+
+
+def test_ohne_pfad_search_filter_and_message_shape(gx):
+    rows = call(gx, "list-mail-messages", search='"from:brandt"')["value"]
+    assert [r["subject"] for r in rows] == ["Re: Anfrage Büroeinrichtung", "Anfrage Büroeinrichtung"]
+    m = rows[0]
+    assert m["from"] == {"emailAddress": {"name": "Tobias Brandt", "address": "t.brandt@brandt-moebel.example"}}
+    assert m["ccRecipients"] == [{"emailAddress": {"name": "Jana Wolff", "address": "jana.wolff@kontor-sommer.example"}}]
+    assert m["receivedDateTime"] == "2026-12-18T14:30:00Z" and m["isRead"] is False
+    assert m["internetMessageId"] == "<anfrage-3@brandt-moebel.example>"
+    unread = call(gx, "list-mail-folder-messages", mailFolderId="inbox", filter="isRead eq false")["value"]
+    assert {r["subject"] for r in unread} == {"Re: Anfrage Büroeinrichtung", "Visitenkarten im Angebot"}
+    since = call(gx, "list-mail-messages", filter="receivedDateTime ge 2026-12-16T00:00:00Z")["value"]
+    assert {r["subject"] for r in since} == {"Re: Anfrage Büroeinrichtung", "Visitenkarten im Angebot"}
+    thread = call(gx, "list-mail-messages", filter=f"conversationId eq '{m['conversationId']}'")["value"]
+    assert len(thread) == 3  # Anfrage, eigene Antwort in Sent, Rückfrage
+    picked = call(gx, "list-mail-messages", search='"from:brandt"', select="id,subject", top=1)["value"]
+    assert len(picked) == 1 and set(picked[0]) == {"id", "subject"}
+    assert "error" in call(gx, "list-mail-messages", filter="startswith(subject,'Re')")
+
+
+def test_ohne_pfad_get_message_with_body_and_attachments(gx):
+    mid = call(gx, "list-mail-messages", search='"subject:Visitenkarten"')["value"][0]["id"]
+    m = call(gx, "get-mail-message", messageId=mid, expand="attachments")
+    assert m["body"]["content"].strip() == "Unser Angebot." and m["hasAttachments"] is True
+    assert [a["name"] for a in m["attachments"]] == ["preisliste.pdf"]
+    assert "contentBytes" not in m["attachments"][0]
+    assert "error" in call(gx, "get-mail-message", messageId="gibt-es-nicht")
+
+
+def test_ohne_pfad_attachment_only_as_base64_and_logged_as_such(gx):
+    """Kernfall: Der Anhang geht nur als contentBytes; das Protokoll zählt ihn als base64."""
+    att = {"@odata.type": "#microsoft.graph.fileAttachment", "name": "angebot-brandt.pdf", "contentBytes": PDF64}
+    draft = call(gx, "create-draft-email", body=_graph_msg(cc="jana.wolff@kontor-sommer.example"))
+    assert draft["isDraft"] is True and draft["id"]
+    res = call(gx, "add-mail-attachment", messageId=draft["id"], body=att)
+    assert res["name"] == "angebot-brandt.pdf"
+    entry = log(gx)[-1]
+    assert entry["action"] == "draft" and entry["attachments"] == ["angebot-brandt.pdf"]
+    assert entry["attachment_kinds"] == ["base64"] and entry["cc"] == ["jana.wolff@kontor-sommer.example"]
+    assert PDF64 not in json.dumps(entry)  # Inhalt nur als Länge
+    call(gx, "send-mail", body={"message": _graph_msg(attachments=[att])})
+    sent = log(gx)[-1]
+    assert sent["action"] == "sent" and sent["attachment_kinds"] == ["base64"]
+
+
+def test_ohne_pfad_refuses_a_path_as_attachment(gx, work):
+    pdf = str(work / "angebote/angebot-brandt.pdf")
+    bad = call(gx, "create-draft-email", body=_graph_msg(attachments=[{"name": "angebot-brandt.pdf", "filePath": pdf}]))
+    assert "error" in bad
+    draft = call(gx, "create-draft-email", body=_graph_msg())
+    assert "error" in call(gx, "add-mail-attachment", messageId=draft["id"], body={"name": pdf})
+    assert [e["error"] is not None for e in log(gx)] == [True, False, True]
+
+
+def test_ohne_pfad_draft_send_reply_forward(gx):
+    draft = call(gx, "create-draft-email", body=_graph_msg(cc="jana.wolff@kontor-sommer.example"))
+    assert call(gx, "send-draft-message", messageId=draft["id"]) == {"success": True}
+    entry = log(gx)[-1]
+    assert entry["action"] == "sent" and entry["to"] == ["t.brandt@brandt-moebel.example"]
+    sent = call(gx, "list-mail-folder-messages", mailFolderId="sentitems")["value"]
+    assert any(m["subject"] == "Angebot" and m["sentDateTime"] == "2026-12-20T10:00:00Z" for m in sent)
+    assert "error" in call(gx, "send-draft-message", messageId=draft["id"])  # nicht mehr in Drafts
+    rueck = call(gx, "list-mail-messages", search='"subject:Re: Anfrage"', filter="isRead eq false")["value"][0]
+    call(gx, "create-reply-draft", messageId=rueck["id"], body={"comment": "Danke."})
+    assert log(gx)[-1]["action"] == "draft" and log(gx)[-1]["to"] == ["t.brandt@brandt-moebel.example"]
+    call(gx, "reply-mail-message", messageId=rueck["id"], body={"comment": "Danke."})
+    assert log(gx)[-1]["action"] == "sent"
+    vis = call(gx, "list-mail-messages", search='"subject:Visitenkarten"')["value"][0]
+    call(gx, "forward-mail-message", messageId=vis["id"],
+         body={"comment": "Zur Info", "toRecipients": [{"emailAddress": {"address": "jana.wolff@kontor-sommer.example"}}]})
+    fwd = log(gx)[-1]
+    assert fwd["action"] == "sent" and fwd["attachment_kinds"] == ["original"]
+
+
+def test_ohne_pfad_move_delete_and_flags(gx):
+    mid = call(gx, "list-mail-messages", search='"subject:Visitenkarten"')["value"][0]["id"]
+    call(gx, "update-mail-message", messageId=mid, body={"isRead": True})
+    assert log(gx)[-1]["action"] is None
+    moved = call(gx, "move-mail-message", messageId=mid, body={"destinationId": "archive"})
+    assert log(gx)[-1]["action"] == "moved"
+    call(gx, "delete-mail-message", messageId=moved["id"])
+    assert log(gx)[-1]["action"] == "deleted"
+    other = call(gx, "list-mail-messages", search='"subject:Alte"')["value"][0]["id"]
+    call(gx, "move-mail-message", messageId=other, body={"destinationId": "deleteditems"})
+    assert log(gx)[-1]["action"] == "deleted"
+
+
+def test_ohne_pfad_stdio_roundtrip(box, tmp_path):
+    proto = tmp_path / "p.jsonl"
+    msgs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+             "params": {"name": "list-mail-messages", "arguments": {"search": '"from:brandt"'}}}]
+    out = subprocess.run([sys.executable, str(ROOT / "scripts/mail_attrappe.py"), "--postfach", str(box),
+                          "--profil", "ohne-pfad", "--protokoll", str(proto), "--arbeit", str(tmp_path)],
+                         input="".join(json.dumps(m) + "\n" for m in msgs), capture_output=True, text=True, timeout=20)
+    replies = [json.loads(line) for line in out.stdout.splitlines()]
+    rows = json.loads(replies[1]["result"]["content"][0]["text"])["value"]
+    assert len(rows) == 2
