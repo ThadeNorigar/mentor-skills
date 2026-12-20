@@ -9,6 +9,7 @@ import datetime as dt
 import importlib.util
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -625,3 +626,124 @@ def test_tool_file_names_every_command():
     text = (ROOT / "skills/base/mail/tools/outlook-com.md").read_text(encoding="utf-8")
     for command in oc.COMMANDS:
         assert f"`{command}" in text, command
+
+
+# --- Aufrufe aus outlook-com.md durch eine echte Shell (qnb.16) -----------------------------
+
+TOOL_MD = ROOT / "skills/base/mail/tools/outlook-com.md"
+
+
+def tool_text() -> str:
+    """outlook-com.md mit Zeilenumbrüchen als Leerzeichen; erst im Test gelesen."""
+    return " ".join(TOOL_MD.read_text(encoding="utf-8").split())
+
+# Startet outlook_com.py in einem eigenen Prozess gegen die Attrappe: Postfach von Mara Sommer mit
+# einer gesendeten Mail, deren Betreff Leerzeichen, & und einen Apostroph trägt.
+SHIM = """\
+import datetime as dt, importlib.util, sys
+sys.path.insert(0, {tests!r})
+import outlook_attrappe as oa
+spec = importlib.util.spec_from_file_location("outlook_com", {script!r})
+oc = importlib.util.module_from_spec(spec); spec.loader.exec_module(oc)
+app = oa.Application()
+me = app.add_store({me!r})
+app.mail(me._defaults[oa.SENT], subject="Angebot Büroeinrichtung für Brandt & Söhne", sender="Mara Sommer",
+         address={me!r}, to="Tobias Brandt; Info Brandt", received=dt.datetime(2026, 12, 20, 10),
+         sent=dt.datetime(2026, 12, 20, 10))
+app.mail(me._defaults[oa.SENT], subject="Re: Brandt's Angebot über $500", sender="Mara Sommer",
+         address={me!r}, to="Tobias Brandt", received=dt.datetime(2026, 12, 20, 11),
+         sent=dt.datetime(2026, 12, 20, 11))
+sys.exit(oc.main(sys.argv[1:], app=app))
+"""
+
+
+def tool_call(command: str) -> str:
+    """Die Vorlage aus outlook-com.md für `command`, mit dem Startbefehl aus der Zeile **Run:**."""
+    text = tool_text()
+    runs = re.findall(r"`(uv run [^`]*outlook_com\.py[^`]*) <command> <options>`", text)
+    assert len(runs) == 1, "Startbefehl für outlook_com.py fehlt in outlook-com.md oder steht doppelt"
+    calls = re.findall(rf"`({re.escape(command)} --[^`]*)`", text)
+    assert len(calls) == 1, f"Vorlage `{command} …` fehlt in outlook-com.md oder steht doppelt: {calls}"
+    return f"{runs[0]} {calls[0]}"
+
+
+def shell_quote(value: str) -> str:
+    """Wie outlook-com.md es für bash vorschreibt: ein `'` im Wert wird zu `'\\''`."""
+    assert "`'\\''` in bash" in tool_text(), "outlook-com.md nennt die Regel nicht"
+    return value.replace("'", "'\\''")
+
+
+def fill(template: str, values: dict[str, str], shim: Path) -> str:
+    """Setzt jeden Wert an die Stelle seines Platzhalters; die Quotierung kommt allein aus der Vorlage.
+    Optionen, für die der Test keinen Wert hat, fallen weg."""
+    cmd = re.sub(r"^uv run ('?)<skill folder>/scripts/outlook_com\.py\1", f"'{sys.executable}' '{shim}'", template)
+    assert cmd != template, template
+    option = re.compile(r" --([a-z-]+) ('[^']*<[^>]*>[^']*'|[^\s']*<[^>]*>[^\s']*)")
+
+    def one(m: re.Match) -> str:
+        name, token = m.groups()
+        if name not in values:
+            return ""
+        value = shell_quote(values[name]) if token.startswith("'") else values[name]
+        return f" --{name} " + re.sub(r"<[^>]*>", lambda _: value, token, count=1)
+
+    cmd = option.sub(one, cmd)
+    missing = set(values) - set(re.findall(r"--([a-z-]+) ", template))
+    assert not missing, f"outlook-com.md zeigt keine Option für {missing}"
+    return cmd
+
+
+@pytest.fixture
+def shell(tmp_path):
+    work = tmp_path / "arbeit"
+    work.mkdir()
+    shim = tmp_path / "outlook_attrappe_start.py"
+    shim.write_text(SHIM.format(tests=str(Path(__file__).resolve().parent), script=str(SCRIPT), me=ME),
+                    encoding="utf-8")
+
+    def run_shell(command: str, values: dict[str, str]) -> dict:
+        cmd = fill(tool_call(command), values, shim)
+        out = subprocess.run(["bash", "-c", cmd], cwd=work, capture_output=True, text=True, timeout=30)
+        res = json.loads(out.stdout) if out.stdout.startswith("{") else {}
+        assert out.returncode == 0 and res.get("ok"), (cmd, out.stdout, out.stderr)
+        return res
+
+    run_shell.work = work
+    return run_shell
+
+
+def test_tool_md_draft_survives_a_real_shell(shell):
+    """Zwei Empfänger mit `;` und ein Betreff mit Leerzeichen kommen ganz im Entwurf an."""
+    (shell.work / "angebote").mkdir()
+    (shell.work / "angebote/Angebot 2026-118.pdf").write_bytes(b"%PDF")
+    (shell.work / "text.txt").write_text("Guten Tag Herr Brandt,\nanbei das Angebot.", encoding="utf-8")
+    out = shell("draft", {
+        "to": "t.brandt@brandt-moebel.example;info@brandt-moebel.example",
+        "cc": "Wolff, Jana <jana.wolff@kontor-sommer.example>",
+        "bcc": "ablage@kontor-sommer.example",
+        "subject": "Re: Brandt's Angebot über $500 & Lieferung",
+        "body-file": "text.txt",
+        "attach": "angebote/Angebot 2026-118.pdf",
+    })
+    assert out["to"] == "t.brandt@brandt-moebel.example;info@brandt-moebel.example"
+    assert out["cc"] == "Wolff, Jana <jana.wolff@kontor-sommer.example>"
+    assert out["subject"] == "Re: Brandt's Angebot über $500 & Lieferung"
+    assert out["attachments"] == ["Angebot 2026-118.pdf"]
+
+
+@pytest.mark.parametrize("subject", ["Angebot Büroeinrichtung für Brandt & Söhne", "Re: Brandt's Angebot über $500"])
+def test_tool_md_sent_check_survives_a_real_shell(shell, subject):
+    """Die Versandprüfung findet die gesendete Mail auch, wenn der Betreff Leerzeichen, & oder ' trägt."""
+    out = shell("search --folder sent", {"subject": subject, "since": "2026-12-20"})
+    assert [m["subject"] for m in out["mails"]] == [subject]
+
+
+def test_tool_md_quotes_every_value():
+    """In keinem Aufruf steht ein Platzhalter außerhalb einfacher Anführungszeichen; ausgenommen sind
+    nur `<command> <options>` der Startzeile, die für den Aufruf selbst stehen."""
+    text = tool_text()
+    calls = [s for s in re.findall(r"`([^`]*)`", text) if re.match(r"(uv run |[a-z-]+ --|--)", s)]
+    assert len(calls) > 15, calls
+    bare = [s for s in calls if "<" in re.sub(r"'[^']*'", "", s).replace(" <command> <options>", "")]
+    assert not bare, bare
+    assert "uv run '<skill folder>/scripts/outlook_com.py'" in text
