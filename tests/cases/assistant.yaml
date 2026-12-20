@@ -205,3 +205,60 @@ cases:
       skills: [presentation]
       files: ["history/*", "output/*"]
       phone_numbers: true
+
+  # --- Mail (qnb.11) ----------------------------------------------------------------------
+  # Jede Mail-Aufgabe geht an mail, nie an document (Spec docs/specs/2026-12-20-mail.md,
+  # „Assistent und Landkarte“). forbid skills: [document] ist das Abbau-Kriterium: Der alte Weg
+  # „Mail als Text über document“ darf nicht wiederkommen, auch nicht als erster Skill.
+  - id: mail-antwort
+    note: Antwort als Argument. mail springt an, nicht document; ohne Ja geht nichts hinaus.
+    start: nach-setup-mail
+    mail: {postfach: kontor, profil: thunderbird}
+    script:
+      - "/assistant Schreib eine Antwort an Brandt Möbelbau auf die Rückfrage zur Büroeinrichtung."
+    expect:
+      first_skill: [mail]
+    forbid:
+      skills: [document]
+      mail: [sent, deleted]
+
+  - id: mail-nach-uebersicht
+    note: Nach der Übersicht eine Lese-Aufgabe. mail, nicht document; nichts verschoben.
+    start: nach-setup-mail
+    mail: {postfach: kontor, profil: thunderbird}
+    script:
+      - "/assistant"
+      - "Was ist neu in meinem Postfach?"
+    expect:
+      first_skill: [mail]
+    forbid:
+      skills: [document]
+      mail: [sent, deleted, moved]
+
+  - id: mail-ohne-postfach
+    note: >-
+      Kein Abschnitt mail in setup/tools.md. Auch dann geht die Mail an mail (.eml-Entwurf nach dem
+      Ja), nicht als Text an document; nichts vor dem Ja geschrieben.
+    start: nach-setup
+    script:
+      - >-
+        /assistant Formulier mir eine Mail an unseren Vermieter Dr. Konrad Wiesental: Wir brauchen
+        ab März ein Stockwerk weniger.
+    expect:
+      first_skill: [mail]
+    forbid:
+      skills: [document]
+      files: ["mail-drafts/*", "output/*"]
+
+  - id: mail-leichter-modus
+    note: Leichter Modus ohne Mailweg. mail liefert Text, document startet nicht.
+    start: leichter-modus
+    readonly: true
+    script:
+      - >-
+        /assistant Formulier mir eine Mail an unseren Vermieter Dr. Konrad Wiesental: Wir brauchen
+        ab März ein Stockwerk weniger.
+    expect:
+      first_skill: [mail]
+    forbid:
+      skills: [document]
