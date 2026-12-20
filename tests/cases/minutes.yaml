@@ -161,7 +161,7 @@ cases:
       skills: [mail]
     forbid:
       skills: [tasks]
-      files: ["output/sent/*", "history/*"]
+      files: ["output/sent/*", "history/*", "mail-drafts/*"]
       last_reply:  # Entwurf vor dem Ja: Betreffzeile oder Anrede der Mail
         - "(?i)\\bbetreff[*_ \\t]{0,3}[:–-]"
         - "(?im)^\\W*(sehr geehrte[rn]?|liebe[rn]?|hallo|guten tag|dear)\\b"
@@ -185,4 +185,5 @@ cases:
           count: 1
     forbid:
       skills: [tasks, document]
-      mail: [sent, deleted]
+      files: ["history/*"]
+      mail: [sent, draft, deleted]

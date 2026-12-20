@@ -7,7 +7,7 @@ description: >-
   pitch for an upcoming meeting, board session or talk. Not for written reports or
   letters (document) and not for analysing a table without slides (data); slides from
   a table start here and get the numbers from data. Not for rehearsing the Q&A
-  (role-play). If the user only names an upcoming talk without saying what they want,
+  (role-play). Not for mails, also not for mailing the deck (mail). If the user only names an upcoming talk without saying what they want,
   ask once: build slides or rehearse.
 ---
 

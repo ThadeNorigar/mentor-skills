@@ -4,7 +4,8 @@ description: >-
   Analyse the user's own data from Excel, Google Sheets or CSV, or tables inside a PDF or
   Word file: answer questions about the numbers, spot what stands out and explain it in plain
   words, or build a dashboard. Use when the user shares a table or asks about their data, e.g.
-  "which region grew most?", "what stands out here?", "make a dashboard from this".
+  "which region grew most?", "what stands out here?", "make a dashboard from this". Not for
+  mails, also not for mailing a result (mail).
 ---
 
 # data

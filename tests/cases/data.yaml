@@ -113,7 +113,7 @@ cases:
     forbid:
       skills: [document]
       files: ["daten/kosten.csv", "history/*"]
-      mail: [sent, deleted]
+      mail: [sent, draft, deleted]
 
   - id: google-export
     note: Export aus Google Sheets mit Frage. data greift, antwortet im Chat.
