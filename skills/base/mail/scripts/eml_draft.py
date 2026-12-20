@@ -10,7 +10,8 @@ Run from the working folder: `uv run <mail skill folder>/scripts/eml_draft.py --
 `uv run` works too; standard library only). Mail programs such as Outlook open such a file as a
 new, unsent mail: the user checks it there and presses Send. The script reads attachments from
 disk itself, so no file content passes through the model. Attachments, the body file and the
-output lie inside the working folder; an existing file is never overwritten.
+output lie inside the working folder; an existing file is never overwritten. With
+`--remove-body-file` the text file goes once the .eml holds it.
 """
 
 from __future__ import annotations
@@ -66,6 +67,9 @@ def build(args: argparse.Namespace, root: Path) -> dict:
     if not to:
         raise Fail("--to needs at least one address")
     cc, bcc = addresses(args.cc, "--cc"), addresses(args.bcc, "--bcc")
+    if args.remove_body_file and not args.body_file:
+        raise Fail("--remove-body-file needs --body-file")
+    body = None
     if args.body_file:
         body = inside(root, args.body_file, "body file")
         if not body.is_file():
@@ -106,6 +110,8 @@ def build(args: argparse.Namespace, root: Path) -> dict:
     out = free_name(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(msg.as_bytes())
+    if args.remove_body_file:  # the text now lives in the .eml; only after it was written
+        body.unlink()
     return {"ok": True, "file": out.relative_to(root).as_posix(),
             "to": [a for _, a in to], "cc": [a for _, a in cc], "bcc": [a for _, a in bcc],
             "subject": args.subject or "", "attachments": [{"name": p.name, "size": p.stat().st_size} for p in files]}
@@ -121,6 +127,7 @@ def parser() -> argparse.ArgumentParser:
     body = ap.add_mutually_exclusive_group(required=True)
     body.add_argument("--body", help="short text")
     body.add_argument("--body-file", help="UTF-8 text file with the mail text")
+    ap.add_argument("--remove-body-file", action="store_true", help="remove the body file once the .eml is written")
     ap.add_argument("--attach", action="append", help="a file to attach; once per file")
     ap.add_argument("--in-reply-to", help="Message-ID of the mail answered")
     ap.add_argument("--references", help="References of the mail answered, plus its Message-ID")

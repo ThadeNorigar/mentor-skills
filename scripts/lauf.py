@@ -5,7 +5,9 @@ Repos, mit den Skills unter .claude/skills/. Claude Code läuft dort ohne Konto-
 (--strict-mcp-config), nur mit Datei-Werkzeugen und Skill (--tools), und darf nur im
 Arbeitsordner schreiben (--permission-mode acceptEdits ohne Freifahrtschein: jeder Schreib-
 versuch nach außen wird abgelehnt). Bash gibt es nur in Fällen mit `scripts`, freigegeben nur für
-diese Skripte; die Prüfung `bash` macht jeden anderen Befehl rot. Die Nutzerzeilen gehen einzeln hinein, die nächste erst
+diese Skripte; lesende Befehle und Dateibefehle im Arbeitsordner lässt Claude Code headless selbst
+durch, alles andere lehnt es ab. Die Prüfung `bash` macht jeden Befehl rot, der den Arbeitsordner
+verlässt und nicht abgelehnt wurde. Die Nutzerzeilen gehen einzeln hinein, die nächste erst
 nach dem Ende der vorigen Runde. Bewertet wird in scripts/lauf_pruefung.py.
 
 Nennt ein Fall ein Test-Postfach (`mail:`), startet Claude Code genau einen MCP-Server: die

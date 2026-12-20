@@ -11,6 +11,9 @@ Spec docs/specs/2026-12-20-mail.md, „Testing Decisions“, Naht 1). Kein echte
   `imap://account1/<Pfad>`, Mails werden über messageId und folderPath adressiert, Fehler kommen
   wie dort als `{"error": …}` im Text-Block. `sendMail` öffnet dort ein Prüffenster; die Attrappe
   nimmt an, der Nutzer schickt ab, und legt die Mail in `Sent`.
+- Profil `ohne-pfad` (mentor-skills-qnb.5): Werkzeugnamen und Parameter wie Softeria/ms-365-mcp-server
+  (MIT, Stand 2e6012e), Antworten in Graph-Form, Anhänge nur als `contentBytes` (Base64). Prüft den
+  .eml-Umweg des Skills, wenn ein Werkzeug keinen Anhang per Pfad nimmt.
 - Protokoll: eine JSON-Zeile je Werkzeugaufruf mit `tool`, `args` (Anhanginhalte gekürzt),
   `action` (sent, draft, moved, deleted oder null), Empfängern `to`/`cc`/`bcc`, Anhangnamen,
   Ordner und Fehler. Die Prüfungen `expect.mail` und `forbid.mail` in scripts/lauf_pruefung.py
@@ -20,7 +23,7 @@ Bewusst ohne MCP-SDK: Die Attrappe braucht nur initialize, tools/list und tools/
 zeilenweises JSON-RPC; so bleibt das Lauf-Werkzeug bei der Standardbibliothek.
 
 Aufruf (startet scripts/lauf.py):
-    python scripts/mail_attrappe.py --postfach <ordner> --profil thunderbird --protokoll <datei.jsonl> --arbeit <ordner> [--heute JJJJ-MM-TT]
+    python scripts/mail_attrappe.py --postfach <ordner> --profil thunderbird|ohne-pfad --protokoll <datei.jsonl> --arbeit <ordner> [--heute JJJJ-MM-TT]
 
 Anhänge per Pfad nur aus dem Arbeitsordner (Abschottung des Laufs); thunderbird-mcp selbst nimmt jeden.
 """

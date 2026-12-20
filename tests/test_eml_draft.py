@@ -89,6 +89,22 @@ def test_several_recipients_bcc_and_reply_headers(work):
     assert list(msg.iter_attachments()) == []
 
 
+def test_body_file_is_removed_only_on_request_and_only_after_success(work):
+    _, res = run(work, "--to", "t.brandt@brandt-moebel.example", "--subject", "A", "--body-file", "text.txt",
+                 "--out", "a.eml")
+    assert res["ok"] and (work / "text.txt").exists()
+    code, res = run(work, "--to", "t.brandt@brandt-moebel.example", "--subject", "A", "--body-file", "text.txt",
+                    "--attach", "fehlt.pdf", "--remove-body-file", "--out", "b.eml")
+    assert code == 1 and (work / "text.txt").exists()  # Fehler: Text bleibt
+    _, res = run(work, "--to", "t.brandt@brandt-moebel.example", "--subject", "A", "--body-file", "text.txt",
+                 "--remove-body-file", "--out", "b.eml")
+    assert res["ok"] and not (work / "text.txt").exists()
+    assert "anbei unser Angebot" in parse(work / "b.eml").get_body(preferencelist=("plain",)).get_content()
+    code, res = run(work, "--to", "t.brandt@brandt-moebel.example", "--subject", "A", "--body", "B",
+                    "--remove-body-file", "--out", "c.eml")
+    assert code == 1 and "--body-file" in res["error"]
+
+
 def test_existing_file_is_not_overwritten(work):
     (work / "a.eml").write_text("alt", encoding="utf-8")
     _, res = run(work, "--to", "t.brandt@brandt-moebel.example", "--subject", "A", "--body", "B", "--out", "a.eml")

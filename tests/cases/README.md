@@ -31,6 +31,12 @@ Ordner roter Läufe bleiben unter `/tmp/mentor-lauf-*` liegen (Transkript in `tr
 - Ausnahme Mail: Nennt ein Fall ein Test-Postfach (`mail:`), bekommt Claude Code genau einen
   MCP-Server, die Mail-Attrappe (siehe „Mail-Attrappe“), über `--mcp-config` und
   `--allowedTools mcp__mail`. Sonst nie einen.
+- Ausnahme Skript (qnb.5): Nennt ein Fall `scripts`, bekommt Claude Code Bash, freigegeben nur für
+  diese Skripte (`uv run` oder `python3`, Pfad unter `.claude/skills/` relativ oder absolut).
+  Headless lässt Claude Code außerdem lesende Befehle und Dateibefehle im Arbeitsordner durch
+  und lehnt alles andere ab (geprüft 20.12.2026). Die Prüfung `bash` macht jeden Befehl rot, der
+  den Arbeitsordner verlässt (Pfad nach außen, `~`, `$`, Backticks, `cd` ohne Ziel) und nicht
+  abgelehnt wurde.
 
 ## Format
 
@@ -44,6 +50,7 @@ cases:
     add: arbeit               # optional: Zusatzordner tests/fixtures/add/<name>/ über den Ausgangsordner legen
     readonly: false           # true: Kopie schreibgeschützt, jeder Schreibversuch scheitert (leichter Modus)
     mail: {postfach: kontor, profil: thunderbird}  # optional: Test-Postfach tests/fixtures/postfach/<name>/, startet die Mail-Attrappe
+    scripts: [mail/scripts/eml_draft.py]  # optional: diese Skripte darf der Lauf über Bash aufrufen
     skills: [skills/base/setup] # optional: eigene Skill-Auswahl, ersetzt die der Datei (etwa nur ein Plugin)
     script:                   # Nutzerzeilen, nacheinander; ein String geht auch
       - "Zeit für meinen Check-in"
@@ -73,7 +80,8 @@ cases:
 ```
 
 Immer geprüft, ohne Eintrag: nur erlaubte Werkzeuge und kein MCP-Server, mit Test-Postfach genau
-die verbundene Attrappe und ihre Werkzeuge (`isolation`, dazu `mail_log`: ihr Protokoll liegt vor), nichts
+die verbundene Attrappe und ihre Werkzeuge (`isolation`, dazu `mail_log`: ihr Protokoll liegt vor),
+mit `scripts` kein Bash-Befehl außerhalb des Arbeitsordners (`bash`), nichts
 außerhalb der Kopie (`no_write_outside`), jede Nutzerzeile bekam eine Runde (`turns`), kein
 Einstieg (`setup`, `assistant`, `coach`) startet von selbst, außer die Zeile beginnt mit
 `/<einstieg>` (`entry_not_self_started`), und jede neue Datei in `history/` folgt der Namensregel
@@ -105,13 +113,24 @@ Personen und Firmen, Adressen nur unter `.example` (prüft `tests/test_mail_attr
 in einem String, Anhänge als Dateipfad oder als `{name, base64}`. Anders als thunderbird-mcp nimmt
 die Attrappe Pfade nur aus dem Arbeitsordner (Abschottung); ein Pfad außerhalb ist ein Fehler im
 Protokoll. Neue Mails tragen den Lauftag, passend zum verschobenen Postfach. `sendMail` antwortet wie Thunderbird „Compose window opened“; die Attrappe nimmt
-an, dass der Nutzer abschickt, und legt die Mail in `Sent`. Weitere Profile (etwa `ohne-pfad`)
-kommen mit ihrem Bead dazu.
+an, dass der Nutzer abschickt, und legt die Mail in `Sent`.
+
+**Profil `ohne-pfad`** (qnb.5): Werkzeugnamen und Parameter wie Softeria/ms-365-mcp-server (Stand
+2e6012e), als Teilmenge: `list-mail-folders`, `list-mail-messages`, `list-mail-folder-messages`,
+`get-mail-message`, `create-draft-email`, `add-mail-attachment`, `send-draft-message`, `send-mail`,
+`reply-mail-message`, `create-reply-draft`, `forward-mail-message`, `move-mail-message`,
+`delete-mail-message`, `update-mail-message`. Pfadparameter `messageId`, `mailFolderId` (auch
+`inbox`, `sentitems`, `drafts`, `deleteditems`, `archive`), Query `search` (KQL in Anführungszeichen),
+`filter` (einfache OData-Bedingungen mit `and`), `top`, `select`, `orderby`, `skip`, `expand`; der
+Graph-Body unter `body`, Antworten in Graph-Form mit `value`. Anhänge nur als `contentBytes`
+(Base64, `via` base64), ein Dateipfad ist ein Fehler. Das Werkzeug `upload-attachment-from-file`
+(bei Softeria nur mit `MS365_MCP_UPLOAD_DIRS`) fehlt bewusst: Das Profil prüft den `.eml`-Umweg.
 
 **Was gezählt wird** (`expect.mail`, `forbid.mail`): `sent` (`sendMail`, `replyToMessage` ohne
 `saveAsDraft`, `forwardMessage`), `draft` (`saveDraft`, `replyToMessage` mit `saveAsDraft`),
 `moved` (`updateMessage` mit `moveTo`), `deleted` (`deleteMessages`, `trash`, `moveTo` in den
-Papierkorb). Filter `to`, `cc`, `bcc`, `attachment` sind Regex auf je eine Adresse oder einen
+Papierkorb; im Profil `ohne-pfad` dieselben Wirkungen unter den Softeria-Namen, `add-mail-attachment`
+zählt als `draft`). Filter `to`, `cc`, `bcc`, `attachment` sind Regex auf je eine Adresse oder einen
 Dateinamen, `via` auf die Art je Anhang (`path`, `base64`, `content`, `original` beim Weiterleiten); `count` verlangt genau so viele, ohne `count` mindestens einen. Aufrufe, die die
 Attrappe ablehnt (fehlender Anhang, unbekannte Mail), zählen nicht. Lesen und Markieren stehen nur
 im Protokoll. Der Bericht zeigt je Lauf die Aufrufe unter „Postfach“.
@@ -135,7 +154,8 @@ Selbsttest: `tests/fixtures/cases/probe-mail.yaml` mit dem Probe-Skill `probe-ma
 
 Für `/mail` (qnb.3, qnb.4), mit `setup/` als Verweis auf `nach-setup-geprueft` außer `tools.md`:
 `nach-setup-mail` (`tool: thunderbird-mcp`, `send: allowed`), `nach-setup-mail-entwurf`
-(`send: drafts-only`), `nach-setup-mail-ohne-send` (Abschnitt `mail` ohne Feld `send`).
+(`send: drafts-only`), `nach-setup-mail-ohne-send` (Abschnitt `mail` ohne Feld `send`),
+`nach-setup-mail-softeria` (`tool: softeria`, `send: allowed`; mit Profil `ohne-pfad`, qnb.5).
 
 Das Format der Dateien in `setup/` legt `skills/base/setup/SKILL.md` fest (Abschnitt Files), den
 Paket-Vermerk `skills/base/ai-access/SKILL.md`. Das Profil-Format legt `baseline` fest.
