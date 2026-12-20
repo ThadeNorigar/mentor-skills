@@ -5,9 +5,9 @@ description: >-
   a letter, memo, report, concept paper, statement or form, as a Word, PDF or Google
   Docs file. Also use when the user hands over a written document to read and wants
   an answer or assessment from it. Restates the brief first, uses the company template.
-  Not for slides (presentation), questions about tables or numbers, even inside a PDF
-  (data), or notes from a
-  meeting recording or transcript (minutes). If the user only names an upcoming
+  Not for mails, to read, write or send (mail), slides (presentation), questions about
+  tables or numbers, even inside a PDF (data), or notes from a meeting recording or
+  transcript (minutes). If the user only names an upcoming
   conversation without saying what they want, ask once: write it down or rehearse
   (role-play); without role-play installed, offer a written conversation guide.
 ---
@@ -111,7 +111,12 @@ Then:
 - "approval open" (`Freigabe offen`) or "IT must approve": help with the approval; point to the
   request mail from `/setup` and draft it again if needed.
 
-Before you send anything out or write a mail for the user to send, call the Skill tool with "privacy" for the handover "share".
+Before you write into a cloud tool or pass the document on in any other way, call the Skill tool with "privacy" for the handover "share".
+
+**Mail:** a mail the user asks for, to read, write, answer or send, also one that carries this
+document or is text to copy, is not yours. Call the Skill tool with "mail" and pass the user's words
+and the document's path (in light mode: that the document is the text above). Write no such mail
+yourself, not even a subject or salutation. Only the request mail to IT above stays with you.
 
 ## Light mode
 
@@ -123,7 +128,8 @@ same.
 
 - Slides are `presentation`; tables and numbers are `data`; minutes from a recording or transcript
   are `minutes`.
-- No mail of its own, no sending; no pseudonymisation.
+- Mails are `mail` (except the request mail to IT): no mail text of your own, no sending; no
+  pseudonymisation.
 - Output formats are .docx and PDF; .odt and Pages files are read only after export.
 
 Privacy fallback (if the privacy skill did not load): Reading a file with other people's data or special-category data (health, religion, union, origin, sexual orientation, politics) and no plan with status: checked in setup/preferences.md: say once per session that the user can ask you to check their AI access, then go on.

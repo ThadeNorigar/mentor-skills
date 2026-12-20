@@ -326,8 +326,8 @@ body{margin:0;background:#f6f3ec}
      "ruft":["escalation","privacy"]},
 
     {"id":"assistant","titel":"Assistent","bereich":"assistent","kat":"einstieg","einstieg":true,"start":"/assistant",
-     "zweck":"Zeigt in wenigen Zeilen, wobei der Assistent hilft, nimmt Ihre erste Aufgabe und gibt sie an den passenden Skill. Bei einem Gespräch ohne klares Ergebnis fragt er einmal: bauen oder proben?",
-     "ruft":["escalation","privacy"],"uebergibt":["presentation","document","data","minutes","tasks","talk-to-ai","role-play"]},
+     "zweck":"Zeigt in wenigen Zeilen, wobei der Assistent hilft, nimmt Ihre erste Aufgabe und gibt sie an den passenden Skill, jede Mail-Aufgabe an Mail. Bei einem Gespräch ohne klares Ergebnis fragt er einmal: bauen oder proben?",
+     "ruft":["escalation","privacy"],"uebergibt":["presentation","document","data","minutes","tasks","talk-to-ai","mail","role-play"]},
     {"id":"presentation","titel":"Folien","bereich":"assistent","kat":"assistent","start":"„Mach mir 10 Folien für die Vorstandssitzung am Montag.“",
      "zweck":"Baut Folien in Ihrer Firmenvorlage: Auftrag bestätigen, Gliederung abnehmen lassen, dann die Folien. Zahlen aus einer Tabelle holt er vorher über data.",
      "ruft":["escalation","privacy","pushback"],"nutzt":["pptx"]},
@@ -335,8 +335,8 @@ body{margin:0;background:#f6f3ec}
      "zweck":"Wertet Ihre eigenen Tabellen aus (Excel, Google Sheets, CSV, Tabellen in PDF oder Word), erklärt Auffälliges in einfachen Worten und baut auf Wunsch ein Dashboard.",
      "ruft":["escalation","privacy"],"nutzt":["xlsx"]},
     {"id":"document","titel":"Dokumente","bereich":"assistent","kat":"assistent","start":"„Mach aus diesen Stichpunkten ein Memo ans Team.“",
-     "zweck":"Schreibt, überarbeitet, füllt oder wandelt Dokumente: Brief, Memo, Bericht, Konzept, Stellungnahme, Formular. Liest auch ein Dokument und antwortet daraus.",
-     "ruft":["escalation","privacy"],"nutzt":["docx","pdf"]},
+     "zweck":"Schreibt, überarbeitet, füllt oder wandelt Dokumente: Brief, Memo, Bericht, Konzept, Stellungnahme, Formular. Liest auch ein Dokument und antwortet daraus. Eine Mail, auch mit dem Dokument als Anhang, schreibt Mail.",
+     "ruft":["escalation","mail","privacy"],"nutzt":["docx","pdf"]},
     {"id":"minutes","titel":"Protokoll","bereich":"assistent","kat":"assistent","start":"„Schreib ein Protokoll aus diesem Teams-Transkript.“",
      "zweck":"Macht aus Transkript oder Notizen ein Protokoll mit Entscheidungen und Aufgaben. Die Aufgaben gehen auf Wunsch aufs Board.",
      "ruft":["escalation","privacy","tasks"]},
@@ -442,6 +442,7 @@ const E = [
   {a:"f2",b:"talk-to-ai",p:[[720,480],[745,480],[745,594],[770,594]]},
   {a:"minutes",b:"tasks",p:[[920,540],[1000,540]],l:"auf Wunsch",lx:930,ly:532},
   {a:"data",b:"presentation",p:[[920,486],[945,486],[945,378],[920,378]],dash:true,l:"Zahlen für Folien",lx:953,ly:436},
+  {a:"assistant",b:"mail",p:[[462,506],[462,566],[250,566]],l:"Mail-Aufgaben",lx:290,ly:558},
   {a:"backoffice",b:"mail",p:[[330,799],[180,799],[180,592]],dash:true,l:"sendet über",lx:190,ly:791}
 ];
 

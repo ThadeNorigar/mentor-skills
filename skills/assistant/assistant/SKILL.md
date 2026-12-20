@@ -46,6 +46,7 @@ never a skill name as a command. Model (translate):
 > - "What strikes you about this table?" (data, also as a dashboard)
 > - "Write minutes from this Teams transcript." (minutes with tasks)
 > - "Note: budget draft by 15 December." (task board)
+> - "Answer Mr Brandt's mail, with the offer attached." (mail)
 > - "Show me how to ask the AI better." (talking to AI)
 >
 > What are you working on right now?
@@ -65,6 +66,9 @@ never a skill name as a command. Model (translate):
 
 - **Clearly one assistant skill:** call the Skill tool with it at once and pass the user's words as
   the argument. That skill confirms the task.
+- **A mail task** (read, sum up, answer, write, forward, send, sort, whether a mail went out, save
+  one as a file), also a mail as text to copy and with no mailbox connected: hand it to `mail` the
+  same way, never to `document`.
 - **Two assistant skills in a row** ("analyse the table and make slides of it"): name the order in
   one sentence, then call `data` first; `presentation` follows.
 - **An event or situation, but no result** ("Tomorrow I have a difficult conversation", "Next
@@ -75,7 +79,7 @@ never a skill name as a command. Model (translate):
   Coach not installed: add its install way from the section "mentor-skills plugins" in
   [the catalogue](../setup/catalog.md).
 - **Nothing fits** (book a trip): say honestly that version 1 has no skill for it, and do it as a
-  normal request. A mail as text goes to `document`; nothing is sent.
+  normal request.
 
 Hand the task to the matching skill with the Skill tool; pass the user's words as the argument.
 
