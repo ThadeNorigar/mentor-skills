@@ -6,7 +6,8 @@
 """Classic Outlook on Windows over COM, for the mail skill (ADR 0016). Output is always JSON.
 
 Run from the working folder: `uv run '<mail skill folder>/scripts/outlook_com.py' <command> ...`,
-every value in single quotes so `;` and spaces reach the script.
+every value in single quotes so `;` and spaces reach the script; a `'` inside a value becomes
+`'\\''` in bash or zsh, `''` in PowerShell.
 Commands: folders, list, search, thread, read, move, category, create-folder, plan, draft, send,
 save. Nothing here removes a mail, moves one to the trash, empties a folder or forwards a mail;
 `send` sends one draft from the Drafts folder and only with `send: allowed` under `## mail` in

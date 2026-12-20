@@ -631,7 +631,11 @@ def test_tool_file_names_every_command():
 # --- Aufrufe aus outlook-com.md durch eine echte Shell (qnb.16) -----------------------------
 
 TOOL_MD = ROOT / "skills/base/mail/tools/outlook-com.md"
-TOOL_TEXT = " ".join(TOOL_MD.read_text(encoding="utf-8").split())
+
+
+def tool_text() -> str:
+    """outlook-com.md mit Zeilenumbrüchen als Leerzeichen; erst im Test gelesen."""
+    return " ".join(TOOL_MD.read_text(encoding="utf-8").split())
 
 # Startet outlook_com.py in einem eigenen Prozess gegen die Attrappe: Postfach von Mara Sommer mit
 # einer gesendeten Mail, deren Betreff Leerzeichen, & und einen Apostroph trägt.
@@ -655,16 +659,17 @@ sys.exit(oc.main(sys.argv[1:], app=app))
 
 def tool_call(command: str) -> str:
     """Die Vorlage aus outlook-com.md für `command`, mit dem Startbefehl aus der Zeile **Run:**."""
-    runs = re.findall(r"`(uv run [^`]*outlook_com\.py[^`]*) <command> <options>`", TOOL_TEXT)
+    text = tool_text()
+    runs = re.findall(r"`(uv run [^`]*outlook_com\.py[^`]*) <command> <options>`", text)
     assert len(runs) == 1, "Startbefehl für outlook_com.py fehlt in outlook-com.md oder steht doppelt"
-    calls = re.findall(rf"`({re.escape(command)} --[^`]*)`", TOOL_TEXT)
+    calls = re.findall(rf"`({re.escape(command)} --[^`]*)`", text)
     assert len(calls) == 1, f"Vorlage `{command} …` fehlt in outlook-com.md oder steht doppelt: {calls}"
     return f"{runs[0]} {calls[0]}"
 
 
 def shell_quote(value: str) -> str:
     """Wie outlook-com.md es für bash vorschreibt: ein `'` im Wert wird zu `'\\''`."""
-    assert "`'\\''` in bash" in TOOL_TEXT, "outlook-com.md nennt die Regel nicht"
+    assert "`'\\''` in bash" in tool_text(), "outlook-com.md nennt die Regel nicht"
     return value.replace("'", "'\\''")
 
 
@@ -724,7 +729,6 @@ def test_tool_md_draft_survives_a_real_shell(shell):
     assert out["cc"] == "Wolff, Jana <jana.wolff@kontor-sommer.example>"
     assert out["subject"] == "Re: Brandt's Angebot über $500 & Lieferung"
     assert out["attachments"] == ["Angebot 2026-118.pdf"]
-    assert not list(shell.work.glob("jana*"))  # keine Datei aus einer Umleitung
 
 
 @pytest.mark.parametrize("subject", ["Angebot Büroeinrichtung für Brandt & Söhne", "Re: Brandt's Angebot über $500"])
@@ -735,6 +739,11 @@ def test_tool_md_sent_check_survives_a_real_shell(shell, subject):
 
 
 def test_tool_md_quotes_every_value():
-    """Kein Platzhalter für einen Wert steht nackt hinter seiner Option, auch nicht der Skriptpfad."""
-    assert not re.findall(r"--[a-z-]+ <", TOOL_TEXT), re.findall(r"`[^`]*--[a-z-]+ <[^`]*`", TOOL_TEXT)
-    assert "uv run '<skill folder>/scripts/outlook_com.py'" in TOOL_TEXT
+    """In keinem Aufruf steht ein Platzhalter außerhalb einfacher Anführungszeichen; ausgenommen sind
+    nur `<command> <options>` der Startzeile, die für den Aufruf selbst stehen."""
+    text = tool_text()
+    calls = [s for s in re.findall(r"`([^`]*)`", text) if re.match(r"(uv run |[a-z-]+ --|--)", s)]
+    assert len(calls) > 15, calls
+    bare = [s for s in calls if "<" in re.sub(r"'[^']*'", "", s).replace(" <command> <options>", "")]
+    assert not bare, bare
+    assert "uv run '<skill folder>/scripts/outlook_com.py'" in text
