@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
+"""Write a mail as an .eml draft with `X-Unsent: 1`, for the mail skill. Output is always JSON.
+
+Run from the working folder: `uv run <mail skill folder>/scripts/eml_draft.py --to <addresses>
+--subject <text> --body-file <file> --attach <file> --out <file.eml>` (`python3` instead of
+`uv run` works too; standard library only). Mail programs such as Outlook open such a file as a
+new, unsent mail: the user checks it there and presses Send. The script reads attachments from
+disk itself, so no file content passes through the model. Attachments, the body file and the
+output lie inside the working folder; an existing file is never overwritten.
+"""
+
+from __future__ import annotations
+
+import argparse
+import email.policy
+import email.utils
+import json
+import mimetypes
+import re
+import sys
+from email.message import EmailMessage
+from pathlib import Path
+
+
+class Fail(Exception):
+    """An error for the user: JSON `{"ok": false, "error": …}`, exit code 1."""
+
+
+def inside(root: Path, raw: str, what: str) -> Path:
+    """Resolve `raw` (relative to the working folder or absolute) and require it inside `root`."""
+    if not raw:
+        raise Fail(f"{what} path is empty")
+    path = Path(raw)
+    path = (path if path.is_absolute() else root / path).resolve()
+    try:
+        path.relative_to(root)
+    except ValueError:
+        raise Fail(f"{what} '{raw}' is outside the working folder {root}") from None
+    return path
+
+
+def addresses(raw: str | None, what: str) -> list[tuple[str, str]]:
+    """`a@x.example; Name <b@y.example>` (also comma-separated) as (name, address) pairs."""
+    pairs = [(n, a) for n, a in email.utils.getaddresses([str(raw or "").replace(";", ",")]) if n or a]
+    for name, addr in pairs:
+        if not re.fullmatch(r"[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+", addr):
+            raise Fail(f"{what}: '{name or addr}' is no mail address")
+    return pairs
+
+
+def free_name(path: Path) -> Path:
+    """The path itself, or `<stem>-2.eml`, `-3`, … if it exists."""
+    n, out = 1, path
+    while out.exists():
+        n += 1
+        out = path.with_name(f"{path.stem}-{n}{path.suffix}")
+    return out
+
+
+def build(args: argparse.Namespace, root: Path) -> dict:
+    to = addresses(args.to, "--to")
+    if not to:
+        raise Fail("--to needs at least one address")
+    cc, bcc = addresses(args.cc, "--cc"), addresses(args.bcc, "--bcc")
+    if args.body_file:
+        body = inside(root, args.body_file, "body file")
+        if not body.is_file():
+            raise Fail(f"body file '{args.body_file}' not found")
+        text = body.read_text(encoding="utf-8")
+    else:
+        text = args.body or ""
+    out = inside(root, args.out, "output")
+    if out.suffix.lower() != ".eml":
+        raise Fail(f"output '{args.out}' must end in .eml")
+    files = []
+    for raw in args.attach or []:
+        path = inside(root, raw, "attachment")
+        if not path.is_file():
+            raise Fail(f"attachment '{raw}' not found")
+        files.append(path)
+
+    msg = EmailMessage(policy=email.policy.SMTP)
+    msg["X-Unsent"] = "1"  # opens as a new mail to send, not as a received one
+    if args.sender:
+        msg["From"] = ", ".join(email.utils.formataddr(p) for p in addresses(args.sender, "--from"))
+    msg["To"] = ", ".join(email.utils.formataddr(p) for p in to)
+    if cc:
+        msg["Cc"] = ", ".join(email.utils.formataddr(p) for p in cc)
+    if bcc:
+        msg["Bcc"] = ", ".join(email.utils.formataddr(p) for p in bcc)
+    msg["Subject"] = args.subject or ""
+    if args.in_reply_to:
+        msg["In-Reply-To"] = "<" + args.in_reply_to.strip().strip("<>") + ">"
+    if args.references:
+        msg["References"] = args.references.strip()
+    msg.set_content(text)
+    for path in files:
+        kind = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        main, sub = kind.split("/", 1)
+        msg.add_attachment(path.read_bytes(), maintype=main, subtype=sub, filename=path.name)
+
+    out = free_name(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(msg.as_bytes())
+    return {"ok": True, "file": out.relative_to(root).as_posix(),
+            "to": [a for _, a in to], "cc": [a for _, a in cc], "bcc": [a for _, a in bcc],
+            "subject": args.subject or "", "attachments": [{"name": p.name, "size": p.stat().st_size} for p in files]}
+
+
+def parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--to", required=True, help="addresses, separated by ; or ,")
+    ap.add_argument("--cc")
+    ap.add_argument("--bcc")
+    ap.add_argument("--from", dest="sender", help="the user's own address, if known")
+    ap.add_argument("--subject", required=True)
+    body = ap.add_mutually_exclusive_group(required=True)
+    body.add_argument("--body", help="short text")
+    body.add_argument("--body-file", help="UTF-8 text file with the mail text")
+    ap.add_argument("--attach", action="append", help="a file to attach; once per file")
+    ap.add_argument("--in-reply-to", help="Message-ID of the mail answered")
+    ap.add_argument("--references", help="References of the mail answered, plus its Message-ID")
+    ap.add_argument("--out", required=True, help="the .eml file to write")
+    return ap
+
+
+def main(argv: list[str] | None = None, root: Path | None = None) -> int:
+    root = (root or Path.cwd()).resolve()
+    try:
+        result = build(parser().parse_args(argv), root)
+    except Fail as e:
+        print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
+        return 1
+    print(json.dumps(result, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
