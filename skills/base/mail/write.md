@@ -53,13 +53,14 @@ A file the user opens in their mail program as a new, unsent mail, with the atta
 check it there and press Send. Written only after the yes, by the script `scripts/eml_draft.py` in
 this skill's folder, which reads the attachments from disk itself.
 
-1. Write the text to `mail-drafts/<YYYY-MM-DD>-<short subject>.txt` in the working folder.
+1. Write the text to `mail-drafts/<YYYY-MM-DD>-<short subject>.txt` in the working folder; the short
+   subject in letters, digits and hyphens only.
 2. Run from the working folder, as one command on its own:
-   `uv run <skill folder>/scripts/eml_draft.py --to '<addresses>' --cc '<…>' --bcc '<…>' --subject '<text>' --body-file '<the .txt>' --remove-body-file --attach '<file>' --out 'mail-drafts/<same name>.eml'`
+   `uv run '<skill folder>/scripts/eml_draft.py' --to '<addresses>' --cc '<…>' --bcc '<…>' --subject '<text>' --body-file '<the .txt>' --remove-body-file --attach '<file>' --out 'mail-drafts/<same name>.eml'`
    Every value in single quotes, as shown: unquoted, the shell ends the command at a `;` and splits
-   a subject at its spaces. A value that itself holds a `'` goes in double quotes instead. Several
-   addresses in one option, separated by `;`; `--attach` once per file. Add
-   `--from '<the user's address>'` when you know it, and for a reply `--in-reply-to '<Message-ID>'`
+   a subject at its spaces. A `'` inside a value becomes `'\''` in bash or zsh, `''` in PowerShell.
+   Several addresses in one option, separated by `;`; `--attach` once per file. Add
+   `--from '<address of the user>'` when you know it, and for a reply `--in-reply-to '<Message-ID>'`
    and `--references '<its References plus its Message-ID>'` when the tool gave them. Without `uv`,
    `python3` instead of `uv run`.
 3. The answer is JSON: `"ok": true` with `file`, or `"ok": false` with `error`: tell the user the
