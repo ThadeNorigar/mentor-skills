@@ -27,6 +27,9 @@ Reading uses four tools: `listFolders`, `searchMessages`, `searchByThread`, `get
   `folderPath` it searches every folder; leave out hits in folders of type `trash`, `junk` and
   `drafts` unless the user asks for them. Each hit carries `id`, `threadId`, `folderPath`, `author`,
   `subject`, `date`, `read` and a short `preview`.
+- **Preview:** each hit's `preview` holds the start of the mail's text, also for mails the
+  **Reading rules** keep closed or ask about first; no setting of the server turns it off. Use and
+  quote nothing from the preview of such a mail.
 - **Read:** `getMessage` with the hit's `id` as `messageId` and its `folderPath`. It gives the body
   and the attachment names.
 - **Thread:** `searchByThread` with `messageId` and `folderPath` finds the thread inside one folder
