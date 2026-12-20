@@ -272,3 +272,55 @@ def test_write_md_reply_options_and_apostrophe_survive_a_real_shell(work):
     assert msg["In-Reply-To"] == "<anfrage-3@brandt-moebel.example>"
     assert msg["References"] == "<anfrage-1@brandt-moebel.example> <anfrage-3@brandt-moebel.example>"
     assert not list(work.glob("anfrage-*"))  # keine Datei aus einer Umleitung
+
+
+# --- Befunde aus dem Gesamt-Review (qnb.18) --------------------------------------------------
+
+
+@pytest.mark.parametrize("args", [
+    ["--subject", "A", "--body", "x", "--out", "a.eml"],
+    ["--to", "t.brandt@brandt-moebel.example", "--subject", "A", "--body", "x", "--body-file", "text.txt", "--out", "a.eml"],
+    ["--to", "t.brandt@brandt-moebel.example", "--subject", "A", "--body", "x", "--out", "a.eml", "--gibt-es-nicht"],
+])
+def test_usage_errors_are_json(work, args):
+    """Auch ein Aufruffehler von argparse kommt als JSON auf stdout, nicht als Usage auf stderr."""
+    code, res = run(work, *args)
+    assert code == 1 and res["ok"] is False and res["error"].startswith("usage:")
+    assert not list(work.rglob("*.eml"))
+
+
+@pytest.mark.parametrize("subject", ["-Rückfrage", "--Rückfrage", "- Rückfrage zum Angebot"])
+def test_value_with_leading_dash_is_a_value(work, subject):
+    code, res = run(work, "--to", "t.brandt@brandt-moebel.example", "--subject", subject, "--body", "-x",
+                    "--out", "a.eml")
+    assert code == 0, res
+    msg = parse(work / "a.eml")
+    assert msg["Subject"] == subject and msg.get_content().strip() == "-x"
+
+
+def test_missing_value_is_still_an_error(work):
+    code, res = run(work, "--to", "--subject", "A", "--body", "x", "--out", "a.eml")
+    assert code == 1 and res["ok"] is False
+
+
+def test_write_md_leading_dash_subject_survives_a_real_shell(work):
+    msg = run_shell(work, fill(write_md_command(), {
+        "to": "t.brandt@brandt-moebel.example", "subject": "-Rückfrage", "body-file": "text.txt",
+        "out": "mail-drafts/2026-12-20-rueckfrage.eml"}))
+    assert msg["Subject"] == "-Rückfrage"
+
+
+def test_write_md_names_the_powershell_quote_rule():
+    """Windows PowerShell 5.1 zerlegt einen Wert mit `"` beim Aufruf; die Regel steht in write.md."""
+    text = " ".join(WRITE_MD.read_text(encoding="utf-8").split())
+    assert "PowerShell 5.1" in text and '`"`' in text
+
+
+def test_write_md_values_without_double_quotes_survive_a_real_shell(work):
+    """Was die PowerShell-Regel empfiehlt (Name ohne Anführungszeichen vor der Adresse, „…“ im Betreff),
+    kommt durch eine echte Shell ganz an."""
+    msg = run_shell(work, fill(write_md_command(), {
+        "to": "Wolff, Jana <jana.wolff@kontor-sommer.example>", "subject": "Angebot „Premium“",
+        "body-file": "text.txt", "out": "mail-drafts/2026-12-20-premium.eml"}))
+    assert msg["To"].addresses[0].display_name == "Wolff, Jana"
+    assert msg["Subject"] == "Angebot „Premium“"

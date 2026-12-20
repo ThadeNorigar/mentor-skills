@@ -147,8 +147,33 @@ def build(args: argparse.Namespace, root: Path) -> dict:
     return result
 
 
+class Parser(argparse.ArgumentParser):
+    """A usage error is JSON too, not argparse's text on stderr."""
+
+    def error(self, message):
+        raise Fail(f"usage: {message}")
+
+
+def glue_values(ap: argparse.ArgumentParser, argv: list[str]) -> list[str]:
+    """`--subject -Rückfrage` becomes `--subject=-Rückfrage`: argparse reads a value starting with `-`
+    as an option. A known option after an option stays an option, so a missing value is still an error."""
+    known = {o for a in ap._actions for o in a.option_strings}
+    takes = {o for a in ap._actions if a.nargs != 0 for o in a.option_strings}
+    out, i = [], 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg in takes and i + 1 < len(argv) and argv[i + 1].startswith("-") \
+                and argv[i + 1].split("=", 1)[0] not in known:
+            out.append(f"{arg}={argv[i + 1]}")
+            i += 2
+            continue
+        out.append(arg)
+        i += 1
+    return out
+
+
 def parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = Parser(description=__doc__.split("\n")[0])
     ap.add_argument("--to", required=True, help="addresses, separated by ; or ,")
     ap.add_argument("--cc")
     ap.add_argument("--bcc")
@@ -169,8 +194,10 @@ def main(argv: list[str] | None = None, root: Path | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to a code page, JSON is UTF-8
         sys.stdout.reconfigure(encoding="utf-8")
     root = (root or Path.cwd()).resolve()
+    argv = sys.argv[1:] if argv is None else argv
     try:
-        result = build(parser().parse_args(argv), root)
+        ap = parser()
+        result = build(ap.parse_args(glue_values(ap, argv)), root)
     except Fail as e:
         print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
         return 1

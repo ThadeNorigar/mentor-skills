@@ -59,6 +59,8 @@ this skill's folder, which reads the attachments from disk itself.
    `uv run '<skill folder>/scripts/eml_draft.py' --to '<addresses>' --cc '<…>' --bcc '<…>' --subject '<text>' --body-file '<the .txt>' --remove-body-file --attach '<file>' --out 'mail-drafts/<same name>.eml'`
    Every value in single quotes, as shown: unquoted, the shell ends the command at a `;` and splits
    a subject at its spaces. A `'` inside a value becomes `'\''` in bash or zsh, `''` in PowerShell.
+   Windows PowerShell 5.1 breaks a value with a `"` inside: leave `"` out of values, give a name
+   without quotes (`Last, First <address>`) or the address alone, and write „…“ in a subject.
    Several addresses in one option, separated by `;`; `--attach` once per file. Add
    `--from '<address of the user>'` when you know it, and for a reply `--in-reply-to '<Message-ID>'`
    and `--references '<its References plus its Message-ID>'` when the tool gave them. Without `uv`,
