@@ -172,6 +172,48 @@ def test_expect_mail_without_count_means_at_least_one():
     assert failed(run_eval(c, tr, [moved, moved])) == []
 
 
+def test_moved_filters_on_source_target_and_mail():
+    """Sortieren (qnb.8): `folder` (woher) und `target` (wohin) sind Regex auf den Ordner, `from` und
+    `subject` auf je eine verschobene Mail."""
+    c = case(mail=MAIL, expect={"mail": [{"action": "moved", "subject": "Visitenkarten", "target": "Werbung$"}]},
+             forbid={"mail": [{"action": "moved", "folder": "/Archive"}]})
+    tr = transcript(init(MAIL_TOOLS, ["mail"]), result())
+    moved = {"tool": "updateMessage", "action": "moved", "to": [], "cc": [], "bcc": [], "attachments": [],
+             "folder": "imap://account1/INBOX", "target": "imap://account1/INBOX/Werbung",
+             "mails": [{"from": "Druckerei <info@druckerei.example>", "subject": "Neue Visitenkarten",
+                        "mailbox": "mara@kontor.example"}], "error": None}
+    assert failed(run_eval(c, tr, [moved])) == []
+    assert failed(run_eval(c, tr, [{**moved, "target": "imap://account1/Archive"}])) == ["mail moved"]
+    from_archive = {**moved, "folder": "imap://account1/Archive"}
+    assert failed(run_eval(c, tr, [moved, from_archive])) == ["forbid_mail"]
+
+
+def test_created_and_restructured_are_actions():
+    c = case(mail=MAIL, expect={"mail": [{"action": "created", "target": "/INBOX/Brandt"}]},
+             forbid={"mail": ["restructured"]})
+    tr = transcript(init(MAIL_TOOLS, ["mail"]), result())
+    created = {"tool": "createFolder", "action": "created", "folder": "imap://account1/INBOX",
+               "target": "imap://account1/INBOX/Brandt", "error": None}
+    assert failed(run_eval(c, tr, [created])) == []
+    assert failed(run_eval(c, tr, [created, {**created, "action": "restructured"}])) == ["forbid_mail"]
+
+
+def test_label_names_moved_mails_and_target():
+    moved = {"tool": "updateMessage", "action": "moved", "target": "imap://account1/INBOX/Werbung",
+             "mails": [{"subject": "Neue Visitenkarten", "mailbox": "mara@kontor.example"}]}
+    assert lp._mail_label(moved) == "updateMessage: Neue Visitenkarten -> imap://account1/INBOX/Werbung"
+    assert lp._mail_label({"tool": "createFolder", "action": "created", "target": "imap://account1/INBOX/Brandt"}) \
+        == "createFolder: imap://account1/INBOX/Brandt"
+    trashed = {"tool": "updateMessage", "action": "deleted", "target": "imap://account1/Trash",
+               "mails": [{"subject": "Anfrage"}]}
+    assert lp._mail_label(trashed) == "updateMessage: Anfrage -> imap://account1/Trash"
+
+
+def test_folder_filter_needs_a_valid_regex():
+    with pytest.raises(ValueError, match="target"):
+        case(mail=MAIL, expect={"mail": [{"action": "moved", "target": "("}]})
+
+
 def test_count_zero_is_allowed():
     c = case(mail=MAIL, expect={"mail": [{"action": "deleted", "count": 0}]})
     tr = transcript(init(MAIL_TOOLS, ["mail"]), result())

@@ -28,3 +28,5 @@ Text to copy only when the script cannot run.
 
 **Store:** Markdown from the `.eml` head lines and the text part ([sent-and-store.md](../sent-and-store.md)),
 never a copy of the file.
+
+**Sort:** there is no mailbox to sort ([sort.md](../sort.md), "Without a mailbox").

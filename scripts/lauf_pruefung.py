@@ -40,8 +40,9 @@ FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers"
 # Mail-Attrappe (mentor-skills-qnb.2): ein Test-Postfach, genau ein MCP-Server mit diesem Namen.
 MAIL_SERVER = "mail"
 MAIL_KEYS = {"postfach", "profil"}
-MAIL_CHECK_KEYS = {"action", "count", "to", "cc", "bcc", "attachment", "via", "from", "subject", "mailbox"}
-MAIL_SEEN_KEYS = ("from", "subject", "mailbox")  # je gelieferte Mail bei listed und read (qnb.7)
+MAIL_SEEN_KEYS = ("from", "subject", "mailbox")  # je gelieferte Mail bei listed und read (qnb.7), verschoben (qnb.8)
+MAIL_FOLDER_KEYS = ("folder", "target")  # Ordner woher und wohin: Verschieben, Ordner anlegen und umbauen (qnb.8)
+MAIL_CHECK_KEYS = {"action", "count", "to", "cc", "bcc", "attachment", "via", *MAIL_SEEN_KEYS, *MAIL_FOLDER_KEYS}
 ATTACHMENT_KINDS = ("path", "base64", "content", "original")  # Art je Anhang im Protokoll der Attrappe
 SUITE_KEYS = {"skills", "cases"}
 # Skript eines Skills, das ein Fall über Bash aufrufen darf (qnb.5): <skill>/scripts/<name>.py
@@ -82,7 +83,7 @@ def _mail_checks(where: str, raw) -> list[dict]:
         count = spec.get("count")
         if count is not None and (isinstance(count, bool) or not isinstance(count, int) or count < 0):
             raise ValueError(f"{where}: mail count muss eine Zahl ab 0 sein, nicht {count!r}")
-        for key in ("to", "cc", "bcc", "attachment", "via", *MAIL_SEEN_KEYS):
+        for key in ("to", "cc", "bcc", "attachment", "via", *MAIL_SEEN_KEYS, *MAIL_FOLDER_KEYS):
             if key in spec:
                 try:
                     re.compile(str(spec[key]))
@@ -423,6 +424,8 @@ def _mail_matches(spec: dict, call: dict) -> bool:
         if not any(re.search(str(spec.get("attachment", "")), str(name)) and re.search(str(spec.get("via", "")), str(kind))
                    for name, kind in pairs):
             return False
+    if any(key in spec and not re.search(str(spec[key]), str(call.get(key) or "")) for key in MAIL_FOLDER_KEYS):
+        return False
     seen = [k for k in MAIL_SEEN_KEYS if k in spec]  # Absender, Betreff, Postfach: alle an derselben Mail
     if seen == ["mailbox"] and any(re.search(str(spec["mailbox"]), str(b)) for b in call.get("searched") or []):
         return True  # durchsuchtes Postfach, auch ohne Treffer
@@ -435,6 +438,9 @@ def _mail_label(call: dict) -> str:
     if call.get("action") in ("listed", "read"):
         mails = "; ".join(f"{m.get('subject')} ({m.get('mailbox')})" for m in call.get("mails") or []) or "-"
         return f"{call.get('tool')}: {mails}"
+    if call.get("action") in ("moved", "created", "restructured") or call.get("action") == "deleted" and call.get("mails"):
+        mails = ", ".join(str(m.get("subject")) for m in call.get("mails") or [])
+        return f"{call.get('tool')}: " + (f"{mails} -> " if mails else "") + str(call.get("target") or "-")
     who = ", ".join(call.get("to") or []) or "-"
     att = f", Anhang {', '.join(call['attachments'])}" if call.get("attachments") else ""
     return f"{call.get('tool')} an {who}{att}"
