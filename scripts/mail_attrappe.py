@@ -624,6 +624,8 @@ class OhnePfad:
 
     def folder(self, ref) -> str:
         ref = str(ref or "")
+        if not ref:
+            raise ToolError("ErrorInvalidIdMalformed: folder id is empty")
         for folder in self.box.folders:
             if ref.lower() == _GRAPH_FOLDERS.get(folder, ("",))[0] or ref == self.folder_id(folder):
                 return folder
@@ -684,10 +686,43 @@ class OhnePfad:
             raise ToolError(f"Invalid filter clause: {clause}")
         return (values[field].lower() == raw[1:-1].lower()) == (op == "eq")
 
+    def _kql(self, m: Mail, query: str) -> bool:
+        """KQL wie bei Graph $search, als Teilmenge: Wörter und from:/subject:/to:/cc: (alle müssen passen),
+        AND, OR zwischen Gruppen, NOT vor einem Wort, received/sent mit >=, <=, >, <, = und einem Tag."""
+        groups, current = [], []
+        for w in _words(query):
+            if w == "OR":
+                groups.append(current)
+                current = []
+            elif w != "AND":
+                current.append(w)
+        groups.append(current)
+        return any(self._kql_group(m, g) for g in groups)
+
+    def _kql_group(self, m: Mail, words: list[str]) -> bool:
+        negate = False
+        for w in words:
+            if w == "NOT":
+                negate = True
+                continue
+            if d := re.fullmatch(r"(received|sent)(>=|<=|>|<|=|:)(\d{4}-\d{2}-\d{2})", w, re.I):
+                day, op = dt.date.fromisoformat(d.group(3)), d.group(2)
+                have = m.date.date()
+                ok = {">=": have >= day, "<=": have <= day, ">": have > day, "<": have < day, "=": have == day,
+                      ":": have == day}[op]
+            elif re.search(r"[<>=]", w):
+                raise ToolError(f"Unsupported search term in this mock: {w}")
+            else:
+                ok = _match_words(m, [w], True)
+            if ok == negate:
+                return False
+            negate = False
+        return True
+
     def _list(self, pool: list[Mail], a: dict):
-        words = _words(str(a.get("search") or "").strip().strip('"'))
+        query = str(a.get("search") or "").strip().strip('"')
         clauses = [c for c in re.split(r"\s+and\s+", str(a.get("filter") or ""), flags=re.I) if c.strip()]
-        hits = [m for m in pool if _match_words(m, words, True) and all(self._clause(m, c) for c in clauses)]
+        hits = [m for m in pool if self._kql(m, query) and all(self._clause(m, c) for c in clauses)]
         order = str(a.get("orderby") or "receivedDateTime desc")
         hits.sort(key=lambda m: m.date, reverse=not order.strip().lower().endswith("asc"))
         top, skip = max(1, min(int(a.get("top") or 10), 1000)), int(a.get("skip") or 0)
@@ -728,6 +763,9 @@ class OhnePfad:
         return out
 
     def _log(self, action: str, m: Mail, **extra) -> dict:
+        """Protokollfelder; ein Entwurf trägt `draft_id`, damit nachgereichte Anhänge ihn nicht doppelt zählen."""
+        if action == "draft":
+            extra.setdefault("draft_id", m.id)
         return {"action": action, "to": _addresses(m.to), "cc": _addresses(m.cc), "bcc": _addresses(m.bcc),
                 "attachments": [x["name"] for x in m.attachments],
                 "attachment_kinds": [x.get("_kind", "original") for x in m.attachments],

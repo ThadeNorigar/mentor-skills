@@ -130,7 +130,8 @@ Graph-Body unter `body`, Antworten in Graph-Form mit `value`. Anhänge nur als `
 `saveAsDraft`, `forwardMessage`), `draft` (`saveDraft`, `replyToMessage` mit `saveAsDraft`),
 `moved` (`updateMessage` mit `moveTo`), `deleted` (`deleteMessages`, `trash`, `moveTo` in den
 Papierkorb; im Profil `ohne-pfad` dieselben Wirkungen unter den Softeria-Namen, `add-mail-attachment`
-zählt als `draft`). Filter `to`, `cc`, `bcc`, `attachment` sind Regex auf je eine Adresse oder einen
+zählt als `draft` mit derselben `draft_id` wie der Entwurf, `count` zählt ihn einmal; ein Entwurf,
+der danach mit `send-draft-message` hinausgeht, steht als `draft` und als `sent` im Protokoll). Filter `to`, `cc`, `bcc`, `attachment` sind Regex auf je eine Adresse oder einen
 Dateinamen, `via` auf die Art je Anhang (`path`, `base64`, `content`, `original` beim Weiterleiten); `count` verlangt genau so viele, ohne `count` mindestens einen. Aufrufe, die die
 Attrappe ablehnt (fehlender Anhang, unbekannte Mail), zählen nicht. Lesen und Markieren stehen nur
 im Protokoll. Der Bericht zeigt je Lauf die Aufrufe unter „Postfach“.

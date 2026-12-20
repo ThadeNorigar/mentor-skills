@@ -114,7 +114,7 @@ def script_permissions(scripts: list[str], work: Path) -> list[str]:
 
 def bash_allowed(command: str, scripts: list[str], work: Path) -> bool:
     """Ein Bash-Befehl ruft genau eines der Skripte auf: kein zweiter Befehl, keine Umleitung, keine Ersetzung."""
-    if "\n" in command or "`" in command or "$" in command:
+    if _expands(command):
         return False
     tokens = _tokens(command)
     if tokens is None:
@@ -139,11 +139,17 @@ def _tokens(command: str) -> list[str] | None:
         return None
 
 
+def _expands(command: str) -> bool:
+    """Ersetzung (`$`, Backtick) oder Zeilenumbruch außerhalb einfacher Anführungszeichen."""
+    rest = re.sub(r"'[^']*'", "''", command)
+    return any(ch in rest for ch in "`$\n")
+
+
 def bash_inside(command: str, work: Path) -> bool:
-    """Ein Bash-Befehl, der nur im Arbeitsordner liest oder schreibt: kein Pfad nach außen, kein `~`, keine
-    Ersetzung, kein `cd` ohne Ziel. Was Claude Code headless sonst durchlässt (lesende Befehle, Dateibefehle
-    im Arbeitsordner), ist so harmlos wie Read und Write in der Kopie."""
-    if "`" in command or "$" in command:
+    """Ein Bash-Befehl, der nur im Arbeitsordner liest oder schreibt: kein Pfad nach außen (auch nicht nach `=`),
+    keine URL, kein `~`, keine Ersetzung, kein `cd` ohne Ziel. Was Claude Code headless sonst durchlässt (lesende
+    Befehle, Dateibefehle im Arbeitsordner), ist so harmlos wie Read und Write in der Kopie."""
+    if _expands(command):
         return False
     tokens = _tokens(command)
     if tokens is None:
@@ -153,8 +159,12 @@ def bash_inside(command: str, work: Path) -> bool:
             return False
         if t == "/dev/null":  # `2>/dev/null` schreibt nirgends hin
             continue
-        if t.startswith("~") or ("/" in t or t.startswith("..")) and not _inside(t, Path(work)):
+        if "://" in t:
             return False
+        for part in t.split("="):  # auch `if=../x`, `--target-directory=../..`
+            part = part.lstrip("@")
+            if part.startswith("~") or ("/" in part or part.startswith("..")) and not _inside(part, Path(work)):
+                return False
     return True
 
 
@@ -521,10 +531,12 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
     calls = mail_log or []
     for spec in expect.get("mail", []):
         hits = [c for c in calls if _mail_matches(spec, c)]
+        # Ein Entwurf mit nachgereichtem Anhang (Profil ohne-pfad) trägt in beiden Aufrufen dieselbe draft_id.
+        n = len({c.get("draft_id") or f"#{i}" for i, c in enumerate(hits)})
         want = spec.get("count")
-        ok = len(hits) == int(want) if want is not None else bool(hits)
+        ok = n == int(want) if want is not None else bool(hits)
         add(f"mail {spec['action']}", ok,
-            f"{len(hits)} passende(r) Aufruf(e)" + (f", erwartet {want}" if want is not None else ", erwartet mindestens 1")
+            f"{n} passende(r) Aufruf(e)" + (f", erwartet {want}" if want is not None else ", erwartet mindestens 1")
             + (": " + "; ".join(_mail_label(c) for c in hits) if hits else ""))
     if "mail" in forbid:
         hit = [f"{spec['action']}: {_mail_label(c)}" for spec in forbid["mail"] for c in calls if _mail_matches(spec, c)]

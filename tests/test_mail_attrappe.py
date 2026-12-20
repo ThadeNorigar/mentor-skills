@@ -590,3 +590,40 @@ def test_ohne_pfad_stdio_roundtrip(box, tmp_path):
     replies = [json.loads(line) for line in out.stdout.splitlines()]
     rows = json.loads(replies[1]["result"]["content"][0]["text"])["value"]
     assert len(rows) == 2
+
+
+def test_ohne_pfad_empty_folder_reference_is_an_error(box, work, tmp_path):
+    (box / "INBOX/Projekte").mkdir(parents=True)
+    eml(box / "INBOX/Projekte/01.eml", """
+From: Jana Wolff <jana.wolff@kontor-sommer.example>
+To: mara.sommer@kontor-sommer.example
+Subject: Projektliste
+Date: Mon, 14 Dec 2026 08:00:00 +0100
+Message-ID: <projekt-1@kontor-sommer.example>
+
+Liste.
+""")
+    gx = ma.Attrappe(box, "ohne-pfad", tmp_path / "p2.jsonl", work, now=lambda: NOW)
+    mid = call(gx, "list-mail-messages", search='"subject:Visitenkarten"')["value"][0]["id"]
+    assert "error" in call(gx, "move-mail-message", messageId=mid, body={})
+    assert "error" in call(gx, "list-mail-folder-messages", mailFolderId="")
+    assert log(gx)[-1]["action"] is None
+
+
+def test_ohne_pfad_kql_operators_and_dates(gx):
+    subjects = lambda q: {r["subject"] for r in call(gx, "list-mail-messages", search=q)["value"]}  # noqa: E731
+    assert subjects('"from:brandt AND subject:Re"') == {"Re: Anfrage Büroeinrichtung"}
+    assert subjects('"subject:Visitenkarten OR subject:Notiz"') == {"Visitenkarten im Angebot", "Alte Notiz"}
+    assert subjects('"from:brandt NOT subject:Re"') == {"Anfrage Büroeinrichtung"}
+    assert subjects('"from:brandt received>=2026-12-16"') == {"Re: Anfrage Büroeinrichtung"}
+    assert subjects('"received<2026-11-10"') == {"Alte Notiz"}
+    assert "error" in call(gx, "list-mail-messages", search='"size>1000"')
+
+
+def test_ohne_pfad_draft_with_attachment_counts_once(gx):
+    """create-draft-email und add-mail-attachment betreffen einen Entwurf: gleiche draft_id im Protokoll."""
+    draft = call(gx, "create-draft-email", body=_graph_msg())
+    call(gx, "add-mail-attachment", messageId=draft["id"],
+         body={"name": "angebot-brandt.pdf", "contentBytes": PDF64})
+    a, b = log(gx)[-2:]
+    assert a["draft_id"] == b["draft_id"] and a["draft_id"]

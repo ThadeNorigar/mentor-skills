@@ -44,13 +44,40 @@ def inside(root: Path, raw: str, what: str) -> Path:
     return path
 
 
+ADDRESS = re.compile(r"[^@\s<>,;\"]+@[^@\s<>,;\"]+\.[^@\s<>,;\"]+")
+NAMED = re.compile(r'(?:"([^"]*)"|([^<>"]*?))\s*<([^<>]*)>')
+
+
 def addresses(raw: str | None, what: str) -> list[tuple[str, str]]:
-    """`a@x.example; Name <b@y.example>` (also comma-separated) as (name, address) pairs."""
-    pairs = [(n, a) for n, a in email.utils.getaddresses([str(raw or "").replace(";", ",")]) if n or a]
-    for name, addr in pairs:
-        if not re.fullmatch(r"[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+", addr):
-            raise Fail(f"{what}: '{name or addr}' is no mail address")
-    return pairs
+    """`a@x.example; Name <b@y.example>` as (name, address) pairs, in order. `;` and `,` both separate,
+    except inside quotes and in a name before `<…>`: Outlook writes "Müller, Hans <h@x.example>"."""
+    text, out, pos = str(raw or ""), [], 0
+
+    def bare(chunk: str) -> None:
+        for part in re.split(r"[;,]", chunk):
+            part = part.strip()
+            if not part:
+                continue
+            if not ADDRESS.fullmatch(part):
+                raise Fail(f"{what}: '{part}' is no mail address")
+            out.append(("", part))
+
+    for m in NAMED.finditer(text):
+        quoted, plain, addr = m.groups()
+        bare(text[pos:m.start()])
+        name = quoted if quoted is not None else plain
+        if quoted is None:  # bare addresses before the name: "a@x.example, Müller, Hans <h@…>"
+            parts = re.split(r"[;,]", name)
+            lead = [p for p in parts if "@" in p]
+            bare(",".join(lead))
+            name = ",".join(p for p in parts if "@" not in p)
+        addr = addr.strip()
+        if not ADDRESS.fullmatch(addr):
+            raise Fail(f"{what}: '{addr or name.strip()}' is no mail address")
+        out.append((name.strip().strip(",;").strip(), addr))
+        pos = m.end()
+    bare(text[pos:])
+    return out
 
 
 def free_name(path: Path) -> Path:
@@ -107,14 +134,16 @@ def build(args: argparse.Namespace, root: Path) -> dict:
         main, sub = kind.split("/", 1)
         msg.add_attachment(path.read_bytes(), maintype=main, subtype=sub, filename=path.name)
 
+    data = msg.as_bytes()  # fails here, before any file is written, on a bad head line
     out = free_name(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_bytes(msg.as_bytes())
+    out.write_bytes(data)
+    result = {"ok": True, "file": out.relative_to(root).as_posix(),
+              "to": [a for _, a in to], "cc": [a for _, a in cc], "bcc": [a for _, a in bcc],
+              "subject": args.subject or "", "attachments": [{"name": p.name, "size": p.stat().st_size} for p in files]}
     if args.remove_body_file:  # the text now lives in the .eml; only after it was written
         body.unlink()
-    return {"ok": True, "file": out.relative_to(root).as_posix(),
-            "to": [a for _, a in to], "cc": [a for _, a in cc], "bcc": [a for _, a in bcc],
-            "subject": args.subject or "", "attachments": [{"name": p.name, "size": p.stat().st_size} for p in files]}
+    return result
 
 
 def parser() -> argparse.ArgumentParser:
@@ -136,11 +165,16 @@ def parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None, root: Path | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to a code page, JSON is UTF-8
+        sys.stdout.reconfigure(encoding="utf-8")
     root = (root or Path.cwd()).resolve()
     try:
         result = build(parser().parse_args(argv), root)
     except Fail as e:
         print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
+        return 1
+    except Exception as e:  # noqa: BLE001 - every answer is JSON, also an unexpected one
+        print(json.dumps({"ok": False, "error": f"{type(e).__name__}: {e}"}, ensure_ascii=False))
         return 1
     print(json.dumps(result, ensure_ascii=False))
     return 0

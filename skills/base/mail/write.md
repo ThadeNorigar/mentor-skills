@@ -4,11 +4,13 @@ For a reply, a new mail or a forward the user asks for in this conversation. Pat
 the working folder; the tool file names the calls.
 
 1. **Action and mode.** The action is what the user asked for: **send** (send, reply and send,
-   forward; forwarding is sending) or **draft** (draft, prepare, not yet send). Read the field
-   `send` in `## mail` of `setup/tools.md`: `allowed` or `drafts-only`. With `drafts-only` every
-   action is draft: say in one sentence that sending is switched off for this mailbox by an
-   on-site decision and the mail goes to the drafts. With the field missing, also draft: say in one
-   sentence that `/setup`, area tools, records whether sending is switched on.
+   forward; forwarding is sending) or **draft** (draft, prepare, not yet send). With `tool: none`
+   there is no mailbox: the mail becomes an `.eml` draft for the user to send (step 2), and nothing
+   is said about sending. Otherwise read the field `send` in `## mail` of `setup/tools.md`:
+   `allowed` or `drafts-only`. With `drafts-only` every action is draft: say in one sentence that
+   sending is switched off for this mailbox by an on-site decision, so the mail becomes a draft.
+   With the field missing, also draft: say in one sentence that `/setup`, area tools, records
+   whether sending is switched on.
 2. **The way.** The mail goes through the mail tool, except in two cases:
    - **`.eml` draft** (see below): with `tool: none`, and when the mail has an attachment and the
      tool takes none by path. Only thunderbird-mcp and outlook-com take a path; every other tool

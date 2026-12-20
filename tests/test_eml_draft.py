@@ -140,3 +140,43 @@ def test_script_only_uses_the_standard_library():
     head = SCRIPT.read_text(encoding="utf-8")
     assert "dependencies = []" in head
     assert ed.main is not None
+
+
+# --- Befunde aus dem Review (qnb.5) ----------------------------------------------------------
+
+
+def test_unexpected_errors_are_json_too(work):
+    """Auch ein unerwarteter Fehler kommt als JSON, damit der Skill ihn in einem Satz nennen kann."""
+    (work / "latin1.txt").write_bytes("Grüße".encode("latin-1"))
+    code, res = run(work, "--to", "t.brandt@brandt-moebel.example", "--subject", "A", "--body-file", "latin1.txt",
+                    "--out", "a.eml")
+    assert code == 1 and res["ok"] is False and res["error"]
+    code, res = run(work, "--to", "t.brandt@brandt-moebel.example", "--subject", "A\nB", "--body", "x", "--out", "b.eml")
+    assert code == 1 and res["ok"] is False
+    assert not list(work.glob("*.eml"))
+
+
+def test_body_file_that_is_also_attached_survives_until_the_answer(work):
+    code, res = run(work, "--to", "t.brandt@brandt-moebel.example", "--subject", "A", "--body-file", "text.txt",
+                    "--remove-body-file", "--attach", "text.txt", "--out", "a.eml")
+    assert code == 0 and res["attachments"][0]["name"] == "text.txt"
+    assert len(list(work.glob("*.eml"))) == 1
+
+
+@pytest.mark.parametrize("raw, want", [
+    ("Müller, Hans <h.mueller@x.example>", [("Müller, Hans", "h.mueller@x.example")]),
+    ("a@x.example, Müller, Hans <h.mueller@x.example>; b@y.example",
+     [("", "a@x.example"), ("Müller, Hans", "h.mueller@x.example"), ("", "b@y.example")]),
+    ('"Wolff; Jana" <jana.wolff@kontor-sommer.example>, Brandt <t.brandt@brandt-moebel.example>',
+     [("Wolff; Jana", "jana.wolff@kontor-sommer.example"), ("Brandt", "t.brandt@brandt-moebel.example")]),
+    ("t.brandt@brandt-moebel.example;jana.wolff@kontor-sommer.example",
+     [("", "t.brandt@brandt-moebel.example"), ("", "jana.wolff@kontor-sommer.example")]),
+])
+def test_outlook_style_names_with_comma(raw, want):
+    assert ed.addresses(raw, "--to") == want
+
+
+def test_name_with_comma_lands_in_the_head_line(work):
+    _, res = run(work, "--to", "Müller, Hans <h.mueller@x.example>", "--subject", "A", "--body", "x", "--out", "a.eml")
+    assert res["ok"] and res["to"] == ["h.mueller@x.example"]
+    assert parse(work / "a.eml")["To"].addresses[0].display_name == "Müller, Hans"
