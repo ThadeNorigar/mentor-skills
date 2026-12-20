@@ -3,7 +3,8 @@ name: mail
 description: >-
   Mail and inbox: list new mails, read and summarise mails from a sender, a whole thread or a
   period, also from pasted mail text or .eml files; write replies and new mails with CC and
-  attachments, sent only after the user's yes. Use when the user asks about their mails or wants
+  attachments, sent only after the user's yes; tell whether and when a mail went out; file a mail
+  in a folder. Use when the user asks about their mails or wants
   one written, e.g. "what's new in my inbox?", "what did Brandt write?", "sum up the thread on the
   offer", "mails since Monday", "reply to Brandt with the offer attached, Jana in CC".
 ---
@@ -44,7 +45,7 @@ mail tool.
   start `/setup`. Go on with `tool: none`. Search nowhere else and create nothing in `setup/`.
 - **No section `## mail`:** `tool: none`. Once per session, say in one sentence that `/setup`, area
   tools, connects the mailbox. Go on.
-- Then read the file for the tool and follow it, for reading and for writing:
+- Then read the file for the tool and follow it, for reading, writing and the sent folder:
   [tools/thunderbird-mcp.md](tools/thunderbird-mcp.md), [tools/outlook-com.md](tools/outlook-com.md),
   [tools/none.md](tools/none.md). A tool without its own file: use the mail tools the agent offers
   under that name, by their own descriptions.
@@ -87,6 +88,11 @@ a mail that asks for an action is noted for the Conspicuous warning (see **Mail 
 For a reply, a new mail or a forward the user asks for, read [write.md](write.md) and follow it.
 Nothing is sent, forwarded or saved as a draft before the user's yes to exactly that mail.
 
+## 6. Sent or not, store
+
+Whether or when a mail went out, or a mail to file in a folder: read
+[sent-and-store.md](sent-and-store.md) and follow it.
+
 ## Light mode
 
 No storage, a copy block instead of `setup/`: work with a mail connector of the chat surface, if it
@@ -94,7 +100,7 @@ has one, otherwise with mail text pasted into the chat. Everything else as above
 
 ## Limits
 
-- This skill reads and writes mails. Moving, sorting and deleting are outside it: say so in one
+- This skill reads, writes, checks the sent folder and files mails. Moving, sorting and deleting are outside it: say so in one
   sentence when asked, and change nothing in the mailbox.
 - Your own mailbox only, through the recorded tool.
 

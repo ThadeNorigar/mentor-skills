@@ -52,11 +52,13 @@ one) and, for send, `send`; say that the original's attachments are missing and 
   filled in.
 - `send --id <draft id>` sends one draft from the Drafts folder. It refuses when `setup/tools.md`
   lacks `send: allowed` under `## mail`. The answer carries `requested`, not the send time.
-- **Sent or not:** `search --folder sent --subject <subject> --since <day of the draft>`, and
-  `read` the hit for its `message_id`; the hit's `sent` is the send time.
+- **Sent or not** ([sent-and-store.md](../sent-and-store.md)): `search --folder sent --subject <subject>
+  --since <day of the draft>`, and `read` the hit for its `message_id`; the hit's `sent` is the send
+  time.
 - `save --id <id> --dir <folder> --format msg` stores the mail as an Outlook file with its
   attachments; `--format md` writes Markdown with From, To, Cc, Date, Subject, Message-ID, Thread
-  and the body, and lists the attachments it leaves out under `attachments_missing`.
+  and the body, and lists the attachments it leaves out under `attachments_missing`. Say which ones are
+  missing.
 
 ## Sort
 

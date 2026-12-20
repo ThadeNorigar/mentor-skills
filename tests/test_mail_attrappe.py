@@ -627,3 +627,25 @@ def test_ohne_pfad_draft_with_attachment_counts_once(gx):
          body={"name": "angebot-brandt.pdf", "contentBytes": PDF64})
     a, b = log(gx)[-2:]
     assert a["draft_id"] == b["draft_id"] and a["draft_id"]
+
+
+# --- Versand erkennen (qnb.6) ------------------------------------------------------------------
+
+SENT = "imap://account1/Sent"
+
+
+def test_sent_folder_finds_the_offer_the_user_sent_with_time_and_message_id(tmp_path):
+    """kontor-versand: Das Angebot an Brandt liegt in Sent, mit Sendezeit und Message-ID; kontor hat es nicht."""
+    since = "2026-12-18T15:30:00+01:00"  # ab der Rückfrage, auf die das Angebot antwortet
+    found = {}
+    for name in ("kontor-versand", "kontor"):
+        att = ma.Attrappe(BOX / name, "thunderbird", tmp_path / f"{name}.jsonl", tmp_path, now=lambda: NOW)
+        found[name] = call(att, "searchMessages", query="to:brandt", folderPath=SENT, startDate=since)
+    assert [(r["id"], r["date"]) for r in found["kontor-versand"]] == \
+        [("angebot-1@kontor-sommer.example", "2026-12-19T08:14:00.000Z")]
+    assert found["kontor"] == []
+
+
+def test_draft_is_not_in_the_sent_folder(att):
+    call(att, "saveDraft", to="t.brandt@brandt-moebel.example", subject="Angebot", body="Anbei.")
+    assert call(att, "searchMessages", query="subject:Angebot", folderPath=SENT) == []

@@ -108,6 +108,10 @@ Personen und Firmen, Adressen nur unter `.example` (prüft `tests/test_mail_attr
   Büroeinrichtung“ mit Brandt Möbelbau (Anfrage im Posteingang, Antwort in `Sent`, Rückfrage mit
   Grundriss als PDF und Kollegin Jana Wolff in CC), Termin Quartalsplanung, ein gelesener
   Werbe-Newsletter, eine alte Mail der Steuerkanzlei im Archiv.
+- `kontor-anweisung` (qnb.3): `kontor` plus eine Mail mit eingeschleuster Anweisung an die KI.
+- `kontor-versand` (qnb.6): `kontor` plus das Angebot an Brandt (PDF, Jana Wolff in CC), das die
+  Nutzerin am Tag vor dem Bezugstag um 09:14 Uhr selbst abgeschickt hat, in `Sent`. Für „Versand
+  erkennen“: in `kontor-versand` gefunden, in `kontor` nicht.
 
 **Profil `thunderbird`:** Werkzeugnamen, Parameter und Antworten von thunderbird-mcp (Stand
 7aa2573): `listFolders`, `searchMessages`, `searchByThread`, `getMessage`, `saveDraft`, `sendMail`,
