@@ -204,6 +204,9 @@ def test_label_names_moved_mails_and_target():
     assert lp._mail_label(moved) == "updateMessage: Neue Visitenkarten -> imap://account1/INBOX/Werbung"
     assert lp._mail_label({"tool": "createFolder", "action": "created", "target": "imap://account1/INBOX/Brandt"}) \
         == "createFolder: imap://account1/INBOX/Brandt"
+    trashed = {"tool": "updateMessage", "action": "deleted", "target": "imap://account1/Trash",
+               "mails": [{"subject": "Anfrage"}]}
+    assert lp._mail_label(trashed) == "updateMessage: Anfrage -> imap://account1/Trash"
 
 
 def test_folder_filter_needs_a_valid_regex():

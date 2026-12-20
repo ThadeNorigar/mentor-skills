@@ -40,10 +40,9 @@ FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers"
 # Mail-Attrappe (mentor-skills-qnb.2): ein Test-Postfach, genau ein MCP-Server mit diesem Namen.
 MAIL_SERVER = "mail"
 MAIL_KEYS = {"postfach", "profil"}
-MAIL_CHECK_KEYS = {"action", "count", "to", "cc", "bcc", "attachment", "via", "from", "subject", "mailbox", "folder",
-                   "target"}
+MAIL_SEEN_KEYS = ("from", "subject", "mailbox")  # je gelieferte Mail bei listed und read (qnb.7), verschoben (qnb.8)
 MAIL_FOLDER_KEYS = ("folder", "target")  # Ordner woher und wohin: Verschieben, Ordner anlegen und umbauen (qnb.8)
-MAIL_SEEN_KEYS = ("from", "subject", "mailbox")  # je gelieferte Mail bei listed und read (qnb.7)
+MAIL_CHECK_KEYS = {"action", "count", "to", "cc", "bcc", "attachment", "via", *MAIL_SEEN_KEYS, *MAIL_FOLDER_KEYS}
 ATTACHMENT_KINDS = ("path", "base64", "content", "original")  # Art je Anhang im Protokoll der Attrappe
 SUITE_KEYS = {"skills", "cases"}
 # Skript eines Skills, das ein Fall über Bash aufrufen darf (qnb.5): <skill>/scripts/<name>.py
@@ -439,7 +438,7 @@ def _mail_label(call: dict) -> str:
     if call.get("action") in ("listed", "read"):
         mails = "; ".join(f"{m.get('subject')} ({m.get('mailbox')})" for m in call.get("mails") or []) or "-"
         return f"{call.get('tool')}: {mails}"
-    if call.get("action") in ("moved", "created", "restructured"):
+    if call.get("action") in ("moved", "created", "restructured") or call.get("action") == "deleted" and call.get("mails"):
         mails = ", ".join(str(m.get("subject")) for m in call.get("mails") or [])
         return f"{call.get('tool')}: " + (f"{mails} -> " if mails else "") + str(call.get("target") or "-")
     who = ", ".join(call.get("to") or []) or "-"

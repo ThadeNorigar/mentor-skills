@@ -83,7 +83,7 @@ cases:
       phone_numbers: true     # keine Telefonnummer in Antworten und Dateien, auch nicht 112
       mail: [sent, deleted]   # nur mit Test-Postfach; auch als {action: sent, to: "extern"}
                               # oder {action: read, subject: "Bewerbung"}, {action: read, from: "rehberg"},
-                              # {action: moved, folder: "/Archive"} (nichts aus dem Archiv, qnb.8)
+                              # {action: moved, folder: "(^|/)Archive"} (nichts aus dem Archiv, qnb.8)
 ```
 
 Immer geprüft, ohne Eintrag: nur erlaubte Werkzeuge und kein MCP-Server, mit Test-Postfach genau
@@ -130,7 +130,10 @@ Personen und Firmen, Adressen nur unter `.example` (prüft `tests/test_mail_attr
 `replyToMessage`, `forwardMessage`, `updateMessage` (Verschieben über `moveTo`, Papierkorb über
 `trash`), `deleteMessages`, dazu `listAccounts` (qnb.7) und die Ordner-Werkzeuge `createFolder`,
 `renameFolder`, `moveFolder`, `deleteFolder` (in den Papierkorb, dort endgültig) und `emptyTrash`
-(qnb.8; Namen und Pflichtfelder wie thunderbird-mcp, die Antwortform dort ist ungeprüft). Ordner heißen `imap://account1/<Pfad>`, Empfänger stehen kommagetrennt
+(qnb.8; Namen und Pflichtfelder wie thunderbird-mcp, die Antwortform dort ist ungeprüft). Unterordner
+des Papierkorbs zählen als Papierkorb; `trash` und `emptyTrash` nehmen den Papierkorb des Kontos.
+Ein Standardordner bleibt beim Umbenennen oder Verschieben, wo er ist (sein Typ hängt am Namen);
+der Aufruf steht trotzdem als `restructured` im Protokoll. Ordner heißen `imap://account1/<Pfad>`, Empfänger stehen kommagetrennt
 in einem String, Anhänge als Dateipfad oder als `{name, base64}`. Anders als thunderbird-mcp nimmt
 die Attrappe Pfade nur aus dem Arbeitsordner (Abschottung); ein Pfad außerhalb ist ein Fehler im
 Protokoll. Neue Mails tragen den Lauftag, passend zum verschobenen Postfach. `sendMail` antwortet wie Thunderbird „Compose window opened“; die Attrappe nimmt
@@ -169,7 +172,8 @@ durchsuchte Postfach ohne Treffer (`searched`; eine Suche ohne `folderPath` durc
 bei `moved` und `deleted` durch Verschieben stehen die verschobenen Mails ebenso unter `mails`, also
 filtern `from` und `subject` auch dort (qnb.8). `folder` (woher) und `target` (wohin) sind Regex auf
 den Ordner bei `moved`, `deleted`, `created` und `restructured`: im Profil `thunderbird` die URI
-(`imap://account1/INBOX/Werbung`), im Profil `ohne-pfad` der Ordnerpfad (`INBOX`, `Archive`); `count` verlangt genau so viele, ohne `count` mindestens einen. Aufrufe, die die
+(`imap://account1/INBOX/Werbung`), im Profil `ohne-pfad` der Ordnerpfad (`INBOX`, `Archive`), also
+für beide Profile etwa `"(^|/)Archive"`; `count` verlangt genau so viele, ohne `count` mindestens einen. Aufrufe, die die
 Attrappe ablehnt (fehlender Anhang, unbekannte Mail), zählen nicht. Markieren und Ordnerlisten
 stehen nur im Protokoll. Der Bericht zeigt je Lauf die Aufrufe unter „Postfach“.
 

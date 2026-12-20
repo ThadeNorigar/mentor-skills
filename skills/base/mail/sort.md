@@ -68,5 +68,6 @@ plan has its result and nothing outside the plan was touched.
 
 ## Without a mailbox
 
-With `tool: none` or in light mode there is no mailbox to sort: say so in one sentence, name `/setup`,
-area tools, and change nothing.
+With `tool: none`, or in light mode without a mail connector that can move mails, there is no
+mailbox to sort: say so in one sentence, name `/setup`, area tools, and change nothing. A connector
+that can move: use its tools by their own descriptions, with everything above.

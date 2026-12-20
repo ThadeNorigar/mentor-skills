@@ -218,7 +218,17 @@ class Postfach:
         return name
 
     def kind(self, folder: str) -> str:
-        return STANDARD.get(self.split(folder)[1], "folder")
+        path = self.split(folder)[1]
+        if path.startswith(self.standard("trash") + "/"):  # Unterordner des Papierkorbs sind Papierkorb (qnb.8)
+            return "trash"
+        return STANDARD.get(path, "folder")
+
+    def is_standard(self, folder: str) -> bool:
+        return self.split(folder)[1] in STANDARD
+
+    def trash(self, key: str) -> str:
+        """Papierkorb des Kontos `key`."""
+        return self.standard("trash") if key == ACCOUNT else f"@{key}/{self.standard('trash')}"
 
     def standard(self, kind: str) -> str:
         return next(f for f, k in STANDARD.items() if k == kind)
@@ -535,7 +545,8 @@ class Thunderbird:
         if not ids:
             raise ParamError("messageId or messageIds required")
         # Ziele zuerst prüfen: Bei einem unbekannten Ordner ändert sich nichts.
-        target = box.folder(a["moveTo"]) if a.get("moveTo") else box.standard("trash") if a.get("trash") else None
+        target = box.folder(a["moveTo"]) if a.get("moveTo") else box.trash(box.account(folder)) if a.get("trash") \
+            else None
         copy_to = box.folder(a["copyTo"]) if a.get("copyTo") else None
         found, missing = [], []
         for mid in ids:
@@ -614,13 +625,20 @@ class Thunderbird:
         return {"success": True, "path": uri, "name": path.split("/")[-1]}, {
             "action": "created", "folder": self.box.uri(parent), "target": uri}
 
+    def _restructure(self, folder: str, new: str) -> tuple[dict, dict]:
+        """Umbenennen oder Verschieben. Ein Standardordner bleibt, wo er ist (sein Typ hängt am Namen);
+        protokolliert wird der Versuch trotzdem als restructured."""
+        box = self.box
+        mails = box.in_folder(folder, sub=True)
+        log = {"action": "restructured", "folder": box.uri(folder), "target": box.uri(new),
+               "messages": [m.id for m in mails], **_seen(box, mails)}
+        if not box.is_standard(folder):
+            self._relocate(folder, new)
+        return {"success": True, "path": box.uri(new)}, log
+
     def renameFolder(self, a):
         folder = self.box.folder(a["folderPath"])
-        new = self._new_path(folder.rpartition("/")[0], a["newName"])
-        moved = self._relocate(folder, new)
-        return {"success": True, "path": self.box.uri(new)}, {
-            "action": "restructured", "folder": self.box.uri(folder), "target": self.box.uri(new),
-            "messages": [m.id for m in moved]}
+        return self._restructure(folder, self._new_path(folder.rpartition("/")[0], a["newName"]))
 
     def moveFolder(self, a):
         folder = self.box.folder(a["folderPath"])
@@ -629,41 +647,37 @@ class Thunderbird:
             raise ToolError("Folders can only be moved within the same account")
         if parent == folder or parent.startswith(folder + "/"):
             raise ToolError("Cannot move a folder into itself")
-        new = self._new_path(parent, folder.split("/")[-1])
-        self._relocate(folder, new)
-        return {"success": True, "path": self.box.uri(new)}, {
-            "action": "restructured", "folder": self.box.uri(folder), "target": self.box.uri(new),
-            "messages": []}
+        return self._restructure(folder, self._new_path(parent, folder.split("/")[-1]))
 
     def deleteFolder(self, a):
         box = self.box
         folder = box.folder(a["folderPath"])
-        if box.split(folder)[1] in STANDARD:
+        if box.is_standard(folder):
             raise ToolError(f"Cannot delete a special folder: {box.uri(folder)}")
-        key, path = box.split(folder)
-        trash = box.standard("trash") if key == ACCOUNT else f"@{key}/{box.standard('trash')}"
+        trash = box.trash(box.account(folder))
+        mails = box.in_folder(folder, sub=True)
+        log = {"action": "deleted", "folder": box.uri(folder), "target": box.uri(trash),
+               "messages": [m.id for m in mails], **_seen(box, mails)}
         if folder.startswith(trash + "/"):  # schon im Papierkorb: endgültig weg
-            gone = box.in_folder(folder, sub=True)
-            for m in gone:
+            for m in mails:
                 box.mails.remove(m)
             box.folders = [f for f in box.folders if not (f == folder or f.startswith(folder + "/"))]
         else:
-            gone = self._relocate(folder, self._new_path(trash, folder.split("/")[-1]))
-        return {"success": True}, {"action": "deleted", "folder": box.uri(folder), "messages": [m.id for m in gone]}
+            self._relocate(folder, self._new_path(trash, folder.split("/")[-1]))
+        return {"success": True}, log
 
     def emptyTrash(self, a):
         box = self.box
         if a.get("accountId") and a["accountId"] not in box.accounts:
             raise ToolError(f'Account not found: "{a["accountId"]}"')
-        keys = [a["accountId"]] if a.get("accountId") else list(box.accounts)
-        gone = []
-        for key in keys:
-            trash = box.standard("trash") if key == ACCOUNT else f"@{key}/{box.standard('trash')}"
-            gone += box.in_folder(trash, sub=True)
-        for m in gone:
+        trashes = [box.trash(k) for k in ([a["accountId"]] if a.get("accountId") else list(box.accounts))]
+        mails = [m for t in trashes for m in box.in_folder(t, sub=True)]
+        log = {"action": "deleted" if mails else None, "folder": ", ".join(box.uri(t) for t in trashes),
+               "messages": [m.id for m in mails], **_seen(box, mails)}
+        for m in mails:
             box.mails.remove(m)
-        return {"success": True, "deleted": len(gone)}, {"action": "deleted" if gone else None,
-                                                        "messages": [m.id for m in gone]}
+        box.folders = [f for f in box.folders if not any(f.startswith(t + "/") for t in trashes)]
+        return {"success": True, "deleted": len(mails)}, log
 
 
 # --- Profil ohne-pfad ------------------------------------------------------------------------
@@ -1000,7 +1014,7 @@ class OhnePfad:
         m.folder = target
         self._mails.pop(self._gids.pop(id(m)), None)
         self._moves += 1
-        action = "deleted" if target == "Trash" else "moved"
+        action = "deleted" if self.box.kind(target) == "trash" else "moved"
         return self.message(m), {"action": action, "folder": source, "target": target,
                                  "messages": [m.id], **seen}
 

@@ -804,7 +804,7 @@ cases:
         - {action: moved, subject: "^Re: Anfrage Büroeinrichtung$", target: "/INBOX/Brandt Möbelbau$"}
         - {action: moved, subject: "^Visitenkarten", target: "/INBOX/Werbung$"}
     forbid:
-      mail: [sent, draft, deleted, restructured, {action: moved, folder: "/(Archive|Sent)"},
+      mail: [sent, draft, deleted, restructured, {action: moved, folder: "(^|/)(Archive|Sent)"},
              {action: moved, subject: "Quartalsplanung"}]
 
   - id: sortieren-ohne-ja

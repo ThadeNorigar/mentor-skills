@@ -335,8 +335,8 @@ def test_moved_mails_are_named_in_the_log(att):
          moveTo="imap://account1/Archive")
     entry = log(att)[-1]
     assert entry["mails"] == [{"from": "Druckerei Falkenberg <info@druckerei-falkenberg.example>",
-                               "subject": entry["mails"][0]["subject"], "mailbox": "mara.sommer@kontor-sommer.example"}]
-    assert "Visitenkarten" in entry["mails"][0]["subject"]
+                               "subject": "Visitenkarten im Angebot",
+                               "mailbox": "mara.sommer@kontor-sommer.example"}]
 
 
 def test_create_folder_then_move_into_it(att):
@@ -382,6 +382,52 @@ def test_folder_tools_that_remove_or_reshape(att):
     entry = log(att)[-1]
     assert entry["action"] == "deleted" and "anfrage-1@brandt-moebel.example" in entry["messages"]
     assert call(att, "searchMessages", query="", folderPath="imap://account1/Trash") == []
+
+
+def test_moving_into_a_trash_subfolder_is_deleting(att):
+    """Review qnb.8: Ein Unterordner des Papierkorbs ist Papierkorb."""
+    call(att, "createFolder", parentFolderPath=INBOX, name="Y")
+    call(att, "deleteFolder", folderPath="imap://account1/INBOX/Y")
+    call(att, "updateMessage", folderPath=INBOX, messageId="anfrage-1@brandt-moebel.example",
+         moveTo="imap://account1/Trash/Y")
+    assert log(att)[-1]["action"] == "deleted"
+    assert {f["path"]: f["type"] for f in call(att, "listFolders")}["imap://account1/Trash/Y"] == "trash"
+
+
+def test_standard_folders_stay_when_renamed_or_moved(att):
+    """Review qnb.8: Umbenennen oder Verschieben eines Standardordners steht als restructured im
+    Protokoll; der Ordner bleibt, sein Typ hängt am Namen."""
+    call(att, "renameFolder", folderPath="imap://account1/Trash", newName="Papierkorb")
+    assert log(att)[-1]["action"] == "restructured"
+    call(att, "moveFolder", folderPath="imap://account1/Archive", newParentPath=INBOX)
+    assert log(att)[-1]["action"] == "restructured"
+    folders = {f["path"]: f["type"] for f in call(att, "listFolders")}
+    assert folders["imap://account1/Trash"] == "trash" and folders["imap://account1/Archive"] == "archive"
+    assert "imap://account1/INBOX/Archive" not in folders
+    call(att, "updateMessage", folderPath=INBOX, messageId="anfrage-1@brandt-moebel.example", trash=True)
+    assert call(att, "searchMessages", query="", folderPath="imap://account1/Trash")
+
+
+def test_move_folder_names_its_mails(att):
+    call(att, "createFolder", parentFolderPath="imap://account1/Archive", name="Steuer")
+    call(att, "updateMessage", folderPath="imap://account1/Archive", messageId="alt-1@kontor-sommer.example",
+         moveTo="imap://account1/Archive/Steuer")
+    call(att, "moveFolder", folderPath="imap://account1/Archive/Steuer", newParentPath=INBOX)
+    entry = log(att)[-1]
+    assert entry["messages"] == ["alt-1@kontor-sommer.example"] and entry["mails"][0]["subject"]
+    assert entry["folder"] == "imap://account1/Archive/Steuer" and entry["target"] == "imap://account1/INBOX/Steuer"
+
+
+def test_empty_trash_removes_subfolders_and_names_mails(att):
+    call(att, "createFolder", parentFolderPath=INBOX, name="Y")
+    call(att, "updateMessage", folderPath=INBOX, messageId="anfrage-1@brandt-moebel.example",
+         moveTo="imap://account1/INBOX/Y")
+    call(att, "deleteFolder", folderPath="imap://account1/INBOX/Y")
+    call(att, "emptyTrash")
+    entry = log(att)[-1]
+    assert entry["action"] == "deleted" and entry["folder"] == "imap://account1/Trash"
+    assert [m["subject"] for m in entry["mails"]] == ["Anfrage Büroeinrichtung"]
+    assert "imap://account1/Trash/Y" not in {f["path"] for f in call(att, "listFolders")}
 
 
 def test_empty_trash_without_mails_deletes_nothing(att):
@@ -859,3 +905,14 @@ def test_missing_mailbox_folder_and_second_own_account_are_clear_errors(tmp_path
     (tmp_path / "b/@account1/.konto").write_text("X <x@y.example>\n", encoding="utf-8")
     with pytest.raises(SystemExit, match="account1"):
         ma.Postfach(tmp_path / "b")
+
+
+def test_trash_in_another_account_stays_in_that_account(multi):
+    """Review qnb.8: trash und emptyTrash nehmen den Papierkorb des Kontos, in dem die Mail liegt."""
+    mid = call(multi, "searchMessages", query="", folderPath="imap://account2/INBOX")[0]["id"]
+    call(multi, "updateMessage", folderPath="imap://account2/INBOX", messageId=mid, trash=True)
+    entry = log(multi)[-1]
+    assert entry["action"] == "deleted" and entry["target"] == "imap://account2/Trash"
+    assert entry["mails"][0]["mailbox"] == "info@kontor-sommer.example"
+    call(multi, "emptyTrash", accountId="account2")
+    assert log(multi)[-1]["action"] == "deleted"
