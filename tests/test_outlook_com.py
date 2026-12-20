@@ -198,6 +198,20 @@ def test_search_sent_folder_by_recipient_and_subject_since(box):
     assert [m["sent"] for m in out["mails"]] == ["2026-12-15T11:00:00"]
 
 
+def test_search_period_over_all_folders(box):
+    code, out = box.run("search", "--since", "2026-12-15", "--until", "2026-12-18")
+    assert [m["subject"] for m in out["mails"]] == ["AW: AW: Anfrage Büroeinrichtung", "AW: Anfrage Büroeinrichtung"]
+
+
+def test_search_shared_mailbox_only_when_named(box):
+    code, out = box.run("search", "--from", "Ober")
+    assert code == 0 and out["mails"] == []
+    code, out = box.run("search", "--from", "Ober", "--mailbox", "info@kontor-sommer.example")
+    assert [m["subject"] for m in out["mails"]] == ["Frage zu Öffnungszeiten"]
+    code, out = box.run("search", "--from", "Ober", "--mailbox", "chef@kontor-sommer.example")
+    assert code == 1 and "chef@kontor-sommer.example" in out["error"]
+
+
 def test_search_needs_a_criterion(box):
     code, out = box.run("search")
     assert code == 1 and "--from" in out["error"]

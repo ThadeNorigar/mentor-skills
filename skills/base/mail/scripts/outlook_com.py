@@ -196,14 +196,26 @@ class Mailbox:
                 return inherited
         return "other"
 
-    def walk(self):
+    def walk(self, mailboxes=None):
+        """Mail folders of every mailbox, or only of the named ones (store display names)."""
         def down(folder):
             for sub in folder.Folders:
                 if sub.DefaultItemType == OL_MAIL_ITEM:
                     yield sub
                     yield from down(sub)
-        for store in self.ns.Stores:
+        stores = list(self.ns.Stores)
+        if mailboxes is not None:
+            wanted = {m.lower() for m in mailboxes}
+            unknown = wanted - {s.DisplayName.lower() for s in stores}
+            if unknown:
+                raise Fail(f"mailbox {', '.join(sorted(unknown))} not found; the command folders lists them")
+            stores = [s for s in stores if s.DisplayName.lower() in wanted]
+        for store in stores:
             yield from down(store.GetRootFolder())
+
+    def own(self) -> str:
+        """Display name of the user's own mailbox: the store of the default inbox."""
+        return self.ns.GetDefaultFolder(DEFAULT_FOLDERS["inbox"]).Store.DisplayName
 
     def folder(self, name: str | None):
         name = (name or "inbox").strip()
@@ -311,13 +323,17 @@ def cmd_list(box, args, root):
 def cmd_search(box, args, root):
     parts = [dasl_like(fields, value) for fields, value in
              ((FROM_FIELDS, args.sender), (TO_FIELDS, args.to), (SUBJECT_FIELDS, args.subject)) if value]
-    if not parts:
-        raise Fail("search needs --from, --to or --subject")
     since, until = period(args)
-    folders = [box.folder(args.folder)] if args.folder else [f for f in box.walk() if box.kind(f) not in NO_SEARCH]
+    if not parts and not since and not until:
+        raise Fail("search needs --from, --to, --subject, --since or --until")
+    if args.folder:
+        folders = [box.folder(args.folder)]
+    else:
+        mailboxes = [box.own(), *args.mailbox]
+        folders = [f for f in box.walk(mailboxes) if box.kind(f) not in NO_SEARCH]
     found = []
     for folder in folders:
-        found += box.restrict(folder, since, until, dasl=" AND ".join(parts))
+        found += box.restrict(folder, since, until, dasl=" AND ".join(parts) or None)
     return newest_first(box, found, args.max)
 
 
@@ -338,7 +354,7 @@ def cmd_thread(box, args, root):
     else:
         via = "topic"
         topic = anchor.ConversationTopic.replace("'", "''")
-        for folder in box.walk():
+        for folder in box.walk([anchor.Parent.Store.DisplayName]):
             if box.kind(folder) not in NO_SEARCH:
                 found += box.restrict(folder, dasl=f"\"{TOPIC_FIELD}\" = '{topic}'")
         if anchor.ConversationID:
@@ -576,6 +592,8 @@ def parser() -> Parser:
     cmd.add_argument("--to")
     cmd.add_argument("--subject")
     cmd.add_argument("--folder", help="one folder; default all except trash, junk, drafts, outbox")
+    cmd.add_argument("--mailbox", action="append", default=[],
+                     help="also search this mailbox (display name from folders); default only the own one")
     period_options(cmd)
 
     for name, help_text in (("thread", "every mail of the conversation, oldest first"),

@@ -43,7 +43,7 @@ mail tool.
 - **No section `## mail`:** `tool: none`. Once per session, say in one sentence that `/setup`, area
   tools, connects the mailbox. Go on.
 - Then read the file for the tool and follow it: [tools/thunderbird-mcp.md](tools/thunderbird-mcp.md),
-  [tools/none.md](tools/none.md). A tool without its own file: use the mail tools the agent offers
+  [tools/outlook-com.md](tools/outlook-com.md), [tools/none.md](tools/none.md). A tool without its own file: use the mail tools the agent offers
   under that name, by their own descriptions.
 - **Tool recorded, but its tools are absent in this session:** say in one sentence that the mailbox
   is not connected right now, and go on with `tool: none`.

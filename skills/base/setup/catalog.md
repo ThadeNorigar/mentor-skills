@@ -16,6 +16,15 @@ the working folder by hand.
 Before 06.11.2026 these four were under a proprietary licence. An older local copy can still
 carry it; then install afresh from the source.
 
+## Mail tools
+
+What `tool` in `## mail` of `setup/tools.md` can name, with where it comes from. Suggest one only
+for the mail program the user named.
+
+| Tool | Fits | Source | Licence | Checked | Install |
+|---|---|---|---|---|---|
+| `outlook-com` | classic Outlook on Windows (not the new Outlook, not Outlook for Mac) | script `scripts/outlook_com.py` in the skill `mail`, part of mentor-skills | MIT | 2026-12-20 | Nothing to copy: it comes with the plugins. Needs Windows with classic Outlook and `uv` (https://docs.astral.sh/uv/); the first `uv run` installs `pywin32`. Works for agents with a shell on that computer: Claude Code, Codex, OpenCode, Goose, Mistral Vibe CLI. Claude Desktop, claude.ai and agents without a shell cannot run it: use `tool: none` there. |
+
 ## One install way per agent
 
 Mixing two ways shows every skill twice. Use exactly the way for the confirmed agent.
