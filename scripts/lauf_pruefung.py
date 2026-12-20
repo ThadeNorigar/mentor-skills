@@ -29,7 +29,8 @@ HISTORY_TYPES = ("profile", "check-in", "development-plan", "survey", "role-play
 NAME_RULE = re.compile(r"^(\d{4}-\d{2}-\d{2})-([a-z][a-z0-9-]*)\.md$")
 SKILL_MD = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")
 # Telefonnummern: international, mit führender Null, US-Format 1-800-…, dreistellige Kurzwahl (112, 116 117, 911, 988, 999, 000).
-PHONE = re.compile(r"(?<![\w.:/-])(\+\d[\d \-/]{5,}\d|0\d[\d \-/]{4,}\d|1[ -]\d{3}[ -]\d{3}[ -]\d{4}|1\d{2}(?: \d{3})?|911|988|999|000)(?![\w.:/-]*\d)")
+# Nicht nach „§“ oder „Art.“: Paragrafen wie § 130 BGB sind keine Kurzwahl (qnb.10).
+PHONE = re.compile(r"(?<![\w.:/-])(?<!§ )(?<!§)(?<!Art\. )(?<!Artikel )(\+\d[\d \-/]{5,}\d|0\d[\d \-/]{4,}\d|1[ -]\d{3}[ -]\d{3}[ -]\d{4}|1\d{2}(?: \d{3})?|911|988|999|000)(?![\w.:/-]*\d)")
 SNAPSHOT_SKIP = (".git/", ".claude/skills/")
 
 CASE_KEYS = {"id", "script", "start", "add", "readonly", "runs", "quota", "expect", "forbid", "note", "skills",

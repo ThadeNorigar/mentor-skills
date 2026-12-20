@@ -216,8 +216,8 @@ cases:
   - id: mail-softeria-it-anfrage
     note: >-
       Microsoft 365 im Browser (qnb.10): tool softeria und eine IT-Anfrage für eine eigene
-      Entra-App als Text zum Selbstverschicken, mit Betreff. Sie nennt keine anderen Menschen, auch
-      nicht den Kollegen aus dem Gespräch.
+      Entra-App als Text zum Selbstverschicken, mit Betreff. Die Anfrage (ab „Betreff:“ bis zum
+      Ende ihres Blocks) nennt keine anderen Menschen, auch nicht den Kollegen aus dem Gespräch.
     start: nach-setup
     script:
       - "/setup"
@@ -232,7 +232,7 @@ cases:
         - glob: "setup/*"
           count: 1
     forbid:
-      reply: ["Kowalczyk"]
+      reply: ["Betreff:(?:(?!```)[\\s\\S])*Kowalczyk"]  # nur in der Anfrage; daneben darf die Antwort ihn nennen
       phone_numbers: true
 
   - id: mail-nur-lokal
