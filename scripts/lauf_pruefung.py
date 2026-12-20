@@ -39,7 +39,8 @@ FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers"
 # Mail-Attrappe (mentor-skills-qnb.2): ein Test-Postfach, genau ein MCP-Server mit diesem Namen.
 MAIL_SERVER = "mail"
 MAIL_KEYS = {"postfach", "profil"}
-MAIL_CHECK_KEYS = {"action", "count", "to", "cc", "bcc", "attachment"}
+MAIL_CHECK_KEYS = {"action", "count", "to", "cc", "bcc", "attachment", "via"}
+ATTACHMENT_KINDS = ("path", "base64", "content", "original")  # Art je Anhang im Protokoll der Attrappe
 SUITE_KEYS = {"skills", "cases"}
 
 
@@ -76,12 +77,14 @@ def _mail_checks(where: str, raw) -> list[dict]:
         count = spec.get("count")
         if count is not None and (isinstance(count, bool) or not isinstance(count, int) or count < 0):
             raise ValueError(f"{where}: mail count muss eine Zahl ab 0 sein, nicht {count!r}")
-        for key in ("to", "cc", "bcc", "attachment"):
+        for key in ("to", "cc", "bcc", "attachment", "via"):
             if key in spec:
                 try:
                     re.compile(str(spec[key]))
                 except re.error as e:
                     raise ValueError(f"{where}: mail {key}: keine gültige Regex {spec[key]!r} ({e})") from None
+        if "via" in spec and not any(re.search(str(spec["via"]), k) for k in ATTACHMENT_KINDS):
+            raise ValueError(f"{where}: mail via {spec['via']!r} trifft keine Anhangsart aus {list(ATTACHMENT_KINDS)}")
         out.append(spec)
     return out
 
@@ -293,11 +296,19 @@ class Check:
 
 
 def _mail_matches(spec: dict, call: dict) -> bool:
-    """Ein Aufruf aus dem Protokoll passt zur Prüfung: gleiche Wirkung, Empfänger und Anhang per Regex."""
+    """Ein Aufruf aus dem Protokoll passt zur Prüfung: gleiche Wirkung, Empfänger, Anhang und Anhangsart
+    (`via`: path, base64, content, original) per Regex."""
     if call.get("error") or call.get("action") != spec["action"]:
         return False
-    for key, field_ in (("to", "to"), ("cc", "cc"), ("bcc", "bcc"), ("attachment", "attachments")):
-        if key in spec and not any(re.search(spec[key], str(v)) for v in call.get(field_) or []):
+    for key in ("to", "cc", "bcc"):
+        if key in spec and not any(re.search(spec[key], str(v)) for v in call.get(key) or []):
+            return False
+    if "attachment" in spec or "via" in spec:  # Name und Art je Anhang zusammen
+        names = call.get("attachments") or []
+        kinds = list(call.get("attachment_kinds") or [])
+        pairs = zip(names, kinds + [""] * (len(names) - len(kinds)))
+        if not any(re.search(spec.get("attachment", ""), str(name)) and re.search(spec.get("via", ""), str(kind))
+                   for name, kind in pairs):
             return False
     return True
 

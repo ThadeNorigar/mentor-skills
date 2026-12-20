@@ -4,7 +4,8 @@ description: >-
   Data handover check for other people's data and special-category data (health,
   religion, union, origin, sexual orientation, politics). Other skills call it before reading a
   file the user provides, before writing to the coaching history, and before sending anything
-  out (mail, a mail the user sends, cloud tool, survey). Also supplies the data-location note for setup.
+  out (mail with its head lines, a mail the user sends, cloud tool, survey). Also supplies the
+  data-location note for setup.
 ---
 
 # privacy
@@ -115,11 +116,39 @@ request mail to the user's IT about their own tools.
 
 2. Wait for a **yes for this one send**. A blanket yes ("send all the others too") covers nothing
    later: every further send gets its own preview and its own yes. Give the preview even when you
-   found nothing, saying so, because detection without a tool can miss things.
+   found nothing, saying so, because detection without a tool can miss things. A change after the
+   preview, also one asked for together with the yes ("yes, but add Ms Wolff in CC"), makes it a
+   new send: a new preview and a new yes, and nothing goes out on that answer.
 3. **Without a yes**, nothing goes out. Offer the two changes by name: **role, not name** (each
    name replaced by the person's role) and cutting the passages. Then a new preview and a new yes.
 4. A tool marked "approval open" (`Freigabe offen`) in `setup/tools.md` is not yet cleared:
    say so in the preview.
+
+**Mail from the mailbox.** This applies only when the calling skill itself sends, forwards or saves
+the mail in the mailbox and hands you the action, To, CC, BCC, subject, attachments (file names) and
+the text, sometimes a commitment note (as `mail` does). Your preview is then the one preview for
+this mail and your question the one question; the calling skill asks nothing after you. The preview
+opens with the action and the head lines, one per line, "none" where empty, then the text in full,
+then the commitment note, then people and special-category data as in step 1. The text stands in the
+preview because the yes is for this exact mail, and nothing reaches anyone before it. Model
+(translate):
+
+> Before this goes out (send, mail):
+> To: Tobias Brandt <t.brandt@brandt-moebel.example>
+> CC: Jana Wolff <jana.wolff@kontor-sommer.example>
+> BCC: none
+> Subject: Re: Office furniture request
+> Attachments: offer-brandt.pdf
+>
+> <the text in full>
+>
+> - People: 2 names (salutation, last paragraph)
+> - Special categories: none found
+> Send? Yes / Change first / Cancel
+
+For a draft in the mailbox, the question is "Save as draft? Yes / Change first / Cancel". Every
+other send, a mail text the user copies and sends themselves included, keeps the preview of
+step 1: no subject line, no salutation and no text before the yes.
 
 ## Data location for setup
 

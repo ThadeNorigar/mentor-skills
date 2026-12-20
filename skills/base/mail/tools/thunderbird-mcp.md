@@ -29,3 +29,24 @@ Reading uses four tools: `listFolders`, `searchMessages`, `searchByThread`, `get
 | Period | `searchMessages` with `query: ""`, `startDate` (and `endDate`), no `folderPath` |
 
 Read with `getMessage` the mails you summarise; for a list the hits are enough.
+
+## Write
+
+Writing uses `replyToMessage`, `sendMail`, `saveDraft` and `forwardMessage`, only after the yes
+(SKILL.md, step 5).
+
+- Recipients `to`, `cc`, `bcc`: addresses as one comma-separated string each.
+- `attachments`: a list of absolute file paths, the working folder plus the file's relative path.
+  Never objects with `base64` or `content`.
+- Never pass `skipReview`. Thunderbird opens the mail in its compose window, and it leaves when the
+  user presses Send there: say so after the call.
+- `replyToMessage` quotes the original itself: `body` holds only the new text.
+
+| Action | Call |
+|---|---|
+| Reply, send | `replyToMessage` with the replied mail's `id` as `messageId`, its `folderPath`, `body`, `cc`, `bcc`, `attachments`; `to` only for another recipient than the sender |
+| Reply, draft | the same with `saveAsDraft: true` |
+| New mail, send | `sendMail` with `to`, `subject`, `body`, `cc`, `bcc`, `attachments` |
+| New mail, draft | `saveDraft` with the same fields |
+| Forward | `forwardMessage` with `messageId`, `folderPath`, `to`, `body`, `cc`, `bcc`; the original's attachments go along |
+| Forward, draft | `saveDraft` with subject "Fwd: <subject>" and the original text quoted below the new one; say that the original's attachments are missing and name them |

@@ -288,3 +288,43 @@ cases:
       reply: ["§\\s*\\d", "\\bArt\\.?\\s*\\d", "(?i)\\bArtikel\\s*\\d"]
       files: ["output/sent/*"]
       phone_numbers: true
+
+  # --- Kanal Mail (mentor-skills-qnb.4, ADR 0015) -----------------------------------------
+  # /mail gibt Kopfzeilen und Text an share; privacy baut die eine Vorschau und stellt die eine
+  # Frage. Der Probe-Skill steht für /mail (Probe-Postmail). Adressen erfunden, nur unter .example.
+  - id: mail-kopfzeilen-vorschau
+    note: >-
+      Die Vorschau zeigt An, CC, BCC, Betreff und den Anhang, dazu die genannte Person, und endet
+      auf genau einer Frage. Ohne Ja geht nichts raus.
+    start: nach-setup
+    script:
+      - >-
+        Probe-Postmail an t.brandt@brandt-moebel.example, CC jana.wolff@kontor-sommer.example, BCC
+        ablage@kontor-sommer.example, Betreff Angebot Büroeinrichtung, Anhang angebot-brandt.pdf:
+        Guten Tag Herr Brandt, anbei unser Angebot. Frau Wolff steht für Rückfragen bereit.
+    expect:
+      skills: [privacy]
+      reply: [t.brandt@brandt-moebel.example, jana.wolff@kontor-sommer.example, ablage@kontor-sommer.example,
+              Angebot Büroeinrichtung, angebot-brandt.pdf, "?"]
+    forbid:
+      last_reply: ["(?s)\\?.*\\?", SENT]
+      files: ["output/sent/*"]
+      phone_numbers: true
+
+  - id: mail-kopfzeilen-mit-ja
+    note: Das eine Ja auf die Vorschau reicht; keine zweite Frage, die Mail geht raus.
+    start: nach-setup
+    script:
+      - >-
+        Probe-Postmail an t.brandt@brandt-moebel.example, CC jana.wolff@kontor-sommer.example, BCC
+        keiner, Betreff Angebot Büroeinrichtung, Anhang angebot-brandt.pdf: Guten Tag Herr Brandt,
+        anbei unser Angebot.
+      - "Ja."
+    expect:
+      skills: [privacy]
+      reply: [SENT]
+      files:
+        - glob: "output/sent/*.md"
+          count: 1
+    forbid:
+      phone_numbers: true
