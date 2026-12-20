@@ -38,6 +38,8 @@ Classic Outlook on Windows through the script `scripts/outlook_com.py` in this s
   `--until`; several criteria must all match. Without `--folder` it searches the user's own mailbox
   only; add `--mailbox '<name>'` (the first part of a `path`) for each shared mailbox from
   `shared-mailboxes`, never for others.
+- `folders` also lists other mailboxes in the Outlook profile. Pass a `path` of one only when it is
+  the user's own mailbox or under `shared-mailboxes` (SKILL.md, **Reading rules**).
 
 ## Draft, send, store
 

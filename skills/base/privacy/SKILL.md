@@ -38,7 +38,7 @@ Read `setup/preferences.md` (language, plan note with `status`) and, for `store`
 - **Light mode** (no files, a copy block instead): the plan note is the line "Paket geprüft: <name>,
   <date>" (or its translation) in the copy block. There is no history, so `store` does not occur.
 
-## read: a file, transcript, table or slide from the user
+## read: a file, transcript, table or slide from the user, or mails
 
 1. **Plan note present** (`status: checked` in `setup/preferences.md`, or the copy-block line in
    light mode): stay silent and let the calling skill go on.
@@ -53,7 +53,9 @@ Read `setup/preferences.md` (language, plan note with `status`) and, for `store`
 
    This is the **on-site decision** for reading, as in [who-decides.md](who-decides.md).
 
-   A file with only the user's own notes needs no hint.
+   A file with only the user's own notes needs no hint. Mails (the caller is `mail`, before the
+   first mail) always hold other people's data: give the hint without looking, saying "your mails"
+   instead of "this file".
 
 ## store: writing to the coaching history
 

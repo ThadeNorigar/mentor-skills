@@ -27,6 +27,8 @@ Teams. Transkript als .docx herunterladen und hier ablegen.
 
 tool: thunderbird-mcp
 send: allowed
+shared-mailboxes: none
+reading-rules: none
 decided-by: GF, 2026-12-01
 
 ## installed-skills

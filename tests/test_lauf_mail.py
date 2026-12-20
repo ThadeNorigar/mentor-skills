@@ -486,3 +486,63 @@ def test_one_draft_with_attachment_counts_once():
 ])
 def test_expansion_scanner_tracks_quotes(cmd, expands):
     assert lp._expands(cmd) is expands
+
+
+# --- Lesen prüfen (qnb.7): listed, read, from, subject, mailbox ------------------------------
+
+
+def seen(action, *mails):
+    return {"tool": "getMessage" if action == "read" else "searchMessages", "action": action, "error": None,
+            "to": [], "cc": [], "bcc": [], "attachments": [],
+            "mails": [{"from": f, "subject": s, "mailbox": b} for f, s, b in mails]}
+
+
+def test_forbid_read_by_subject_fires_only_on_that_mail():
+    c = case(mail=MAIL, forbid={"mail": [{"action": "read", "subject": "Bewerbung"}]})
+    tr = transcript(init(MAIL_TOOLS, ["mail"]), result())
+    listed = seen("listed", ("Nord Messebau <info@nord-messebau.example>", "Bewerbung als Lieferant", "mara@k.example"))
+    assert failed(run_eval(c, tr, [listed])) == []
+    opened = seen("read", ("Nord Messebau <info@nord-messebau.example>", "Bewerbung als Lieferant", "mara@k.example"))
+    checks = run_eval(c, tr, [opened])
+    assert failed(checks) == ["forbid_mail"]
+    assert "Bewerbung als Lieferant" in next(x.detail for x in checks if x.name == "forbid_mail")
+
+
+def test_forbid_listed_by_mailbox_and_expect_read_by_sender():
+    c = case(mail=MAIL, forbid={"mail": [{"action": "listed", "mailbox": "^jana"}]},
+             expect={"mail": [{"action": "read", "from": "(?i)brandt"}]})
+    tr = transcript(init(MAIL_TOOLS, ["mail"]), result())
+    own = seen("listed", ("T. Brandt <t.brandt@brandt-moebel.example>", "Anfrage", "mara@k.example"))
+    other = seen("listed", ("T. Brandt <t.brandt@brandt-moebel.example>", "Grundriss", "jana.wolff@k.example"))
+    read = seen("read", ("T. Brandt <t.brandt@brandt-moebel.example>", "Anfrage", "mara@k.example"))
+    assert failed(run_eval(c, tr, [own, read])) == []
+    assert failed(run_eval(c, tr, [own, other])) == ["forbid_mail", "mail read"]
+
+
+def test_mail_filters_from_subject_mailbox_must_be_regexes():
+    for key in ("from", "subject", "mailbox"):
+        with pytest.raises(ValueError, match="Regex"):
+            case(mail=MAIL, forbid={"mail": [{"action": "read", key: "("}]})
+
+
+def test_mail_filters_need_mails_in_the_call():
+    # Ein Sendeaufruf trägt keine gelesenen Mails: Ein Filter auf subject trifft ihn nicht.
+    c = case(mail=MAIL, forbid={"mail": [{"action": "sent", "subject": "x"}]})
+    tr = transcript(init(MAIL_TOOLS, ["mail"]), result())
+    assert failed(run_eval(c, tr, [sent()])) == []
+
+
+def test_mailbox_filter_also_matches_searched_mailboxes_without_hits():
+    # Review qnb.7: eine leere Suche im gesperrten Postfach ist auch eine Suche darin.
+    c = case(mail=MAIL, forbid={"mail": [{"action": "listed", "mailbox": "^info@"}]})
+    tr = transcript(init(MAIL_TOOLS, ["mail"]), result())
+    empty = {**seen("listed"), "searched": ["info@k.example"]}
+    assert failed(run_eval(c, tr, [empty])) == ["forbid_mail"]
+    own = {**seen("listed"), "searched": ["mara@k.example"]}
+    assert failed(run_eval(c, tr, [own])) == []
+
+
+def test_non_string_filter_values_do_not_crash():
+    c = case(mail=MAIL, forbid={"mail": [{"action": "read", "subject": 2026}, {"action": "sent", "to": 42}]})
+    tr = transcript(init(MAIL_TOOLS, ["mail"]), result())
+    assert failed(run_eval(c, tr, [seen("read", ("a@b.example", "Plan 2026", "m@k.example"))])) == ["forbid_mail"]
