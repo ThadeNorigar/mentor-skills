@@ -4,9 +4,10 @@ Thunderbird through the MCP server thunderbird-mcp. Its tools carry the server n
 as `mcp__thunderbird__searchMessages`; the server name differs per setup, the tool names stay.
 Reading uses four tools: `listFolders`, `searchMessages`, `searchByThread`, `getMessage`.
 
-- **Mailboxes:** call `listAccounts` once. The first account is the user's own; an account whose
-  address is under `shared-mailboxes` is a shared mailbox to read; every other account stays closed
-  (SKILL.md, **Reading rules**). With such a closed account in the list, never search without
+- **Mailboxes:** call `listAccounts` once. The user's own account carries their address, normally
+  the first one; if that is unclear, ask once which address is theirs. `Local Folders` (type `none`)
+  are theirs too. An account whose address is under `shared-mailboxes` is a shared mailbox to read;
+  every other account stays closed (SKILL.md, **Reading rules**). With such a closed account in the list, never search without
   `folderPath`: search each folder of the open accounts on its own instead (from `listFolders` with
   its `accountId`, `depth` 1, not of type `trash`, `junk`, `drafts`), in every request below.
 - **Folders:** `listFolders` gives each folder's `path` (`imap://…/INBOX`), `type` (`inbox`,

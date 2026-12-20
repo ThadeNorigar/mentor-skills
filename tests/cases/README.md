@@ -159,7 +159,8 @@ der danach mit `send-draft-message` hinausgeht, steht als `draft` und als `sent`
 und `list-mail-folder-messages`) und `read` (geöffnet: `getMessage`, `get-mail-message`). Filter `to`, `cc`, `bcc`, `attachment` sind Regex auf je eine Adresse oder einen
 Dateinamen, `via` auf die Art je Anhang (`path`, `base64`, `content`, `original` beim Weiterleiten);
 `from`, `subject` und `mailbox` (Adresse des Postfachs) sind Regex auf je eine gelieferte Mail bei
-`listed` und `read`, mehrere davon an derselben Mail; `count` verlangt genau so viele, ohne `count` mindestens einen. Aufrufe, die die
+`listed` und `read`, mehrere davon an derselben Mail; `mailbox` allein trifft bei `listed` auch jedes
+durchsuchte Postfach ohne Treffer (`searched`; eine Suche ohne `folderPath` durchsucht alle Konten); `count` verlangt genau so viele, ohne `count` mindestens einen. Aufrufe, die die
 Attrappe ablehnt (fehlender Anhang, unbekannte Mail), zählen nicht. Markieren und Ordnerlisten
 stehen nur im Protokoll. Der Bericht zeigt je Lauf die Aufrufe unter „Postfach“.
 

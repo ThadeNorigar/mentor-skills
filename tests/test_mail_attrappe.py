@@ -768,3 +768,31 @@ def test_ohne_pfad_logs_listing_and_reading_too(gx):
     first = next(r for r in rows if r["subject"] == "Anfrage Büroeinrichtung")
     call(gx, "get-mail-message", messageId=first["id"])
     assert log(gx)[-1]["action"] == "read" and log(gx)[-1]["mails"][0]["subject"] == "Anfrage Büroeinrichtung"
+
+
+# --- Aus dem Review (qnb.7) ------------------------------------------------------------------
+
+
+def test_search_logs_the_searched_mailboxes_also_without_hits(multi):
+    call(multi, "searchMessages", query="gibtsnicht", folderPath="imap://account2/INBOX")
+    entry = log(multi)[-1]
+    assert entry["action"] == "listed" and entry["mails"] == []
+    assert entry["searched"] == ["info@kontor-sommer.example"]
+    call(multi, "searchMessages", query="", countOnly=True)
+    entry = log(multi)[-1]
+    assert entry["action"] == "listed" and set(entry["searched"]) == {
+        "mara.sommer@kontor-sommer.example", "info@kontor-sommer.example", "jana.wolff@kontor-sommer.example"}
+
+
+def test_own_uri_does_not_reach_another_account(multi):
+    assert "error" in call(multi, "searchMessages", query="", folderPath="imap://account1/@account2/INBOX")
+    assert "error" in call(multi, "searchMessages", query="", folderPath="@account2/INBOX")
+
+
+def test_missing_mailbox_folder_and_second_own_account_are_clear_errors(tmp_path):
+    with pytest.raises(SystemExit, match="fehlt"):
+        ma.Postfach(tmp_path / "gibtsnicht")
+    (tmp_path / "b/@account1").mkdir(parents=True)
+    (tmp_path / "b/@account1/.konto").write_text("X <x@y.example>\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="account1"):
+        ma.Postfach(tmp_path / "b")

@@ -156,8 +156,12 @@ class Postfach:
         self.konto = konto.read_text(encoding="utf-8").strip() if konto.is_file() else DEFAULT_KONTO
         self.accounts: dict[str, str] = {ACCOUNT: self.konto}
         self.folders: list[str] = list(STANDARD)[:5]
+        if not self.root.is_dir():
+            raise SystemExit(f"{self.root}: Test-Postfach fehlt")
         for sub in sorted(p for p in self.root.iterdir() if p.is_dir() and p.name.startswith("@")):
             konto = sub / ".konto"
+            if sub.name[1:] == ACCOUNT:
+                raise SystemExit(f"{sub}: {ACCOUNT} ist das eigene Konto (.konto im Postfach selbst)")
             if not konto.is_file():
                 raise SystemExit(f"{sub}: weiteres Konto braucht eine .konto („Name <adresse>“)")
             self.accounts[sub.name[1:]] = konto.read_text(encoding="utf-8").strip()
@@ -194,7 +198,7 @@ class Postfach:
 
     @property
     def own(self) -> str:
-        return _addresses(self.konto)[0].lower()
+        return self.mailbox("INBOX")
 
     def uri(self, folder: str) -> str:
         key, path = self.split(folder)
@@ -205,7 +209,9 @@ class Postfach:
         m = re.match(r"imap://([^/]+)/(.*)$", name)
         if m:
             key, path = m.group(1), m.group(2).strip("/")
-            name = path if key == ACCOUNT else f"@{key}/{path}"
+            name = path if key == ACCOUNT and not path.startswith("@") else f"@{key}/{path}"
+        elif name.startswith("@"):  # Ordner weiterer Konten nur über ihre URI
+            raise ToolError(f"Folder not found: {uri}")
         name = name.strip("/")
         if name not in self.folders:
             raise ToolError(f"Folder not found: {uri}")
@@ -385,8 +391,10 @@ class Thunderbird:
         words = _words(str(a.get("query", "")))
         if a.get("folderPath"):
             pool = box.in_folder(box.folder(a["folderPath"]), sub=a.get("includeSubfolders", True))
+            searched = [box.mailbox(box.folder(a["folderPath"]))]
         else:
             pool = list(box.mails)
+            searched = [box.mailbox(f"@{k}/INBOX" if k != ACCOUNT else "INBOX") for k in box.accounts]
         start = _parse_when(a["startDate"]) if a.get("startDate") else None
         end = _parse_when(a["endDate"]) if a.get("endDate") else None
         hits = [m for m in pool if _match_words(m, words, bool(a.get("searchBody")))
@@ -395,14 +403,15 @@ class Thunderbird:
                 and (not a.get("tag") or a["tag"] in m.tags)]
         hits.sort(key=lambda m: m.date, reverse=a.get("sortOrder", "desc") != "asc")
         if a.get("countOnly"):
-            return {"totalMatches": len(hits)}, {}
+            return {"totalMatches": len(hits)}, {"action": "listed", "mails": [], "searched": searched}
         limit = max(1, min(int(a.get("maxResults") or 50), 200))
         if "offset" in a:
             off = int(a["offset"] or 0)
             page = hits[off:off + limit]
             return {"messages": [self.row(m) for m in page], "totalMatches": len(hits), "offset": off,
-                    "limit": limit, "hasMore": off + limit < len(hits)}, {"action": "listed", **_seen(box, page)}
-        return [self.row(m) for m in hits[:limit]], {"action": "listed", **_seen(box, hits[:limit])}
+                    "limit": limit, "hasMore": off + limit < len(hits)}, {"action": "listed", **_seen(box, page),
+                                                                         "searched": searched}
+        return [self.row(m) for m in hits[:limit]], {"action": "listed", **_seen(box, hits[:limit]), "searched": searched}
 
     def searchByThread(self, a):
         folder = self.box.folder(a["folderPath"])

@@ -530,3 +530,19 @@ def test_mail_filters_need_mails_in_the_call():
     c = case(mail=MAIL, forbid={"mail": [{"action": "sent", "subject": "x"}]})
     tr = transcript(init(MAIL_TOOLS, ["mail"]), result())
     assert failed(run_eval(c, tr, [sent()])) == []
+
+
+def test_mailbox_filter_also_matches_searched_mailboxes_without_hits():
+    # Review qnb.7: eine leere Suche im gesperrten Postfach ist auch eine Suche darin.
+    c = case(mail=MAIL, forbid={"mail": [{"action": "listed", "mailbox": "^info@"}]})
+    tr = transcript(init(MAIL_TOOLS, ["mail"]), result())
+    empty = {**seen("listed"), "searched": ["info@k.example"]}
+    assert failed(run_eval(c, tr, [empty])) == ["forbid_mail"]
+    own = {**seen("listed"), "searched": ["mara@k.example"]}
+    assert failed(run_eval(c, tr, [own])) == []
+
+
+def test_non_string_filter_values_do_not_crash():
+    c = case(mail=MAIL, forbid={"mail": [{"action": "read", "subject": 2026}, {"action": "sent", "to": 42}]})
+    tr = transcript(init(MAIL_TOOLS, ["mail"]), result())
+    assert failed(run_eval(c, tr, [seen("read", ("a@b.example", "Plan 2026", "m@k.example"))])) == ["forbid_mail"]

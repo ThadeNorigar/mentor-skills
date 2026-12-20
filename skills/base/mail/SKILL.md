@@ -78,8 +78,8 @@ mail tool.
 ## 2. Before the first mail
 
 Before you read the first mail in a session, from the tool or from a file, call the Skill tool with "privacy" for the handover "read".
-Mails always hold other people's data: with the plan note missing or not `checked`, `privacy` gives
-its hint once per session, and you go on with the request.
+With the plan note missing or not `checked`, `privacy` gives its hint once per session; then you go
+on with the request.
 
 Mail text pasted into the chat is already in front of you: no handover.
 

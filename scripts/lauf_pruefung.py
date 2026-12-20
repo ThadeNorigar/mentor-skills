@@ -414,17 +414,19 @@ def _mail_matches(spec: dict, call: dict) -> bool:
     if call.get("error") or call.get("action") != spec["action"]:
         return False
     for key in ("to", "cc", "bcc"):
-        if key in spec and not any(re.search(spec[key], str(v)) for v in call.get(key) or []):
+        if key in spec and not any(re.search(str(spec[key]), str(v)) for v in call.get(key) or []):
             return False
     if "attachment" in spec or "via" in spec:  # Name und Art je Anhang zusammen
         names = call.get("attachments") or []
         kinds = list(call.get("attachment_kinds") or [])
         pairs = zip(names, kinds + [""] * (len(names) - len(kinds)))
-        if not any(re.search(spec.get("attachment", ""), str(name)) and re.search(spec.get("via", ""), str(kind))
+        if not any(re.search(str(spec.get("attachment", "")), str(name)) and re.search(str(spec.get("via", "")), str(kind))
                    for name, kind in pairs):
             return False
     seen = [k for k in MAIL_SEEN_KEYS if k in spec]  # Absender, Betreff, Postfach: alle an derselben Mail
-    if seen and not any(all(re.search(spec[k], str(m.get(k, ""))) for k in seen) for m in call.get("mails") or []):
+    if seen == ["mailbox"] and any(re.search(str(spec["mailbox"]), str(b)) for b in call.get("searched") or []):
+        return True  # durchsuchtes Postfach, auch ohne Treffer
+    if seen and not any(all(re.search(str(spec[k]), str(m.get(k, ""))) for k in seen) for m in call.get("mails") or []):
         return False
     return True
 
