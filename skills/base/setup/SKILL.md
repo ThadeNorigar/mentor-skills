@@ -38,7 +38,7 @@ Look at `setup/`: no files there means **first run**, files there mean **second 
      create a folder, `mentor` is a good name, open the agent there and start `/setup` again.
      End.
    - **Yes:** go on.
-4. **Tools.** Five questions; the first filters the answers you offer for the other four.
+4. **Tools.** Six questions; the first filters the answers you offer for the other five.
    1. Cloud: only local / I can approve cloud tools myself / IT must approve them. Before the answers,
       say that approving a cloud tool is for the data protection officer to decide, or the
       management if there is none, with the reason from the cloud tool pattern in
@@ -48,6 +48,8 @@ Look at `setup/`: no files there means **first run**, files there mean **second 
    3. Spreadsheets.
    4. Notes and knowledge.
    5. Meetings.
+   6. Mail: which mail program or mail access the user works with. Record it as `tool` in the
+      section `## mail` (values under Files); none or unsure gives `tool: none`.
    - **IT must approve:** give a short request mail as plain text for the user to send
      themselves: subject line, which tool, what for, that the data stays with the company's
      provider. It names no other people. Record `approval: open`; until then the user works
@@ -123,7 +125,7 @@ Look at `setup/`: no files there means **first run**, files there mean **second 
 The write attempt failed: this is a chat without storage.
 
 1. Say in one sentence that there is no storage here.
-2. Ask the cloud question and the four tool questions from step 4.
+2. Ask the cloud question and the five tool questions from step 4.
 3. Call the Skill tool with "ai-access" with the args "light mode". It returns the line
    "Paket geprüft: <name>, <date>" (translated) or the missing point.
 4. Give one fenced block to copy into the project instructions, **under 15 lines**:
@@ -179,9 +181,18 @@ approval-date: <YYYY-MM-DD, only with granted>
 ## forms
 <only if the user named a forms tool>
 
+## mail
+tool: thunderbird-mcp | softeria | outlook-com | connector-m365 | connector-gmail | codex-gmail | codex-outlook | none
+
 ## installed-skills
 - <name>: <source>, <licence>, checked <date>, <install way>, installed <date>
 ```
+
+`tool` in `## mail`, by what the user works with: Thunderbird, or any IMAP or Exchange mailbox
+read in Thunderbird: `thunderbird-mcp`. Classic Outlook on Windows: `outlook-com`. Microsoft 365
+in the browser or the new Outlook: `softeria`; in claude.ai with the Microsoft 365 connector:
+`connector-m365`. Gmail: `connector-gmail` in claude.ai, `codex-gmail` in Codex. Outlook in Codex:
+`codex-outlook`. Without the section, `mail` works with `tool: none`.
 
 **`setup/templates.md`**: heading `# Templates`, the prose note, then one line per file
 `templates/<file>: <purpose>; used by <skill>`, or "no templates".

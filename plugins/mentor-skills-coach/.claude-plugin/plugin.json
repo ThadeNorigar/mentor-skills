@@ -1,6 +1,6 @@
 {
   "name": "mentor-skills-coach",
-  "description": "Self-coaching for executives: baseline, development plan, weekly check-in, role play and stakeholder survey, carried by pushback. Includes the shared base (setup, AI access, privacy, escalation).",
+  "description": "Self-coaching for executives: baseline, development plan, weekly check-in, role play and stakeholder survey, carried by pushback. Includes the shared base (setup, AI access, privacy, escalation, mail).",
   "version": "0.1.0",
   "author": { "name": "Adrian Philipp" },
   "license": "MIT",

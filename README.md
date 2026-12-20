@@ -21,7 +21,7 @@ asks four questions and names one package. Then install the skills for that agen
 way again.
 
 **Two skill sets, each works on its own:** coach and personal assistant. Each brings the base skills
-(`setup`, `ai-access`, `privacy`, `escalation`). If you add the second set later, run its command;
+(`setup`, `ai-access`, `privacy`, `escalation`, `mail`). If you add the second set later, run its command;
 the base stays installed once.
 
 | Agent | Way | Status |
@@ -75,13 +75,13 @@ Customize > Plugins > Add > Add marketplace `ThadeNorigar/mentor-skills`, then i
 Coach only:
 
 ```
-npx skills add ThadeNorigar/mentor-skills -g -a codex -s setup ai-access privacy escalation coach baseline check-in development-plan pushback role-play stakeholder-survey -y
+npx skills add ThadeNorigar/mentor-skills -g -a codex -s setup ai-access privacy escalation mail coach baseline check-in development-plan pushback role-play stakeholder-survey -y
 ```
 
 Assistant only:
 
 ```
-npx skills add ThadeNorigar/mentor-skills -g -a codex -s setup ai-access privacy escalation assistant data document minutes presentation talk-to-ai tasks -y
+npx skills add ThadeNorigar/mentor-skills -g -a codex -s setup ai-access privacy escalation mail assistant data document minutes presentation talk-to-ai tasks -y
 ```
 
 Both:
@@ -159,13 +159,13 @@ sees the entry points as skills after all and could start them by itself.
 Coach only:
 
 ```
-npx skills add ThadeNorigar/mentor-skills -g -a mistral-vibe -s setup ai-access privacy escalation coach baseline check-in development-plan pushback role-play stakeholder-survey -y
+npx skills add ThadeNorigar/mentor-skills -g -a mistral-vibe -s setup ai-access privacy escalation mail coach baseline check-in development-plan pushback role-play stakeholder-survey -y
 ```
 
 Assistant only:
 
 ```
-npx skills add ThadeNorigar/mentor-skills -g -a mistral-vibe -s setup ai-access privacy escalation assistant data document minutes presentation talk-to-ai tasks -y
+npx skills add ThadeNorigar/mentor-skills -g -a mistral-vibe -s setup ai-access privacy escalation mail assistant data document minutes presentation talk-to-ai tasks -y
 ```
 
 Both:
@@ -181,13 +181,13 @@ Puts the skills into `~/.vibe/skills`. How to call an entry point there is untes
 In your working folder. Coach only:
 
 ```
-npx skills add ThadeNorigar/mentor-skills -a kiro-cli -s setup ai-access privacy escalation coach baseline check-in development-plan pushback role-play stakeholder-survey -y
+npx skills add ThadeNorigar/mentor-skills -a kiro-cli -s setup ai-access privacy escalation mail coach baseline check-in development-plan pushback role-play stakeholder-survey -y
 ```
 
 Assistant only:
 
 ```
-npx skills add ThadeNorigar/mentor-skills -a kiro-cli -s setup ai-access privacy escalation assistant data document minutes presentation talk-to-ai tasks -y
+npx skills add ThadeNorigar/mentor-skills -a kiro-cli -s setup ai-access privacy escalation mail assistant data document minutes presentation talk-to-ai tasks -y
 ```
 
 Both:
