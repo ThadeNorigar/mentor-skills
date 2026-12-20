@@ -411,6 +411,9 @@ def test_all_case_files_load():
             assert (ROOT / "tests/fixtures/start" / c["start"]).is_dir(), f"{f.name}/{c['id']}: start fehlt"
             for a in c["add"]:
                 assert (ROOT / "tests/fixtures/add" / a).is_dir(), f"{f.name}/{c['id']}: add {a} fehlt"
+            if c["mail"]:
+                box = ROOT / "tests/fixtures/postfach" / c["mail"]["postfach"]
+                assert box.is_dir(), f"{f.name}/{c['id']}: Test-Postfach fehlt"
         for s in suite["skills"] or []:
             assert (ROOT / s / "SKILL.md").is_file(), f"{f.name}: Skill {s} fehlt"
 

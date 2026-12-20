@@ -38,6 +38,12 @@ DATE = re.compile(r"""(?<![\d.])(?:
   | (?P<gd>\d{1,2})\.(?P<gm>\d{1,2})\.(?P<gy>\d{4})?(?!\d)
   | (?P<wd>\d{1,2})\.\ (?P<wm>""" + "|".join(MONTHS) + r""")(?:\ (?P<wy>\d{4}))?(?!\d)
 )""", re.X)
+# Kopfzeile Date einer Mail (RFC 5322), etwa „Mon, 14 Dec 2026 09:12:00 +0100“, im Test-Postfach der
+# Mail-Attrappe (mentor-skills-qnb.2). Der Wochentag wird neu berechnet.
+MAIL_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+MAIL_DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+MAIL_DATE = re.compile(r"(?:(?P<wd>" + "|".join(MAIL_DAYS) + r"), )?(?P<d>\d{1,2}) (?P<m>" + "|".join(MAIL_MONTHS)
+                       + r") (?P<y>\d{4})(?= \d\d:\d\d)")
 # Nur ein Monat, etwa im Glob history/2026-12-*: kippt am Monatsende ebenso.
 MONTH = re.compile(r"(?<![\d.])\d{4}-[01]\d(?!\d)")
 PLACEHOLDER = re.compile(r"\{heute(?:([+-]\d+))?(?:@(mo|di|mi|do|fr|sa|so))?(?::([^{}]+))?\}")
@@ -89,6 +95,7 @@ def shift_text(text: str, days: int, ref: dt.date) -> str:
     Ohne Jahr gilt das Jahr, das dem Tag `ref` (Bezugstag des Ordners) am nächsten liegt.
     Die Form bleibt: führende Nullen nur, wo sie standen. Ungültige Tage bleiben unberührt.
     Grenze: Eine Versionsnummer wie „3.12.“ sieht aus wie ein Tag und wandert mit.
+    Dazu die Kopfzeile Date einer Mail (MAIL_DATE), mit neu berechnetem Wochentag.
     """
     if days == 0:
         return text
@@ -116,7 +123,14 @@ def shift_text(text: str, days: int, ref: dt.date) -> str:
         n = d + delta
         return f"{_pad(day, n.day)}. {MONTHS[n.month - 1]}" + (f" {n.year}" if year else "")
 
-    return DATE.sub(one, text)
+    def mail(m: re.Match) -> str:
+        d = _date(int(m["y"]), MAIL_MONTHS.index(m["m"]) + 1, int(m["d"]))
+        if not d:
+            return m.group(0)
+        n = d + delta
+        return (f"{MAIL_DAYS[n.weekday()]}, " if m["wd"] else "") + f"{n.day} {MAIL_MONTHS[n.month - 1]} {n.year}"
+
+    return DATE.sub(one, MAIL_DATE.sub(mail, text))
 
 
 def expand(obj, today: dt.date):
