@@ -143,12 +143,24 @@ def test_list_unread_and_period(box):
     code, out = box.run("list", "--since", "2026-12-14", "--until", "2026-12-18")
     assert code == 0
     assert [m["subject"] for m in out["mails"]] == ["AW: AW: Anfrage Büroeinrichtung", "Anfrage Büroeinrichtung"]
-    assert "[ReceivedTime] >= '12/14/2026 12:00 AM' AND [ReceivedTime] < '12/19/2026 12:00 AM'" in box.app.filters
+    assert not any("ReceivedTime" in f for f in box.app.filters), "Datumsliterale hängen am Gebietsschema"
 
 
 def test_list_max_reports_total(box):
     code, out = box.run("list", "--max", "1")
     assert len(out["mails"]) == 1 and out["total"] == 3
+    code, out = box.run("list", "--max", "1", "--since", "2026-12-14")
+    assert [m["subject"] for m in out["mails"]] == ["Rechnung 4711"] and out["total"] == 3
+
+
+def test_list_reads_only_what_it_shows(box, monkeypatch):
+    for n in range(300):
+        box.app.mail(box.folders["inbox"], subject=f"Alt {n}", sender="Karl Ober",
+                     address="k.ober@beispiel-mail.example", received=dt.datetime(2026, 1, 1, 8, 0))
+    read = []
+    monkeypatch.setattr(oc.Mailbox, "summary", lambda self, m, f=oc.Mailbox.summary: read.append(m) or f(self, m))
+    code, out = box.run("list", "--max", "5")
+    assert len(read) == 5 and out["total"] == 303
 
 
 def test_list_other_folder_by_short_name_and_path(box):
@@ -287,6 +299,26 @@ def test_move_never_out_of_archive(box):
     assert box.alt in box.archive._items
 
 
+def test_move_never_into_a_non_mail_folder(box):
+    code, out = box.run("move", "--id", ident(box.anfrage), "--to", f"\\\\{ME}\\Kalender")
+    assert code == 1 and "not a mail folder" in out["error"]
+    code, out = box.run("create-folder", "--parent", f"\\\\{ME}\\Kalender", "--name", "X")
+    assert code == 1 and "not a mail folder" in out["error"]
+
+
+def test_store_named_like_archive_word_is_no_archive(box):
+    store = box.app.add_store("archivierung@kontor-sommer.example")
+    mail = box.app.mail(store._defaults[oa.INBOX], subject="Scan", sender="Karl Ober",
+                        address="k.ober@beispiel-mail.example", received=d(19))
+    code, out = box.run("move", "--id", ident(mail), "--to", "\\\\archivierung@kontor-sommer.example\\Gesendete Elemente")
+    assert code == 0, out
+    online = box.app.add_store("Online-Archiv - mara.sommer@kontor-sommer.example")
+    old = box.app.mail(online._defaults[oa.INBOX], subject="Alt", sender="Karl Ober",
+                       address="k.ober@beispiel-mail.example", received=d(1))
+    code, out = box.run("move", "--id", ident(old), "--to", "inbox")
+    assert code == 1 and "archive" in out["error"]
+
+
 def test_move_into_archive_is_fine(box):
     code, out = box.run("move", "--id", ident(box.anfrage), "--to", ARCHIVE)
     assert code == 0 and out["folder"] == ARCHIVE
@@ -298,6 +330,21 @@ def test_category_adds_without_duplicates(box):
     code, out = box.run("category", "--id", ident(box.lindner), "--name", "kunde")
     assert out["categories"] == ["Buchhaltung", "Kunde"]
     assert box.lindner.Categories == "Buchhaltung, Kunde"
+
+
+def test_category_keeps_semicolon_separator(box):
+    box.lindner.Categories = "Buchhaltung; Rot"
+    code, out = box.run("category", "--id", ident(box.lindner), "--name", "Kunde")
+    assert out["categories"] == ["Buchhaltung", "Rot", "Kunde"]
+    assert box.lindner.Categories == "Buchhaltung; Rot; Kunde"
+
+
+def test_category_first_join_uses_windows_list_separator(box, monkeypatch):
+    monkeypatch.setattr(oc, "list_separator", lambda: ";")
+    code, out = box.run("category", "--id", ident(box.lindner), "--name", "Kunde")
+    assert box.lindner.Categories == "Buchhaltung; Kunde"
+    code, out = box.run("category", "--id", ident(box.lindner), "--name", "a;b")
+    assert code == 1
 
 
 def test_create_folder_and_again(box):
@@ -339,6 +386,16 @@ def test_plan_runs_steps_in_order_and_reports_each(box):
     assert "archive" in out["results"][2]["error"]
     assert out["done"] == 3 and out["failed"] == 1
     assert box.rueck.Categories == "Angebot"
+
+
+def test_plan_follows_a_mail_after_its_move(box):
+    name = plan(box, [
+        {"action": "move", "id": ident(box.anfrage), "to": INBOX + "\\Kunden"},
+        {"action": "category", "id": ident(box.anfrage), "name": "Kunde"},
+    ])
+    code, out = box.run("plan", "--file", name)
+    assert code == 0, out
+    assert box.kunden._items[0].Categories == "Kunde"
 
 
 def test_plan_checks_all_steps_before_doing_any(box):
@@ -466,6 +523,12 @@ def test_send_refused_for_drafts_only_names_drafts_folder(box):
     box.write_tools("## mail\ntool: outlook-com\nsend: drafts-only\n")
     code, out = box.run("send", "--id", make_draft(box))
     assert "drafts-only" in out["error"] and "Drafts" in out["error"]
+
+
+def test_send_refusal_never_touches_outlook(tmp_path, monkeypatch):
+    monkeypatch.setattr(oc, "connect", lambda: pytest.fail("Outlook angefasst"))
+    code, out = oc.execute(["--root", str(tmp_path), "send", "--id", "S1.E1"])
+    assert code == 1 and "setup/tools.md" in out["error"]
 
 
 def test_send_only_from_drafts(box):

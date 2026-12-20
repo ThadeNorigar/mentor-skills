@@ -60,7 +60,8 @@ Classic Outlook on Windows through the script `scripts/outlook_com.py` in this s
 - A sort plan runs in one call: write the steps to a JSON file in the working folder and run
   `plan --file <file>`. Each step is one of
   `{"action": "create-folder", "parent": …, "name": …}`, `{"action": "move", "id": …, "to": …}`,
-  `{"action": "category", "id": …, "name": …}`, in order under `"steps"`. The answer gives each
-  step's result; a failed step does not stop the others.
-- The script refuses moves into the trash, junk or outbox, moves out of the archive, and new
-  folders there. It has no command to remove a mail or a folder.
+  `{"action": "category", "id": …, "name": …}`, in order under `"steps"`. Name each mail by the
+  `id` it had before the plan; the script follows it after a move. The answer gives each step's
+  result; a failed step does not stop the others.
+- The script refuses moves into the trash, junk, outbox or a folder that holds no mail (calendar,
+  contacts), moves out of the archive, and new folders there. It has no command to remove a mail or a folder.

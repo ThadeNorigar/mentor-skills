@@ -330,7 +330,18 @@ class Store:
     def GetDefaultFolder(self, kind):
         if kind not in self._defaults:
             raise RuntimeError("The default folder does not exist in this store.")
-        return self._defaults[kind]
+        return LongId(self._defaults[kind])
+
+
+class LongId:
+    """Derselbe Ordner mit der langen Form der EntryID, wie Outlook sie teils liefert."""
+
+    def __init__(self, folder):
+        self.__dict__["_folder"] = folder
+        self.__dict__["EntryID"] = "LONG-" + folder.EntryID
+
+    def __getattr__(self, name):
+        return getattr(self._folder, name)
 
 
 class Namespace:
@@ -363,6 +374,9 @@ class Namespace:
     def _all_items(self):
         for folder in self._all_folders():
             yield from folder._items
+
+    def CompareEntryIDs(self, a, b):
+        return a.removeprefix("LONG-") == b.removeprefix("LONG-")
 
     def GetItemFromID(self, entry_id, store_id=None):
         for mail in self._all_items():

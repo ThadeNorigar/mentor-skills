@@ -16,8 +16,9 @@ Origin: patterns adapted from anasahmed07/Outlook-Classic-MCP, MIT licence,
 Copyright (c) 2026 Anas Ahmed Shaikh, commit 6e764389bf79bb92bbb06a08226d93dca3427017:
 - path check with resolve() and relative_to() (src/outlook_mcp/utils/paths.py), here bound to
   the working folder instead of the user profile;
-- Restrict dates as '%m/%d/%Y %I:%M %p' in naive local time, Sort before Restrict
-  (src/outlook_mcp/client/mail.py);
+- dates as naive local time, newest first by Sort("[ReceivedTime]", True)
+  (src/outlook_mcp/client/mail.py); the period is checked while reading instead of with a
+  date literal in Restrict, because Outlook parses those by the Windows regional settings;
 - read a draft's properties before Send(), so a COM error on the moved item cannot make the
   caller retry and send twice (src/outlook_mcp/client/mail.py);
 - folder by path: store name as first segment, names case-insensitive, short names for default
@@ -47,6 +48,8 @@ NO_TARGET = {"deleted", "junk", "outbox"}          # never move into these or cr
 NO_SEARCH = {"deleted", "junk", "outbox", "drafts"}  # left out of searches over all folders
 OL_MAIL_ITEM, OL_MAIL_CLASS, OL_MSG_UNICODE, OL_FORMAT_HTML = 0, 43, 9, 2
 NO_DATE_YEAR = 4501  # Outlook's "no date"
+ARCHIVE_FOLDER = re.compile(r"archiv(e|es)?", re.I)
+ARCHIVE_STORE = re.compile(r"(online[- ]?|in-place )?archiv(e|es)?\b", re.I)
 
 PROP = "http://schemas.microsoft.com/mapi/proptag/"
 PR_MESSAGE_ID = PROP + "0x1035001F"
@@ -107,14 +110,14 @@ def day(text: str, option: str) -> dt.datetime:
 
 def iso(value) -> str | None:
     """COM dates are local wall time; pywin32 may label them UTC, so the zone is dropped."""
+    value = local(value)
+    return value.isoformat(timespec="seconds") if value else None
+
+
+def local(value) -> dt.datetime | None:
     if value is None or value.year >= NO_DATE_YEAR:
         return None
-    return dt.datetime(value.year, value.month, value.day, value.hour, value.minute,
-                       value.second).isoformat(timespec="seconds")
-
-
-def jet_date(value: dt.datetime) -> str:
-    return value.strftime("%m/%d/%Y %I:%M %p")
+    return dt.datetime(value.year, value.month, value.day, value.hour, value.minute, value.second)
 
 
 def dasl_like(fields, text: str) -> str:
@@ -143,7 +146,17 @@ def attachment_names(mail) -> list[str]:
 
 
 def categories(mail) -> list[str]:
-    return [c.strip() for c in (mail.Categories or "").split(",") if c.strip()]
+    """Outlook joins categories with the Windows list separator: ',' or ';' by region."""
+    return [c.strip() for c in re.split(r"[;,]", mail.Categories or "") if c.strip()]
+
+
+def list_separator() -> str:
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Control Panel\International") as key:
+            return winreg.QueryValueEx(key, "sList")[0] or ","
+    except Exception:
+        return ","
 
 
 def mail_id(mail) -> str:
@@ -165,29 +178,56 @@ def connect():
 
 
 class Mailbox:
-    def __init__(self, app):
-        self.ns = app.GetNamespace("MAPI")
-        self.app = app
+    """Outlook, connected on first use, so a refused command never touches it."""
+
+    def __init__(self, app=None):
+        self._app = app
+        self._ns = None
         self._defaults = None
 
+    @property
+    def app(self):
+        if self._app is None:
+            self._app = connect()
+        return self._app
+
+    @property
+    def ns(self):
+        if self._ns is None:
+            self._ns = self.app.GetNamespace("MAPI")
+        return self._ns
+
     # folders
-    def defaults(self) -> dict[str, str]:
-        """EntryID of each default folder in every store -> kind."""
+    def defaults(self) -> list[tuple[str, str]]:
+        """(EntryID, kind) of each default folder in every store."""
         if self._defaults is None:
-            self._defaults = {}
+            self._defaults = []
             for store in self.ns.Stores:
                 for kind, number in DEFAULT_FOLDERS.items():
                     try:
-                        self._defaults[store.GetDefaultFolder(number).EntryID] = kind
+                        self._defaults.append((store.GetDefaultFolder(number).EntryID, kind))
                     except Exception:
                         continue
         return self._defaults
 
+    def same(self, a: str, b: str) -> bool:
+        """EntryIDs come in short- and long-term forms; Outlook compares them, not the strings."""
+        if a == b:
+            return True
+        try:
+            return bool(self.ns.CompareEntryIDs(a, b))
+        except Exception:
+            return False
+
     def kind(self, folder) -> str:
-        own = self.defaults().get(folder.EntryID)
+        own = next((kind for entry, kind in self.defaults() if self.same(entry, folder.EntryID)), None)
+        if own in NO_TARGET:
+            return own
+        if ARCHIVE_STORE.match(folder.Store.DisplayName):
+            return "archive"  # every folder of an archive mailbox, its inbox too
         if own:
             return own
-        if re.fullmatch(r"archiv(e)?", folder.Name, re.I) or re.search(r"archiv", folder.Store.DisplayName, re.I):
+        if ARCHIVE_FOLDER.fullmatch(folder.Name):
             return "archive"
         parent = folder.Parent
         if getattr(parent, "EntryID", None) and getattr(parent, "Parent", None) is not None:
@@ -278,21 +318,30 @@ class Mailbox:
         })
         return data
 
-    def restrict(self, folder, since=None, until=None, unread=False, dasl=None):
+    def mails_in(self, folder, since=None, until=None, unread=False, dasl=None):
+        """Mails of one folder received in [since, until), newest first, read one by one.
+
+        Returns (mails, count): count is Outlook's own count when no period is set, else None.
+        """
         items = folder.Items
-        items.Sort("[ReceivedTime]", True)
-        clauses = []
-        if since:
-            clauses.append(f"[ReceivedTime] >= '{jet_date(since)}'")
-        if until:
-            clauses.append(f"[ReceivedTime] < '{jet_date(until)}'")
         if unread:
-            clauses.append("[UnRead] = True")
-        if clauses:
-            items = items.Restrict(" AND ".join(clauses))
+            items = items.Restrict("[UnRead] = True")
         if dasl:
             items = items.Restrict("@SQL=" + dasl)
-        return [m for m in items if getattr(m, "Class", OL_MAIL_CLASS) == OL_MAIL_CLASS]
+        items.Sort("[ReceivedTime]", True)
+
+        def read():
+            for mail in items:
+                if getattr(mail, "Class", OL_MAIL_CLASS) != OL_MAIL_CLASS:
+                    continue
+                received = local(mail.ReceivedTime)
+                if since or until:
+                    if received is None or (until and received >= until):
+                        continue
+                    if since and received < since:
+                        break
+                yield mail
+        return read(), (None if since or until else items.Count)
 
 
 # --- commands ----------------------------------------------------------------------------------
@@ -303,9 +352,26 @@ def period(args):
     return since, until
 
 
-def newest_first(box, mails, limit):
-    mails = sorted(mails, key=lambda m: iso(m.ReceivedTime) or "", reverse=True)
-    return {"mails": [box.summary(m) for m in mails[:limit]], "total": len(mails)}
+def newest_first(box, folders, args, **query):
+    """Summaries of the newest --max mails over all folders, and how many match in total."""
+    since, until = period(args)
+    hits, total = [], 0
+    for folder in folders:
+        mails, count = box.mails_in(folder, since, until, **query)
+        taken = 0
+        for mail in mails:
+            if taken == args.max:
+                if count is not None:
+                    break
+                total += 1
+                continue
+            hits.append(box.summary(mail))
+            taken += 1
+            total += 1
+        if count is not None:
+            total += count - taken
+    hits.sort(key=lambda h: h["received"] or "", reverse=True)
+    return {"mails": hits[:args.max], "total": total}
 
 
 def cmd_folders(box, args, root):
@@ -314,27 +380,23 @@ def cmd_folders(box, args, root):
 
 
 def cmd_list(box, args, root):
-    since, until = period(args)
+    period(args)
     folder = box.folder(args.folder)
-    return {"folder": folder.FolderPath,
-            **newest_first(box, box.restrict(folder, since, until, args.unread), args.max)}
+    return {"folder": folder.FolderPath, **newest_first(box, [folder], args, unread=args.unread)}
 
 
 def cmd_search(box, args, root):
     parts = [dasl_like(fields, value) for fields, value in
              ((FROM_FIELDS, args.sender), (TO_FIELDS, args.to), (SUBJECT_FIELDS, args.subject)) if value]
-    since, until = period(args)
-    if not parts and not since and not until:
+    if not parts and not args.since and not args.until:
         raise Fail("search needs --from, --to, --subject, --since or --until")
+    period(args)
     if args.folder:
         folders = [box.folder(args.folder)]
     else:
         mailboxes = [box.own(), *args.mailbox]
         folders = [f for f in box.walk(mailboxes) if box.kind(f) not in NO_SEARCH]
-    found = []
-    for folder in folders:
-        found += box.restrict(folder, since, until, dasl=" AND ".join(parts) or None)
-    return newest_first(box, found, args.max)
+    return newest_first(box, folders, args, dasl=" AND ".join(parts) or None)
 
 
 def cmd_thread(box, args, root):
@@ -350,16 +412,16 @@ def cmd_thread(box, args, root):
             for item in items:
                 yield item
                 yield from down(conversation.GetChildren(item))
-        found = [m for m in down(conversation.GetRootItems()) if getattr(m, "Class", OL_MAIL_CLASS) == OL_MAIL_CLASS]
+        found = [m for m in down(conversation.GetRootItems())
+                 if getattr(m, "Class", OL_MAIL_CLASS) == OL_MAIL_CLASS and box.kind(m.Parent) not in NO_SEARCH]
     else:
         via = "topic"
         topic = anchor.ConversationTopic.replace("'", "''")
         for folder in box.walk([anchor.Parent.Store.DisplayName]):
             if box.kind(folder) not in NO_SEARCH:
-                found += box.restrict(folder, dasl=f"\"{TOPIC_FIELD}\" = '{topic}'")
+                found += list(box.mails_in(folder, dasl=f"\"{TOPIC_FIELD}\" = '{topic}'")[0])
         if anchor.ConversationID:
             found = [m for m in found if not m.ConversationID or m.ConversationID == anchor.ConversationID]
-    found = [m for m in found if box.kind(m.Parent) not in NO_SEARCH]
     found.sort(key=lambda m: iso(m.ReceivedTime) or iso(m.SentOn) or "")
     return {"via": via, "mails": [box.summary(m) for m in found]}
 
@@ -374,6 +436,8 @@ def move(box, ident: str, target_name: str) -> dict:
     if source == "archive":
         raise Fail(f"moving out of the archive is not allowed ({mail.Parent.FolderPath})")
     target = box.folder(target_name)
+    if target.DefaultItemType != OL_MAIL_ITEM:
+        raise Fail(f"{target.FolderPath} is not a mail folder")
     kind = box.kind(target)
     if kind in NO_TARGET:
         raise Fail(f"moving into {target.FolderPath} ({kind}) is not allowed")
@@ -383,13 +447,15 @@ def move(box, ident: str, target_name: str) -> dict:
 
 def add_category(box, ident: str, name: str) -> dict:
     name = name.strip()
-    if not name or "," in name:
-        raise Fail("a category name must not be empty or contain a comma")
+    if not name or "," in name or ";" in name:
+        raise Fail("a category name must not be empty or contain , or ;")
     mail = box.item(ident)
     current = categories(mail)
     if name.lower() not in (c.lower() for c in current):
+        text = mail.Categories or ""
+        sep = ";" if ";" in text else "," if "," in text else list_separator()
         current.append(name)
-        mail.Categories = ", ".join(current)
+        mail.Categories = f"{sep} ".join(current)
         mail.Save()
     return {"id": ident, "categories": current}
 
@@ -399,6 +465,8 @@ def create_folder(box, parent_name: str, name: str) -> dict:
     if not name or "\\" in name or "/" in name:
         raise Fail("a folder name must not be empty or contain \\ or /")
     parent = box.folder(parent_name)
+    if parent.DefaultItemType != OL_MAIL_ITEM:
+        raise Fail(f"{parent.FolderPath} is not a mail folder")
     kind = box.kind(parent)
     if kind in NO_TARGET:
         raise Fail(f"creating folders in {parent.FolderPath} ({kind}) is not allowed")
@@ -442,12 +510,15 @@ def cmd_plan(box, args, root):
         missing = [k for k in PLAN_STEPS[action][0] if not isinstance(step.get(k), str) or not step[k]]
         if missing:
             raise Fail(f"step {number} ({action}) lacks {', '.join(missing)}")
-    results = []
+    results, moved = [], {}
     for number, step in enumerate(steps, 1):
         keys, run = PLAN_STEPS[step["action"]]
+        values = [moved.get(step[k], step[k]) if k == "id" else step[k] for k in keys]
         try:
-            results.append({"step": number, "action": step["action"], "ok": True,
-                            **run(box, *(step[k] for k in keys))})
+            result = run(box, *values)
+            if step["action"] == "move":
+                moved[step["id"]] = result["id"]
+            results.append({"step": number, "action": step["action"], "ok": True, **result})
         except Fail as err:
             results.append({"step": number, "action": step["action"], "ok": False, "error": str(err)})
         except Exception as err:
@@ -640,10 +711,7 @@ def execute(argv: list[str], app=None) -> tuple[int, dict]:
         args = parser().parse_args(argv)
         root = Path(args.root).resolve()
         handler = globals()["cmd_" + args.command.replace("-", "_")]
-        if args.command == "send" and send_setting(root) != "allowed":
-            out = handler(None, args, root)  # refuses before Outlook is touched
-        else:
-            out = handler(Mailbox(app if app is not None else connect()), args, root)
+        out = handler(Mailbox(app), args, root)
     except Fail as err:
         return 1, {"ok": False, "error": str(err)}
     except Exception as err:
