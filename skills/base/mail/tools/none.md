@@ -16,3 +16,6 @@ working folder.
   or share the subject without "Re:", "AW:", "Fwd:".
 - **Period:** by the `Date` head line.
 - **A `.msg` file** (Outlook) cannot be read as text: ask for the mail as `.eml` or pasted.
+
+**Write:** after the yes, give the mail as text to copy: To, CC, BCC and subject on their own
+lines, then the text, then the attachments by file name for the user to add. The user sends it.

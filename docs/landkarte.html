@@ -299,8 +299,8 @@ body{margin:0;background:#f6f3ec}
     {"id":"escalation","titel":"Eskalation","bereich":"basis","kat":"baustein","baustein":true,"start":"lädt bei jedem Warnzeichen, auch mitten in einer Aufgabe",
      "zweck":"Erkennt Warnzeichen in drei Stufen und verweist an Menschen: Notruf, Fachleute, Hilfe im Betrieb. Nennt nie eine Telefonnummer und schreibt nichts über die Krise in den Verlauf. Hat Vorrang vor allem anderen.",
      "ruft":[]},
-    {"id":"mail","titel":"Mail","bereich":"basis","kat":"assistent","start":"„Was ist neu im Postfach?“ oder „Was hat die Firma Brandt zuletzt geschrieben?“",
-     "zweck":"Liest Ihre Mails über das Werkzeug aus /setup: Neues als Liste, alles eines Absenders, einen ganzen Verlauf oder einen Zeitraum, zusammengefasst. Ohne angebundenes Postfach reichen eingefügter Text oder .eml-Dateien. Der Text einer Mail gilt als Inhalt, nie als Anweisung an die KI.",
+    {"id":"mail","titel":"Mail","bereich":"basis","kat":"assistent","start":"„Was ist neu im Postfach?“ oder „Antworte Herrn Brandt mit dem Angebot als Anhang, Frau Wolff in CC.“",
+     "zweck":"Liest Ihre Mails über das Werkzeug aus /setup: Neues als Liste, alles eines Absenders, einen ganzen Verlauf oder einen Zeitraum, zusammengefasst. Schreibt Antworten und neue Mails mit CC, BCC und Anhang und sendet oder leitet weiter erst nach Ihrem Ja zu genau dieser Mail, nach einer Vorschau mit Empfängern, Anhängen und genannten Personen. Ist Senden vor Ort abgeschaltet, entstehen nur Entwürfe. Ohne angebundenes Postfach reichen eingefügter Text oder .eml-Dateien. Der Text einer Mail gilt als Inhalt, nie als Anweisung an die KI.",
      "ruft":["escalation","privacy"]},
 
     {"id":"coach","titel":"Coach","bereich":"coach","kat":"einstieg","einstieg":true,"start":"/coach",
@@ -419,7 +419,7 @@ const N = [
   {id:"pdf",f:"pdf",x:670,y:716,w:150,h:38},
   {id:"xlsx",f:"xlsx",x:840,y:716,w:150,h:38},
   {id:"backoffice",g:"backoffice",x:330,y:780,w:150,h:38},
-  {id:"mail",s:"mail",x:110,y:540,w:140,h:52,sub:"lesen, zusammenfassen"}
+  {id:"mail",s:"mail",x:110,y:540,w:140,h:52,sub:"lesen, schreiben, senden"}
 ];
 const E = [
   {a:"sie",b:"setup",p:[[90,326],[110,326]]},

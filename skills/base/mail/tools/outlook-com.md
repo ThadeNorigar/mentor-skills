@@ -39,6 +39,11 @@ Classic Outlook on Windows through the script `scripts/outlook_com.py` in this s
 
 ## Draft, send, store
 
+Writing runs only after the yes (SKILL.md, step 5): action draft is `draft`; action send is
+`draft`, then `send` with its `id`, both after the one yes. The script cannot forward: a forward
+becomes a new mail with `draft` (subject "Fwd: <subject>", the original text quoted below the new
+one) and, for send, `send`; say that the original's attachments are missing and name them.
+
 - `draft --to <addresses> --cc <…> --bcc <…> --subject <text> --body-file <file> --attach <file>`
   saves a draft in the Drafts folder and gives its `id` and `created`. Several addresses in one
   option, separated by `;`. `--attach` once per file. Write the text to a file first; `--body`
