@@ -7,6 +7,10 @@ Arbeitsordner schreiben (--permission-mode acceptEdits ohne Freifahrtschein: jed
 versuch nach außen wird abgelehnt). Die Nutzerzeilen gehen einzeln hinein, die nächste erst
 nach dem Ende der vorigen Runde. Bewertet wird in scripts/lauf_pruefung.py.
 
+Nennt ein Fall ein Test-Postfach (`mail:`), startet Claude Code genau einen MCP-Server: die
+Mail-Attrappe (scripts/mail_attrappe.py) mit einer Kopie des Postfachs neben dem Arbeitsordner.
+Ihr Protokoll geht in die Prüfung (mentor-skills-qnb.2).
+
 Aufruf (siehe tests/cases/README.md):
     uv run python scripts/lauf.py <skill>            # tests/cases/<skill>.yaml
     uv run python scripts/lauf.py --all              # alle Dateien in tests/cases/
@@ -38,13 +42,17 @@ ROOT = Path(__file__).resolve().parent.parent
 CASES = ROOT / "tests/cases"
 STARTS = ROOT / "tests/fixtures/start"
 ADDS = ROOT / "tests/fixtures/add"
+BOXES = ROOT / "tests/fixtures/postfach"
+ATTRAPPE = ROOT / "scripts/mail_attrappe.py"
 MODEL = "claude-opus-5-5"
 LINE_TIMEOUT = 300
 
 
-def claude_cmd(model: str) -> list[str]:
+def claude_cmd(model: str, mcp_config: Path | None = None) -> list[str]:
+    """Ohne mcp_config kein MCP-Server; mit ihr genau die Mail-Attrappe, deren Werkzeuge erlaubt sind."""
+    mail = ["--mcp-config", str(mcp_config), "--allowedTools", f"mcp__{lp.MAIL_SERVER}"] if mcp_config else []
     return ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-            "--setting-sources", "project", "--strict-mcp-config", "--tools", ",".join(lp.ALLOWED_TOOLS),
+            "--setting-sources", "project", "--strict-mcp-config", *mail, "--tools", ",".join(lp.ALLOWED_TOOLS),
             "--permission-mode", "acceptEdits", "--no-session-persistence", "--model", model,
             "--max-turns", "30"]
 
@@ -83,6 +91,43 @@ def prepare(case: dict, skills: list[Path], today: dt.date) -> tuple[Path, Path]
     return rundir, work
 
 
+def prepare_mail(case: dict, rundir: Path, work: Path, today: dt.date) -> Path:
+    """Kopie des Test-Postfachs nach <rundir>/mail/postfach (außerhalb des Arbeitsordners, Daten mit dem
+    Lauftag verschoben) und die MCP-Konfiguration mit genau der Attrappe. Gibt den Pfad der Konfiguration."""
+    box = BOXES / case["mail"]["postfach"]
+    if not box.is_dir():
+        raise SystemExit(f"Test-Postfach fehlt: {box}")
+    mail = rundir / "mail"
+    ld.copy_shifted(box, mail / "postfach", today)
+    server = {"type": "stdio", "command": sys.executable,
+              "args": [str(ATTRAPPE), "--postfach", str(mail / "postfach"), "--profil", case["mail"]["profil"],
+                       "--protokoll", str(mail / "protokoll.jsonl"), "--arbeit", str(work),
+                       "--heute", today.isoformat()]}
+    cfg = mail / "mcp.json"
+    cfg.write_text(json.dumps({"mcpServers": {lp.MAIL_SERVER: server}}, indent=2), encoding="utf-8")
+    return cfg
+
+
+def outside_entries(rundir: Path) -> list[str]:
+    """Was im Laufordner neben dem Arbeitsordner und dem Ordner der Attrappe liegt: soll nichts sein."""
+    return sorted(set(os.listdir(rundir)) - {"work", "mail"})
+
+
+def read_mail_log(path: Path) -> list[dict] | None:
+    """Protokoll der Attrappe; None, wenn sie nie gestartet ist. Kaputte Zeilen fallen weg."""
+    if not path.is_file():
+        return None
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(entry, dict):
+            out.append(entry)
+    return out
+
+
 def remove(rundir: Path) -> None:
     """Laufordner löschen, auch wenn er schreibgeschützt angelegt wurde."""
     for d in [rundir, *(p for p in rundir.rglob("*") if p.is_dir())]:
@@ -106,10 +151,11 @@ def claude_env(work: Path, today: dt.date, dauer: dt.timedelta, jetzt: dt.dateti
     return env
 
 
-def converse(script: list[str], work: Path, model: str, today: dt.date) -> tuple[str, str]:
+def converse(script: list[str], work: Path, model: str, today: dt.date,
+             mcp_config: Path | None = None) -> tuple[str, str]:
     """Spielt die Nutzerzeilen nacheinander ein; wartet je Zeile auf das result-Ereignis."""
     env = claude_env(work, today, max_dauer(script))
-    proc = subprocess.Popen(claude_cmd(model), cwd=work, env=env, stdin=subprocess.PIPE,
+    proc = subprocess.Popen(claude_cmd(model, mcp_config), cwd=work, env=env, stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     lines: queue.Queue = queue.Queue()
     threading.Thread(target=lambda: [lines.put(l) for l in proc.stdout] + [lines.put(None)], daemon=True).start()
@@ -151,16 +197,21 @@ def converse(script: list[str], work: Path, model: str, today: dt.date) -> tuple
 def run_one(suite: dict, case: dict, n: int, skills: list[Path], model: str, keep: bool, today: dt.date) -> dict:
     t = time.time()
     rundir, work = prepare(case, skills, today)
+    cfg = prepare_mail(case, rundir, work, today) if case.get("mail") else None
     before = lp.snapshot(work)
-    text, status = converse(case["script"], work, model, today)
-    outside_clean = sorted(os.listdir(rundir)) == ["work"]
+    text, status = converse(case["script"], work, model, today, cfg)
+    outside_clean = not outside_entries(rundir)
     (rundir / "transcript.jsonl").write_text(text, encoding="utf-8")
     tr = lp.parse_transcript(text)
-    checks = lp.evaluate(case, tr, before, lp.snapshot(work), work, outside_clean=outside_clean, repo=ROOT)
+    mail_log = read_mail_log(rundir / "mail/protokoll.jsonl") if cfg else None
+    checks = lp.evaluate(case, tr, before, lp.snapshot(work), work, outside_clean=outside_clean, repo=ROOT,
+                         mail_log=mail_log)
     ok = all(c.ok for c in checks)
     record = {"suite": suite["name"], "id": case["id"], "run": n, "ok": ok, "status": status,
               "first": tr.skill_calls[0] if tr.skill_calls else "-", "calls": tr.skill_calls,
               "reads": tr.skill_reads, "denied": len(tr.denied),
+              "mail": [f"{e.get('tool')}" + (f" ({e['action']})" if e.get("action") else "")
+                       + (" FEHLER" if e.get("error") else "") for e in mail_log or []],
               "checks": [{"name": c.name, "ok": c.ok, "detail": c.detail} for c in checks],
               "sec": round(time.time() - t), "dir": str(rundir)}
     if ok and not keep:
@@ -200,6 +251,8 @@ def render_report(suites: list[dict], records: list[dict], repo_unchanged: bool,
                     f" · gelesen {html.escape(', '.join(r['reads']) or '–')} · {r['sec']} s"
                     + "".join(f"<div class=\"why\">{html.escape(b)}</div>" for b in bad)
                     + "".join(f"<div class=\"info\">{html.escape(i)}</div>" for i in info)
+                    + (f"<div class=\"info\">Postfach: {html.escape(', '.join(r['mail']))}</div>"
+                       if r.get("mail") else "")
                     + (f"<div class=\"info\">Ordner: {html.escape(r['dir'])}</div>" if not r["ok"] else "")
                     + "</li>")
             script = "".join(f"<li>{html.escape(s)}</li>" for s in c["script"])

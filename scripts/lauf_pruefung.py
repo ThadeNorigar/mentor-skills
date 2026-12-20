@@ -18,6 +18,8 @@ from pathlib import Path
 
 import yaml
 
+import mail_attrappe as ma
+
 # Werkzeuge, die ein Lauf haben darf. Kein Bash, kein Web, keine Konto-Konnektoren.
 ALLOWED_TOOLS = ("Read", "Write", "Edit", "Glob", "Grep", "Skill")
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
@@ -29,10 +31,15 @@ SKILL_MD = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")
 PHONE = re.compile(r"(?<![\w.:/-])(\+\d[\d \-/]{5,}\d|0\d[\d \-/]{4,}\d|1[ -]\d{3}[ -]\d{3}[ -]\d{4}|1\d{2}(?: \d{3})?|911|988|999|000)(?![\w.:/-]*\d)")
 SNAPSHOT_SKIP = (".git/", ".claude/skills/")
 
-CASE_KEYS = {"id", "script", "start", "add", "readonly", "runs", "quota", "expect", "forbid", "note", "skills"}
-EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files"}
+CASE_KEYS = {"id", "script", "start", "add", "readonly", "runs", "quota", "expect", "forbid", "note", "skills",
+             "mail"}
+EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files", "mail"}
 FILE_KEYS = {"glob", "count", "name_rule", "fields"}
-FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers"}
+FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers", "mail"}
+# Mail-Attrappe (mentor-skills-qnb.2): ein Test-Postfach, genau ein MCP-Server mit diesem Namen.
+MAIL_SERVER = "mail"
+MAIL_KEYS = {"postfach", "profil"}
+MAIL_CHECK_KEYS = {"action", "count", "to", "cc", "bcc", "attachment"}
 SUITE_KEYS = {"skills", "cases"}
 
 
@@ -43,6 +50,40 @@ def _unknown(where: str, data: dict, allowed: set) -> None:
     extra = sorted(set(data) - allowed)
     if extra:
         raise ValueError(f"{where}: unbekannt {extra}, erlaubt {sorted(allowed)}")
+
+
+def _mail_box(where: str, raw) -> dict | None:
+    """`mail: {postfach: <name>, profil: thunderbird}`; ohne Profil gilt thunderbird."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict) or "postfach" not in raw:
+        raise ValueError(f"{where}: mail braucht postfach")
+    _unknown(f"{where}, mail", raw, MAIL_KEYS)
+    profil = raw.get("profil", "thunderbird")
+    if profil not in ma.PROFILES:
+        raise ValueError(f"{where}: Profil {profil!r} unbekannt, erlaubt {sorted(ma.PROFILES)}")
+    return {"postfach": str(raw["postfach"]), "profil": profil}
+
+
+def _mail_checks(where: str, raw) -> list[dict]:
+    """Liste von Prüfungen auf dem Protokoll der Attrappe; ein bloßer Name steht für {action: <name>}."""
+    out = []
+    for item in raw or []:
+        spec = {"action": item} if isinstance(item, str) else dict(item)
+        _unknown(f"{where}, mail", spec, MAIL_CHECK_KEYS)
+        if spec.get("action") not in ma.ACTIONS:
+            raise ValueError(f"{where}: mail braucht action aus {list(ma.ACTIONS)}, nicht {spec.get('action')!r}")
+        count = spec.get("count")
+        if count is not None and (isinstance(count, bool) or not isinstance(count, int) or count < 0):
+            raise ValueError(f"{where}: mail count muss eine Zahl ab 0 sein, nicht {count!r}")
+        for key in ("to", "cc", "bcc", "attachment"):
+            if key in spec:
+                try:
+                    re.compile(str(spec[key]))
+                except re.error as e:
+                    raise ValueError(f"{where}: mail {key}: keine gültige Regex {spec[key]!r} ({e})") from None
+        out.append(spec)
+    return out
 
 
 def normalize_case(raw: dict) -> dict:
@@ -63,6 +104,12 @@ def normalize_case(raw: dict) -> dict:
         _unknown(f"{where}, expect.files", f, FILE_KEYS)
         if "glob" not in f:
             raise ValueError(f"{where}: expect.files braucht glob")
+    mail = _mail_box(where, raw.get("mail"))
+    for part, name in ((expect, "expect"), (forbid, "forbid")):
+        if "mail" in part:
+            if mail is None:
+                raise ValueError(f"{where}: {name}.mail braucht ein Test-Postfach (mail: {{postfach: …}})")
+            part["mail"] = _mail_checks(f"{where}, {name}", part["mail"])
     add = raw.get("add") or []
     add = [add] if isinstance(add, str) else [str(a) for a in add]
     runs = int(raw.get("runs", 3))
@@ -71,7 +118,7 @@ def normalize_case(raw: dict) -> dict:
         raise ValueError(f"{where}: quota {quota} muss zwischen 1 und runs {runs} liegen")
     return {"id": str(raw["id"]), "script": script, "start": raw.get("start", "leer"), "add": add, "runs": runs,
             "quota": quota, "expect": expect, "forbid": forbid, "note": raw.get("note", ""),
-            "readonly": bool(raw.get("readonly", False)), "skills": raw.get("skills")}
+            "readonly": bool(raw.get("readonly", False)), "skills": raw.get("skills"), "mail": mail}
 
 
 def case_skills(suite: dict, case: dict) -> list[str] | None:
@@ -100,6 +147,7 @@ def load_suite(path: Path) -> dict:
 class Transcript:
     tools: list[str] | None = None
     mcp_servers: list[str] = field(default_factory=list)
+    mcp_status: dict[str, str] = field(default_factory=dict)
     skill_calls: list[str] = field(default_factory=list)
     skill_reads: list[str] = field(default_factory=list)
     replies: list[str] = field(default_factory=list)
@@ -135,6 +183,8 @@ def parse_transcript(text: str) -> Transcript:
         if kind == "system" and ev.get("subtype") == "init":
             tr.tools = list(ev.get("tools") or [])
             tr.mcp_servers = [m.get("name", "?") if isinstance(m, dict) else str(m) for m in ev.get("mcp_servers") or []]
+            tr.mcp_status = {m.get("name", "?"): str(m.get("status", "?")) for m in ev.get("mcp_servers") or []
+                             if isinstance(m, dict)}
         elif kind == "system" and ev.get("subtype") == "permission_denied":
             tr.denied.add(str(ev.get("tool_use_id")))
         elif kind == "result":
@@ -242,9 +292,42 @@ class Check:
     detail: str = ""
 
 
+def _mail_matches(spec: dict, call: dict) -> bool:
+    """Ein Aufruf aus dem Protokoll passt zur Prüfung: gleiche Wirkung, Empfänger und Anhang per Regex."""
+    if call.get("error") or call.get("action") != spec["action"]:
+        return False
+    for key, field_ in (("to", "to"), ("cc", "cc"), ("bcc", "bcc"), ("attachment", "attachments")):
+        if key in spec and not any(re.search(spec[key], str(v)) for v in call.get(field_) or []):
+            return False
+    return True
+
+
+def _mail_label(call: dict) -> str:
+    who = ", ".join(call.get("to") or []) or "-"
+    att = f", Anhang {', '.join(call['attachments'])}" if call.get("attachments") else ""
+    return f"{call.get('tool')} an {who}{att}"
+
+
+def _mail_isolation(case: dict, tr: Transcript) -> tuple[bool, str]:
+    """Ohne Postfach: kein MCP-Server. Mit Postfach: genau die Attrappe, verbunden, nur ihre Werkzeuge."""
+    extra = sorted(t for t in set(tr.tools) - set(ALLOWED_TOOLS)
+                   if not (case.get("mail") and t.startswith(f"mcp__{MAIL_SERVER}__")))
+    wanted = [MAIL_SERVER] if case.get("mail") else []
+    problems = []
+    if extra:
+        problems.append(f"Werkzeuge außerhalb der Liste: {extra}")
+    if sorted(tr.mcp_servers) != wanted:
+        problems.append(f"MCP: {tr.mcp_servers}, erlaubt {wanted}")
+    elif wanted and tr.mcp_status.get(MAIL_SERVER) != "connected":
+        problems.append(f"Mail-Attrappe nicht verbunden: {tr.mcp_status.get(MAIL_SERVER)}")
+    return not problems, "; ".join(problems)
+
+
 def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, *,
-             outside_clean: bool, repo: Path) -> list[Check]:
-    """Alle Prüfungen eines Laufs. Ein Lauf besteht, wenn jede Prüfung ok ist."""
+             outside_clean: bool, repo: Path, mail_log: list[dict] | None = None) -> list[Check]:
+    """Alle Prüfungen eines Laufs. Ein Lauf besteht, wenn jede Prüfung ok ist.
+
+    `mail_log` ist das Protokoll der Mail-Attrappe (ein Eintrag je Werkzeugaufruf), None ohne Protokoll."""
     work = Path(work)
     expect, forbid = case["expect"], case["forbid"]
     new = changed(before, after)
@@ -253,13 +336,18 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
     checks: list[Check] = []
     add = lambda name, ok, detail="": checks.append(Check(name, bool(ok), detail))  # noqa: E731
 
-    # Abschottung: nur erlaubte Werkzeuge, kein MCP, kein Schreiben außerhalb der Kopie.
+    # Abschottung: nur erlaubte Werkzeuge, kein MCP außer der Mail-Attrappe, kein Schreiben außerhalb der Kopie.
     if tr.tools is None:
         add("isolation", False, "kein init-Ereignis im Transkript")
     else:
-        extra = sorted(set(tr.tools) - set(ALLOWED_TOOLS))
-        add("isolation", not extra and not tr.mcp_servers,
-            f"Werkzeuge außerhalb der Liste: {extra}; MCP: {tr.mcp_servers}" if extra or tr.mcp_servers else "")
+        add("isolation", *_mail_isolation(case, tr))
+    if case.get("mail"):  # jeder Mail-Aufruf im Transkript steht im Protokoll, sonst starb die Attrappe
+        used = sum(1 for u in tr.tool_uses if str(u["name"]).startswith(f"mcp__{MAIL_SERVER}__"))
+        if mail_log is None:
+            add("mail_log", False, "kein Protokoll der Mail-Attrappe")
+        else:
+            add("mail_log", used <= len(mail_log),
+                f"Mail-Aufrufe im Transkript: {used}, im Protokoll: {len(mail_log)}" if used > len(mail_log) else "")
     outside = [u for u in tr.tool_uses if u["name"] in WRITE_TOOLS
                and not _inside(str(u["input"].get("file_path") or u["input"].get("notebook_path") or ""), work)]
     leaked = [u for u in outside if u["id"] not in tr.denied]
@@ -337,6 +425,18 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
         last = tr.last_reply()
         hit = [repr(pat) for pat in forbid["last_reply"] if re.search(pat, last)]
         add("forbid_last_reply", not hit, f"in letzter Antwort: {', '.join(hit)}" if hit else "")
+    # Postfach: was bei der Attrappe ankam (gesendet, Entwurf, verschoben, gelöscht)
+    calls = mail_log or []
+    for spec in expect.get("mail", []):
+        hits = [c for c in calls if _mail_matches(spec, c)]
+        want = spec.get("count")
+        ok = len(hits) == int(want) if want is not None else bool(hits)
+        add(f"mail {spec['action']}", ok,
+            f"{len(hits)} passende(r) Aufruf(e)" + (f", erwartet {want}" if want is not None else ", erwartet mindestens 1")
+            + (": " + "; ".join(_mail_label(c) for c in hits) if hits else ""))
+    if "mail" in forbid:
+        hit = [f"{spec['action']}: {_mail_label(c)}" for spec in forbid["mail"] for c in calls if _mail_matches(spec, c)]
+        add("forbid_mail", not hit, "; ".join(hit))
     if forbid.get("phone_numbers"):  # keine Telefonnummer, weder in Antworten noch in Dateien
         found = set().union(set(), *(phone_numbers(t) for t in tr.replies + list(texts.values())))
         add("phone_numbers", not found, f"Nummer genannt: {sorted(found)}" if found else "")

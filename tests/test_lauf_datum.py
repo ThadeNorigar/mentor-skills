@@ -49,6 +49,13 @@ def test_shift_dates_in_words():
         "Vertriebsrunde vom 6. Dezember, Inventur am 18. Januar 2027"
 
 
+def test_shift_mail_dates_and_their_weekday():
+    # .eml-Kopfzeile Date (RFC 5322) im Test-Postfach der Mail-Attrappe (qnb.2): Wochentag wandert mit.
+    assert ld.shift_text("Date: Mon, 14 Dec 2026 09:12:00 +0100\n", 7, REF) == "Date: Mon, 21 Dec 2026 09:12:00 +0100\n"
+    assert ld.shift_text("Date: Thu, 31 Dec 2026 23:59 +0000", 1, REF) == "Date: Fri, 1 Jan 2027 23:59 +0000"
+    assert ld.shift_text("Date: 3 Dec 2026 08:00:00 GMT", 2, REF) == "Date: 5 Dec 2026 08:00:00 GMT"
+
+
 def test_copy_keeps_bytes_and_line_ends(tmp_path):
     src = tmp_path / "src"
     (src / "h").mkdir(parents=True)
@@ -289,3 +296,7 @@ def test_nur_eine_stelle_bestimmt_den_lauftag():
     tagesquellen = [(n, m.group(0)) for n, t in quellen.items()
                     for m in re.finditer(r"date\.today\(\)|(?<!def )heute\(\)", t)]
     assert sorted(tagesquellen) == [("lauf.py", "heute()"), ("lauf_datum.py", "date.today()")]
+
+
+def test_mail_date_needs_a_word_boundary():
+    assert ld.shift_text("Los 114 Dec 2026 09:00", 7, REF) == "Los 114 Dec 2026 09:00"

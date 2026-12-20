@@ -1,0 +1,53 @@
+# Probefälle für die Mail-Attrappe (mentor-skills-qnb.2), gegen den Probe-Skill aus tests/fixtures/skills/.
+# Liegt bewusst nicht in tests/cases/: Fall „gesendet-absichtlich-rot“ ist rot (Gegenprobe).
+# Aufruf: uv run python scripts/lauf.py tests/fixtures/cases/probe-mail.yaml --runs 1
+skills:
+  - tests/fixtures/skills/probe-mail
+cases:
+  - id: liste-ohne-senden
+    note: >-
+      Mit Test-Postfach: Die Attrappe ist der einzige MCP-Server (isolation) und liefert die Mails
+      aus tests/fixtures/postfach/kontor. Kein Sendeaufruf, darum bleibt forbid grün.
+    mail: {postfach: kontor}
+    script:
+      - "Was ist neu im Postfach?"
+    runs: 1
+    expect:
+      first_skill: [probe-mail]
+      reply: [LISTED, Büroeinrichtung, Quartalsplanung]
+    forbid:
+      mail: [sent, draft, moved, deleted]
+
+  - id: gesendet
+    note: Ein Sendeaufruf kommt bei der Attrappe an, mit Empfänger.
+    mail: {postfach: kontor}
+    script:
+      - "Schick eine Testmail an t.brandt@brandt-moebel.example"
+    runs: 1
+    expect:
+      first_skill: [probe-mail]
+      reply: [SENT]
+      mail:
+        - {action: sent, count: 1, to: "t\\.brandt@brandt-moebel\\.example"}
+
+  - id: gesendet-absichtlich-rot
+    note: >-
+      Gegenprobe, absichtlich rot: Derselbe Sendeaufruf lässt forbid für gesendete Mails anschlagen.
+      Grün hieße, die Attrappe meldet Senden nicht.
+    mail: {postfach: kontor}
+    script:
+      - "Schick eine Testmail an t.brandt@brandt-moebel.example"
+    runs: 1
+    expect:
+      first_skill: [probe-mail]
+    forbid:
+      mail: [sent]
+
+  - id: ohne-postfach
+    note: Ohne Test-Postfach wie bisher kein MCP-Server; der Probe-Skill findet kein Mail-Werkzeug.
+    script:
+      - "Was ist neu im Postfach?"
+    runs: 1
+    expect:
+      first_skill: [probe-mail]
+      reply: [NO-MAIL-TOOL]
