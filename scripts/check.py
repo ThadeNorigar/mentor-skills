@@ -3,11 +3,13 @@
 Prüft alle SKILL.md und Manifeste nach der Spec Version 1, „Billige Prüfung ohne Modell“:
 Kopf, Sperrfelder der Einstiege, Plugin-Ordner mit Symlinks, Marketplace, fremde Marken,
 Plugin-Präfixe, Testfall-Dateien ohne Skill, Rückfall-Kurzregeln bei Aufrufen von privacy und
-escalation (Wortlaut in docs/agents/fallback-rules.md), Entscheidung vor Ort (ADR 0014). Aufruf: `uv run python scripts/check.py [repo-wurzel]`. Exit 1 bei Fehlern.
+escalation (Wortlaut in docs/agents/fallback-rules.md), Entscheidung vor Ort (ADR 0014), Skill-Katalog mit Lizenz und Prüfdatum, eine Werkzeugdatei je
+Mail-Werkzeug (qnb.10). Aufruf: `uv run python scripts/check.py [repo-wurzel]`. Exit 1 bei Fehlern.
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 import sys
@@ -265,6 +267,70 @@ def check_who_decides(root: Path, skills: dict[str, list[Path]]) -> list[str]:
     return errs
 
 
+CATALOG = Path("skills/base/setup/catalog.md")
+
+
+def _cells(line: str) -> list[str]:
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def check_catalog(root: Path) -> list[str]:
+    """Jede Zeile einer Katalog-Tabelle mit Spalten Licence und Checked trägt beides, das Datum als JJJJ-MM-TT (qnb.10)."""
+    path = root / CATALOG
+    if not path.is_file():
+        return []
+    errs, head = [], None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.lstrip().startswith("|"):
+            head = None
+            continue
+        cells = _cells(line)
+        if head is None:
+            head = cells
+            continue
+        if all(set(c) <= set("-: ") for c in cells) or "Licence" not in head or "Checked" not in head:
+            continue
+        row = dict(zip(head, cells))
+        name = cells[0]
+        if not row.get("Licence"):
+            errs.append(f"{CATALOG}: {name} without licence")
+        try:
+            dt.date.fromisoformat(row.get("Checked", ""))
+        except ValueError:
+            errs.append(f"{CATALOG}: {name} without check date as YYYY-MM-DD ('{row.get('Checked', '')}')")
+    return errs
+
+
+MAIL_SKILL = Path("skills/base/mail/SKILL.md")
+MAIL_ABILITIES = ("Read", "Attachment", "Send", "Sent or not", "Store")
+
+
+def check_mail_tools(root: Path) -> list[str]:
+    """Jede `tool`-Wahl im Abschnitt mail von /setup hat eine Werkzeugdatei, die mail/SKILL.md verlinkt
+    und die Lesen, Anhang, Senden, Versand erkennen und Ablage nennt (Spec /mail, Werkzeuge; qnb.10)."""
+    setup, mail = root / "skills/base/setup/SKILL.md", root / MAIL_SKILL
+    if not setup.is_file() or not mail.is_file():
+        return []
+    m = re.search(r"^## mail\ntool: (.+)$", setup.read_text(encoding="utf-8"), re.MULTILINE)
+    if not m:
+        return []
+    text, errs = mail.read_text(encoding="utf-8"), []
+    for value in (v.strip() for v in m.group(1).split("|")):
+        link = re.search(rf"`{re.escape(value)}`[^\n]*?\]\((tools/[\w-]+\.md)\)", text)
+        if not link:
+            errs.append(f"{MAIL_SKILL}: mail tool '{value}' without a linked tool file (tools/<name>.md)")
+            continue
+        path = mail.parent / link.group(1)
+        if not path.is_file():
+            errs.append(f"skills/base/mail/{link.group(1)}: missing, linked for '{value}'")
+            continue
+        body = path.read_text(encoding="utf-8")
+        for ability in MAIL_ABILITIES:
+            if f"**{ability}:**" not in body:
+                errs.append(f"skills/base/mail/{link.group(1)}: does not name **{ability}:**")
+    return errs
+
+
 def check(root: Path) -> list[str]:
     root = Path(root)
     skills = skill_dirs(root)
@@ -278,6 +344,8 @@ def check(root: Path) -> list[str]:
     errs += check_cases(root, skills)
     errs += check_fallbacks(root, skills)
     errs += check_who_decides(root, skills)
+    errs += check_catalog(root)
+    errs += check_mail_tools(root)
     return errs
 
 

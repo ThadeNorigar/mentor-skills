@@ -396,3 +396,96 @@ def test_quoted_user_questions_pass(repo):
     path = repo / "skills/base/privacy/SKILL.md"
     path.write_text(path.read_text() + '\nLegal questions ("May I do this?", "Is this GDPR-compliant?") go on.\n')
     assert errors(repo) == []
+
+
+# --- Skill-Katalog und Mail-Werkzeuge (mentor-skills-qnb.10) ---------------
+
+CATALOG = """# Skill catalogue
+
+## Skills
+
+| Skill | Fits | Source | Licence | Checked |
+|---|---|---|---|---|
+| `docx` | Word | https://example.org/docx | Apache 2.0 | 2026-11-26 |
+
+## Mail tools
+
+| Tool | Fits | Source | Licence | Checked | Install |
+|---|---|---|---|---|---|
+| `thunderbird-mcp` | Thunderbird | https://example.org/tb | MIT | 2026-12-20 | Extension. |
+"""
+
+
+def write_catalog(repo, text=CATALOG):
+    path = repo / "skills/base/setup/catalog.md"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_catalog_with_licence_and_date_passes(repo):
+    write_catalog(repo)
+    assert errors(repo) == []
+
+
+@pytest.mark.parametrize(
+    "old, new",
+    [
+        ("| MIT | 2026-12-20 |", "|  | 2026-12-20 |"),
+        ("| MIT | 2026-12-20 |", "| MIT |  |"),
+        ("| MIT | 2026-12-20 |", "| MIT | Dezember 2026 |"),
+        ("| Apache 2.0 | 2026-11-26 |", "| Apache 2.0 | 2026-02-30 |"),
+    ],
+)
+def test_catalog_row_without_licence_or_date_fails(repo, old, new):
+    write_catalog(repo, CATALOG.replace(old, new))
+    assert any("catalog.md" in e and ("licence" in e or "date" in e) for e in errors(repo))
+
+
+SETUP_MAIL = """
+```markdown
+## mail
+tool: thunderbird-mcp | softeria | none
+send: allowed | drafts-only
+```
+"""
+
+FIVE = "- **Read:** x\n- **Attachment:** x\n- **Send:** x\n- **Sent or not:** x\n- **Store:** x\n"
+
+
+def write_mail(repo, links=("thunderbird-mcp", "softeria", "none"), body=FIVE):
+    setup = repo / "skills/base/setup/SKILL.md"
+    setup.write_text(setup.read_text() + SETUP_MAIL, encoding="utf-8")
+    folder = write_skill(repo, "base", "mail")
+    (folder / "tools").mkdir()
+    lines = []
+    for name in links:
+        (folder / "tools" / f"{name}.md").write_text(f"# Tool: {name}\n\n{body}", encoding="utf-8")
+        lines.append(f"- `{name}`: [tools/{name}.md](tools/{name}.md)")
+    skill = folder / "SKILL.md"
+    skill.write_text(skill.read_text() + "\n".join(lines) + "\n", encoding="utf-8")
+    for plugin in PLUGINS:
+        os.symlink(os.path.relpath(folder, repo / "plugins" / plugin / "skills"),
+                   repo / "plugins" / plugin / "skills" / "mail")
+    return folder
+
+
+def test_every_mail_tool_has_a_tool_file(repo):
+    write_mail(repo)
+    assert errors(repo) == []
+
+
+def test_mail_tool_without_tool_file_fails(repo):
+    write_mail(repo, links=("thunderbird-mcp", "none"))
+    assert any("softeria" in e and "tool file" in e for e in errors(repo))
+
+
+def test_mail_tool_link_to_missing_file_fails(repo):
+    folder = write_mail(repo)
+    (folder / "tools" / "softeria.md").unlink()
+    assert any("tools/softeria.md" in e and "missing" in e for e in errors(repo))
+
+
+def test_mail_tool_file_names_all_five_abilities(repo):
+    write_mail(repo, body=FIVE.replace("- **Store:** x\n", ""))
+    errs = errors(repo)
+    assert any("tools/softeria.md" in e and "Store" in e for e in errs)
