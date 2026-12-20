@@ -523,3 +523,12 @@ def test_catalog_other_tables_need_no_licence(repo):
 def test_catalog_subsection_tables_need_no_licence(repo):
     write_catalog(repo, CATALOG + "\n### Connect per agent\n\n| Agent | Way |\n|---|---|\n| Codex | x |\n")
     assert errors(repo) == []
+
+
+def test_catalog_hash_line_in_code_block_is_no_heading(repo):
+    """Eine `#`-Zeile in einem Codeblock wechselt den Abschnitt nicht (Review qnb.18)."""
+    text = CATALOG.replace("| Skill | Fits | Source | Licence | Checked |",
+                           "```bash\n# install\n```\n\n| Skill | Fits | Source | Licence | Checked |")
+    write_catalog(repo, text.replace("| Skill | Fits | Source | Licence | Checked |\n|---|---|---|---|---|",
+                                     "| Skill | Fits | Source |\n|---|---|---|"))
+    assert any("catalog.md" in e and "Licence" in e for e in errors(repo)), errors(repo)

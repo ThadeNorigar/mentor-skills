@@ -283,9 +283,11 @@ def check_catalog(root: Path) -> list[str]:
     path = root / CATALOG
     if not path.is_file():
         return []
-    errs, head, section = [], None, None
+    errs, head, section, fenced = [], None, None, False
     for line in path.read_text(encoding="utf-8").splitlines():
-        if line.startswith("#"):  # Unterabschnitte (### Connect per agent) sind kein Katalog
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        if not fenced and re.match(r"#{1,6} ", line):  # Unterabschnitte (### Connect per agent) sind kein Katalog
             section = line.strip()
         if not line.lstrip().startswith("|"):
             head = None

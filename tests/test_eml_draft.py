@@ -324,3 +324,11 @@ def test_write_md_values_without_double_quotes_survive_a_real_shell(work):
         "body-file": "text.txt", "out": "mail-drafts/2026-12-20-premium.eml"}))
     assert msg["To"].addresses[0].display_name == "Wolff, Jana"
     assert msg["Subject"] == "Angebot „Premium“"
+
+
+def test_abbreviated_options_are_refused(work):
+    code, res = run(work, "--to", "t.brandt@brandt-moebel.example", "--subj", "-Rückfrage", "--body", "x", "--out", "a.eml")
+    assert code == 1 and res["error"].startswith("usage:")
+    code, res = run(work, "--to", "t.brandt@brandt-moebel.example", "--subj", "A", "--body", "x", "--out", "a.eml")
+    assert code == 1 and res["error"].startswith("usage:")
+    assert not list(work.rglob("*.eml"))

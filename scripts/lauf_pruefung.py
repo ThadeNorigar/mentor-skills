@@ -192,9 +192,9 @@ def bash_inside(command: str, work: Path) -> bool:
             return False
         for part in t.split("="):  # auch `if=../x`, `--target-directory=../..`
             part = part.lstrip("@")
-            # angeklebter Wert kurzer Optionen (`-o../evil`, `-C/etc`, `-xvf../a.tar`): jeder Rest hinter einem
-            # Buchstaben des Optionsblocks zählt; Zweideutiges (`-osetup/x`) gilt im Zweifel als außen.
-            flags = re.match(r"-+([A-Za-z]*)", part)
+            # angeklebter Wert kurzer Optionen (`-o../evil`, `-C/etc`, `-xvf../a.tar`, `-0a../x`): jeder Rest
+            # hinter einem Zeichen des Optionsblocks zählt; Zweideutiges (`-osetup/x`) gilt im Zweifel als außen.
+            flags = re.match(r"-+([A-Za-z0-9]*)", part)
             rests = [part] + ([part[flags.start(1) + k:] for k in range(len(flags.group(1)) + 1)] if flags else [])
             for rest in rests:
                 if rest.startswith("~") or ("/" in rest or rest.startswith("..")) and not _inside(rest, Path(work)):

@@ -47,8 +47,8 @@ class Box:
     def __init__(self, root: Path, conversations=True):
         self.root = root
         self.app = oa.Application(conversations=conversations)
-        me = self.app.add_store(ME, archive_name="Archiv")
-        info = self.app.add_store("info@kontor-sommer.example")
+        me = self.app.add_store(ME, archive_name="Archiv", owner=ME)
+        info = self.app.add_store("info@kontor-sommer.example", owner="info@kontor-sommer.example")
         f = {k: me._defaults[v] for k, v in
              (("inbox", oa.INBOX), ("sent", oa.SENT), ("drafts", oa.DRAFTS), ("deleted", oa.DELETED), ("junk", oa.JUNK))}
         self.folders = f
@@ -815,7 +815,7 @@ class ForeignBox(Box):
 
     def __init__(self, root):
         super().__init__(root)
-        chef = self.app.add_store("jonas.keller@kontor-sommer.example")
+        chef = self.app.add_store("jonas.keller@kontor-sommer.example", owner="jonas.keller@kontor-sommer.example")
         self.chef_inbox = chef._defaults[oa.INBOX]
         self.chef = self.app.mail(self.chef_inbox, subject="Gehalt 2027", sender="Karl Ober",
                                   address="k.ober@beispiel-mail.example", received=d(18), conversation="C-BRANDT")
@@ -924,3 +924,75 @@ def test_tool_md_values_without_double_quotes_survive_a_real_shell(shell):
     out = shell("draft", {"to": "jana.wolff@kontor-sommer.example", "subject": "Angebot „Premium“",
                           "body-file": "text.txt"})
     assert out["to"] == "jana.wolff@kontor-sommer.example" and out["subject"] == "Angebot „Premium“"
+
+
+# --- Befunde aus dem Review zu qnb.18 -------------------------------------------------------
+
+def test_shared_mailbox_named_by_display_name_opens_by_its_owner_address(box):
+    """Outlook zeigt ein Sammelpostfach oft unter seinem Anzeigenamen; freigegeben ist seine Adresse."""
+    store = box.app.add_store("Einkauf Kontor Sommer", owner="einkauf@kontor-sommer.example")
+    mail = box.app.mail(store._defaults[oa.INBOX], subject="Bestellung", sender="Karl Ober",
+                        address="k.ober@beispiel-mail.example", received=d(19))
+    code, out = box.run("read", "--id", ident(mail))
+    assert code == 1 and "closed" in out["error"]
+    box.write_tools(TOOLS_SHARED.replace(SHARED, "einkauf@kontor-sommer.example"))
+    code, out = box.run("read", "--id", ident(mail))
+    assert code == 0 and out["mail"]["subject"] == "Bestellung"
+    code, out = box.run("search", "--from", "Ober", "--mailbox", "Einkauf Kontor Sommer")
+    assert [m["subject"] for m in out["mails"]] == ["Bestellung"]
+
+
+@pytest.mark.parametrize("name, owner", [
+    (f"{ME} (alt)", None),
+    (f"Team {ME}", "team@kontor-sommer.example"),
+    ("Mara Sommer Team", "team@kontor-sommer.example"),
+])
+def test_store_merely_containing_the_own_name_stays_closed(box, name, owner):
+    store = box.app.add_store(name, owner=owner)
+    mail = box.app.mail(store._defaults[oa.INBOX], subject="Intern", sender="Karl Ober",
+                        address="k.ober@beispiel-mail.example", received=d(19))
+    code, out = box.run("read", "--id", ident(mail))
+    assert code == 1 and "closed" in out["error"]
+
+
+def test_own_online_archive_without_owner_stays_open(box):
+    online = box.app.add_store(f"Online-Archiv - {ME}")
+    old = box.app.mail(online._defaults[oa.INBOX], subject="Alt", sender="Karl Ober",
+                       address="k.ober@beispiel-mail.example", received=d(1))
+    code, out = box.run("read", "--id", ident(old))
+    assert code == 0, out
+
+
+@pytest.mark.parametrize("args", [("folders",), ("search", "--from", "Ober"), ("list",),
+                                  ("move", "--id", "ANFRAGE", "--to", INBOX + "\\Kunden")])
+def test_closed_mailbox_folders_are_never_opened(foreign, args):
+    code, out = foreign.run(*[ident(foreign.anfrage) if a == "ANFRAGE" else a for a in args])
+    assert code == 0, out
+    assert CHEF not in foreign.app.touched and SHARED not in foreign.app.touched
+
+
+def test_foreign_id_is_refused_before_opening_the_mail(foreign):
+    code, out = foreign.run("read", "--id", ident(foreign.chef))
+    assert code == 1 and "closed" in out["error"]
+    assert foreign.chef.Parent.StoreID not in foreign.app.opened
+
+
+def test_two_stores_with_one_name_search_only_the_open_one(box):
+    box.write_tools(TOOLS_SHARED.replace(SHARED, "einkauf@kontor-sommer.example"))
+    good = box.app.add_store("Einkauf", owner="einkauf@kontor-sommer.example")
+    bad = box.app.add_store("Einkauf", owner="jonas.keller@kontor-sommer.example")
+    for store, subject in ((good, "Bestellung"), (bad, "Gehalt")):
+        box.app.mail(store._defaults[oa.INBOX], subject=subject, sender="Karl Ober",
+                     address="k.ober@beispiel-mail.example", received=d(19))
+    code, out = box.run("search", "--from", "Ober", "--mailbox", "Einkauf")
+    assert code == 0 and [m["subject"] for m in out["mails"]] == ["Bestellung"]
+    code, out = box.run("list", "--folder", "\\\\Einkauf\\Posteingang")
+    assert code == 0 and [m["subject"] for m in out["mails"]] == ["Bestellung"]
+
+
+def test_abbreviated_options_are_refused(box):
+    """Nur ausgeschriebene Optionen: `--subj` wäre sonst mal Abkürzung, mal Fehler (glue_values)."""
+    code, out = box.run("draft", "--to", "a@b.example", "--subj", "-Rückfrage", "--body", "x")
+    assert code == 1 and out["error"].startswith("usage:")
+    code, out = box.run("draft", "--to", "a@b.example", "--subj", "Rückfrage", "--body", "x")
+    assert code == 1 and out["error"].startswith("usage:")

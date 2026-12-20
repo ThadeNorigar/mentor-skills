@@ -20,6 +20,7 @@ PR_MESSAGE_ID = "http://schemas.microsoft.com/mapi/proptag/0x1035001F"
 PR_IN_REPLY_TO = "http://schemas.microsoft.com/mapi/proptag/0x1042001F"
 PR_REFERENCES = "http://schemas.microsoft.com/mapi/proptag/0x1039001F"
 PR_SENDER_SMTP = "http://schemas.microsoft.com/mapi/proptag/0x5D01001F"
+PR_MAILBOX_OWNER_ENTRYID = "http://schemas.microsoft.com/mapi/proptag/0x661B0102"
 DASL_FIELDS = {
     "urn:schemas:httpmail:fromname": lambda m: m.SenderName,
     "urn:schemas:httpmail:fromemail": lambda m: m.SenderEmailAddress,
@@ -316,18 +317,37 @@ class Folder:
         return sum(1 for m in self._items if m.UnRead)
 
 
+class StorePropertyAccessor:
+    """Eigentümer eines Exchange-Postfachs als binäre EntryID; ein PST hat keinen."""
+
+    def __init__(self, store):
+        self._store = store
+
+    def GetProperty(self, name):
+        if name != PR_MAILBOX_OWNER_ENTRYID or not self._store._owner:
+            raise RuntimeError(f"property {name} not found")
+        return ("OWNER:" + self._store._owner).encode()
+
+    def BinaryToString(self, value):
+        return value.hex().upper()
+
+
 class Store:
-    def __init__(self, app, name):
+    def __init__(self, app, name, owner=None):
         self._app = app
         self.DisplayName = name
         self.StoreID = f"S{_new_id()}"
         self._root = Folder(app, self, name)
         self._defaults = {}
+        self._owner = owner
+        self.PropertyAccessor = StorePropertyAccessor(self)
 
     def GetRootFolder(self):
+        self._app.touched.append(self.DisplayName)
         return self._root
 
     def GetDefaultFolder(self, kind):
+        self._app.touched.append(self.DisplayName)
         if kind not in self._defaults:
             raise RuntimeError("The default folder does not exist in this store.")
         return LongId(self._defaults[kind])
@@ -378,7 +398,14 @@ class Namespace:
     def CompareEntryIDs(self, a, b):
         return a.removeprefix("LONG-") == b.removeprefix("LONG-")
 
+    def GetAddressEntryFromID(self, entry_id):
+        raw = bytes.fromhex(entry_id).decode()
+        if not raw.startswith("OWNER:"):
+            raise RuntimeError("The operation failed. An object could not be found.")
+        return AddressEntry(raw[6:])
+
     def GetItemFromID(self, entry_id, store_id=None):
+        self._app.opened.append(store_id)
         for mail in self._all_items():
             if mail.EntryID == entry_id and (not store_id or mail.Parent.StoreID == store_id):
                 return mail
@@ -391,6 +418,8 @@ class Application:
     def __init__(self, conversations=True):
         self.log = []
         self.filters = []
+        self.touched = []  # DisplayName je Zugriff auf Stammordner oder Standardordner eines Stores
+        self.opened = []  # StoreID je GetItemFromID
         self.sent = []
         self.conversations = conversations
         self.send_fails = False
@@ -407,8 +436,8 @@ class Application:
         mail.ReceivedTime = dt.datetime(4501, 1, 1)
         return mail
 
-    def add_store(self, name, *, archive_name=None):
-        store = Store(self, name)
+    def add_store(self, name, *, archive_name=None, owner=None):
+        store = Store(self, name, owner)
         for kind, label in DEFAULTS.items():
             store._defaults[kind] = store._root._child(label, kind)
         store._root._child("Kalender", item_type=1)

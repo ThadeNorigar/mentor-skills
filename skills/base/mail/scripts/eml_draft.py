@@ -148,17 +148,29 @@ def build(args: argparse.Namespace, root: Path) -> dict:
 
 
 class Parser(argparse.ArgumentParser):
-    """A usage error is JSON too, not argparse's text on stderr."""
+    """Usage errors as JSON, not argparse's text on stderr; options only spelled out, so `--subj`
+    never half works (glue_values)."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(*args, **kwargs)
 
     def error(self, message):
         raise Fail(f"usage: {message}")
 
 
-def glue_values(ap: argparse.ArgumentParser, argv: list[str]) -> list[str]:
+# Same function in outlook_com.py; both scripts run on their own, without a shared module.
+def glue_values(p: argparse.ArgumentParser, argv: list[str]) -> list[str]:
     """`--subject -Rückfrage` becomes `--subject=-Rückfrage`: argparse reads a value starting with `-`
     as an option. A known option after an option stays an option, so a missing value is still an error."""
-    known = {o for a in ap._actions for o in a.option_strings}
-    takes = {o for a in ap._actions if a.nargs != 0 for o in a.option_strings}
+    parsers, takes, known = [p], set(), set()
+    while parsers:
+        for action in parsers.pop()._actions:
+            known.update(action.option_strings)
+            if action.option_strings and action.nargs != 0:
+                takes.update(action.option_strings)
+            if isinstance(action, argparse._SubParsersAction):
+                parsers.extend(action.choices.values())
     out, i = [], 0
     while i < len(argv):
         arg = argv[i]

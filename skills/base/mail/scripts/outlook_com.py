@@ -60,6 +60,7 @@ PR_MESSAGE_ID = PROP + "0x1035001F"
 PR_IN_REPLY_TO = PROP + "0x1042001F"
 PR_REFERENCES = PROP + "0x1039001F"
 PR_SENDER_SMTP = PROP + "0x5D01001F"
+PR_MAILBOX_OWNER_ENTRYID = PROP + "0x661B0102"  # owner of an Exchange mailbox store; a PST has none
 FROM_FIELDS = ("urn:schemas:httpmail:fromname", "urn:schemas:httpmail:fromemail", PR_SENDER_SMTP)
 TO_FIELDS = ("urn:schemas:httpmail:displayto", "urn:schemas:httpmail:displaycc")
 SUBJECT_FIELDS = ("urn:schemas:httpmail:subject",)
@@ -202,6 +203,7 @@ class Mailbox:
         self._defaults = None
         self._shared = [s.lower() for s in shared]
         self._own = None
+        self._owners = {}
 
     @property
     def app(self):
@@ -217,10 +219,10 @@ class Mailbox:
 
     # folders
     def defaults(self) -> list[tuple[str, str]]:
-        """(EntryID, kind) of each default folder in every store."""
+        """(EntryID, kind) of each default folder in every open store."""
         if self._defaults is None:
             self._defaults = []
-            for store in self.ns.Stores:
+            for store in self.open_stores():
                 for kind, number in DEFAULT_FOLDERS.items():
                     try:
                         self._defaults.append((store.GetDefaultFolder(number).EntryID, kind))
@@ -260,37 +262,62 @@ class Mailbox:
             self._own = self.ns.GetDefaultFolder(DEFAULT_FOLDERS["inbox"]).Store
         return self._own
 
+    def owner(self, store) -> str | None:
+        """SMTP address of the store's owner (Exchange), read from the store itself; None for a PST."""
+        if store.StoreID not in self._owners:
+            try:
+                access = store.PropertyAccessor
+                entry = access.BinaryToString(access.GetProperty(PR_MAILBOX_OWNER_ENTRYID))
+                user = self.ns.GetAddressEntryFromID(entry).GetExchangeUser()
+                self._owners[store.StoreID] = user.PrimarySmtpAddress.lower() or None
+            except Exception:
+                self._owners[store.StoreID] = None
+        return self._owners[store.StoreID]
+
     def is_open(self, store) -> bool:
-        """The user's own mailbox, a store naming it (its online archive) or one under shared-mailboxes."""
+        """The user's own mailbox, its online archive, or one under shared-mailboxes: by StoreID, by
+        the whole display name, or by the owner's address. Never by a part of a name."""
         own = self.own_store()
         if store.StoreID == own.StoreID:
             return True
+        mine = {n for n in (own.DisplayName.lower(), self.owner(own)) if n}
         name = store.DisplayName.lower()
-        return any(name == n or re.search(rf"(?<![\w.@-]){re.escape(n)}(?![\w.@-])", name)
-                   for n in (own.DisplayName.lower(), *self._shared) if n)
+        if name in mine or name in self._shared:
+            return True
+        archive = re.fullmatch(ARCHIVE_STORE.pattern + r"\s*[-–]\s*(.+)", name, re.I)
+        if archive and archive.group(archive.lastindex).strip() in mine:
+            return True  # "Online-Archiv - <own address>"
+        owner = self.owner(store)
+        return bool(owner) and (owner in mine or owner in self._shared)
+
+    def open_stores(self) -> list:
+        return [s for s in self.ns.Stores if self.is_open(s)]
 
     def require_open(self, store, what: str) -> None:
         if not self.is_open(store):
             raise Fail(f"{what} is in a mailbox that stays closed; only the user's own mailbox and those "
                        f"under shared-mailboxes in setup/tools.md are opened")
 
-    def walk(self, mailboxes=None):
-        """Mail folders of every mailbox, or only of the named ones (store display names)."""
+    def walk(self, mailboxes=None, stores=None):
+        """Mail folders of every open mailbox, of the named ones (store display names) or of `stores`."""
         def down(folder):
             for sub in folder.Folders:
                 if sub.DefaultItemType == OL_MAIL_ITEM:
                     yield sub
                     yield from down(sub)
-        stores = list(self.ns.Stores)
+        if stores is None:
+            stores = self.open_stores()
         if mailboxes is not None:
-            wanted = {m.lower() for m in mailboxes}
-            unknown = wanted - {s.DisplayName.lower() for s in stores}
-            if unknown:
-                raise Fail(f"mailbox {', '.join(sorted(unknown))} not found; the command folders lists them")
-            stores = [s for s in stores if s.DisplayName.lower() in wanted]
-            for store in stores:
-                self.require_open(store, f"mailbox {store.DisplayName}")
-        stores = [s for s in stores if self.is_open(s)]
+            every, chosen = list(self.ns.Stores), set()
+            for name in {m.lower() for m in mailboxes}:
+                named = [s for s in every if s.DisplayName.lower() == name]
+                if not named:
+                    raise Fail(f"mailbox {name} not found; the command folders lists them")
+                opened = [s.StoreID for s in named if self.is_open(s)]
+                if not opened:
+                    self.require_open(named[0], f"mailbox {named[0].DisplayName}")
+                chosen.update(opened)
+            stores = [s for s in stores if s.StoreID in chosen]
         for store in stores:
             yield from down(store.GetRootFolder())
 
@@ -304,11 +331,12 @@ class Mailbox:
             return self.ns.GetDefaultFolder(DEFAULT_FOLDERS[ALIASES[name.lower()]])
         parts = [p for p in name.split("\\") if p]
         current = None
-        for store in self.ns.Stores:
-            if parts and store.DisplayName.lower() == parts[0].lower():
-                self.require_open(store, f"folder '{name}'")
-                current, parts = store.GetRootFolder(), parts[1:]
-                break
+        named = [s for s in self.ns.Stores if parts and s.DisplayName.lower() == parts[0].lower()]
+        if named:
+            opened = [s for s in named if self.is_open(s)]
+            if not opened:
+                self.require_open(named[0], f"folder '{name}'")
+            current, parts = opened[0].GetRootFolder(), parts[1:]
         if current is None:
             current = self.ns.GetDefaultFolder(DEFAULT_FOLDERS["inbox"]).Parent
         for part in parts:
@@ -321,6 +349,9 @@ class Mailbox:
 
     def item(self, ident: str):
         store, _, entry = ident.rpartition(".")
+        closed = next((s for s in self.ns.Stores if s.StoreID == store and not self.is_open(s)), None)
+        if closed is not None:  # refuse before Outlook opens the mail
+            self.require_open(closed, f"mail {ident}")
         try:
             mail = self.ns.GetItemFromID(entry, store) if store else self.ns.GetItemFromID(entry)
         except Exception:
@@ -461,7 +492,7 @@ def cmd_thread(box, args, root):
     else:
         via = "topic"
         topic = anchor.ConversationTopic.replace("'", "''")
-        for folder in box.walk([anchor.Parent.Store.DisplayName]):
+        for folder in box.walk(stores=[anchor.Parent.Store]):
             if box.kind(folder) not in NO_SEARCH:
                 found += list(box.mails_in(folder, dasl=f"\"{TOPIC_FIELD}\" = '{topic}'")[0])
         if anchor.ConversationID:
@@ -681,10 +712,17 @@ def cmd_save(box, args, root):
 # --- command line ------------------------------------------------------------------------------
 
 class Parser(argparse.ArgumentParser):
+    """Usage errors as JSON; options only spelled out, so `--subj` never half works (glue_values)."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(*args, **kwargs)
+
     def error(self, message):
         raise Fail(f"usage: {message}")
 
 
+# Same function in eml_draft.py; both scripts run on their own, without a shared module.
 def glue_values(p: argparse.ArgumentParser, argv: list[str]) -> list[str]:
     """`--subject -Rückfrage` becomes `--subject=-Rückfrage`: argparse reads a value starting with `-`
     as an option. A known option after an option stays an option, so a missing value is still an error."""

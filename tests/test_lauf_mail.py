@@ -611,6 +611,8 @@ def test_replaced_draft_counts_once_with_the_attrappe(tmp_path):
     "tar -xvf../a.tar",
     "git -C/etc status",
     "cp -t~ setup/x",
+    "xargs -0a../evil cat",
+    "ls -1../..",
 ])
 def test_bash_attached_option_paths_are_foreign(cmd):
     """Angeklebte Werte kurzer Optionen (`-o../evil`, `-C../..`) zählen wie eigene Wörter (qnb.18)."""
