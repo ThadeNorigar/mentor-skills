@@ -144,7 +144,13 @@ def _relative(work: Path, today: D) -> dict[str, str]:
         return rel_de(re.match(r"(\d+)\.(\d+)\.(\d{4})?",
                                f"{m.group(1)}.{months.index(m.group(2)) + 1}.{m.group(3) or ''}"))
 
+    def rel_mail(m: re.Match) -> str:
+        """Kopfzeile Date einer .eml (RFC 5322): Abstand zum Lauftag, Wochentag muss zum Tag passen."""
+        d = dt.datetime.strptime(m.group(2), "%d %b %Y").date()
+        return f"<T{(d - today).days:+d}{'' if d.strftime('%a') == m.group(1) else '!Wochentag'}>"
+
     def norm(text: str) -> str:
+        text = re.sub(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), (\d{1,2} [A-Z][a-z]{2} \d{4})\b", rel_mail, text)
         text = re.sub(r"\d{4}-\d\d-\d\d", rel, text)
         text = re.sub(r"\b(\d{1,2})\. (" + "|".join(months) + r")(?: (\d{4}))?", rel_word, text)
         return re.sub(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})?", rel_de, text)
