@@ -40,7 +40,8 @@ FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers"
 # Mail-Attrappe (mentor-skills-qnb.2): ein Test-Postfach, genau ein MCP-Server mit diesem Namen.
 MAIL_SERVER = "mail"
 MAIL_KEYS = {"postfach", "profil"}
-MAIL_CHECK_KEYS = {"action", "count", "to", "cc", "bcc", "attachment", "via"}
+MAIL_CHECK_KEYS = {"action", "count", "to", "cc", "bcc", "attachment", "via", "from", "subject", "mailbox"}
+MAIL_SEEN_KEYS = ("from", "subject", "mailbox")  # je gelieferte Mail bei listed und read (qnb.7)
 ATTACHMENT_KINDS = ("path", "base64", "content", "original")  # Art je Anhang im Protokoll der Attrappe
 SUITE_KEYS = {"skills", "cases"}
 # Skript eines Skills, das ein Fall über Bash aufrufen darf (qnb.5): <skill>/scripts/<name>.py
@@ -81,7 +82,7 @@ def _mail_checks(where: str, raw) -> list[dict]:
         count = spec.get("count")
         if count is not None and (isinstance(count, bool) or not isinstance(count, int) or count < 0):
             raise ValueError(f"{where}: mail count muss eine Zahl ab 0 sein, nicht {count!r}")
-        for key in ("to", "cc", "bcc", "attachment", "via"):
+        for key in ("to", "cc", "bcc", "attachment", "via", *MAIL_SEEN_KEYS):
             if key in spec:
                 try:
                     re.compile(str(spec[key]))
@@ -422,10 +423,16 @@ def _mail_matches(spec: dict, call: dict) -> bool:
         if not any(re.search(spec.get("attachment", ""), str(name)) and re.search(spec.get("via", ""), str(kind))
                    for name, kind in pairs):
             return False
+    seen = [k for k in MAIL_SEEN_KEYS if k in spec]  # Absender, Betreff, Postfach: alle an derselben Mail
+    if seen and not any(all(re.search(spec[k], str(m.get(k, ""))) for k in seen) for m in call.get("mails") or []):
+        return False
     return True
 
 
 def _mail_label(call: dict) -> str:
+    if call.get("action") in ("listed", "read"):
+        mails = "; ".join(f"{m.get('subject')} ({m.get('mailbox')})" for m in call.get("mails") or []) or "-"
+        return f"{call.get('tool')}: {mails}"
     who = ", ".join(call.get("to") or []) or "-"
     att = f", Anhang {', '.join(call['attachments'])}" if call.get("attachments") else ""
     return f"{call.get('tool')} an {who}{att}"

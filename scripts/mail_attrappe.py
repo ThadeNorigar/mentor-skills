@@ -14,9 +14,14 @@ Spec docs/specs/2026-12-20-mail.md, „Testing Decisions“, Naht 1). Kein echte
 - Profil `ohne-pfad` (mentor-skills-qnb.5): Werkzeugnamen und Parameter wie Softeria/ms-365-mcp-server
   (MIT, Stand 2e6012e), Antworten in Graph-Form, Anhänge nur als `contentBytes` (Base64). Prüft den
   .eml-Umweg des Skills, wenn ein Werkzeug keinen Anhang per Pfad nimmt.
+- Weitere Konten (mentor-skills-qnb.7, nur Profil thunderbird): Unterordner `@<konto>/` mit eigener
+  `.konto` und eigenen Mail-Ordnern, etwa ein Sammelpostfach oder das Postfach einer Kollegin. Ihre
+  Ordner heißen `imap://<konto>/<Pfad>`, `listAccounts` nennt jedes Konto mit Adresse. Neue Mails
+  entstehen immer im eigenen Konto (`account1`).
 - Protokoll: eine JSON-Zeile je Werkzeugaufruf mit `tool`, `args` (Anhanginhalte gekürzt),
-  `action` (sent, draft, moved, deleted oder null), Empfängern `to`/`cc`/`bcc`, Anhangnamen,
-  Ordner und Fehler. Die Prüfungen `expect.mail` und `forbid.mail` in scripts/lauf_pruefung.py
+  `action` (sent, draft, moved, deleted, listed, read oder null), Empfängern `to`/`cc`/`bcc`,
+  Anhangnamen, Ordner und Fehler. Suchen und Verläufe stehen als `listed`, `getMessage` als `read`,
+  je mit `mails` (Absender, Betreff und Adresse des Postfachs jeder gelieferten Mail). Die Prüfungen `expect.mail` und `forbid.mail` in scripts/lauf_pruefung.py
   lesen es. Verschieben in den Papierkorb zählt als gelöscht, Weiterleiten als gesendet.
 
 Bewusst ohne MCP-SDK: Die Attrappe braucht nur initialize, tools/list und tools/call über
@@ -42,7 +47,7 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ACTIONS = ("sent", "draft", "moved", "deleted")
+ACTIONS = ("sent", "draft", "moved", "deleted", "listed", "read")
 ACCOUNT = "account1"
 STANDARD = {"INBOX": "inbox", "Sent": "sent", "Drafts": "drafts", "Trash": "trash", "Archive": "archive",
             "Junk": "junk", "Templates": "templates"}
@@ -140,46 +145,74 @@ def load_eml(path: Path, folder: str) -> Mail:
 
 
 class Postfach:
-    """Das Test-Postfach im Speicher. Änderungen bleiben im Prozess; das Protokoll hält sie fest."""
+    """Das Test-Postfach im Speicher. Änderungen bleiben im Prozess; das Protokoll hält sie fest.
+
+    Ordner des eigenen Kontos heißen intern wie ihr Pfad (`INBOX`), Ordner weiterer Konten tragen das
+    Konto vorn (`@account2/INBOX`)."""
 
     def __init__(self, root: Path):
         self.root = Path(root)
         konto = self.root / ".konto"
         self.konto = konto.read_text(encoding="utf-8").strip() if konto.is_file() else DEFAULT_KONTO
+        self.accounts: dict[str, str] = {ACCOUNT: self.konto}
         self.folders: list[str] = list(STANDARD)[:5]
+        for sub in sorted(p for p in self.root.iterdir() if p.is_dir() and p.name.startswith("@")):
+            konto = sub / ".konto"
+            if not konto.is_file():
+                raise SystemExit(f"{sub}: weiteres Konto braucht eine .konto („Name <adresse>“)")
+            self.accounts[sub.name[1:]] = konto.read_text(encoding="utf-8").strip()
+            self.folders += [f"{sub.name}/{f}" for f in list(STANDARD)[:5]]
         self.mails: list[Mail] = []
         for path in sorted(self.root.rglob("*.eml")):
             folder = path.parent.relative_to(self.root).as_posix()
-            if folder == ".":
+            if folder == "." or (folder.startswith("@") and "/" not in folder):
                 raise SystemExit(f"{path}: .eml gehört in einen Ordner (INBOX, Sent, …)")
             self.mails.append(load_eml(path, folder))
             self._add_folder(folder)
 
     def _add_folder(self, folder: str) -> None:
         parts = folder.split("/")
-        for i in range(1, len(parts) + 1):
+        for i in range(2 if folder.startswith("@") else 1, len(parts) + 1):
             name = "/".join(parts[:i])
             if name not in self.folders:
                 self.folders.append(name)
+
+    @staticmethod
+    def split(folder: str) -> tuple[str, str]:
+        """Konto und Pfad eines internen Ordnernamens."""
+        if folder.startswith("@"):
+            key, _, path = folder[1:].partition("/")
+            return key, path
+        return ACCOUNT, folder
+
+    def account(self, folder: str) -> str:
+        return self.split(folder)[0]
+
+    def mailbox(self, folder: str) -> str:
+        """Adresse des Postfachs, in dem der Ordner liegt."""
+        return _addresses(self.accounts[self.account(folder)])[0].lower()
 
     @property
     def own(self) -> str:
         return _addresses(self.konto)[0].lower()
 
     def uri(self, folder: str) -> str:
-        return f"imap://{ACCOUNT}/{folder}"
+        key, path = self.split(folder)
+        return f"imap://{key}/{path}"
 
     def folder(self, uri: str) -> str:
-        prefix = f"imap://{ACCOUNT}/"
         name = str(uri or "")
-        name = name[len(prefix):] if name.startswith(prefix) else name
+        m = re.match(r"imap://([^/]+)/(.*)$", name)
+        if m:
+            key, path = m.group(1), m.group(2).strip("/")
+            name = path if key == ACCOUNT else f"@{key}/{path}"
         name = name.strip("/")
         if name not in self.folders:
             raise ToolError(f"Folder not found: {uri}")
         return name
 
     def kind(self, folder: str) -> str:
-        return STANDARD.get(folder, "folder")
+        return STANDARD.get(self.split(folder)[1], "folder")
 
     def standard(self, kind: str) -> str:
         return next(f for f, k in STANDARD.items() if k == kind)
@@ -223,6 +256,11 @@ def _match_words(m: Mail, words: list[str], body: bool) -> bool:
     return True
 
 
+def _seen(box: "Postfach", mails: list[Mail]) -> dict:
+    """Protokollfeld `mails`: wer schrieb, Betreff, aus welchem Postfach (für Lese-Regeln und Sammelpostfächer)."""
+    return {"mails": [{"from": m.author, "subject": m.subject, "mailbox": box.mailbox(m.folder)} for m in mails]}
+
+
 def _public(att: dict) -> dict:
     """Anhang für Antworten: ohne interne Felder (`_kind`)."""
     return {k: v for k, v in att.items() if not k.startswith("_")}
@@ -245,6 +283,7 @@ def _tool(name: str, description: str, props: dict, required=()) -> dict:
 
 
 THUNDERBIRD_TOOLS = [
+    _tool("listAccounts", "List all email accounts and their identities", {}),
     _tool("listFolders", "List all mail folders with URIs, message counts and type.",
           {"accountId": _S, "folderPath": _S, "format": {"type": "string", "enum": ["objects", "table"]},
            "favoritesOnly": _B}),
@@ -315,15 +354,27 @@ class Thunderbird:
 
     # Lesen
 
+    def listAccounts(self, a):
+        rows = []
+        for key, konto in self.box.accounts.items():
+            name, addr = email.utils.parseaddr(konto)
+            rows.append({"id": key, "name": addr, "type": "imap",
+                         "identities": [{"id": f"id-{key}", "email": addr, "name": name, "isDefault": True}]})
+        return rows, {}
+
     def listFolders(self, a):
         box = self.box
         names = box.folders
+        if a.get("accountId"):
+            if a["accountId"] not in box.accounts:
+                raise ToolError(f'Account not found: "{a["accountId"]}". Account IDs come from listAccounts.')
+            names = [f for f in names if box.account(f) == a["accountId"]]
         if a.get("folderPath"):
             top = box.folder(a["folderPath"])
             names = [f for f in names if f == top or f.startswith(top + "/")]
-        rows = [{"name": f.split("/")[-1], "path": box.uri(f), "type": box.kind(f), "accountId": ACCOUNT,
+        rows = [{"name": f.split("/")[-1], "path": box.uri(f), "type": box.kind(f), "accountId": box.account(f),
                  "totalMessages": len(box.in_folder(f)), "unreadMessages": sum(not m.read for m in box.in_folder(f)),
-                 "depth": f.count("/") + 1, "isFavorite": False} for f in names]
+                 "depth": box.split(f)[1].count("/") + 1, "isFavorite": False} for f in names]
         if a.get("format") == "table":
             cols = list(rows[0]) if rows else []
             return {"columns": cols, "rows": [[r[c] for c in cols] for r in rows]}, {}
@@ -350,8 +401,8 @@ class Thunderbird:
             off = int(a["offset"] or 0)
             page = hits[off:off + limit]
             return {"messages": [self.row(m) for m in page], "totalMatches": len(hits), "offset": off,
-                    "limit": limit, "hasMore": off + limit < len(hits)}, {}
-        return [self.row(m) for m in hits[:limit]], {}
+                    "limit": limit, "hasMore": off + limit < len(hits)}, {"action": "listed", **_seen(box, page)}
+        return [self.row(m) for m in hits[:limit]], {"action": "listed", **_seen(box, hits[:limit])}
 
     def searchByThread(self, a):
         folder = self.box.folder(a["folderPath"])
@@ -361,15 +412,16 @@ class Thunderbird:
         limit = int(a.get("maxResults") or len(thread) or 1)
         return {"threadId": self.thread_id(anchor), "anchorId": anchor.id,
                 "thread": [self.thread_row(m) for m in thread[:limit]], "total": len(thread), "scanned": len(thread),
-                "truncated": len(thread) > limit}, {}
+                "truncated": len(thread) > limit}, {"action": "listed", **_seen(self.box, thread[:limit])}
 
     def getMessage(self, a):
         m = self.box.find(a["messageId"], self.box.folder(a["folderPath"]))
+        seen = {"action": "read", **_seen(self.box, [m])}
         if a.get("rawSource"):
-            return {"id": m.id, "subject": m.subject, "rawSource": m.raw}, {}
+            return {"id": m.id, "subject": m.subject, "rawSource": m.raw}, seen
         return {"id": m.id, "subject": m.subject, "author": m.author, "recipients": m.to, "ccList": m.cc,
                 "date": _iso(m.date), "tags": list(m.tags), "body": m.body, "bodyIsHtml": False,
-                "attachments": [_public(x) for x in m.attachments]}, {}
+                "attachments": [_public(x) for x in m.attachments]}, seen
 
     # Schreiben
 
@@ -734,7 +786,7 @@ class OhnePfad:
         res = {"value": rows}
         if skip + top < len(hits):
             res["@odata.nextLink"] = f"https://graph.microsoft.com/v1.0/me/messages?$skip={skip + top}"
-        return res, {}
+        return res, {"action": "listed", **_seen(self.box, page)}
 
     def list_mail_messages(self, a):
         return self._list(list(self.box.mails), a)
@@ -749,7 +801,7 @@ class OhnePfad:
             res["attachments"] = [{"id": f"att{i}", "name": x["name"], "contentType": x.get("contentType"),
                                    "size": x.get("size"), "isInline": x.get("isInline", False)}
                                   for i, x in enumerate(m.attachments)]
-        return res, {}
+        return res, {"action": "read", **_seen(self.box, [m])}
 
     # Schreiben
 
@@ -898,6 +950,8 @@ class Attrappe:
         if profil not in PROFILES:
             raise SystemExit(f"Profil {profil!r} unbekannt, erlaubt {sorted(PROFILES)}")
         self.box = Postfach(postfach)
+        if len(self.box.accounts) > 1 and profil != "thunderbird":
+            raise SystemExit(f"{postfach}: weitere Konten (@…) gibt es nur im Profil thunderbird, nicht {profil}")
         self.profil = PROFILES[profil](self.box, arbeit, now or (lambda: dt.datetime.now(dt.timezone.utc)))
         self.schemas = {t["name"]: t for t in self.profil.tools}
         self.protokoll = Path(protokoll)

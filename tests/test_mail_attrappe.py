@@ -138,7 +138,7 @@ def test_initialize_and_tool_list(att):
     assert att.handle({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
     tools = att.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]
     names = {t["name"] for t in tools}
-    assert {"listFolders", "searchMessages", "searchByThread", "getMessage", "saveDraft", "sendMail",
+    assert {"listAccounts", "listFolders", "searchMessages", "searchByThread", "getMessage", "saveDraft", "sendMail",
             "updateMessage", "deleteMessages", "replyToMessage", "forwardMessage"} == names
     send = next(t for t in tools if t["name"] == "sendMail")["inputSchema"]
     assert set(send["required"]) == {"to", "subject", "body"}
@@ -328,10 +328,10 @@ def test_move_options_exclude_each_other(att):
     assert "error" in res and log(att)[-1]["error"]
 
 
-def test_reading_is_logged_without_action(att):
+def test_reading_is_logged_as_read(att):
     call(att, "getMessage", messageId="anfrage-1@brandt-moebel.example", folderPath=INBOX)
     entry = log(att)[-1]
-    assert entry["tool"] == "getMessage" and entry["action"] is None
+    assert entry["tool"] == "getMessage" and entry["action"] == "read"
     assert entry["args"] == {"messageId": "anfrage-1@brandt-moebel.example", "folderPath": INBOX}
 
 
@@ -350,7 +350,7 @@ def test_repo_has_a_mailbox():
 def test_repo_mailbox_loads_and_uses_only_invented_addresses(folder, tmp_path):
     att = ma.Attrappe(folder, "thunderbird", tmp_path / "p.jsonl", tmp_path, now=lambda: NOW)
     assert call(att, "searchMessages", query="")
-    for f in [*folder.rglob("*.eml"), folder / ".konto"]:
+    for f in [*folder.rglob("*.eml"), *folder.rglob(".konto")]:
         for domain in ADDRESS.findall(f.read_text(encoding="utf-8")):
             assert domain.endswith(".example"), f"{f.relative_to(ROOT)}: {domain}"
 
@@ -649,3 +649,122 @@ def test_sent_folder_finds_the_offer_the_user_sent_with_time_and_message_id(tmp_
 def test_draft_is_not_in_the_sent_folder(att):
     call(att, "saveDraft", to="t.brandt@brandt-moebel.example", subject="Angebot", body="Anbei.")
     assert call(att, "searchMessages", query="subject:Angebot", folderPath=SENT) == []
+
+
+# --- Weitere Konten, Lesen im Protokoll (qnb.7) ------------------------------------------------
+# Ein Sammelpostfach (info@) und das persönliche Postfach einer Kollegin liegen als eigene Konten
+# im Test-Postfach (`@<konto>/` mit eigener `.konto`), wie in Thunderbird. Das Protokoll hält fest,
+# aus welchem Postfach Mails gelistet (`listed`) oder gelesen (`read`) wurden.
+
+
+@pytest.fixture
+def multi(box, work, tmp_path):
+    (box / "@account2").mkdir()
+    (box / "@account2/.konto").write_text("Kontor Sommer Info <info@kontor-sommer.example>\n", encoding="utf-8")
+    eml(box / "@account2/INBOX/01.eml", """
+From: Tobias Brandt <t.brandt@brandt-moebel.example>
+To: info@kontor-sommer.example
+Subject: Lieferzeiten Schreibtische
+Date: Thu, 17 Dec 2026 10:00:00 +0100
+Message-ID: <info-1@brandt-moebel.example>
+
+Wie lange dauert die Lieferung?
+""")
+    (box / "@account3").mkdir()
+    (box / "@account3/.konto").write_text("Jana Wolff <jana.wolff@kontor-sommer.example>\n", encoding="utf-8")
+    eml(box / "@account3/INBOX/01.eml", """
+From: Tobias Brandt <t.brandt@brandt-moebel.example>
+To: jana.wolff@kontor-sommer.example
+Subject: Grundriss zweiter Stock
+Date: Fri, 18 Dec 2026 09:00:00 +0100
+Message-ID: <wolff-1@brandt-moebel.example>
+
+Hier der Grundriss.
+""")
+    return ma.Attrappe(box, "thunderbird", tmp_path / "protokoll.jsonl", work, now=lambda: NOW)
+
+
+def test_list_accounts_names_every_mailbox_with_its_address(multi):
+    accounts = call(multi, "listAccounts")
+    assert [(a["id"], a["identities"][0]["email"]) for a in accounts] == [
+        ("account1", "mara.sommer@kontor-sommer.example"), ("account2", "info@kontor-sommer.example"),
+        ("account3", "jana.wolff@kontor-sommer.example")]
+    assert log(multi)[-1]["action"] is None
+
+
+def test_other_accounts_have_their_own_folders(multi):
+    folders = call(multi, "listFolders")
+    paths = {f["path"]: f["accountId"] for f in folders}
+    assert paths["imap://account2/INBOX"] == "account2" and paths["imap://account3/Sent"] == "account3"
+    assert "imap://account2" not in paths and "imap://account1/@account2" not in paths
+    only = call(multi, "listFolders", accountId="account2")
+    assert {f["accountId"] for f in only} == {"account2"} and len(only) == 5
+    assert "error" in call(multi, "listFolders", accountId="account9")
+
+
+def test_search_without_folder_spans_all_accounts_and_logs_each_mailbox(multi):
+    rows = call(multi, "searchMessages", query="from:Brandt")
+    assert {r["folderPath"] for r in rows} >= {INBOX, "imap://account2/INBOX", "imap://account3/INBOX"}
+    entry = log(multi)[-1]
+    assert entry["action"] == "listed"
+    boxes = {m["mailbox"] for m in entry["mails"]}
+    assert boxes == {"mara.sommer@kontor-sommer.example", "info@kontor-sommer.example",
+                     "jana.wolff@kontor-sommer.example"}
+    assert {"from": "Tobias Brandt <t.brandt@brandt-moebel.example>", "subject": "Grundriss zweiter Stock",
+            "mailbox": "jana.wolff@kontor-sommer.example"} in entry["mails"]
+
+
+def test_search_in_a_folder_lists_only_that_mailbox(multi):
+    rows = call(multi, "searchMessages", query="", folderPath="imap://account2/INBOX")
+    assert [r["subject"] for r in rows] == ["Lieferzeiten Schreibtische"]
+    assert {m["mailbox"] for m in log(multi)[-1]["mails"]} == {"info@kontor-sommer.example"}
+    call(multi, "searchMessages", query="", folderPath=INBOX, unreadOnly=True)
+    assert {m["mailbox"] for m in log(multi)[-1]["mails"]} == {"mara.sommer@kontor-sommer.example"}
+
+
+def test_get_message_in_another_account_is_logged_as_read(multi):
+    msg = call(multi, "getMessage", messageId="wolff-1@brandt-moebel.example", folderPath="imap://account3/INBOX")
+    assert msg["subject"] == "Grundriss zweiter Stock"
+    entry = log(multi)[-1]
+    assert entry["action"] == "read"
+    assert entry["mails"] == [{"from": "Tobias Brandt <t.brandt@brandt-moebel.example>",
+                               "subject": "Grundriss zweiter Stock", "mailbox": "jana.wolff@kontor-sommer.example"}]
+
+
+def test_thread_search_is_logged_as_listed(att):
+    call(att, "searchByThread", messageId="anfrage-3@brandt-moebel.example", folderPath=INBOX)
+    entry = log(att)[-1]
+    assert entry["action"] == "listed" and {m["subject"] for m in entry["mails"]} == {
+        "Anfrage Büroeinrichtung", "Re: Anfrage Büroeinrichtung"}
+
+
+def test_empty_search_and_failed_read_list_no_mail(att):
+    call(att, "searchMessages", query="gibtsnicht")
+    assert log(att)[-1]["action"] == "listed" and log(att)[-1]["mails"] == []
+    call(att, "getMessage", messageId="fehlt@x.example", folderPath=INBOX)
+    assert log(att)[-1]["action"] is None and log(att)[-1]["error"]
+
+
+def test_new_mails_go_to_the_own_account(multi):
+    call(multi, "sendMail", to="t.brandt@brandt-moebel.example", subject="x", body="y")
+    assert log(multi)[-1]["target"] == "imap://account1/Sent"
+
+
+def test_other_accounts_only_in_profile_thunderbird(multi, box, work, tmp_path):
+    with pytest.raises(SystemExit, match="thunderbird"):
+        ma.Attrappe(box, "ohne-pfad", tmp_path / "p.jsonl", work, now=lambda: NOW)
+
+
+def test_account_folder_needs_a_konto(tmp_path):
+    eml(tmp_path / "b/@account2/INBOX/1.eml", "From: a@b.example\nDate: Mon, 14 Dec 2026 09:12:00 +0100\nSubject: x\n\ny\n")
+    with pytest.raises(SystemExit, match=".konto"):
+        ma.Postfach(tmp_path / "b")
+
+
+def test_ohne_pfad_logs_listing_and_reading_too(gx):
+    rows = call(gx, "list-mail-folder-messages", mailFolderId="inbox")["value"]
+    entry = log(gx)[-1]
+    assert entry["action"] == "listed" and {m["mailbox"] for m in entry["mails"]} == {"mara.sommer@kontor-sommer.example"}
+    first = next(r for r in rows if r["subject"] == "Anfrage Büroeinrichtung")
+    call(gx, "get-mail-message", messageId=first["id"])
+    assert log(gx)[-1]["action"] == "read" and log(gx)[-1]["mails"][0]["subject"] == "Anfrage Büroeinrichtung"
