@@ -294,8 +294,11 @@ def check_catalog(root: Path) -> list[str]:
         name = cells[0]
         if not row.get("Licence"):
             errs.append(f"{CATALOG}: {name} without licence")
+        checked = row.get("Checked", "")
         try:
-            dt.date.fromisoformat(row.get("Checked", ""))
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", checked):
+                raise ValueError(checked)
+            dt.date.fromisoformat(checked)
         except ValueError:
             errs.append(f"{CATALOG}: {name} without check date as YYYY-MM-DD ('{row.get('Checked', '')}')")
     return errs
@@ -311,9 +314,12 @@ def check_mail_tools(root: Path) -> list[str]:
     setup, mail = root / "skills/base/setup/SKILL.md", root / MAIL_SKILL
     if not setup.is_file() or not mail.is_file():
         return []
-    m = re.search(r"^## mail\ntool: (.+)$", setup.read_text(encoding="utf-8"), re.MULTILINE)
-    if not m:
+    text = setup.read_text(encoding="utf-8")
+    if not re.search(r"^## mail\s*$", text, re.MULTILINE):
         return []
+    m = re.search(r"^## mail[ \t]*\n(?:[ \t]*\n)*[ \t]*tool: (.+)$", text, re.MULTILINE)
+    if not m:
+        return ["skills/base/setup/SKILL.md: section ## mail without a `tool:` line listing the mail tools"]
     text, errs = mail.read_text(encoding="utf-8"), []
     for value in (v.strip() for v in m.group(1).split("|")):
         link = re.search(rf"`{re.escape(value)}`[^\n]*?\]\((tools/[\w-]+\.md)\)", text)

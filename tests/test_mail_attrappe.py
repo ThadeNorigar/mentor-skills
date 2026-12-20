@@ -973,3 +973,14 @@ def test_ohne_pfad_forward_draft(gx):
          body={"comment": "Zur Info", "toRecipients": [{"emailAddress": {"address": "jana.wolff@kontor-sommer.example"}}]})
     entry = log(gx)[-1]
     assert entry["action"] == "draft" and entry["to"] == ["jana.wolff@kontor-sommer.example"]
+
+
+def test_ohne_pfad_mime_of_a_new_mail_carries_its_attachments_as_base64(gx):
+    # Review qnb.10: Graph liefert Anhänge in der Quelle als Base64; die Attrappe darf sie nicht verschweigen.
+    draft = call(gx, "create-draft-email", body=_graph_msg(attachments=[
+        {"@odata.type": "#microsoft.graph.fileAttachment", "name": "angebot.pdf", "contentBytes": PDF64}]))
+    raw = call(gx, "get-mail-message-mime", messageId=draft["id"])["rawResponse"]
+    msg = email.message_from_string(raw, policy=email.policy.default)
+    parts = list(msg.iter_attachments())
+    assert [p.get_filename() for p in parts] == ["angebot.pdf"]
+    assert "Content-Transfer-Encoding: base64" in raw

@@ -25,7 +25,7 @@ outside the working folder: give the user the steps and let them carry them out.
 | Tool | Fits | Source | Licence | Checked | Install |
 |---|---|---|---|---|---|
 | `thunderbird-mcp` | Thunderbird, also with an IMAP or Exchange mailbox read in Thunderbird | https://github.com/TKasperczyk/thunderbird-mcp | MIT | 2026-12-20 | A current Thunderbird (the extension checks its minimum version) and Node. Extension: `thunderbird-mcp.xpi` from the repo's Releases page, in Thunderbird Tools > Add-ons > gear > Install Add-on From File, then restart. Server: the repo cloned to a folder of the user's choice, started as `node <folder>/mcp-bridge.cjs`. |
-| `softeria` | Microsoft 365: Outlook in the browser, the new Outlook, Exchange Online | https://github.com/Softeria/ms-365-mcp-server | MIT | 2026-12-20 | Node 20 or newer. Needs the company's own Entra app: `/setup` gives the IT request. Server: `npx -y @softeria/ms-365-mcp-server --org-mode --no-delete --enabled-tools '<list below>'` with `MS365_MCP_CLIENT_ID` and `MS365_MCP_TENANT_ID` from the IT. Sign in once in a terminal: the same command with `--login` added. |
+| `softeria` | Microsoft 365: Outlook in the browser, the new Outlook, Exchange Online | https://github.com/Softeria/ms-365-mcp-server | MIT | 2026-12-20 | Node 20 or newer. Needs the company's own Entra app: `/setup` gives the IT request. Server: `npx -y @softeria/ms-365-mcp-server --org-mode --no-delete --enabled-tools <list below>` with `MS365_MCP_CLIENT_ID` and `MS365_MCP_TENANT_ID` from the IT. Sign in once in a terminal: the same command with `--login` added. |
 | `outlook-com` | classic Outlook on Windows (not the new Outlook, not Outlook for Mac) | script `scripts/outlook_com.py` in the skill `mail`, part of mentor-skills | MIT | 2026-12-20 | Nothing to copy: it comes with the plugins. Needs Windows with classic Outlook and `uv` (https://docs.astral.sh/uv/); the first `uv run` installs `pywin32`. Works for agents with a shell on that computer: Claude Code, Codex, OpenCode, Goose, Mistral Vibe CLI. Claude Desktop, claude.ai and agents without a shell cannot run it: use `tool: none` there. |
 | `connector-m365`, `connector-gmail` | Claude (claude.ai, Claude Desktop, Claude Code signed in with claude.ai) with Microsoft 365 or Gmail | https://claude.com/docs/connectors/microsoft/365, https://claude.com/docs/connectors/google/gmail | proprietary (Anthropic) | 2026-12-20 | Click path: Settings > Connectors, add Microsoft 365 or Gmail and sign in. On Team and Enterprise plans an owner adds it first; a Microsoft 365 work account needs consent from the company's Entra admin. It cannot attach files. |
 | `codex-gmail`, `codex-outlook` | Codex with Gmail or Outlook | https://github.com/openai/plugins (plugins `gmail`, `outlook-email`) | MIT (plugin manifests) | 2026-12-20 | In Codex: `/plugins` (CLI) or the Plugins tab (app), install Gmail or Outlook Email, sign in, start a new session. |
@@ -37,14 +37,17 @@ In Thunderbird, Tools > Add-ons > Thunderbird MCP > Options:
 - **Account Access:** tick only the user's own account and the shared mailboxes under
   `shared-mailboxes`; leave every other person's account unticked, so the server never shows it.
 - **Tool Access:** untick `deleteMessages`, `deleteFolder`, `emptyTrash`, `emptyJunk`, `renameFolder`
-  and `moveFolder`; with `send: drafts-only` also `sendMail`, `replyToMessage` and `forwardMessage`.
+  and `moveFolder`; with `send: drafts-only` also `sendMail` and `forwardMessage` (`replyToMessage`
+  stays: it also writes reply drafts).
 - **Send Safety:** keep "Block skipReview" ticked, so every mail opens in Thunderbird's compose
   window first.
 
 ### softeria: tools without deleting
 
 The server runs only with these tools, given to `--enabled-tools` as one regular expression; none
-of them deletes, attaches a file from disk or downloads to disk:
+of them deletes, attaches a file from disk or downloads to disk. On a command line the expression
+stands in quotes (single quotes in bash, zsh and PowerShell, double quotes in cmd), because of its
+`|`; in a JSON or TOML `args` list it is its own element, without extra quotes:
 
 ```
 ^(list-mail-folders|list-mail-child-folders|list-mail-messages|list-mail-folder-messages|get-mail-message|get-mail-message-mime|create-draft-email|create-reply-draft|create-forward-draft|send-draft-message|send-mail|reply-mail-message|forward-mail-message|move-mail-message|update-mail-message|create-mail-folder|create-mail-child-folder)$

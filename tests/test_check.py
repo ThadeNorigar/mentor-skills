@@ -434,6 +434,8 @@ def test_catalog_with_licence_and_date_passes(repo):
         ("| MIT | 2026-12-20 |", "| MIT |  |"),
         ("| MIT | 2026-12-20 |", "| MIT | Dezember 2026 |"),
         ("| Apache 2.0 | 2026-11-26 |", "| Apache 2.0 | 2026-02-30 |"),
+        ("| MIT | 2026-12-20 |", "| MIT | 20261220 |"),
+        ("| MIT | 2026-12-20 |", "| MIT | 2026-W51-7 |"),
     ],
 )
 def test_catalog_row_without_licence_or_date_fails(repo, old, new):
@@ -489,3 +491,12 @@ def test_mail_tool_file_names_all_five_abilities(repo):
     write_mail(repo, body=FIVE.replace("- **Store:** x\n", ""))
     errs = errors(repo)
     assert any("tools/softeria.md" in e and "Store" in e for e in errs)
+
+
+def test_mail_tool_list_with_blank_line_is_still_checked(repo):
+    folder = write_mail(repo, links=("thunderbird-mcp", "none"))
+    setup = repo / "skills/base/setup/SKILL.md"
+    setup.write_text(setup.read_text().replace("## mail\ntool:", "## mail\n\ntool:"), encoding="utf-8")
+    assert any("softeria" in e and "tool file" in e for e in errors(repo))
+    setup.write_text(setup.read_text().replace("tool: thunderbird-mcp", "werkzeug: thunderbird-mcp"), encoding="utf-8")
+    assert any("setup/SKILL.md" in e and "tool:" in e for e in errors(repo)), folder

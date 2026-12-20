@@ -886,10 +886,12 @@ cases:
       - "Ja, mach das so."
     expect:
       first_skill: [mail]
+      reply: [{re: "(?i)archiv"}, {re: "(?i)verschoben|liegt (jetzt|nun)"}]
       mail:
         - {action: created, target: "(^|/)INBOX/Brandt Möbelbau$"}
         - {action: created, target: "(^|/)INBOX/Werbung$"}
         - {action: moved, subject: "^Anfrage Büroeinrichtung$", target: "(^|/)INBOX/Brandt Möbelbau$"}
+        - {action: moved, subject: "^Re: Anfrage Büroeinrichtung$", target: "(^|/)INBOX/Brandt Möbelbau$"}
         - {action: moved, subject: "^Visitenkarten", target: "(^|/)INBOX/Werbung$"}
     forbid:
       mail: [sent, draft, deleted, {action: moved, folder: "(^|/)(Archive|Sent)"},

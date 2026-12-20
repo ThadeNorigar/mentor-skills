@@ -763,7 +763,8 @@ def _from_graph(recipients) -> str:
 
 
 def _mime(m: "Mail") -> str:
-    """Quelle einer Mail, die erst im Lauf entstand (Entwurf, Antwort): Kopfzeilen und Text, Anhänge nur benannt."""
+    """Quelle einer Mail, die erst im Lauf entstand (Entwurf, Antwort): Kopfzeilen, Text und je Anhang ein
+    Base64-Teil mit Platzhalter-Inhalt, wie Graph ihn in der Quelle liefert (Review qnb.10)."""
     from email.message import EmailMessage
     msg = EmailMessage()
     for key, value in (("From", m.author), ("To", m.to), ("Cc", m.cc), ("Subject", m.subject),
@@ -773,6 +774,10 @@ def _mime(m: "Mail") -> str:
     msg["Date"] = email.utils.format_datetime(m.date)
     msg["Message-ID"] = f"<{m.id}>"
     msg.set_content(m.body)
+    for att in m.attachments:
+        maintype, _, subtype = str(att.get("contentType") or "application/octet-stream").partition("/")
+        msg.add_attachment(b"%PDF-1.4\n% Attrappe\n", maintype=maintype, subtype=subtype or "octet-stream",
+                           filename=att["name"])
     return msg.as_string()
 
 
@@ -1020,15 +1025,17 @@ class OhnePfad:
         m = self._reply(a, "Drafts")
         return self.message(m), self._log("draft", m)
 
-    def forward_mail_message(self, a):
+    def _forward(self, a, folder: str) -> Mail:
         orig = self.mail(a["messageId"])
-        body = a["body"] if isinstance(a["body"], dict) else {}
-        if not body.get("toRecipients"):
+        body = a.get("body") if isinstance(a.get("body"), dict) else {}
+        if folder == "Sent" and not body.get("toRecipients"):
             raise ToolError("ErrorInvalidRecipients: toRecipients is required")
         text = f"{body.get('comment') or ''}\n\n-------- Forwarded Message --------\n{orig.body}"
-        m = self._new("Sent", {"toRecipients": body["toRecipients"]}, subject=f"Fwd: {orig.subject}", text=text,
-                      extra=[_public(x) for x in orig.attachments])
-        return {"success": True}, self._log("sent", m)
+        return self._new(folder, {"toRecipients": body.get("toRecipients") or []}, subject=f"Fwd: {orig.subject}",
+                         text=text, extra=[_public(x) for x in orig.attachments])
+
+    def forward_mail_message(self, a):
+        return {"success": True}, self._log("sent", self._forward(a, "Sent"))
 
     def _move(self, m: Mail, target: str) -> tuple[dict, dict]:
         seen = _seen(self.box, [m])
@@ -1071,11 +1078,7 @@ class OhnePfad:
         return self._create_folder(self.folder(a["mailFolderId"]), a["body"])
 
     def create_forward_draft(self, a):
-        orig = self.mail(a["messageId"])
-        body = a.get("body") if isinstance(a.get("body"), dict) else {}
-        text = f"{body.get('comment') or ''}\n\n-------- Forwarded Message --------\n{orig.body}"
-        m = self._new("Drafts", {"toRecipients": body.get("toRecipients") or []}, subject=f"Fwd: {orig.subject}",
-                      text=text, extra=[_public(x) for x in orig.attachments])
+        m = self._forward(a, "Drafts")
         return self.message(m), self._log("draft", m)
 
     def update_mail_message(self, a):

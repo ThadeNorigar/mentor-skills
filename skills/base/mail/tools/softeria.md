@@ -11,7 +11,7 @@ tool that deletes.
   ([write.md](../write.md)).
 - **Send:** yes, without an attachment, after the yes.
 - **Sent or not:** the folder `sentitems`, with `internetMessageId` and `sentDateTime`.
-- **Store:** `.eml` for a mail without attachments, Markdown for one with attachments (below).
+- **Store:** `.eml` for a mail without any attachment, Markdown for one with attachments (below).
 
 ## Read
 
@@ -76,12 +76,14 @@ copy, `subject:<word>` for the subject). Each hit's `sentDateTime` is the send t
 
 [sent-and-store.md](../sent-and-store.md), with one difference: this tool gives the mail's source.
 
-- **Without attachments** (`hasAttachments: false`): `get-mail-message-mime` with the mail's `id` as
-  `messageId` gives the whole mail as text under `rawResponse`. Write that text unchanged into
-  `<YYYY-MM-DD> <subject>.eml` (name rule as there). An `.eml` opens in every mail program.
-- **With attachments**, or when the answer carries `contentBytes` instead of `rawResponse`: the
-  source would pass through you as base64: Markdown as in sent-and-store.md, the attachments named
-  as not stored. Never `download-bytes-to-file`.
+- **Without attachments:** first `get-mail-message` with `expand: attachments`. Only when it lists
+  no attachment at all, also no inline one such as a logo in the signature:
+  `get-mail-message-mime` with the mail's `id` as `messageId` gives the whole mail as text under
+  `rawResponse`. Write that text unchanged into `<YYYY-MM-DD> <subject>.eml` (name rule as there).
+  An `.eml` opens in every mail program.
+- **With attachments**, inline ones included, or when the answer carries `contentBytes` or a part in
+  base64: the source would pass through you as base64. Markdown as in sent-and-store.md, the
+  attachments named as not stored. Never `download-bytes-to-file`.
 
 ## Sort
 
