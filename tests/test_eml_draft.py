@@ -180,3 +180,59 @@ def test_name_with_comma_lands_in_the_head_line(work):
     _, res = run(work, "--to", "Müller, Hans <h.mueller@x.example>", "--subject", "A", "--body", "x", "--out", "a.eml")
     assert res["ok"] and res["to"] == ["h.mueller@x.example"]
     assert parse(work / "a.eml")["To"].addresses[0].display_name == "Müller, Hans"
+
+
+# --- Aufruf aus write.md durch eine echte Shell (qnb.15) -------------------------------------
+
+WRITE_MD = ROOT / "skills/base/mail/write.md"
+
+
+def write_md_command() -> str:
+    """Die Befehlsvorlage aus write.md, Abschnitt .eml-Entwurf, so wie der Agent sie liest."""
+    for line in WRITE_MD.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line.startswith("`uv run <skill folder>/scripts/eml_draft.py"):
+            return line.strip("`")
+    raise AssertionError("Befehlsvorlage für eml_draft.py fehlt in write.md")
+
+
+def fill(template: str, values: dict[str, str]) -> str:
+    """Setzt jeden Wert wörtlich an die Stelle seines Platzhalters, wie es die Vorlage zeigt.
+
+    Die Quotierung kommt allein aus der Vorlage: Steht der Platzhalter in Anführungszeichen,
+    landet der Wert darin, sonst nackt. Optionen, für die der Test keinen Wert hat, fallen weg."""
+    import re
+    cmd = template.replace("uv run <skill folder>/scripts/eml_draft.py", f"'{sys.executable}' '{SCRIPT}'")
+    option = re.compile(r" --([a-z-]+) ('[^']*<[^>]*>[^']*'|[^\s']*<[^>]*>[^\s']*)")
+
+    def one(m: re.Match) -> str:
+        name, token = m.groups()
+        if name not in values:
+            return ""
+        return f" --{name} " + re.sub(r"<[^>]*>", lambda _: values[name], token, count=1)
+
+    cmd = option.sub(one, cmd)
+    missing = set(values) - set(re.findall(r"--([a-z-]+) ", template))
+    assert not missing, f"write.md zeigt keine Option für {missing}"
+    return cmd
+
+
+def test_write_md_command_survives_a_real_shell(work):
+    """Zwei Empfänger mit `;` und ein Betreff mit Leerzeichen kommen ganz in der .eml an."""
+    cmd = fill(write_md_command(), {
+        "to": "t.brandt@brandt-moebel.example;info@brandt-moebel.example",
+        "cc": "Wolff, Jana <jana.wolff@kontor-sommer.example>",
+        "subject": "Angebot Büroeinrichtung für Brandt & Söhne",
+        "body-file": "text.txt",
+        "attach": "angebote/angebot-brandt.pdf",
+        "out": "mail-drafts/2026-12-20-angebot.eml",
+    })
+    out = subprocess.run(["bash", "-c", cmd], cwd=work, capture_output=True, text=True, timeout=30)
+    res = json.loads(out.stdout.splitlines()[0]) if out.stdout else {}
+    assert out.returncode == 0 and res.get("ok"), (cmd, out.stdout, out.stderr)
+    msg = parse(work / res["file"])
+    assert [a.addr_spec for a in msg["To"].addresses] == ["t.brandt@brandt-moebel.example",
+                                                         "info@brandt-moebel.example"]
+    assert msg["Cc"].addresses[0].display_name == "Wolff, Jana"
+    assert msg["Subject"] == "Angebot Büroeinrichtung für Brandt & Söhne"
+    assert not (work / "text.txt").exists()  # --remove-body-file aus der Vorlage
