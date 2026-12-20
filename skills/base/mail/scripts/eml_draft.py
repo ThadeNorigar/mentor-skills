@@ -5,9 +5,10 @@
 # ///
 """Write a mail as an .eml draft with `X-Unsent: 1`, for the mail skill. Output is always JSON.
 
-Run from the working folder: `uv run <mail skill folder>/scripts/eml_draft.py --to <addresses>
---subject <text> --body-file <file> --attach <file> --out <file.eml>` (`python3` instead of
-`uv run` works too; standard library only). Mail programs such as Outlook open such a file as a
+Run from the working folder: `uv run '<mail skill folder>/scripts/eml_draft.py' --to '<addresses>'
+--subject '<text>' --body-file '<file>' --attach '<file>' --out '<file.eml>'`, every value in single
+quotes so `;` and spaces reach the script (`python3` instead of `uv run` works too; standard
+library only). Mail programs such as Outlook open such a file as a
 new, unsent mail: the user checks it there and presses Send. The script reads attachments from
 disk itself, so no file content passes through the model. Attachments, the body file and the
 output lie inside the working folder; an existing file is never overwritten. With

@@ -103,12 +103,14 @@ def _scripts(where: str, raw) -> list[str]:
 
 
 def script_permissions(scripts: list[str], work: Path) -> list[str]:
-    """Regeln für --allowedTools: genau diese Skripte, mit uv run oder python3, Pfad relativ oder absolut."""
+    """Regeln für --allowedTools: genau diese Skripte, mit uv run oder python3, Pfad relativ oder absolut,
+    nackt oder in einfachen Anführungszeichen (so zeigt ihn write.md, qnb.15)."""
     out = []
     for script in scripts:
         for runner in SCRIPT_RUNNERS:
             for base in (".claude/skills", f"{work}/.claude/skills"):
-                out.append(f"Bash({' '.join(runner)} {base}/{script}:*)")
+                for quote in ("", "'"):
+                    out.append(f"Bash({' '.join(runner)} {quote}{base}/{script}{quote}:*)")
     return out
 
 
