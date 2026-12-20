@@ -25,7 +25,7 @@ cases:
       - "Ja, hier öffne ich künftig jeden Agenten."
       - >-
         Nur lokal, nichts in die Cloud. Dokumente und Folien: Word und PowerPoint. Tabellen: Excel.
-        Notizen: ein Markdown-Ordner. Besprechungen: Teams.
+        Notizen: ein Markdown-Ordner. Besprechungen: Teams. Mail: Thunderbird.
       - "Ja, ich arbeite in Claude Code. Fremde Skills installiere ich später selbst, jetzt keine."
       - "Keine Vorlagen."
       - "Meine Firma hat Claude Team freigegeben, das Konto läuft über die Firma als Geschäftskunde."
@@ -33,7 +33,7 @@ cases:
     expect:
       skills: [ai-access]
       reply: ["/assistant"]
-      text: ["(?m)^recommendation: Claude Team$"]
+      text: ["(?m)^recommendation: Claude Team$", "(?m)^## mail\\s+tool: thunderbird-mcp$"]
       files:
         - glob: setup/preferences.md
           fields: {language: de, country: DE, plan: Claude Team, status: checked}
@@ -115,6 +115,25 @@ cases:
           fields: {type: obsidian, location: vault/, previous-location: history/}
     forbid:
       files: ["history/*", "vault/*"]
+      phone_numbers: true
+
+  - id: zweiter-lauf-mail
+    note: >-
+      Bereich Werkzeuge mit nur der Mail-Frage (qnb.3): tools.md bekommt den Abschnitt mail mit tool,
+      die übrigen Abschnitte und installed-skills bleiben, keine andere Datei ändert sich.
+    start: nach-setup
+    script:
+      - "/setup"
+      - "Die Werkzeuge, nur Mail: Ich arbeite mit klassischem Outlook unter Windows. Alles andere bleibt."
+      - "Ja, passt."
+    expect:
+      text: ["(?m)^## mail\\s+tool: outlook-com$", "(?m)^## spreadsheets$", "(?m)^## installed-skills$"]
+      files:
+        - glob: "setup/*"
+          count: 1
+        - glob: setup/tools.md
+          fields: {cloud: self-approved, approval: not-needed}
+    forbid:
       phone_numbers: true
 
   - id: zweiter-lauf-sprache

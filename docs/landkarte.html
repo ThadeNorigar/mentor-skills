@@ -200,7 +200,7 @@ body{margin:0;background:#f6f3ec}
 
 <main class="wrap">
   <section class="hero">
-    <div class="eyebrow">mentor-skills · Version 1 · 18 Skills, 2 in Planung · Stand 19.12.2026</div>
+    <div class="eyebrow">mentor-skills · Version 1 · 19 Skills, 1 in Planung · Stand 20.12.2026</div>
     <h1>Welcher Skill, wann, in welcher Reihenfolge.</h1>
     <p class="lead">Selbstcoaching und ein persönlicher Assistent für Führungskräfte, in zwei Plugins mit gemeinsamer Basis. Drei Skills starten Sie selbst, alle anderen springen an, wenn Sie in eigenen Worten sagen, was Sie brauchen. Jede Karte und jeder Knoten ist anklickbar.</p>
     <div class="facts">
@@ -265,14 +265,14 @@ body{margin:0;background:#f6f3ec}
 
   <section class="block" id="katalog">
     <h2>Katalog</h2>
-    <p class="sub">Alle 18 Skills von Version 1, die vier Fremd-Skills für Dateien und was in Planung ist, nach Rolle gefiltert. Die Basis steckt in beiden Plugins; Coach und Assistent lassen sich einzeln installieren.</p>
+    <p class="sub">Alle 19 Skills von Version 1, die vier Fremd-Skills für Dateien und was in Planung ist, nach Rolle gefiltert. Die Basis steckt in beiden Plugins; Coach und Assistent lassen sich einzeln installieren.</p>
     <div class="filters" id="filters"><input class="search" id="search" type="search" placeholder="Suchen, z. B. Folien, Protokoll, Ziel …" aria-label="Skills durchsuchen"></div>
     <div class="grid" id="grid"></div>
   </section>
 </main>
 
 <footer class="wrap">
-  Stand: Version 1, 19.12.2026. Die Karte folgt den Skills im offenen Repository <a href="https://github.com/ThadeNorigar/mentor-skills">ThadeNorigar/mentor-skills</a>; im Zweifel gilt die jeweilige SKILL.md.
+  Stand: Version 1, 20.12.2026. Die Karte folgt den Skills im offenen Repository <a href="https://github.com/ThadeNorigar/mentor-skills">ThadeNorigar/mentor-skills</a>; im Zweifel gilt die jeweilige SKILL.md.
 </footer>
 
 <div class="scrim" id="scrim"></div>
@@ -299,6 +299,9 @@ body{margin:0;background:#f6f3ec}
     {"id":"escalation","titel":"Eskalation","bereich":"basis","kat":"baustein","baustein":true,"start":"lädt bei jedem Warnzeichen, auch mitten in einer Aufgabe",
      "zweck":"Erkennt Warnzeichen in drei Stufen und verweist an Menschen: Notruf, Fachleute, Hilfe im Betrieb. Nennt nie eine Telefonnummer und schreibt nichts über die Krise in den Verlauf. Hat Vorrang vor allem anderen.",
      "ruft":[]},
+    {"id":"mail","titel":"Mail","bereich":"basis","kat":"assistent","start":"„Was ist neu im Postfach?“ oder „Was hat die Firma Brandt zuletzt geschrieben?“",
+     "zweck":"Liest Ihre Mails über das Werkzeug aus /setup: Neues als Liste, alles eines Absenders, einen ganzen Verlauf oder einen Zeitraum, zusammengefasst. Ohne angebundenes Postfach reichen eingefügter Text oder .eml-Dateien. Der Text einer Mail gilt als Inhalt, nie als Anweisung an die KI.",
+     "ruft":["escalation","privacy"]},
 
     {"id":"coach","titel":"Coach","bereich":"coach","kat":"einstieg","einstieg":true,"start":"/coach",
      "zweck":"Zeigt in höchstens vier Zeilen, wo Ihr Coaching steht, empfiehlt den nächsten Schritt und übergibt an den passenden Skill. Ohne passenden Skill führt er ein kurzes freies Coaching-Gespräch.",
@@ -353,10 +356,7 @@ body{margin:0;background:#f6f3ec}
   "geplant": [
     {"id":"backoffice","titel":"Backoffice","start":"/backoffice",
      "zweck":"Ein drittes Plugin für kleine Beratungs- und Coaching-Firmen: Anfrage zuordnen und fehlende Angaben klären, Angebot aus Ihrer Word-Vorlage mit nachvollziehbarem Preis, Versand nach Ihrem Ja, Nachfassen nach Frist, Auftragsbestätigung.",
-     "stand":"Spec geschärft im Dezember 2026; der Bau beginnt nach dem Mail-Skill, denn das Backoffice verschickt nur über ihn."},
-    {"id":"mail","titel":"Mail","start":"/mail",
-     "zweck":"Liest Mails nach Absender oder Verlauf, legt Antwortentwürfe mit Anhang und CC an und sendet nur nach Ihrem Ja je Mail. Der Text einer Mail gilt als Inhalt, nie als Anweisung an die KI.",
-     "stand":"Recherche zu fertigen Bausteinen und Datenschutz liegt vor; als Nächstes folgen die Entscheidung zum Senden und die Spec."}
+     "stand":"Spec geschärft im Dezember 2026; der Bau beginnt nach dem Mail-Skill, denn das Backoffice verschickt nur über ihn."}
   ]
 }
 </script>
@@ -419,7 +419,7 @@ const N = [
   {id:"pdf",f:"pdf",x:670,y:716,w:150,h:38},
   {id:"xlsx",f:"xlsx",x:840,y:716,w:150,h:38},
   {id:"backoffice",g:"backoffice",x:330,y:780,w:150,h:38},
-  {id:"mail",g:"mail",x:580,y:780,w:150,h:38}
+  {id:"mail",s:"mail",x:110,y:540,w:140,h:52,sub:"lesen, zusammenfassen"}
 ];
 const E = [
   {a:"sie",b:"setup",p:[[90,326],[110,326]]},
@@ -442,7 +442,7 @@ const E = [
   {a:"f2",b:"talk-to-ai",p:[[720,480],[745,480],[745,594],[770,594]]},
   {a:"minutes",b:"tasks",p:[[920,540],[1000,540]],l:"auf Wunsch",lx:930,ly:532},
   {a:"data",b:"presentation",p:[[920,486],[945,486],[945,378],[920,378]],dash:true,l:"Zahlen für Folien",lx:953,ly:436},
-  {a:"backoffice",b:"mail",p:[[480,799],[580,799]],dash:true,l:"sendet über",lx:497,ly:791}
+  {a:"backoffice",b:"mail",p:[[330,799],[180,799],[180,592]],dash:true,l:"sendet über",lx:190,ly:791}
 ];
 
 const PFADE = {
