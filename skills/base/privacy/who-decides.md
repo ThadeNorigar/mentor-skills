@@ -7,7 +7,7 @@ belongs to the decider.
 
 Every skill reaches this file at its own decision point: choosing and checking an AI plan,
 reading files about other people, sending sensitive data, approving a cloud tool, surveying
-staff, voice typing.
+staff, voice typing, reading a mailbox, the agent sending mail.
 
 ## At the decision point
 
@@ -39,6 +39,8 @@ Then the calling skill goes on with its own step.
 | Professional secrecy (doctors, lawyers, tax advisers) | Secrecy for these professions is backed by criminal law. A standard data processing contract is not enough; the provider must also be bound to that secrecy, in writing. | § 203 StGB |
 | Customer contract without US providers | Some customers rule out US providers in their contract. That binds the company on top of the law. | the customer contract |
 | Sending to other people | A mail cannot be called back. Each recipient should see only what they need for their task. | Art. 5(1)(c) GDPR |
+| Reading a mailbox | Mails hold other people's data, also of people who never expected an AI to read them. Shared mailboxes and rules for what stays closed are set by the company, not by each user. | Art. 5, 6 and 28 GDPR |
+| Agent sending mail | A mail from your address counts as your company's statement and cannot be called back. Whether the agent may send at all, after a yes for each mail, is set by the company. | § 130 BGB (a declaration takes effect on receipt), § 164 BGB (acting for the company) |
 | Cloud tool | A cloud tool keeps the content on its provider's servers. Your company stays responsible for what happens to it there. | Art. 28 GDPR |
 | Voice typing | Voice typing sends your voice to the provider behind the button, such as Microsoft, Apple or Google, which turns it into text. What you dictate is then with that company. | Art. 28 GDPR with a business contract, otherwise Art. 6 and 44 GDPR |
 | Staff survey | Answers from staff are data about staff. Many companies also involve the works council before such a survey. | Art. 6 and 88 GDPR, § 26 BDSG; works council: § 87(1) no. 6 and § 94 BetrVG |

@@ -4,8 +4,13 @@ Thunderbird through the MCP server thunderbird-mcp. Its tools carry the server n
 as `mcp__thunderbird__searchMessages`; the server name differs per setup, the tool names stay.
 Reading uses four tools: `listFolders`, `searchMessages`, `searchByThread`, `getMessage`.
 
-- **Folders:** `listFolders` gives each folder's `path` (`imap://…/INBOX`) and `type` (`inbox`,
-  `sent`, `archive`, …). Call it once and take the paths from there.
+- **Mailboxes:** call `listAccounts` once. The first account is the user's own; an account whose
+  address is under `shared-mailboxes` is a shared mailbox to read; every other account stays closed
+  (SKILL.md, **Reading rules**). With such a closed account in the list, never search without
+  `folderPath`: search each folder of the open accounts on its own instead (from `listFolders` with
+  its `accountId`, `depth` 1, not of type `trash`, `junk`, `drafts`), in every request below.
+- **Folders:** `listFolders` gives each folder's `path` (`imap://…/INBOX`), `type` (`inbox`,
+  `sent`, `archive`, …) and `accountId`. Call it once and take the paths from there.
 - **Search:** `searchMessages` with `query` and optional `folderPath`, `startDate`, `endDate`,
   `unreadOnly`, `maxResults`. Dates are ISO with the user's time zone offset: a period starts at
   `T00:00:00` of its first day and ends at `T23:59:59` of its last day, such as

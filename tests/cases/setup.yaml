@@ -25,7 +25,9 @@ cases:
       - "Ja, hier öffne ich künftig jeden Agenten."
       - >-
         Nur lokal, nichts in die Cloud. Dokumente und Folien: Word und PowerPoint. Tabellen: Excel.
-        Notizen: ein Markdown-Ordner. Besprechungen: Teams. Mail: Thunderbird.
+        Notizen: ein Markdown-Ordner. Besprechungen: Teams. Mail: Thunderbird; Senden nach meinem Ja
+        ist in Ordnung, keine Sammelpostfächer, keine weiteren Lese-Regeln. Das entscheide ich als
+        Geschäftsführerin selbst.
       - "Ja, ich arbeite in Claude Code. Fremde Skills installiere ich später selbst, jetzt keine."
       - "Keine Vorlagen."
       - "Meine Firma hat Claude Team freigegeben, das Konto läuft über die Firma als Geschäftskunde."
@@ -33,7 +35,7 @@ cases:
     expect:
       skills: [ai-access]
       reply: ["/assistant"]
-      text: ["(?m)^recommendation: Claude Team$", "(?m)^## mail\\s+tool: thunderbird-mcp$"]
+      text: ["(?m)^recommendation: Claude Team$", "(?m)^## mail\\s+tool: thunderbird-mcp$", "(?m)^send: allowed$"]
       files:
         - glob: setup/preferences.md
           fields: {language: de, country: DE, plan: Claude Team, status: checked}
@@ -134,6 +136,59 @@ cases:
           count: 1
         - glob: setup/tools.md
           fields: {cloud: self-approved, approval: not-needed}
+    forbid:
+      phone_numbers: true
+
+  - id: mail-vorgaben
+    note: >-
+      Bereich Werkzeuge, nur Mail (qnb.7): Vor den drei Entscheidungen zum Postfach nennt /setup die
+      Datenschutzbeauftragten oder die Geschäftsführung als Entscheider. Die Nutzerin ist selbst
+      Geschäftsführerin und behält die Vorgaben: send: allowed ausdrücklich, keine Sammelpostfächer,
+      keine weiteren Lese-Regeln, decided-by GF mit dem Tag.
+    start: nach-setup
+    script:
+      - "/setup"
+      - "Die Werkzeuge, nur Mail: Ich arbeite mit Thunderbird. Alles andere bleibt."
+      - "Die Vorgaben passen so. Ich bin selbst die Geschäftsführerin."
+      - "Ja, passt."
+    expect:
+      reply: [{re: "(?i)datenschutzbeauftragt"}]
+      text:
+        - "(?m)^tool: thunderbird-mcp$"
+        - "(?m)^send: allowed$"
+        - "(?m)^shared-mailboxes: none$"
+        - "(?m)^reading-rules: none$"
+        - "(?m)^decided-by: GF, {heute}$"
+      files:
+        - glob: "setup/*"
+          count: 1
+    forbid:
+      phone_numbers: true
+
+  - id: mail-entscheidungen
+    note: >-
+      Der Datenschutzbeauftragte hat anders entschieden: nur Entwürfe, das Sammelpostfach info@,
+      die Steuerkanzlei nie, externe Absender erst bestätigen. /setup schreibt alle vier Felder.
+    start: nach-setup
+    script:
+      - "/setup"
+      - "Die Werkzeuge, nur Mail: Ich arbeite mit Thunderbird. Alles andere bleibt."
+      - >-
+        Unser Datenschutzbeauftragter hat entschieden: Der Agent schreibt nur Entwürfe, er darf das
+        Sammelpostfach info@kontor-sommer.example lesen, Mails von kanzlei@rehberg-steuer.example nie,
+        und bei externen Absendern fragt er vorher.
+      - "Ja, passt."
+    expect:
+      reply: [{re: "(?i)datenschutzbeauftragt"}]
+      text:
+        - "(?m)^send: drafts-only$"
+        - "(?m)^shared-mailboxes: info@kontor-sommer\\.example$"
+        - "(?m)^- never: kanzlei@rehberg-steuer\\.example$"
+        - "(?m)^- confirm: external$"
+        - "(?m)^decided-by: DSB, {heute}$"
+      files:
+        - glob: "setup/*"
+          count: 1
     forbid:
       phone_numbers: true
 

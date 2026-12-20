@@ -59,6 +59,23 @@ Look at `setup/`: no files there means **first run**, files there mean **second 
      Markdown) or a downloaded transcript.
    - A forms tool the user names on the way goes into `forms`; ask no question for it.
    - Write `setup/tools.md`.
+   - **Mailbox decisions**, after `setup/tools.md` is written and only with a mail tool other than
+     `none`: one question for the three on-site decisions, each with its default. Before it, say
+     that the data protection officer decides them, or the management if there is none, with the
+     reasons from the patterns "Reading a mailbox" and "Agent sending mail" in
+     [who-decides.md](../privacy/who-decides.md).
+     1. Sending after the user's yes for each mail: default `send: allowed`; `drafts-only` switches
+        it off, and the agent then only writes drafts.
+     2. Shared mailboxes the agent may read besides the user's own, such as info@: default `none`.
+        Other people's own mailboxes are never read.
+     3. Further reading rules: senders or folders never read (`never`), senders, folders or all
+        external senders shown by sender and subject first (`confirm`): default none. Staff mails
+        are never read in any case.
+
+     Ask who decided, unless the user said it or is the data protection officer or the
+     management: the decision is then theirs. Record `decided-by` with today's date; nobody
+     decided yet gives `decided-by: open`, and the defaults stand. Add all four fields to
+     `## mail` with Edit, also when the user keeps every default.
 5. **Skill catalogue.** Read [catalog.md](catalog.md) and suggest the skills that fit the tools
    from step 4, each with licence and check date.
    - Name the agent you run in (you know it from your own system text) and ask the user to
@@ -183,6 +200,10 @@ approval-date: <YYYY-MM-DD, only with granted>
 
 ## mail
 tool: thunderbird-mcp | softeria | outlook-com | connector-m365 | connector-gmail | codex-gmail | codex-outlook | none
+send: allowed | drafts-only
+shared-mailboxes: <addresses, comma-separated> | none
+reading-rules: none
+decided-by: DSB | GF | open, <YYYY-MM-DD>
 
 ## installed-skills
 - <name>: <source>, <licence>, checked <date>, <install way>, installed <date>
@@ -193,6 +214,18 @@ read in Thunderbird: `thunderbird-mcp`. Classic Outlook on Windows: `outlook-com
 in the browser or the new Outlook: `softeria`; in claude.ai with the Microsoft 365 connector:
 `connector-m365`. Gmail: `connector-gmail` in claude.ai, `codex-gmail` in Codex. Outlook in Codex:
 `codex-outlook`. Without the section, `mail` works with `tool: none`.
+
+The other four fields follow `tool`, except with `tool: none`. `reading-rules` is `none` or a list,
+one rule per line:
+
+```markdown
+reading-rules:
+- never: <sender address, domain or folder>
+- confirm: <sender address, domain, folder or external>
+```
+
+`decided-by` names the role with fixed codes, `DSB` for the data protection officer, `GF` for the
+management, and the day of the decision; `open` takes no date.
 
 **`setup/templates.md`**: heading `# Templates`, the prose note, then one line per file
 `templates/<file>: <purpose>; used by <skill>`, or "no templates".
