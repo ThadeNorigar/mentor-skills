@@ -345,6 +345,18 @@ def test_claude_cmd_with_scripts_adds_bash_and_only_these_calls():
     assert "Bash" not in plain[plain.index("--tools") + 1]
 
 
+
+def test_script_path_in_single_quotes_is_allowed_too():
+    """write.md setzt den Skriptpfad in einfache Anführungszeichen (Leerzeichen im Installationsordner,
+    qnb.15); die Freigabe muss diese Form ebenso kennen wie die nackte."""
+    allowed = lp.script_permissions([EML], WORK)
+    assert f"Bash(uv run '.claude/skills/{EML}':*)" in allowed
+    assert f"Bash(uv run '{WORK}/.claude/skills/{EML}':*)" in allowed
+    assert f"Bash(python3 '.claude/skills/{EML}':*)" in allowed
+    cmd = (f"uv run '{WORK}/.claude/skills/{EML}' --to 'a@b.example;c@d.example' "
+           "--subject 'Re: Brandt'\\''s Angebot über $500' --in-reply-to '<x@b.example>' --out 'e.eml'")
+    assert lp.bash_allowed(cmd, [EML], WORK)
+
 @pytest.mark.parametrize("cmd", [
     f"uv run .claude/skills/{EML} --to a@b.example --subject 'Angebot & Co' --body-file t.txt --out e.eml",
     f"uv run {WORK}/.claude/skills/{EML} --to a@b.example --subject A --body B --out e.eml",
