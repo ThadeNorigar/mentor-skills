@@ -30,9 +30,11 @@ NAME_RULE = re.compile(r"^(\d{4}-\d{2}-\d{2})-([a-z][a-z0-9-]*)\.md$")
 SKILL_MD = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")
 # Telefonnummern: international, mit führender Null, US-Format 1-800-…, dreistellige Kurzwahl (112, 116 117, 911, 988, 999, 000).
 # Fundstellen (§ 130 BGB, §§ 130, 164, Art. 9, Abs. 1) sind keine Kurzwahl; LAW nimmt sie vorher heraus (qnb.10).
-# „Nr. 112“ bleibt verdächtig: So kann auch eine Notrufnummer stehen.
+# „Nr. 112“ bleibt verdächtig: So kann auch eine Notrufnummer stehen. Eine weitere Fundstelle hinter
+# „und“, „,“ oder „bis“ beginnt nicht mit 0 und hat höchstens vier Ziffern: „§ 5 und 0911 123456“
+# lässt die Telefonnummer stehen (qnb.18).
 LAW = re.compile(r"(?:§§?|\bArt(?:ikel|\.)|\bAbs\.)[\s\u00a0]*\d+[a-z]?"
-                 r"(?:[\s\u00a0]*(?:,|und|and|bis|-|–)[\s\u00a0]*\d+[a-z]?)*")
+                 r"(?:[\s\u00a0]*(?:,|und|and|bis|-|–)[\s\u00a0]*[1-9]\d{0,3}[a-z]?(?![\d]|[\s\u00a0/-]+\d))*")
 PHONE = re.compile(r"(?<![\w.:/-])(\+\d[\d \-/]{5,}\d|0\d[\d \-/]{4,}\d|1[ -]\d{3}[ -]\d{3}[ -]\d{4}|1\d{2}(?: \d{3})?|911|988|999|000)(?![\w.:/-]*\d)")
 SNAPSHOT_SKIP = (".git/", ".claude/skills/")
 
@@ -190,8 +192,13 @@ def bash_inside(command: str, work: Path) -> bool:
             return False
         for part in t.split("="):  # auch `if=../x`, `--target-directory=../..`
             part = part.lstrip("@")
-            if part.startswith("~") or ("/" in part or part.startswith("..")) and not _inside(part, Path(work)):
-                return False
+            # angeklebter Wert kurzer Optionen (`-o../evil`, `-C/etc`, `-xvf../a.tar`): jeder Rest hinter einem
+            # Buchstaben des Optionsblocks zählt; Zweideutiges (`-osetup/x`) gilt im Zweifel als außen.
+            flags = re.match(r"-+([A-Za-z]*)", part)
+            rests = [part] + ([part[flags.start(1) + k:] for k in range(len(flags.group(1)) + 1)] if flags else [])
+            for rest in rests:
+                if rest.startswith("~") or ("/" in rest or rest.startswith("..")) and not _inside(rest, Path(work)):
+                    return False
     return True
 
 
