@@ -1,0 +1,1 @@
+../../nach-setup-geprueft/setup/templates.md

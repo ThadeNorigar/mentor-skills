@@ -125,7 +125,7 @@ request mail to the user's IT about their own tools.
    say so in the preview.
 
 **Mail from the mailbox.** This applies only when the calling skill itself sends, forwards or saves
-the mail in the mailbox and hands you the action, To, CC, BCC, subject, attachments (file names) and
+the mail in the mailbox, or writes it as an `.eml` draft file, and hands you the action, To, CC, BCC, subject, attachments (file names) and
 the text, sometimes a commitment note (as `mail` does). Your preview is then the one preview for
 this mail and your question the one question; the calling skill asks nothing after you. The preview
 opens with the action and the head lines, one per line, "none" where empty, then the text in full,
@@ -146,7 +146,8 @@ preview because the yes is for this exact mail, and nothing reaches anyone befor
 > - Special categories: none found
 > Send? Yes / Change first / Cancel
 
-For a draft in the mailbox, the question is "Save as draft? Yes / Change first / Cancel". Every
+For a draft in the mailbox or an `.eml` draft file, the question is "Save as draft? Yes / Change
+first / Cancel". Every
 other send, a mail text the user copies and sends themselves included, keeps the preview of
 step 1: no subject line, no salutation and no text before the yes.
 

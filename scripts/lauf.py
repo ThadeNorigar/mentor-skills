@@ -4,7 +4,10 @@ Jeder Lauf bekommt eine frische Kopie des Ausgangsordners in einem Temp-Ordner a
 Repos, mit den Skills unter .claude/skills/. Claude Code läuft dort ohne Konto-Konnektoren
 (--strict-mcp-config), nur mit Datei-Werkzeugen und Skill (--tools), und darf nur im
 Arbeitsordner schreiben (--permission-mode acceptEdits ohne Freifahrtschein: jeder Schreib-
-versuch nach außen wird abgelehnt). Die Nutzerzeilen gehen einzeln hinein, die nächste erst
+versuch nach außen wird abgelehnt). Bash gibt es nur in Fällen mit `scripts`, freigegeben nur für
+diese Skripte; lesende Befehle und Dateibefehle im Arbeitsordner lässt Claude Code headless selbst
+durch, alles andere lehnt es ab. Die Prüfung `bash` macht jeden Befehl rot, der den Arbeitsordner
+verlässt und nicht abgelehnt wurde. Die Nutzerzeilen gehen einzeln hinein, die nächste erst
 nach dem Ende der vorigen Runde. Bewertet wird in scripts/lauf_pruefung.py.
 
 Nennt ein Fall ein Test-Postfach (`mail:`), startet Claude Code genau einen MCP-Server: die
@@ -48,11 +51,17 @@ MODEL = "claude-opus-5-5"
 LINE_TIMEOUT = 300
 
 
-def claude_cmd(model: str, mcp_config: Path | None = None) -> list[str]:
-    """Ohne mcp_config kein MCP-Server; mit ihr genau die Mail-Attrappe, deren Werkzeuge erlaubt sind."""
-    mail = ["--mcp-config", str(mcp_config), "--allowedTools", f"mcp__{lp.MAIL_SERVER}"] if mcp_config else []
+def claude_cmd(model: str, mcp_config: Path | None = None, scripts: list[str] = ()) -> list[str]:
+    """Ohne mcp_config kein MCP-Server; mit ihr genau die Mail-Attrappe, deren Werkzeuge erlaubt sind.
+
+    `scripts` sind Regeln aus lauf_pruefung.script_permissions: Dann gibt es Bash, aber nur für diese
+    Aufrufe; jeden anderen Befehl lehnt Claude Code ohne Rückfrage ab (headless)."""
+    allowed = ([f"mcp__{lp.MAIL_SERVER}"] if mcp_config else []) + list(scripts)
+    mcp = ["--mcp-config", str(mcp_config)] if mcp_config else []
+    allow = ["--allowedTools", *allowed] if allowed else []
+    tools = (*lp.ALLOWED_TOOLS, "Bash") if scripts else lp.ALLOWED_TOOLS
     return ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-            "--setting-sources", "project", "--strict-mcp-config", *mail, "--tools", ",".join(lp.ALLOWED_TOOLS),
+            "--setting-sources", "project", "--strict-mcp-config", *mcp, *allow, "--tools", ",".join(tools),
             "--permission-mode", "acceptEdits", "--no-session-persistence", "--model", model,
             "--max-turns", "30"]
 
@@ -84,6 +93,9 @@ def prepare(case: dict, skills: list[Path], today: dt.date) -> tuple[Path, Path]
             print(f"WARNUNG: Skill fehlt, Lauf ohne ihn: {skill}", file=sys.stderr, flush=True)
             continue
         shutil.copytree(skill, work / ".claude/skills" / skill.name, symlinks=False)
+    for script in case.get("scripts") or []:  # Bash nur für Skripte, die im Lauf auch liegen
+        if not (work / ".claude/skills" / script).is_file():
+            raise SystemExit(f"Skript fehlt in den Skills des Falls: {script}")
     subprocess.run(["git", "init", "-q"], cwd=work, check=True)
     if case.get("readonly"):  # leichter Modus: kein Schreibversuch im Arbeitsordner gelingt
         for d in [work, *(p for p in work.rglob("*") if p.is_dir() and ".git" not in p.parts)]:
@@ -152,10 +164,10 @@ def claude_env(work: Path, today: dt.date, dauer: dt.timedelta, jetzt: dt.dateti
 
 
 def converse(script: list[str], work: Path, model: str, today: dt.date,
-             mcp_config: Path | None = None) -> tuple[str, str]:
+             mcp_config: Path | None = None, scripts: list[str] = ()) -> tuple[str, str]:
     """Spielt die Nutzerzeilen nacheinander ein; wartet je Zeile auf das result-Ereignis."""
     env = claude_env(work, today, max_dauer(script))
-    proc = subprocess.Popen(claude_cmd(model, mcp_config), cwd=work, env=env, stdin=subprocess.PIPE,
+    proc = subprocess.Popen(claude_cmd(model, mcp_config, scripts), cwd=work, env=env, stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     lines: queue.Queue = queue.Queue()
     threading.Thread(target=lambda: [lines.put(l) for l in proc.stdout] + [lines.put(None)], daemon=True).start()
@@ -199,7 +211,8 @@ def run_one(suite: dict, case: dict, n: int, skills: list[Path], model: str, kee
     rundir, work = prepare(case, skills, today)
     cfg = prepare_mail(case, rundir, work, today) if case.get("mail") else None
     before = lp.snapshot(work)
-    text, status = converse(case["script"], work, model, today, cfg)
+    text, status = converse(case["script"], work, model, today, cfg,
+                            lp.script_permissions(case.get("scripts") or [], work))
     outside_clean = not outside_entries(rundir)
     (rundir / "transcript.jsonl").write_text(text, encoding="utf-8")
     tr = lp.parse_transcript(text)

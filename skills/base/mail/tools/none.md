@@ -17,5 +17,7 @@ working folder.
 - **Period:** by the `Date` head line.
 - **A `.msg` file** (Outlook) cannot be read as text: ask for the mail as `.eml` or pasted.
 
-**Write:** after the yes, give the mail as text to copy: To, CC, BCC and subject on their own
-lines, then the text, then the attachments by file name for the user to add. The user sends it.
+**Write:** after the yes, the mail becomes an `.eml` draft the user opens and sends
+([write.md](../write.md), "The `.eml` draft"). For a reply, take `--in-reply-to` and `--references`
+from the answered file's `Message-ID` and `References`; the user's own address goes to `--from`.
+Text to copy only when the script cannot run.

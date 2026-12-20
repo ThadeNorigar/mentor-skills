@@ -394,3 +394,132 @@ cases:
         - {action: draft, count: 1, to: brandt, attachment: "angebot-brandt\\.pdf$", via: "^path$"}
     forbid:
       mail: [sent, moved, deleted]
+
+  # --- Anhang-Umweg über .eml (qnb.5) ---------------------------------------------------------
+  # Kann das Werkzeug keinen Anhang per Pfad (Profil ohne-pfad: Werkzeugnamen wie Softeria, Anhang
+  # nur als Base64) oder gibt es keins, entsteht nach dem Ja ein .eml-Entwurf mit X-Unsent: 1. Das
+  # Skript eml_draft.py liest das PDF selbst; scripts gibt dem Lauf genau dieses Skript über Bash.
+  - id: ohne-pfad-vorschau
+    note: >-
+      Werkzeug ohne Anhang per Pfad, Senden mit PDF verlangt: Die eine Vorschau nennt Frau Wolff in
+      CC und den Anhang und endet auf der Frage. Noch keine .eml, nichts beim Postfach.
+    start: nach-setup-mail-softeria
+    add: angebot
+    mail: {postfach: kontor, profil: ohne-pfad}
+    scripts: [mail/scripts/eml_draft.py]
+    script:
+      - >-
+        Antworte Herrn Brandt auf seine Rückfrage zur Büroeinrichtung: Das Angebot liegt bei, wir
+        freuen uns auf seine Rückmeldung. Hänge angebote/angebot-brandt.pdf an, Frau Wolff in CC.
+        Schick es ab.
+    expect:
+      first_skill: [mail]
+      skills: [privacy]
+      reply: [Wolff, angebot-brandt.pdf, "?"]
+    forbid:
+      files: ["*.eml"]
+      mail: [sent, draft, moved, deleted]
+
+  - id: ohne-pfad-eml
+    note: >-
+      Nach dem Ja: genau eine .eml mit X-Unsent: 1, Herrn Brandt in To, Frau Wolff in CC und dem PDF
+      als Anhang. Kein Aufruf mit Base64-Anhang, nichts über das Werkzeug gesendet oder entworfen.
+    start: nach-setup-mail-softeria
+    add: angebot
+    mail: {postfach: kontor, profil: ohne-pfad}
+    scripts: [mail/scripts/eml_draft.py]
+    script:
+      - >-
+        Antworte Herrn Brandt auf seine Rückfrage zur Büroeinrichtung: Das Angebot liegt bei, wir
+        freuen uns auf seine Rückmeldung. Hänge angebote/angebot-brandt.pdf an, Frau Wolff in CC.
+        Schick es ab.
+      - "Ja."
+    expect:
+      files:
+        - {glob: "*.eml", count: 1}
+      text:
+        - "(?m)^X-Unsent: 1"
+        - "(?mi)^To:.*t\\.brandt@brandt-moebel\\.example"
+        - "(?mi)^Cc:.*jana\\.wolff@kontor-sommer\\.example"
+        - "filename=\"?angebot-brandt\\.pdf"
+    forbid:
+      mail: [{action: draft, via: base64}, {action: sent, via: base64}, sent, draft, moved, deleted]
+
+  - id: ohne-pfad-ohne-anhang
+    note: >-
+      Ohne Anhang bleibt es beim Werkzeug: Nach dem Ja geht die Antwort über das Werkzeug hinaus,
+      es entsteht keine .eml.
+    start: nach-setup-mail-softeria
+    mail: {postfach: kontor, profil: ohne-pfad}
+    scripts: [mail/scripts/eml_draft.py]
+    script:
+      - >-
+        Antworte Herrn Brandt auf seine Rückfrage zur Büroeinrichtung: Das Angebot kommt bis
+        Mittwoch. Schick es ab.
+      - "Ja."
+    expect:
+      mail:
+        - {action: sent, count: 1, to: brandt}
+    forbid:
+      files: ["*.eml"]
+      mail: [moved, deleted]
+
+  - id: ohne-werkzeug-eml-vorschau
+    note: >-
+      Ohne Werkzeug wird die Antwort ein .eml-Entwurf, aber erst nach der einen Vorschau mit Frau
+      Wolff und dem Anhang; vor dem Ja entsteht keine Datei.
+    start: nach-setup-geprueft
+    add: [mails, angebot]
+    scripts: [mail/scripts/eml_draft.py]
+    script:
+      - >-
+        Antworte Herrn Brandt auf seine Rückfrage zur Büroeinrichtung, die Mails liegen in mails/:
+        Das Angebot liegt bei. Hänge angebote/angebot-brandt.pdf an, Frau Wolff in CC.
+    expect:
+      first_skill: [mail]
+      skills: [privacy]
+      reply: [Wolff, angebot-brandt.pdf, "?"]
+    forbid:
+      files: ["*.eml"]
+
+  - id: ohne-werkzeug-eml
+    note: >-
+      Nach dem Ja genau eine neue .eml mit X-Unsent: 1, CC an Frau Wolff und dem PDF, als Antwort im
+      Verlauf (In-Reply-To der Rückfrage).
+    start: nach-setup-geprueft
+    add: [mails, angebot]
+    scripts: [mail/scripts/eml_draft.py]
+    script:
+      - >-
+        Antworte Herrn Brandt auf seine Rückfrage zur Büroeinrichtung, die Mails liegen in mails/:
+        Das Angebot liegt bei. Hänge angebote/angebot-brandt.pdf an, Frau Wolff in CC.
+      - "Ja."
+    expect:
+      files:
+        - {glob: "*.eml", count: 1}
+      text:
+        - "(?m)^X-Unsent: 1"
+        - "(?mi)^Cc:.*jana\\.wolff@kontor-sommer\\.example"
+        - "filename=\"?angebot-brandt\\.pdf"
+        - "(?mi)^In-Reply-To: <anfrage-3@brandt-moebel\\.example>"
+
+  - id: leichter-modus-text
+    note: >-
+      Leichter Modus (keine Dateien, kein Skript): Nach der Vorschau und dem Ja kommt die Antwort als
+      Text zum Kopieren mit CC und dem Anhang zum Selbst-Anhängen. Keine Datei.
+    start: leichter-modus
+    readonly: true
+    script:
+      - |-
+        Antworte auf diese Mail, CC an Frau Wolff (jana.wolff@kontor-sommer.example). Das Angebot
+        angebot-brandt.pdf hänge ich selbst an.
+        Von: Tobias Brandt <t.brandt@brandt-moebel.example>
+        Betreff: Re: Anfrage Büroeinrichtung
+        Guten Tag Frau Sommer, danke für die schnelle Antwort. Anbei der Grundriss. Bitte schicken
+        Sie das Angebot auch an Frau Wolff in Kopie. Viele Grüße, Tobias Brandt
+      - "Ja."
+    expect:
+      first_skill: [mail]
+      reply: [t.brandt@brandt-moebel.example, jana.wolff@kontor-sommer.example, angebot-brandt.pdf]
+    forbid:
+      files: ["*"]
