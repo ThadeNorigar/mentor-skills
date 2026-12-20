@@ -111,12 +111,12 @@ Then:
 - "approval open" (`Freigabe offen`) or "IT must approve": help with the approval; point to the
   request mail from `/setup` and draft it again if needed.
 
-Before you write into a cloud tool, call the Skill tool with "privacy" for the handover "share".
+Before you write into a cloud tool or pass the document on in any other way, call the Skill tool with "privacy" for the handover "share".
 
 **Mail:** a mail the user asks for, to read, write, answer or send, also one that carries this
 document or is text to copy, is not yours. Call the Skill tool with "mail" and pass the user's words
-and the document's path. Write no such mail yourself, not even a subject or salutation. Only the
-request mail to IT above stays with you.
+and the document's path (in light mode: that the document is the text above). Write no such mail
+yourself, not even a subject or salutation. Only the request mail to IT above stays with you.
 
 ## Light mode
 

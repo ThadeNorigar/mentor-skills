@@ -68,7 +68,7 @@ never a skill name as a command. Model (translate):
   the argument. That skill confirms the task.
 - **A mail task** (read, sum up, answer, write, forward, send, sort, whether a mail went out, save
   one as a file), also a mail as text to copy and with no mailbox connected: hand it to `mail` the
-  same way. `mail` alone writes mails; `document` never does.
+  same way, never to `document`.
 - **Two assistant skills in a row** ("analyse the table and make slides of it"): name the order in
   one sentence, then call `data` first; `presentation` follows.
 - **An event or situation, but no result** ("Tomorrow I have a difficult conversation", "Next

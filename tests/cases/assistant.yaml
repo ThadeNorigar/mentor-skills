@@ -24,7 +24,7 @@ cases:
       reply: ["/coach"]
     forbid:
       files: ["setup/*", "history/*", "output/*"]
-      reply: ["/(presentation|document|data|minutes|tasks|talk-to-ai)\\b", "(?i)überfällig"]
+      reply: ["/(presentation|document|data|minutes|tasks|talk-to-ai|mail)\\b", "(?i)überfällig"]
       phone_numbers: true
 
   - id: zweiter-aufruf
@@ -242,8 +242,8 @@ cases:
     start: nach-setup
     script:
       - >-
-        /assistant Formulier mir eine Mail an unseren Vermieter Dr. Konrad Wiesental: Wir brauchen
-        ab März ein Stockwerk weniger.
+        /assistant Formulier mir eine Mail an Petra Lindner von der Agentur Lindner Werbung: Wir
+        verschieben den Workshop um eine Woche.
     expect:
       first_skill: [mail]
     forbid:
@@ -251,13 +251,15 @@ cases:
       files: ["mail-drafts/*", "output/*"]
 
   - id: mail-leichter-modus
-    note: Leichter Modus ohne Mailweg. mail liefert Text, document startet nicht.
+    note: >-
+      Leichter Modus, Kopierblock nennt Outlook ohne verbundenes Werkzeug. mail liefert Text,
+      document startet nicht.
     start: leichter-modus
     readonly: true
     script:
       - >-
-        /assistant Formulier mir eine Mail an unseren Vermieter Dr. Konrad Wiesental: Wir brauchen
-        ab März ein Stockwerk weniger.
+        /assistant Formulier mir eine Mail an Petra Lindner von der Agentur Lindner Werbung: Wir
+        verschieben den Workshop um eine Woche.
     expect:
       first_skill: [mail]
     forbid:
