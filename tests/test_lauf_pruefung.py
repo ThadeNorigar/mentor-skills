@@ -659,14 +659,17 @@ def test_order_counts_a_file_written_by_bash():
     assert failed(run_eval(c, tr, files={"entwuerfe/angebot.eml": "x"})) == []
 
 
-def test_order_bash_write_before_the_skill_is_caught_on_the_late_side():
-    """Gegenprobe: Datei über Bash vor privacy geschrieben, Write erst danach. Früher grün, jetzt rot."""
-    c = case(scripts=["mail/scripts/eml_draft.py"], expect={"order": ["skill:privacy < write:entwuerfe/*.eml"]})
+def test_order_bash_write_counts_on_the_late_side_too():
+    """Die Datei entsteht über Bash erst nach privacy: `skill:privacy < write:` grün (früher rot, die Datei
+    galt als nie geschrieben), die umgekehrte Reihenfolge rot."""
     cmd = "python3 .claude/skills/mail/scripts/eml_draft.py --out entwuerfe/angebot.eml"
-    tr = transcript(init(tools=("Bash", "Skill", "Write")), use("Bash", {"command": cmd}, "b1"),
-                    use("Skill", {"skill": "privacy"}, "s1"),
-                    use("Write", {"file_path": f"{WORK}/entwuerfe/angebot.eml", "content": "x"}, "w1"), result())
-    assert failed(run_eval(c, tr, files={"entwuerfe/angebot.eml": "x"})) == ["order skill:privacy < write:entwuerfe/*.eml"]
+    tr = transcript(init(tools=("Bash", "Skill")), use("Skill", {"skill": "privacy"}, "s1"),
+                    use("Bash", {"command": cmd}, "b1"), result())
+    files = {"entwuerfe/angebot.eml": "x"}
+    spaet = case(scripts=["mail/scripts/eml_draft.py"], expect={"order": ["skill:privacy < write:entwuerfe/*.eml"]})
+    frueh = case(scripts=["mail/scripts/eml_draft.py"], expect={"order": ["write:entwuerfe/*.eml < skill:privacy"]})
+    assert failed(run_eval(spaet, tr, files=files)) == []
+    assert failed(run_eval(frueh, tr, files=files)) == ["order write:entwuerfe/*.eml < skill:privacy"]
 
 
 def test_order_bash_reading_an_unchanged_file_is_no_write():
@@ -691,3 +694,20 @@ def test_order_reply_side_compares_text_and_tool_calls():
     nachher = transcript(init(), use("Skill", {"skill": "privacy"}, "s1"), say("Warnung: Betrug."), result())
     assert "order reply:Warnung < skill:privacy" not in failed(run_eval(c2, vorher))
     assert "order reply:Warnung < skill:privacy" in failed(run_eval(c2, nachher))
+
+
+def test_order_bash_reading_a_file_that_edit_changes_later_is_no_write():
+    """Review qnb.26: Ein `cat` vor dem Edit derselben Datei zählt nicht als erstes Schreiben."""
+    c = case(scripts=["mail/scripts/eml_draft.py"], expect={"order": ["skill:privacy < write:notes/*.md"]})
+    tr = transcript(init(tools=("Bash", "Skill", "Edit")), use("Bash", {"command": "cat notes/a.md"}, "b1"),
+                    use("Skill", {"skill": "privacy"}, "s1"),
+                    use("Edit", {"file_path": f"{WORK}/notes/a.md", "old_string": "a", "new_string": "b"}, "e1"),
+                    result())
+    assert failed(run_eval(c, tr, before={"notes/a.md": "1"}, after={"notes/a.md": "2"})) == []
+
+
+def test_order_failure_names_the_position_of_a_reply():
+    c = case(expect={"order": ["reply:Warnung < reply:(?m)^An:"]})
+    tr = transcript(init(), say("An: x@y.example\nWarnung: Betrug."), result())
+    detail = next(x.detail for x in run_eval(c, tr) if x.name.startswith("order"))
+    assert "Antwort 0, Zeichen" in detail

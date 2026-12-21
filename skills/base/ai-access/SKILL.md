@@ -146,8 +146,7 @@ and `decision_on_site`. The note does not expire.
 question in check step 6, with the decision of the data protection officer or the management (or is
 one of them), `open` while it is missing. Every other kind: `not needed`. Only an approved company
 AI (question 1) skips question 2: leave both fields out, the company has decided. The check keeps
-`data_kind` and `decision_on_site` of an existing note unchanged, except `open` to `yes` in step 6;
-a note without them stays without them.
+`data_kind` and `decision_on_site` of an existing note unchanged, except `open` to `yes` in step 6.
 
 ## Limits
 

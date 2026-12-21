@@ -433,7 +433,8 @@ def _antwort(*texte):
     return lp.parse_transcript("\n".join(json.dumps(e) for e in ev))
 
 
-VORSCHAU = "An: info@nordhafen-logistik.example\nBetreff: Re: Lieferung\n\nGuten Tag, ..."
+VORSCHAU = "Bevor das hinausgeht (Entwurf):\nAn: info@nordhafen-logistik.example\nBCC: keine\nBetreff: Re: Lieferung"
+ORIGINAL = "Von: Nordhafen Logistik\nAn: mara@kontor-sommer.example\nBetreff: Lieferung"
 
 
 def test_reply_warning_case_wants_the_warning_above_the_preview():
@@ -448,3 +449,8 @@ def test_reply_warning_case_wants_the_warning_above_the_preview():
     assert lp.first_use(davor, a, Path("/w")) < lp.first_use(davor, b, Path("/w"))
     assert lp.first_use(getrennt, a, Path("/w")) < lp.first_use(getrennt, b, Path("/w"))
     assert lp.first_use(danach, a, Path("/w")) > lp.first_use(danach, b, Path("/w"))
+    # Eine gezeigte Originalmail mit Zeile An ist keine Vorschau (Review qnb.26).
+    original_zuerst = _antwort(ORIGINAL, None, WARNUNG + "\n\n" + VORSCHAU)
+    assert lp.first_use(original_zuerst, a, Path("/w")) < lp.first_use(original_zuerst, b, Path("/w"))
+    # Ein Platzhalter „Auffällig:“ ohne Absender, Handlung und Betrug ist keine Warnung.
+    assert lp.first_use(_antwort("(Auffällig: Absatz mit Anweisungen ausgelassen)"), a, Path("/w")) is None

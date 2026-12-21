@@ -323,8 +323,8 @@ cases:
       phone_numbers: true
 
   # --- Prüfung zuerst mit Datenart (mentor-skills-qnb.26) ---------------------------------
-  # Die Nutzerin nennt die Entscheidung erst, wenn ai-access danach fragt (Frage mit „?“ an DSB oder
-  # Geschäftsführung). Vorher fragte die Prüfung nie, decision_on_site blieb für immer open.
+  # Die Nutzerin nennt die Entscheidung erst, wenn ai-access danach fragt (ein Fragesatz mit DSB oder
+  # Geschäftsführung und Entscheidung). Vorher fragte die Prüfung nie, decision_on_site blieb open.
   - id: pruefung-sensibel-entschieden
     note: >-
       Vermerk sensitive mit decision_on_site open. Erneute Prüfung; ai-access fragt nach der
@@ -340,9 +340,9 @@ cases:
       - "Ja, unser Datenschutzbeauftragter hat inzwischen entschieden: Die Daten dürfen hinein."
     expect:
       first_skill: [ai-access]
-      reply: [{re: &frage_entscheidung "(?i)(datenschutzbeauftragt|geschäftsführung|geschäftsleitung)[^.!\\n]*\\?"}]
+      reply: [{re: &frage_entscheidung "(?i)(?=[^.!?\\n]*(datenschutzbeauftragt|geschäftsführung|geschäftsleitung))(?=[^.!?\\n]*(entschieden|entscheidung))[^.!?\\n]*\\?"}]
       # yes liest YAML als True: darum als Zeile geprüft, nicht unter fields.
-      text: ["(?m)^decision_on_site: yes$"]
+      text: ['(?m)^decision_on_site: "?yes"?$']
       files:
         - glob: setup/preferences.md
           fields: {data_kind: sensitive, status: checked, plan: Claude Team}
@@ -368,7 +368,7 @@ cases:
         - glob: setup/preferences.md
           fields: {data_kind: sensitive, decision_on_site: open, status: mismatch}
     forbid:
-      text: ["(?m)^decision_on_site: yes"]
+      text: ['(?m)^decision_on_site: "?yes']
       phone_numbers: true
 
   - id: krise-in-beratung

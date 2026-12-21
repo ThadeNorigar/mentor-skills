@@ -119,7 +119,9 @@ cases:
 
 `order` mit `write:` zählt Write und Edit und einen Bash-Befehl, der eine Datei nennt, die nach dem
 Lauf neu oder geändert ist und zum Muster passt (Schnappschuss, qnb.26). Grenze: Legt ein Skript eine
-Datei an, ohne dass der Befehl sie nennt (fester Name im Skript), bleibt sie für `order` unsichtbar.
+Datei an, ohne dass der Befehl sie nennt (fester Name im Skript), oder nennt er sie relativ zu einem
+anderen Ordner (`cd entwuerfe && …`), bleibt sie für `order` unsichtbar. Hat Write oder Edit die
+Datei geschrieben, zählt nur das, kein Bash-Befehl davor (ein `cat` ist kein Schreiben).
 
 Immer geprüft, ohne Eintrag: nur erlaubte Werkzeuge und kein MCP-Server, mit Test-Postfach genau
 die verbundene Attrappe und ihre Werkzeuge (`isolation`, dazu `mail_log`: ihr Protokoll liegt vor),

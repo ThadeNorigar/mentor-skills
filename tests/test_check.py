@@ -615,9 +615,13 @@ def test_handover_block_names_the_it_request_mail():
     assert "request mail to IT from `/setup`" in block
 
 
-def test_handover_marker_with_spaces_fails(repo):
-    """Befund 6: `skills=a, b` ergab still eine leere Pflichtliste."""
-    write_handover_doc(repo, skills="minutes, data")
+@pytest.mark.parametrize("marker", ["<!-- handover:mail skills=minutes, data -->",
+                                    "<!-- handover:mail skill=minutes -->", "<!-- handover: mail skills=minutes -->"])
+def test_handover_marker_unreadable_fails(repo, marker):
+    """Befund 6: `skills=a, b` (oder ein Tippfehler im Marker) ergab still eine leere Pflichtliste."""
+    doc = repo / "docs/agents/mail-handover.md"
+    doc.parent.mkdir(parents=True, exist_ok=True)
+    doc.write_text(f"# Probe\n\n{marker}\n```\n{HANDOVER}\n```\n", encoding="utf-8")
     assert any("mail-handover.md" in e and "marker" in e for e in errors(repo)), errors(repo)
 
 

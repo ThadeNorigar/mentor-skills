@@ -220,9 +220,9 @@ def handover_skills(root: Path) -> tuple[list[str], list[str]]:
     m = re.search(r"<!-- handover:mail skills=([a-z0-9,-]+) -->", text)
     if m:
         return m.group(1).split(","), []
-    bad = re.search(r"<!-- handover:mail skills=[^>]*-->", text)
+    bad = next((mk for mk in re.findall(r"<!--\s*handover[^>]*-->", text) if mk != "<!-- handover:mail -->"), None)
     if bad:
-        return [], [f"{HANDOVER_DOC}: marker {bad.group(0)!r} unreadable, write skills=a,b without spaces"]
+        return [], [f"{HANDOVER_DOC}: marker {bad!r} unreadable, write <!-- handover:mail skills=a,b --> without spaces"]
     return [], []
 
 
@@ -242,11 +242,11 @@ def check_mail_handover(root: Path, skills: dict[str, list[Path]]) -> list[str]:
             if folder.name == "mail" or not skill_md.is_file():
                 continue
             rel = f"skills/{area}/{folder.name}/SKILL.md"
-            own = MAIL_PARAGRAPH.findall(skill_md.read_text(encoding="utf-8"))
-            others = {f"skills/{area}/{folder.name}/{md.relative_to(folder).as_posix()}": MAIL_PARAGRAPH.findall(
-                md.read_text(encoding="utf-8")) for md in sorted(folder.rglob("*.md")) if md != skill_md}
-            calls = any(re.search(r'Skill\s+tool\s+with\s+"mail"', md.read_text(encoding="utf-8"))
-                        for md in folder.rglob("*.md"))
+            texts = {md: md.read_text(encoding="utf-8") for md in sorted(folder.rglob("*.md"))}
+            own = MAIL_PARAGRAPH.findall(texts[skill_md])
+            others = {f"skills/{area}/{folder.name}/{md.relative_to(folder).as_posix()}": MAIL_PARAGRAPH.findall(text)
+                      for md, text in texts.items() if md != skill_md}
+            calls = any(re.search(r'Skill\s+tool\s+with\s+"mail"', text) for text in texts.values())
             if not own and not any(others.values()) and not calls and folder.name not in required:
                 continue
             if block is None and not missing_doc:
