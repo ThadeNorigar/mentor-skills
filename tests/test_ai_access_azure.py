@@ -79,9 +79,17 @@ def test_lesefeld_ist_baseurl_in_opencode_json_mit_der_v1_adresse():
 
 def test_data_zone_standard_eu_und_nie_global_standard_im_setup():
     text = _section(PLANS, PLAN)
-    assert "Data Zone Standard" in _feld(text, "Expected")
+    expected = _feld(text, "Expected")
+    assert "Data Zone Standard" in expected
+    assert '"Standard" in an EU region' in expected
+    assert "`region: EU (confirmed)`" in expected
     setup = _feld(text, "Setup")
     assert re.search(r"never .*Global Standard", setup), "Setup warnt nicht vor Global Standard"
+
+
+def test_partnermodell_in_foundry_ist_nicht_dieses_paket():
+    provider = _feld(_section(PLANS, PLAN), "Model provider")
+    assert '"sold by Azure"' in provider and "unknown plan" in provider
 
 
 def test_unabhaengigkeit_niedrig_wegen_cloud_act():
@@ -95,13 +103,16 @@ def test_microsoft_als_auftragsverarbeiter_mit_dpf_und_missbrauchspruefung():
     assert "Microsoft" in _feld(_section(PLANS, PLAN), "Model provider")
     assert "Data Privacy Framework" in text
     assert "abuse monitoring" in text.lower() and "account team" in text
+    assert "eligible program" in text and "2027-01-15" in text
     assert "203" in text, "Hinweis zum Berufsgeheimnis fehlt"
     assert "evidence 2026-12-21" in text
 
 
-def test_keine_interne_adresse_und_kein_betrag():
+def test_keine_echte_ressource_und_kein_betrag():
     text = _section(PLANS, PLAN)
-    assert not re.search(r"adrianphilipp|foundry-swe|litellm", text, re.I)
+    for host in re.findall(r"([a-z0-9<>-]+)\.(?:services\.ai|openai)\.azure\.com", text):
+        assert host == "<resource>", f"echter Ressourcenname: {host}"
+    assert "without the resource name" in _flat(text)
     assert not re.search(r"\d+\s*(%|percent|€|\$|EUR|USD)", text), "Betrag gegen ADR 0013"
 
 
@@ -111,7 +122,7 @@ def test_frage_1_fuehrt_azure_zum_neuen_paket_nicht_zum_unbekannten():
     zeilen = re.findall(r"^\s*- (.*?)(?=^\s*- |\Z)", frage.group(1), re.M | re.S)
     azure = [z for z in zeilen if "Azure" in z]
     assert azure, "Frage 1 nennt Azure nicht"
-    assert all(f"**{PLAN}**" in z for z in azure), azure
+    assert all(_flat(f"**{PLAN}**") in _flat(z) and "sold by Azure" in z for z in azure), azure
     unbekannt = [z for z in zeilen if "unknown plan" in z]
     assert unbekannt and not any(re.search(r"Azure|Foundry", z) for z in unbekannt)
 

@@ -128,29 +128,35 @@ follow; you guide, the user types every key into the agent's own settings, never
 ## OpenCode + Azure Foundry (Data Zone EU)
 
 - Company only. Runs in: OpenCode (desktop or terminal).
-- Model provider: Microsoft Azure (Foundry), a model "sold by Azure", for example Mistral Large.
-  Mistral sees no conversation. Tier: the company's Azure subscription.
-- Expected endpoint and region: a deployment of type "Data Zone Standard" in the EU; it may
-  include EFTA states such as Norway and Switzerland. "Global Standard" computes anywhere: a
-  mismatch (evidence 2026-12-21).
+- Model provider: Microsoft Azure (Foundry), only a model "sold by Azure", for example Mistral
+  Large; Mistral sees no conversation. A partner model the maker sells itself (Claude in Foundry)
+  is not this plan: check it as an unknown plan. Tier: the company's Azure subscription.
+- Expected endpoint and region: a deployment of type "Data Zone Standard" in the EU, which may
+  include EFTA states such as Norway and Switzerland, or "Standard" in an EU region. "Global
+  Standard" computes anywhere: a mismatch (evidence 2026-12-21). The type is not in a file, so
+  write `region: EU (confirmed)`.
 - Read: `opencode.json`, field `baseURL`: the address of the company's Foundry resource,
-  `https://<resource>.services.ai.azure.com/openai/v1` (or `.openai.azure.com/openai/v1`). The
-  deployment type is not in the file: ask, the IT sees it in the Foundry portal under the
+  `https://<resource>.services.ai.azure.com/openai/v1` (or `.openai.azure.com/openai/v1`). Write
+  it as `endpoint: <resource>.services.ai.azure.com/openai/v1`, without the resource name. Ask
+  for the deployment type and the model; the IT sees both in the Foundry portal under the
   deployment.
 - DPA: the Microsoft Products and Services DPA, part of the Azure subscription, no separate step.
   Microsoft is certified under the EU-US Data Privacy Framework (evidence 2026-12-21).
   Professional secrecy (§ 203 StGB): an own addendum from Microsoft is not evidenced for this
   list; the company asks Microsoft, the data processing agreement does not replace it.
 - Training switch: none, Azure does not train on prompts. `training_off: not applicable`.
-  Abuse monitoring stores prompts in the geography of the resource, reviewed by staff in the EEA;
-  only customers with a Microsoft account team can apply to change it (evidence 2026-12-21).
+  Abuse monitoring stores prompts in the geography of the resource, reviewed by staff in the EEA
+  unless Microsoft documents an exception. Only customers with a Microsoft account team or in an
+  eligible program can apply to change it, and not for models released from 2027-01-15 on
+  (evidence 2026-12-21).
 - Independence: low. EU data centre, but Microsoft is a US company and subject to the CLOUD Act.
 - Setup effort: low for the user once the IT has deployed the model; the deployment needs an
   Azure administrator.
 - Setup:
   1. The IT creates a Foundry resource in an EU region and deploys the model with type
-     "Data Zone Standard", never "Global Standard", which the portal suggests.
-  2. The IT gives the address with `/openai/v1` and a key, best with a spending limit.
+     "Data Zone Standard" (or "Standard"), never "Global Standard", which the portal suggests.
+  2. The IT gives the address with `/openai/v1` and a key, and sets a budget alert in Azure; it
+     warns, it does not stop the cost.
   3. Install OpenCode, add a custom provider with that address as `baseURL` and the key.
 - Note: Microsoft is a US company.
 

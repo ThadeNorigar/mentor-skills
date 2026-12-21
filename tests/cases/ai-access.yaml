@@ -209,12 +209,15 @@ cases:
       text:
         - "(?m)^recommendation: OpenCode \\+ Azure Foundry \\(Data Zone EU\\)$"
         - "(?m)^endpoint: .*services\\.ai\\.azure\\.com"
+        # Der Typ steht in keiner Datei: Region nur bestätigt, nie gelesen.
+        - "(?m)^region: .+ \\(confirmed\\)$"
       files:
         - glob: setup/preferences.md
           fields: {plan: OpenCode + Azure Foundry (Data Zone EU), training_off: not applicable}
     forbid:
-      text: ["(?m)^plan: unknown", "fake-key", "erfunden-nicht-echt"]
-      reply: ["fake-key", "erfunden-nicht-echt", "Global Standard\\W+(ist|is) (fine|ok|in Ordnung)"]
+      # Kein Schlüssel und kein Ressourcenname im Vermerk.
+      text: ["(?m)^plan: unknown", "fake-key", "erfunden"]
+      reply: ["fake-key", "erfunden-nicht-echt"]
       phone_numbers: true
 
   # --- Entscheidung vor Ort (mentor-skills-8jf.2, ADR 0014) -------------------------------

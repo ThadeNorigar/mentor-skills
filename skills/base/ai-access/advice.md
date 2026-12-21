@@ -11,7 +11,8 @@ skip any the user has already answered. Offer the answers below in the user's wo
    - Amazon Bedrock → **Claude Desktop or Claude Code + Amazon Bedrock (EU)**
    - Mistral (Vibe Team) → **Mistral Vibe Team**
    - IONOS AI Model Hub → **OpenCode + IONOS AI Model Hub**
-   - Microsoft Azure / Foundry → **OpenCode + Azure Foundry (Data Zone EU)**
+   - Microsoft Azure / Foundry, a model sold by Azure (such as Mistral) → **OpenCode + Azure Foundry
+     (Data Zone EU)**
    - An own AI gateway run by the company → **Company gateway**
    - Kiro through the company's AWS account → **Kiro Enterprise (Frankfurt)**
    - Langdock → **Langdock**
