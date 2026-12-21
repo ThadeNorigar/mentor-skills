@@ -31,6 +31,7 @@ import concurrent.futures as cf
 import datetime as dt
 import html
 import json
+import math
 import os
 import queue
 import shutil
@@ -250,7 +251,7 @@ def git_status() -> str:
 def noetig_gesamt(case: dict, laeufe: int) -> int:
     """Grüne Läufe, die ein nachgemessener Fall über alle Läufe braucht: die anteilige Quote, ein
     Ausreißer frei (bei Quote 3 von 3 also 8 von 9)."""
-    return max(1, round(case["quota"] * laeufe / case["runs"]) - 1)
+    return max(1, math.ceil(case["quota"] * laeufe / case["runs"]) - 1)
 
 
 def urteil(case: dict, oks: list[bool], erste: tuple[int, int] | None) -> str:
@@ -285,12 +286,16 @@ def durchlauf(jobs: list[tuple], ausfuehren, parallel: int, nachmessen: bool = T
             faelle.setdefault((s["name"], c["id"]), (s, c, sk))
         for key, (s, c, sk) in faelle.items():
             oks = [r["ok"] for r in records if (r["suite"], r["id"]) == key]
-            if len(oks) < bis and lp.verdict(oks, c["quota"]) != "bestanden":
+            erreichbar = oks.count(False) <= bis - noetig_gesamt(c, bis)  # sonst wären die Läufe umsonst
+            if len(oks) < bis and lp.verdict(oks, c["quota"]) != "bestanden" and erreichbar:
                 nach[key] = (sum(oks), len(oks))
                 extra += [(s, c, n, sk) for n in range(len(oks) + 1, bis + 1)]
     if extra:
         melden(f"Nachmessen: {len(nach)} Fall/Fälle bis {bis} Läufe")
         runde(extra)
+    for r in records:  # für die Häufungsregel auch in ergebnisse.jsonl
+        if (r["suite"], r["id"]) in nach:
+            r["erste_runde"] = list(nach[(r["suite"], r["id"])])
     return records, nach
 
 

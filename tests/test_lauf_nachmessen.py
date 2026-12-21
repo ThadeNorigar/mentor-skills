@@ -56,6 +56,20 @@ def test_auch_ueber_neun_laeufe_unter_quote_endet_rot():
     assert urteile["wackelt"] == "nicht bestanden"
 
 
+def test_aussichtslose_erste_runde_wird_nicht_nachgemessen():
+    # Quote 3 von 3: 8 von 9 nötig, zwei Rote in der ersten Runde machen das unerreichbar
+    _, nach, urteile, aufrufe = durchlauf([fall("kaputt")], {"kaputt": {1, 3}})
+    assert len(aufrufe) == 3
+    assert nach == {}
+    assert urteile["kaputt"] == "nicht bestanden"
+
+
+def test_nachgemessene_laeufe_tragen_die_erste_runde():
+    records, *_ = durchlauf([fall("ausreisser"), fall("gruen")], {"ausreisser": {2}})
+    assert {tuple(r["erste_runde"]) for r in records if r["id"] == "ausreisser"} == {(2, 3)}
+    assert all("erste_runde" not in r for r in records if r["id"] == "gruen")
+
+
 def test_gruener_fall_wird_nicht_nachgemessen():
     _, nach, urteile, aufrufe = durchlauf([fall("gruen"), fall("teil", runs=6, quota=4)], {"teil": {1, 6}})
     assert len(aufrufe) == 9
@@ -68,6 +82,7 @@ def test_anteilige_quote_mit_einem_ausreisser():
     assert lauf.noetig_gesamt(fall("x", runs=6, quota=4), 9) == 5
     assert lauf.noetig_gesamt(fall("x"), 9) == 8
     assert lauf.noetig_gesamt(fall("x", runs=3, quota=1), 9) == 2
+    assert lauf.noetig_gesamt(fall("x", runs=6, quota=3), 9) == 4  # 4,5 aufgerundet, nicht gebankrundet
 
 
 def test_ohne_nachmessen_bleibt_die_erste_runde_das_urteil():

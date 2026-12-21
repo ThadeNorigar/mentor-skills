@@ -25,9 +25,12 @@ läuft. Das ist Streuung des Modells, kein Befund (Entscheidung Adrian, 21.12.20
 
 - Bleibt ein Fall in seinen `runs` unter der Quote, misst `lauf.py` ihn nach, bis 9 Läufe insgesamt.
 - Rot ist er dann erst, wenn er über alle 9 Läufe unter der anteiligen Quote liegt, ein Ausreißer
-  frei: nötig sind `round(quota * 9 / runs) - 1` grüne Läufe (Quote 3 von 3: 8 von 9; Quote 4 von 6:
+  frei: nötig sind `ceil(quota * 9 / runs) - 1` grüne Läufe (Quote 3 von 3: 8 von 9; Quote 4 von 6:
   5 von 9). Wörtlich anteilig (9 von 9) machte jeden Ausreißer rot.
-- Ausgabe und Bericht nennen jeden nachgemessenen Fall mit erster Runde und Gesamtergebnis.
+- Ist das schon nach der ersten Runde unerreichbar (Quote 3 von 3, zwei Rote), wird nicht
+  nachgemessen: Der Fall ist rot.
+- Ausgabe und Bericht nennen jeden nachgemessenen Fall mit erster Runde und Gesamtergebnis; in
+  `.lauf/ergebnisse.jsonl` tragen seine Läufe `erste_runde` (grün, Läufe).
 - `--ohne-nachmessen` schaltet das ab: für Quotenmessungen (wie viele von n schafft ein Fall
   wirklich) und für schnelle Einzelläufe mit `--runs 1`, die sonst bis 9 Läufe nachmessen.
 
