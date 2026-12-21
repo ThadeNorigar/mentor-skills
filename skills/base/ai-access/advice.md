@@ -11,6 +11,7 @@ skip any the user has already answered. Offer the answers below in the user's wo
    - Amazon Bedrock → **Claude Desktop or Claude Code + Amazon Bedrock (EU)**
    - Mistral (Vibe Team) → **Mistral Vibe Team**
    - IONOS AI Model Hub → **OpenCode + IONOS AI Model Hub**
+   - Microsoft Azure / Foundry → **OpenCode + Azure Foundry (Data Zone EU)**
    - An own AI gateway run by the company → **Company gateway**
    - Kiro through the company's AWS account → **Kiro Enterprise (Frankfurt)**
    - Langdock → **Langdock**
@@ -111,9 +112,10 @@ question 3 the plan fulfils:
 | 3 | OpenCode + Mistral API (EU) | eu-place |
 | 4 | Mistral Vibe Team | eu-place |
 | 5 | Langdock | eu-place |
-| 6 | Claude Desktop or Claude Code + Amazon Bedrock (EU) | eu-place |
-| 7 | Kiro Enterprise (Frankfurt) | eu-place |
-| 8 | Claude Team | contract |
+| 6 | OpenCode + Azure Foundry (Data Zone EU) | eu-place |
+| 7 | Claude Desktop or Claude Code + Amazon Bedrock (EU) | eu-place |
+| 8 | Kiro Enterprise (Frankfurt) | eu-place |
+| 9 | Claude Team | contract |
 | - | Company gateway | as its operator |
 
 Then ask: stay or switch? Show both plans with their reasons as bullet points, every bullet taken

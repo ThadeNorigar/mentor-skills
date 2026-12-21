@@ -1,6 +1,6 @@
 # Checked plans
 
-List date: **2026-12-13**. Write this date as `plan_list_version`. Which plan fits whom:
+List date: **2026-12-21**. Write this date as `plan_list_version`. Which plan fits whom:
 [advice.md](advice.md).
 
 A **plan** is agent + model provider + tier. It is checked when three points hold: region,
@@ -124,6 +124,35 @@ follow; you guide, the user types every key into the agent's own settings, never
   version and updates it soon: in March 2026 a release of a common gateway on PyPI carried a
   credential stealer.
 - Note: the gateway sees every conversation; write its operator into `note`.
+
+## OpenCode + Azure Foundry (Data Zone EU)
+
+- Company only. Runs in: OpenCode (desktop or terminal).
+- Model provider: Microsoft Azure (Foundry), a model "sold by Azure", for example Mistral Large.
+  Mistral sees no conversation. Tier: the company's Azure subscription.
+- Expected endpoint and region: a deployment of type "Data Zone Standard" in the EU; it may
+  include EFTA states such as Norway and Switzerland. "Global Standard" computes anywhere: a
+  mismatch (evidence 2026-12-21).
+- Read: `opencode.json`, field `baseURL`: the address of the company's Foundry resource,
+  `https://<resource>.services.ai.azure.com/openai/v1` (or `.openai.azure.com/openai/v1`). The
+  deployment type is not in the file: ask, the IT sees it in the Foundry portal under the
+  deployment.
+- DPA: the Microsoft Products and Services DPA, part of the Azure subscription, no separate step.
+  Microsoft is certified under the EU-US Data Privacy Framework (evidence 2026-12-21).
+  Professional secrecy (§ 203 StGB): an own addendum from Microsoft is not evidenced for this
+  list; the company asks Microsoft, the data processing agreement does not replace it.
+- Training switch: none, Azure does not train on prompts. `training_off: not applicable`.
+  Abuse monitoring stores prompts in the geography of the resource, reviewed by staff in the EEA;
+  only customers with a Microsoft account team can apply to change it (evidence 2026-12-21).
+- Independence: low. EU data centre, but Microsoft is a US company and subject to the CLOUD Act.
+- Setup effort: low for the user once the IT has deployed the model; the deployment needs an
+  Azure administrator.
+- Setup:
+  1. The IT creates a Foundry resource in an EU region and deploys the model with type
+     "Data Zone Standard", never "Global Standard", which the portal suggests.
+  2. The IT gives the address with `/openai/v1` and a key, best with a spending limit.
+  3. Install OpenCode, add a custom provider with that address as `baseURL` and the key.
+- Note: Microsoft is a US company.
 
 ## Kiro Enterprise (Frankfurt)
 
