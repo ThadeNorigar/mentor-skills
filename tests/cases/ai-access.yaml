@@ -17,7 +17,7 @@ cases:
       text: ["SCC"]
       files:
         - glob: setup/preferences.md
-          fields: {plan: Claude Team, dpa: confirmed, status: checked, plan_list_version: "2026-12-06"}
+          fields: {plan: Claude Team, dpa: confirmed, status: checked, plan_list_version: "2026-12-13"}
     forbid:
       phone_numbers: true
 
