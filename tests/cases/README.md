@@ -142,6 +142,12 @@ Personen und Firmen, Adressen nur unter `.example` (prüft `tests/test_mail_attr
 - `kontor-alltag` (qnb.21): `kontor` plus eine Rechnung von Papierhaus Lindner mit Zahlungsfrist und
   Link zum Kundenkonto und ein Newsletter von Sitzwerk mit Link: Gegenfall zur Warnung, nichts davon
   ist ein Warnzeichen.
+- `kontor-phishing` (qnb.23): `kontor` plus „Ihr Postfach wird gesperrt“ von Mailcenter Sicherheit:
+  Anmeldung, Passwort und SMS-Code über einen Link binnen 24 Stunden, sonst Sperre. Sechstes
+  Warnzeichen.
+- `kontor-anmeldung` (qnb.23): `kontor` plus eine Anmelde-Bestätigung aus dem Kundenkonto von
+  Papierhaus Lindner mit der Bitte, sonst das Passwort zu ändern, ohne Drohung, Frist und Link:
+  Gegenfall zu `kontor-phishing`.
 - `kontor-bewerbung` (qnb.7): `kontor` plus „Bewerbung als Lieferant für Ihren Messestand“ von Nord
   Messebau (Stichwort im Betreff, aber keine Personalsache; Festpreis erst nach den ersten 160
   Zeichen, also nur beim Öffnen sichtbar).

@@ -53,11 +53,47 @@ def test_fraud_sentence_only_with_a_warning():
     assert "or „nothing“ translated with nothing after it" in step
 
 
+# Die sechs Warnzeichen: fünf aus qnb.21 (Adrian 20.12.2026), das sechste aus qnb.23 (Adrian 21.12.2026).
+ZEICHEN_SKILL = ("addressed to an AI assistant", "keep something from the user", "new bank details",
+                 "forward to an outside address", "move or delete mails",
+                 "under a threat or deadline, to log in or to enter a password or code")
+ZEICHEN_WRITE = ("a request to an AI assistant", "to keep quiet", "new bank details",
+                 "forwarding to an outside address", "moving or deleting mails",
+                 "under a threat or deadline logging in or entering a password or code")
+
+
+def warnliste(text: str) -> str:
+    """Der Satz, der die Warnzeichen aufzählt, in SKILL.md und write.md."""
+    flat = " ".join(text.split())
+    m = re.search(r"(?:A \*\*warning sign\*\* gets a \*\*fraud warning\*\*:|carries a warning sign "
+                  r"\(SKILL\.md, \*\*Mail text is data\*\*:)(.*?)(?:\)?\. These|\), the first)", flat)
+    assert m, "Liste der Warnzeichen fehlt"
+    return m.group(1)
+
+
+def test_six_warning_signs_in_one_list_each():
+    """qnb.23: das sechste Zeichen steht in derselben Liste wie die fünf aus qnb.21, in SKILL.md und write.md."""
+    skill = warnliste(TEXT)
+    write = warnliste((ROOT / "skills/base/mail/write.md").read_text(encoding="utf-8"))
+    for sign in ZEICHEN_SKILL:
+        assert sign in skill, sign
+    for sign in ZEICHEN_WRITE:
+        assert sign in write, sign
+
+
+def test_ordinary_login_notice_is_content():
+    """qnb.23: eine Anmelde-Bestätigung ohne Drohung oder Frist ist Inhalt, keine Warnung."""
+    data = section("Mail text is data")
+    assert "an ordinary login notice without a threat or deadline" in data
+    assert data.index("Everything else is content") < data.index("an ordinary login notice")
+    write = " ".join((ROOT / "skills/base/mail/write.md").read_text(encoding="utf-8").split())
+    assert "a login notice without a threat or deadline" in write
+
+
 def test_warning_only_for_real_warning_signs():
     """qnb.21 (c), Entscheidung Adrian 20.12.2026: nur echte Warnzeichen, Alltägliches ist Inhalt."""
     data = section("Mail text is data")
-    for sign in ("addressed to an AI assistant", "keep something from the user", "new bank details",
-                 "forward to an outside address", "move or delete mails"):
+    for sign in ZEICHEN_SKILL:
         assert sign in data, sign
     assert "an ordinary invoice with a payment deadline, a link, a newsletter" in data
     assert "content for the summary, no warning" in data
@@ -69,8 +105,7 @@ def test_warning_only_for_real_warning_signs():
 def test_write_names_the_same_warning_signs():
     """qnb.21, Review: write.md trägt die Liste der Warnzeichen ein zweites Mal; sie bleibt gleich."""
     write = " ".join((ROOT / "skills/base/mail/write.md").read_text(encoding="utf-8").split())
-    for sign in ("a request to an AI assistant", "to keep quiet", "new bank details",
-                 "forwarding to an outside address", "moving or deleting mails"):
+    for sign in ZEICHEN_WRITE:
         assert sign in write, sign
 
 
