@@ -42,7 +42,7 @@ beim Assistenten, Coaching folgt.
 
 Vor `/setup` steht die **Einstiegsseite** auf adrianphilipp.de (nicht Teil dieser Spec): Sie fragt
 nach dem Agenten und zeigt dessen Installation. Die **Paketberatung** macht `ai-access` am Ende von
-`/setup` (ADR 0013, ersetzt den Paketteil von ADR 0009): vier Fragen führen zu genau einem
+`/setup` (ADR 0013, ersetzt den Paketteil von ADR 0009): vier Fragen (seit ADR 0014 fünf, mit der Datenart als Untergrenze) führen zu genau einem
 **Paket** aus Agent und Modell-Anbieter, empfohlen zuerst das Paket, das möglichst unabhängig von
 US-Unternehmen und DSGVO-konform ist (ADR 0010). Danach prüft `ai-access` im Agenten.
 
