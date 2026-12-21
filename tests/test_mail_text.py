@@ -48,4 +48,6 @@ def test_fraud_sentence_only_with_a_warning():
     """3: In der Vorlage steht der Satz zum Betrug nur bei einer Warnung, nicht hinter „nichts“."""
     line = next(x for x in TEXT.splitlines() if x.startswith("**Auffällig:** nichts"))
     assert re.fullmatch(r"\*\*Auffällig:\*\* nichts \| <[^<>]*fraud[^<>]*>", line), line
-    assert "without the sentence on fraud" in section("4. Answer")
+    step = section("4. Answer")
+    assert "then either the warning with its sentence on fraud" in step
+    assert "or „nothing“ translated with nothing after it" in step

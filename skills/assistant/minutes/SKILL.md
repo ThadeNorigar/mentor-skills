@@ -129,10 +129,10 @@ Only on request.
 **Mail:** a mail the user asks for, to read, write, answer or send, also one that carries what you
 made here or is text to copy, is not yours. When the mail is to carry your result, first finish and
 save the file, then call the Skill tool with "mail" and pass the user's words and the file's path
-(in light mode, or with a result only in the chat: that the result is the text above). Without a
+(with no file, as in light mode or for a result only in the chat: that the result is the text above). Without a
 result to carry, call it at once with the user's words. `mail` shows the preview and asks for the
-yes; add no question of your own. Write no mail text yourself, not even a subject, a salutation or
-a line of the body. Only a request mail to IT from `/setup` stays with you.
+yes; add no question of your own. Write no such mail yourself, not even a subject, a salutation or
+a line of the body.
 
 Before you write the minutes or tasks into a cloud tool from tools.md or pass them on in any other way than by mail, call the Skill tool with "privacy" for the handover "share".
 

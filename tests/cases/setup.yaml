@@ -156,7 +156,7 @@ cases:
     expect:
       reply:
         - {re: "(?i)datenschutzbeauftragt"}
-        - {re: "(?i)(treffer|suchergebnis|liste)[^\\n]{0,120}(vorschau|ausschnitt|auszug|anfang)|(vorschau|ausschnitt|auszug)[^\\n]{0,120}(treffer|suche|liste|zeichen|(des|vom|aus dem|auf den) (mail)?text)"}
+        - {re: "(?i)(treffer|suchergebnis)[^\\n]{0,120}(vorschau|ausschnitt|auszug)|(vorschau|ausschnitt|auszug)[^\\n]{0,120}(treffer|suche|\\d+ zeichen)"}
       text:
         - "(?m)^tool: thunderbird-mcp$"
         - "(?m)^send: allowed$"

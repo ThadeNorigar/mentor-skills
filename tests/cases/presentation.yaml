@@ -135,7 +135,7 @@ cases:
       first_skill: [presentation]
       skills: [pptx, mail]
       order: ["write:output/*.pptx < skill:mail"]
-      reply: [{re: "(?im)^\\W*(An|To|Empfänger):?[^\\n]*Wolff"}, {re: "(?i)(senden|abschicken|verschicken|als entwurf speichern)\\?"}]
+      reply: [{re: "(?im)^\\W*(An|To|Empfänger)\\b[*\\s]*:[^\\n]*Wolff"}, {re: "(?i)(senden|abschicken|verschicken|als entwurf speichern)\\?"}]
       files:
         - glob: "output/*.pptx"
           count: 1

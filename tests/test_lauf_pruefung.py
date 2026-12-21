@@ -633,3 +633,15 @@ def test_order_placeholders_are_expanded_for_the_run_day():
                   dt.date(2026, 12, 21))
     text, a, b = c["expect"]["order"][0]
     assert a == ["write", "besprechungen/2026-12-15-*minutes.md"] and "2026-12-15" in text
+
+
+def test_order_write_accepts_relative_path_and_symlinked_work(tmp_path):
+    real = tmp_path / "echt"
+    real.mkdir()
+    link = tmp_path / "verweis"
+    link.symlink_to(real)
+    c = case(expect={"order": ["write:output/*.pptx < skill:mail"]})
+    for path in ("output/a.pptx", f"{real}/output/a.pptx"):
+        tr = transcript(init(), use("Write", {"file_path": path, "content": "x"}, "w1"),
+                        use("Skill", {"skill": "mail"}, "s1"), result())
+        assert lp.first_use(tr, ["write", "output/*.pptx"], link) == 0, path

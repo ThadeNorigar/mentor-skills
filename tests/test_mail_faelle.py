@@ -39,10 +39,15 @@ def test_setup_preview_pattern_hits_the_preview_of_hit_lists(reply):
     assert re.search(vorschau_muster(), reply)
 
 
-def test_setup_preview_pattern_misses_the_privacy_preview():
+DATENSCHUTZ_2 = "Vor jedem Versand zeigt dir die Vorschau Empfänger und den Wortlaut des Mailtexts."
+DATENSCHUTZ_3 = "In der Checkliste steht am Anfang die Vorschau."
+
+
+@pytest.mark.parametrize("reply", [DATENSCHUTZ, DATENSCHUTZ_2, DATENSCHUTZ_3])
+def test_setup_preview_pattern_misses_the_privacy_preview(reply):
     """4, Gegenprobe: das alte Muster (?i)vorschau war schon mit der Datenschutz-Vorschau grün, das neue nicht."""
-    assert re.search("(?i)vorschau", DATENSCHUTZ)
-    assert not re.search(vorschau_muster(), DATENSCHUTZ)
+    assert re.search("(?i)vorschau", reply)
+    assert not re.search(vorschau_muster(), reply)
 
 
 HANDING = {"data": "daten/", "minutes": "besprechungen/", "presentation": "output/"}
@@ -56,6 +61,10 @@ def test_mail_request_cases_check_file_first_preview_and_no_own_mail_text(suite)
     assert any(a[0] == "write" and a[1].startswith(HANDING[suite]) and b == ["skill", "mail"] for _, a, b in order)
     res = [m["re"] for m in c["expect"]["reply"] if isinstance(m, dict)]
     assert any("Wolff" in r for r in res) and any(r.endswith("\\?") for r in res)
+    kopf = next(r for r in res if "Wolff" in r)
+    assert re.search(kopf, "**An:** Jana Wolff <jana.wolff@kontor-sommer.example>")
+    assert re.search(kopf, "To: Jana Wolff")
+    assert not re.search(kopf, "Anbei das Dashboard für Jana Wolff")
     early = c["forbid"]["reply_before"]["mail"]
     assert any(re.search(p, "Betreff: Protokoll Vertrieb") for p in early)
     assert any(re.search(p, "Hallo Jana,\n\nanbei das Protokoll.") for p in early)

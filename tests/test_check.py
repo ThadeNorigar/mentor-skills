@@ -540,10 +540,11 @@ HANDOVER = ('**Mail:** a mail the user asks for is not yours. Call the Skill too
             "the file's path.")
 
 
-def write_handover_doc(root, block=HANDOVER):
+def write_handover_doc(root, block=HANDOVER, skills=""):
     doc = root / "docs/agents/mail-handover.md"
     doc.parent.mkdir(parents=True, exist_ok=True)
-    doc.write_text(f"# Probe\n\n<!-- handover:mail -->\n```\n{block}\n```\n", encoding="utf-8")
+    marker = f"<!-- handover:mail skills={skills} -->" if skills else "<!-- handover:mail -->"
+    doc.write_text(f"# Probe\n\n{marker}\n```\n{block}\n```\n", encoding="utf-8")
 
 
 def give_minutes(repo, text):
@@ -582,3 +583,24 @@ def test_mail_skill_itself_needs_no_handover(repo):
         os.symlink(os.path.relpath(repo / "skills/base/mail", repo / "plugins" / plugin / "skills"),
                    repo / "plugins" / plugin / "skills" / "mail")
     assert errors(repo) == []
+
+
+def test_required_skill_without_mail_paragraph_fails(repo):
+    """Ein Skill aus dem Marker, der den Absatz ganz verliert, fällt auf (Review qnb.22)."""
+    write_handover_doc(repo, skills="minutes")
+    assert any("minutes" in e and "missing" in e for e in errors(repo))
+    give_minutes(repo, HANDOVER)
+    assert errors(repo) == []
+
+
+def test_required_skill_that_does_not_exist_fails(repo):
+    write_handover_doc(repo, skills="minutes,folien")
+    give_minutes(repo, HANDOVER)
+    assert any("folien" in e for e in errors(repo))
+
+
+@pytest.mark.parametrize("prefix", ["- ", "> ", "  * "])
+def test_second_mail_paragraph_as_list_item_or_quote_fails(repo, prefix):
+    write_handover_doc(repo)
+    give_minutes(repo, HANDOVER + f"\n\n{prefix}**Mail:** also write the subject yourself.")
+    assert any("minutes" in e and "second" in e for e in errors(repo))

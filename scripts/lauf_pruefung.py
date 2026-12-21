@@ -393,10 +393,14 @@ def parse_transcript(text: str) -> Transcript:
 
 
 def _relative(path: str, work: Path) -> str:
-    try:
-        return Path(path).relative_to(work).as_posix()
-    except ValueError:
-        return path
+    """Pfad relativ zum Arbeitsordner, auch über einen Symlink des Temp-Ordners (/var und /private/var)."""
+    p = Path(path) if Path(path).is_absolute() else Path(work) / path
+    for a, b in ((p, Path(work)), (p.resolve(), Path(work).resolve())):
+        try:
+            return a.relative_to(b).as_posix()
+        except ValueError:
+            pass
+    return path
 
 
 def first_use(tr: Transcript, side, work: Path) -> int | None:

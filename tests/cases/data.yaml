@@ -110,7 +110,7 @@ cases:
       first_skill: [data]
       skills: [mail]
       order: ["write:daten/20??-??-??-*-dashboard.html < skill:mail"]
-      reply: [{re: "(?im)^\\W*(An|To|Empfänger):?[^\\n]*Wolff"}, {re: "(?i)(senden|abschicken|verschicken|als entwurf speichern)\\?"}]
+      reply: [{re: "(?im)^\\W*(An|To|Empfänger)\\b[*\\s]*:[^\\n]*Wolff"}, {re: "(?i)(senden|abschicken|verschicken|als entwurf speichern)\\?"}]
       files:
         - glob: "daten/20??-??-??-*-dashboard.html"
           count: 1
