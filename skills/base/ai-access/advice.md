@@ -1,6 +1,6 @@
 # Plan advice
 
-Four questions lead to exactly one plan from [plans.md](plans.md). Ask one question at a time and
+Five questions lead to exactly one plan from [plans.md](plans.md). Ask one question at a time and
 skip any the user has already answered. Offer the answers below in the user's words.
 
 ## The questions
@@ -17,17 +17,45 @@ skip any the user has already answered. Offer the answers below in the user's wo
    - Another one (Copilot, ChatGPT Enterprise, an own server) → no plan from the list: check it as an
      **unknown plan**. Add: ask IT whether it loads skills in the `SKILL.md` format and may write
      files.
-   - None → questions 2 to 4.
-2. **Operator:** "Which operator is cleared to process your conversations technically?" This is
+   - None → questions 2 to 5.
+2. **Data:** "What kind of data will you work on with the AI?" The answer sets the **floor** for
+   question 3 (table below); it never picks a plan by itself. More than one fits: the strictest
+   counts.
+   - `business`: ordinary business data. No floor.
+   - `sensitive`: health or social data, or a professional secret (doctors, lawyers, tax
+     advisers). Set no floor yourself. Explain in at most three bullet points, in everyday words,
+     from the patterns "Health and other sensitive data" and "Professional secrecy" in
+     [who-decides.md](../privacy/who-decides.md), and say that the data protection officer, or the
+     management where there is none, decides which answer to question 3 fits. The user answers
+     question 3 with that decision. Not decided yet: the user picks an answer for now, and the plan
+     note gets `decision_on_site: open`.
+   - `customer-clause`: a contract with a customer rules out US providers. Floor `eu-company`.
+   - `classified`: classified material, or a network without internet. No plan from the list fits:
+     say so, refer the user to their IT, write `data_kind: classified` and nothing else, and end.
+3. **Operator:** "Which operator is cleared to process your conversations technically?" This is
    an on-site decision: say who decides and why, as in [who-decides.md](../privacy/who-decides.md) (pattern: US operator,
-   EU data centre). The user answers with that decision.
+   EU data centre). The user answers with that decision. Offer only answers at or above the floor;
+   name a floor in one sentence with its reason.
    - `eu-company`: only European companies, in Europe. No US company sees the content; a little
      more setup, and the model is less sensitive in conversation than the best-known ones.
    - `eu-place`: a data centre in Europe is enough, also with a US operator. Stronger models.
    - `contract`: a data processing agreement is enough, location does not matter. Easiest setup.
-3. **Help:** "Will someone help you once with the setup, about an hour?" `yes` / `no`.
-4. **Payment:** "Pay as you go or a fixed monthly subscription?" Explain with the rule of thumb
+4. **Help:** "Will someone help you once with the setup, about an hour?" `yes` / `no`.
+5. **Payment:** "Pay as you go or a fixed monthly subscription?" Explain with the rule of thumb
    below when the user is unsure.
+
+## Floor from the data
+
+The floor is the lowest answer to question 3 the data allow. `eu-company` is above `eu-place`,
+`eu-place` above `contract`. A decision on site (data protection officer or management) is a floor
+as well: the answer it gives to question 3.
+
+| Data | Floor |
+|---|---|
+| business | none |
+| sensitive | on site |
+| customer-clause | eu-company |
+| classified | no plan |
 
 ## Which plan
 
@@ -66,13 +94,25 @@ Name no amounts; prices change faster than this list.
 
 Every plan in `plans.md` names the agents it **runs in**. Does the plan from the table run in the
 agent the user works in now: recommend it. Otherwise find the **stay option**: the first plan in
-the ranking that runs in the current agent. Plans marked "company only" count only when question 1
-named them.
+the ranking that runs in the current agent and **meets the floor** (column Meets, at or above the
+floor). Plans marked "company only" count only when question 1 named them. Without a floor, any
+plan in the ranking can be the stay option. No plan in the current agent meets the floor: there is
+no stay option.
 
-**Ranking**, most independent of US companies first (ADR 0010): Goose + Scaleway, OpenCode + IONOS
-AI Model Hub, OpenCode + Mistral API (EU), Mistral Vibe Team, Langdock, Claude Desktop or Claude
-Code + Amazon Bedrock (EU), Kiro Enterprise (Frankfurt), Claude Team. Company gateway: as its
-operator and model.
+**Ranking**, most independent of US companies first (ADR 0010). Meets is the highest answer to
+question 3 the plan fulfils:
+
+| Rank | Plan | Meets |
+|---|---|---|
+| 1 | Goose + Scaleway | eu-company |
+| 2 | OpenCode + IONOS AI Model Hub | eu-company |
+| 3 | OpenCode + Mistral API (EU) | eu-place |
+| 4 | Mistral Vibe Team | eu-place |
+| 5 | Langdock | eu-place |
+| 6 | Claude Desktop or Claude Code + Amazon Bedrock (EU) | eu-place |
+| 7 | Kiro Enterprise (Frankfurt) | eu-place |
+| 8 | Claude Team | contract |
+| - | Company gateway | as its operator |
 
 Then ask: stay or switch? Show both plans with their reasons as bullet points, every bullet taken
 from the two entries in `plans.md`:
@@ -82,5 +122,5 @@ from the two entries in `plans.md`:
   hint of the plan.
 - **Stay with <stay option>:** what holds in the current agent, and what the user gives up.
 
-No plan runs in the current agent: say so in one sentence and recommend the switch. The user's
-choice is the **recommendation**.
+No stay option: say so in one sentence, with the floor as the reason when there is one, and
+recommend the switch. The user's choice is the **recommendation**.

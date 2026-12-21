@@ -1,7 +1,7 @@
 ---
 name: ai-access
 description: >-
-  Advise on and check the user's AI access (agent, model provider, plan tier): four questions lead to one recommended plan from plans.md, then a check of EU region, data processing agreement and training off. Records the result in setup/preferences.md. Use at the end of /setup, after the privacy skill reports a missing plan check, or when the user says things like "which AI should I use?", "check my AI access", "is my AI GDPR-compliant?", "is my data safe with this AI?" or "I want to switch agent, model or provider".
+  Advise on and check the user's AI access (agent, model provider, plan tier): five questions (company AI, kind of data, operator, help, payment) lead to one recommended plan from plans.md, then a check of EU region, data processing agreement and training off. Records the result in setup/preferences.md. Use at the end of /setup, after the privacy skill reports a missing plan check, or when the user says things like "which AI should I use?", "check my AI access", "is my AI GDPR-compliant?", "is my data safe with this AI?" or "I want to switch agent, model or provider".
 ---
 
 # ai-access
@@ -20,7 +20,8 @@ answer). Say once, plainly, which points rest only on the user's word. What a mo
 where it runs counts for nothing.
 
 Checking against `plans.md` and advising on a plan, including subscription or pay as you go, is
-your own task, not a legal or financial question. A question beyond it ("Is my contract valid?",
+your own task, not a legal or financial question. So is explaining the floors for the kind of data:
+you explain the levels and name who decides; whether the data may go to a plan you never judge. A question beyond it ("Is my contract valid?",
 "May I process this?") is one:
 
 Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that needs therapy comes up, the user's own or another person's, or a legal, medical, tax or financial question, at any step, call the Skill tool with "escalation" before you go on.
@@ -38,8 +39,10 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
 
 ## Advice
 
-1. Ask the four questions from [advice.md](advice.md) and find the plan with its table. An
-   approved company AI decides alone.
+1. Ask the five questions from [advice.md](advice.md) and find the plan with its table. An
+   approved company AI decides alone. The kind of data sets a floor for the operator; write
+   `data_kind` and `decision_on_site` into the plan note. `classified`: no plan fits, refer the user
+   to their IT, write only `data_kind` and end; check nothing.
 2. Recognise the agent you run in (from your own system text) and settle **stay or switch** as
    advice.md describes, with the reasons as bullet points.
 3. Write `recommendation` and `plan_list_version` into the plan note as soon as the
@@ -107,6 +110,8 @@ stay word for word in English: `region: EU (read)`.
 ```yaml
 plan: <name from plans.md> | unknown
 recommendation: <name from plans.md, the plan from the advice>
+data_kind: business | sensitive | customer-clause | classified
+decision_on_site: yes | open | not needed
 plan_list_version: <list date of plans.md>
 agent: <agent as confirmed>
 model_provider: <provider>
@@ -122,11 +127,17 @@ note: "<one sentence, such as USA (SCC).>"
 `note` always stands in double quotes, with no double quotes inside: it often holds a colon.
 
 A known US link of the operator goes into `note`; it does not change the status. Without a check
-yet, the note holds only `recommendation` and `plan_list_version`. The note does not expire.
+yet, the note holds only `recommendation`, `plan_list_version`, `data_kind` and
+`decision_on_site`. The note does not expire.
+
+`decision_on_site` matters for `sensitive`: `yes` when the user answered question 3 with the
+decision of the data protection officer or the management (or is one of them), `open` while it is
+missing. Every other kind: `not needed`. Other skills read both fields before they open data.
 
 ## Limits
 
-- No legal advice; you check against `plans.md` and judge no contract.
+- No legal advice; you check against `plans.md` and judge no contract. Explaining the floors is
+  not a verdict: the decision stays on site.
 - You recommend only plans from `plans.md`; tools come from `/setup`. Costs only as the rule of
   thumb in advice.md, without amounts.
 - No network: every reason rests on `plans.md` and advice.md.

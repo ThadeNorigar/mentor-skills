@@ -291,7 +291,7 @@ body{margin:0;background:#f6f3ec}
      "zweck":"Richtet mentor-skills im Arbeitsordner ein: Sprache und Land, Werkzeuge, passende Fremd-Skills, Vorlagen, Ablage und zum Schluss den KI-Zugang. Ein späterer Lauf ändert genau einen Bereich.",
      "dauer":"einmal, etwa 15 Minuten","ruft":["ai-access","escalation","privacy"]},
     {"id":"ai-access","titel":"KI-Zugang","bereich":"basis","kat":"einrichtung","start":"„Welche KI passt zu mir?“ oder „Prüf meinen KI-Zugang.“",
-     "zweck":"Berät mit vier Fragen zu genau einem geprüften Paket aus Agent, Anbieter und Tarif und prüft EU-Region, Auftragsverarbeitungsvertrag und Training aus. Ob das Paket für eure Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort.",
+     "zweck":"Berät mit fünf Fragen, darunter die Art der Daten als Untergrenze, zu genau einem geprüften Paket aus Agent, Anbieter und Tarif und prüft EU-Region, Auftragsverarbeitungsvertrag und Training aus. Ob das Paket für eure Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort.",
      "ruft":["escalation"]},
     {"id":"privacy","titel":"Datenschutz","bereich":"basis","kat":"baustein","baustein":true,"start":"springt nie selbst an; andere Skills rufen ihn an jedem Datenübergang",
      "zweck":"Wacht über drei Datenübergänge: Einlesen einer Datei, Ablegen im Verlauf (Rolle statt Name) und Weitergeben (Vorschau und ein Ja je Versand). Nennt an jeder Datenschutz-Stelle, wer vor Ort entscheidet.",
@@ -696,7 +696,7 @@ const ZIELE = {
     {s:"tasks",opt:1,n:"Die Aufgaben auf Ihr Board, wenn Sie wollen."}],
     warn:"Eine Audio- oder Videoaufnahme braucht erst ein Transkript. minutes erklärt, wie Sie es bekommen."},
   ki:{t:"Ist meine KI datenschutzkonform?",nodes:["ai-access","privacy"],s:[
-    {s:"ai-access",sag:"„Prüf meinen KI-Zugang.“",n:"Vier Fragen, ein empfohlenes Paket, dann die Prüfung von Region, Vertrag und Training."},
+    {s:"ai-access",sag:"„Prüf meinen KI-Zugang.“",n:"Fünf Fragen, ein empfohlenes Paket, dann die Prüfung von Region, Vertrag und Training."},
     {s:"privacy",n:"Danach wacht privacy über jede Datei mit Daten anderer und jeden Versand."}],
     warn:"Ob ein Paket für Ihre Daten reicht, entscheidet nicht die KI, sondern Ihr Datenschutzbeauftragter, sonst die Geschäftsführung."},
   talk:{t:"Besser mit der KI reden",nodes:["assistant","f2","talk-to-ai"],s:[
