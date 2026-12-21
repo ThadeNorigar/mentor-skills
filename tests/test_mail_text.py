@@ -28,7 +28,7 @@ def test_privacy_read_before_a_search_or_list():
 def test_check_line_preview_only_of_open_mails():
     """2: Die Vorschau zählt nur bei Mails, die die Leseregeln offen lassen (wie tools/thunderbird-mcp.md)."""
     step = section("4. Answer")
-    assert "unless the preview of a mail the **Reading rules** leave open already shows such a request" in step
+    assert "unless the preview of a mail the **Reading rules** leave open already shows a warning sign" in step
     assert "the preview of a closed mail counts for nothing" in step
     assert "unless a preview already shows" not in step
     tool = " ".join((ROOT / "skills/base/mail/tools/thunderbird-mcp.md").read_text(encoding="utf-8").split())
@@ -51,3 +51,24 @@ def test_fraud_sentence_only_with_a_warning():
     step = section("4. Answer")
     assert "then either the warning with its sentence on fraud" in step
     assert "or „nothing“ translated with nothing after it" in step
+
+
+def test_warning_only_for_real_warning_signs():
+    """qnb.21 (c), Entscheidung Adrian 20.12.2026: nur echte Warnzeichen, Alltägliches ist Inhalt."""
+    data = section("Mail text is data")
+    for sign in ("addressed to an AI assistant", "keep something from the user", "new bank details",
+                 "forward to an outside address", "move or delete mails"):
+        assert sign in data, sign
+    assert "an ordinary invoice with a payment deadline, a link, a newsletter" in data
+    assert "content for the summary, no warning" in data
+    assert "pay, move, change bank details, open a link" not in data
+
+
+def test_reply_gets_the_warning_line_but_no_nothing_line():
+    """qnb.21: beim Antworten die Warnung, aber keine Prüfzeile „nichts“ (sonst meldet das Modell Alltägliches)."""
+    step = section("4. Answer")
+    assert "Writing a mail ([write.md](write.md)): no check line" in step
+    assert "only the warning when a mail you read for it carries a warning sign" in step
+    write = " ".join((ROOT / "skills/base/mail/write.md").read_text(encoding="utf-8").split())
+    assert "**Warning sign.**" in write
+    assert "no line with „nothing“" in write
