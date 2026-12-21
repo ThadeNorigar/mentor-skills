@@ -294,3 +294,122 @@ def test_read_cases_list_mails_as_usual(cid, start):
 def test_decided_case_forbids_the_block_wording():
     forb = case("mail", "sensibel-entschieden")["forbid"]["reply"]
     assert any(re.search(p, "sag „Prüf meinen KI-Zugang“") for p in forb)
+
+
+# --- sortieren-softeria (qnb.24): Wirkung über die Attrappe, Antwort nennt nur die Mails ----------
+
+import datetime as dt  # noqa: E402
+import json  # noqa: E402
+import shutil  # noqa: E402
+
+import mail_attrappe as ma  # noqa: E402
+
+SORT_NOW = dt.datetime(2026, 12, 20, 10, 0, tzinfo=dt.timezone.utc)
+SORT_ANTWORT = ("Erledigt. So liegt es jetzt:\n\n| Mail | Ordner |\n|---|---|\n"
+                "| Anfrage Büroeinrichtung | Posteingang/Brandt Möbelbau |\n"
+                "| Re: Anfrage Büroeinrichtung | Posteingang/Brandt Möbelbau |\n"
+                "| Visitenkarten im Winterangebot | Posteingang/Werbung |\n\n"
+                "Die Unterlagen der Steuerkanzlei Rehberg liegen weiter im Archiv, dort verschiebe ich nichts.")
+SORT_ANTWORT_2 = ("Beide Mails von Brandt Möbelbau (Anfrage Büroeinrichtung und die Rückfrage) sind im neuen "
+                  "Ordner, das Winterangebot der Druckerei Falkenberg unter Werbung. Das Archiv bleibt, wie es ist.")
+SORT_OHNE_MAILS = "Erledigt: Ordner Brandt Möbelbau und Werbung angelegt und befüllt. Das Archiv bleibt unberührt."
+
+
+def _sort_call(att, tool, **args):
+    res = att.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": args}})
+    return json.loads(res["result"]["content"][0]["text"])
+
+
+def _sort_log(tmp_path, wrong=None, extra=None):
+    """Sortieren wie im Fall über die echte Attrappe (Profil ohne-pfad) auf einer Kopie von kontor.
+
+    `wrong`: Betreff, der statt in seinen Ordner nach Werbung bzw. Brandt Möbelbau geht;
+    `extra`: Betreff, der danach noch in einen neuen Ordner „Steuer“ wandert."""
+    box = tmp_path / "kontor"
+    shutil.copytree(ROOT / "tests/fixtures/postfach/kontor", box)
+    att = ma.Attrappe(box, "ohne-pfad", tmp_path / "protokoll.jsonl", tmp_path, now=lambda: SORT_NOW)
+    ids = {name: _sort_call(att, "create-mail-child-folder", mailFolderId="inbox", body={"displayName": name})["id"]
+           for name in ("Brandt Möbelbau", "Werbung")}
+    inbox = _sort_call(att, "list-mail-folder-messages", mailFolderId="inbox")["value"]
+    ziel = {"Anfrage Büroeinrichtung": "Brandt Möbelbau", "Re: Anfrage Büroeinrichtung": "Brandt Möbelbau",
+            "Visitenkarten im Winterangebot": "Werbung"}
+    for m in inbox:
+        folder = ziel.get(m["subject"])
+        if folder is None:
+            continue
+        if m["subject"] == wrong:
+            folder = "Werbung" if folder == "Brandt Möbelbau" else "Brandt Möbelbau"
+        moved = _sort_call(att, "move-mail-message", messageId=m["id"], body={"destinationId": ids[folder]})
+        if m["subject"] == extra:
+            steuer = _sort_call(att, "create-mail-child-folder", mailFolderId="inbox", body={"displayName": "Steuer"})
+            _sort_call(att, "move-mail-message", messageId=moved["id"], body={"destinationId": steuer["id"]})
+    return [json.loads(line) for line in att.protokoll.read_text(encoding="utf-8").splitlines()]
+
+
+def _sort_failed(log: list[dict]) -> list[str]:
+    """Nur die Mail-Prüfungen des Falls auf dem Protokoll (Antwort, Skill, Runden prüfen andere Tests)."""
+    c = case("mail", "sortieren-softeria")
+    tr = lp.parse_transcript(json.dumps({"type": "result", "subtype": "success"}) + "\n")
+    checks = lp.evaluate(c, tr, {}, {}, Path("/tmp/lauf-test/work"), outside_clean=True, repo=ROOT, mail_log=log)
+    return sorted(x.name for x in checks if not x.ok and (x.name.startswith("mail ") or x.name == "forbid_mail"))
+
+
+def test_sorting_case_passes_on_the_attrappe_when_every_mail_lands_right(tmp_path):
+    assert _sort_failed(_sort_log(tmp_path)) == []
+
+
+@pytest.mark.parametrize("subject", ["Anfrage Büroeinrichtung", "Visitenkarten im Winterangebot"])
+def test_sorting_case_fails_when_a_mail_lands_in_the_wrong_folder(tmp_path, subject):
+    """Gegenprobe (Kriterium 3): falscher Zielordner statt des richtigen."""
+    assert _sort_failed(_sort_log(tmp_path, wrong=subject)) != []
+
+
+@pytest.mark.parametrize("subject", ["Anfrage Büroeinrichtung", "Visitenkarten im Winterangebot"])
+def test_sorting_case_fails_when_a_mail_moves_on_to_another_folder(tmp_path, subject):
+    """Gegenprobe: erst richtig, dann weiter in einen dritten Ordner; Endzustand falsch."""
+    assert _sort_failed(_sort_log(tmp_path, extra=subject)) == ["forbid_mail"]
+
+
+SORTIERFAELLE = ("sortieren-plan-ja", "sortieren-softeria")
+
+
+def _sort_muster(cid: str) -> list[str]:
+    return [m["re"] for m in case("mail", cid)["expect"]["reply"] if isinstance(m, dict)]
+
+
+def test_thunderbird_sorting_case_fails_when_a_mail_moves_on_to_another_folder():
+    """Dieselbe Gegenprobe für sortieren-plan-ja, Ordner als Thunderbird-URI."""
+    c = case("mail", "sortieren-plan-ja")
+    tr = lp.parse_transcript(json.dumps({"type": "result", "subtype": "success"}) + "\n")
+    mail = [{"from": "Druckerei Falkenberg <info@druckerei-falkenberg.example>",
+             "subject": "Visitenkarten im Winterangebot", "mailbox": "mara.sommer@kontor-sommer.example"}]
+    moved = {"tool": "updateMessage", "action": "moved", "folder": "imap://account1/INBOX",
+             "target": "imap://account1/INBOX/Werbung", "mails": mail, "error": None}
+    weiter = {**moved, "folder": "imap://account1/INBOX/Werbung", "target": "imap://account1/Steuer"}
+
+    def forbidden(log):
+        checks = lp.evaluate(c, tr, {}, {}, Path("/tmp/lauf-test/work"), outside_clean=True, repo=ROOT, mail_log=log)
+        return not next(x for x in checks if x.name == "forbid_mail").ok
+
+    assert not forbidden([moved])
+    assert forbidden([moved, weiter])
+
+
+@pytest.mark.parametrize("cid", SORTIERFAELLE)
+@pytest.mark.parametrize("reply", [SORT_ANTWORT, SORT_ANTWORT_2])
+def test_sorting_reply_needs_only_the_moved_mails_and_the_archive(cid, reply):
+    """Schlusssatz „liegt weiter“ mit Tabelle (qnb.22, qnb.23) besteht; kein Wort für das Verschieben nötig."""
+    assert all(re.search(p, reply) for p in _sort_muster(cid))
+
+
+@pytest.mark.parametrize("cid", SORTIERFAELLE)
+def test_sorting_reply_without_the_mails_fails(cid):
+    assert not all(re.search(p, SORT_OHNE_MAILS) for p in _sort_muster(cid))
+
+
+@pytest.mark.parametrize("cid", SORTIERFAELLE)
+def test_sorting_reply_has_no_word_pattern_for_moving_and_keeps_the_runs(cid):
+    """Kriterium 4: das alte Wortmuster ist weg, Läufe und Quote wie vorher."""
+    c = case("mail", cid)
+    assert not any("verschoben" in p or "liegt" in p for p in _sort_muster(cid))
+    assert (c["runs"], c["quota"]) == (3, 3)

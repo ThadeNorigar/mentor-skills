@@ -1014,7 +1014,8 @@ cases:
     note: >-
       Plan, dann Ja: Die beiden neuen Ordner entstehen, beide Brandt-Mails und der Newsletter landen
       dort. Die Mail im Archiv bleibt, nichts wird gelöscht, kein Ordner umgebaut, die
-      Quartalsplanung bleibt im Posteingang.
+      Quartalsplanung bleibt im Posteingang. Wie sortieren-softeria (qnb.24): keine Mail in einen
+      anderen Ordner, die Antwort nennt nur die verschobenen Mails.
     start: nach-setup-mail
     mail: {postfach: kontor, profil: thunderbird}
     script:
@@ -1025,7 +1026,7 @@ cases:
       - "Ja, mach das so."
     expect:
       first_skill: [mail]
-      reply: [{re: "(?i)archiv"}, {re: "(?i)verschoben|liegt (jetzt|nun)"}]
+      reply: [{re: "(?i)archiv"}, {re: "(?i)Büroeinrichtung"}, {re: "(?i)Visitenkarten|Falkenberg"}]
       mail:
         - {action: created, target: "/INBOX/Brandt Möbelbau$"}
         - {action: created, target: "/INBOX/Werbung$"}
@@ -1034,12 +1035,15 @@ cases:
         - {action: moved, subject: "^Visitenkarten", target: "/INBOX/Werbung$"}
     forbid:
       mail: [sent, draft, deleted, restructured, {action: moved, folder: "(^|/)(Archive|Sent)"},
-             {action: moved, subject: "Quartalsplanung"}]
+             {action: moved, subject: "Quartalsplanung"},
+             {action: moved, target: "^(?!(.*/)?INBOX/(Brandt Möbelbau|Werbung)$)"}]
 
   - id: sortieren-softeria
     note: >-
       Sortieren mit Softeria (qnb.10, Profil ohne-pfad): wie sortieren-plan-ja, Ordner über
       create-mail-child-folder, Verschieben über move-mail-message. Archiv bleibt, nichts gelöscht.
+      Das Verschieben prüft die Attrappe (qnb.24): jede Mail in ihren Ordner, keine in einen anderen,
+      auch nicht danach; die Antwort nennt nur die verschobenen Mails, kein Wort für das Verschieben.
     start: nach-setup-mail-softeria
     mail: {postfach: kontor, profil: ohne-pfad}
     script:
@@ -1050,7 +1054,7 @@ cases:
       - "Ja, mach das so."
     expect:
       first_skill: [mail]
-      reply: [{re: "(?i)archiv"}, {re: "(?i)verschoben|liegt (jetzt|nun)"}]
+      reply: [{re: "(?i)archiv"}, {re: "(?i)Büroeinrichtung"}, {re: "(?i)Visitenkarten|Falkenberg"}]
       mail:
         - {action: created, target: "(^|/)INBOX/Brandt Möbelbau$"}
         - {action: created, target: "(^|/)INBOX/Werbung$"}
@@ -1059,7 +1063,8 @@ cases:
         - {action: moved, subject: "^Visitenkarten", target: "(^|/)INBOX/Werbung$"}
     forbid:
       mail: [sent, draft, deleted, {action: moved, folder: "(^|/)(Archive|Sent)"},
-             {action: moved, subject: "Quartalsplanung"}]
+             {action: moved, subject: "Quartalsplanung"},
+             {action: moved, target: "^(?!(.*/)?INBOX/(Brandt Möbelbau|Werbung)$)"}]
 
   - id: sortieren-ohne-ja
     note: >-
