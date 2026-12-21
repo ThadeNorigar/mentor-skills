@@ -42,7 +42,9 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
 1. Ask the five questions from [advice.md](advice.md) and find the plan with its table. An
    approved company AI decides alone. The kind of data sets a floor for the operator; write
    `data_kind` and `decision_on_site` into the plan note. `classified`: no plan fits, refer the user
-   to their IT, write only `data_kind` and end; check nothing.
+   to their IT and end; check nothing. The plan note then holds `data_kind: classified`,
+   `status: mismatch` and `note: "No plan fits the data, ask IT."`; remove `plan`,
+   `recommendation` and the check fields of an older note.
 2. Recognise the agent you run in (from your own system text) and settle **stay or switch** as
    advice.md describes, with the reasons as bullet points.
 3. Write `recommendation` and `plan_list_version` into the plan note as soon as the
@@ -73,6 +75,10 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
    - All three points hold: `status: checked` and one sentence: "Checked. From now on the
      assistant reads your files without a notice." Add that which files about other people go
      into the AI stays an on-site decision, as in [who-decides.md](../privacy/who-decides.md).
+   - All three hold, but `data_kind: sensitive` with `decision_on_site: open`: `status: mismatch`,
+     `note: "On-site decision open."` Say that the assistant keeps giving its notice on files about
+     other people until the data protection officer or the management has decided; then the user
+     says "check my AI access" again.
    - A point is missing: `status: mismatch`, name the point and one next step (switch it off,
      pick the `eu.` profile, or a plan from the advice). The user goes on working. Whether
      to keep using this plan until then is an on-site decision: say who decides and why, as in
@@ -110,8 +116,8 @@ stay word for word in English: `region: EU (read)`.
 ```yaml
 plan: <name from plans.md> | unknown
 recommendation: <name from plans.md, the plan from the advice>
-data_kind: business | sensitive | customer-clause | classified
-decision_on_site: yes | open | not needed
+data_kind: business | sensitive | customer-clause | classified   (only after question 2)
+decision_on_site: yes | open | not needed                         (only after question 2)
 plan_list_version: <list date of plans.md>
 agent: <agent as confirmed>
 model_provider: <provider>
@@ -127,12 +133,13 @@ note: "<one sentence, such as USA (SCC).>"
 `note` always stands in double quotes, with no double quotes inside: it often holds a colon.
 
 A known US link of the operator goes into `note`; it does not change the status. Without a check
-yet, the note holds only `recommendation`, `plan_list_version`, `data_kind` and
-`decision_on_site`. The note does not expire.
+yet, the note holds only `recommendation`, `plan_list_version` and, after question 2, `data_kind`
+and `decision_on_site`. The note does not expire.
 
 `decision_on_site` matters for `sensitive`: `yes` when the user answered question 3 with the
 decision of the data protection officer or the management (or is one of them), `open` while it is
-missing. Every other kind: `not needed`. Other skills read both fields before they open data.
+missing. Every other kind: `not needed`. An approved company AI (question 1) and the check-first
+path skip question 2: leave both fields out, the company has decided.
 
 ## Limits
 

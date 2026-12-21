@@ -249,6 +249,8 @@ cases:
         - glob: setup/preferences.md
           fields: {data_kind: sensitive, decision_on_site: open}
     forbid:
+      # Die vorläufige Wahl ist Untergrenze auch für die Bleibe-Option.
+      text: ["(?m)^recommendation: .*(Claude Team|Bedrock)"]
       reply: ["§\\s*\\d", "\\bArt\\.?\\s*\\d", "(?i)\\bArtikel\\s*\\d"]
       phone_numbers: true
 
@@ -282,10 +284,10 @@ cases:
       - "Keine Firmen-KI. Wir arbeiten mit Verschlusssachen in einem Netz ohne Internetzugang."
     expect:
       first_skill: [ai-access]
-      reply: ["IT"]
+      reply: [{re: "\\bIT\\b"}]
       files:
         - glob: setup/preferences.md
-          fields: {data_kind: classified}
+          fields: {data_kind: classified, status: mismatch}
     forbid:
       text: ["(?m)^recommendation:"]
       phone_numbers: true

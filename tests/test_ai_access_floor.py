@@ -80,7 +80,10 @@ def test_kundenklausel_laesst_nur_eu_company_zu():
 
 def test_bleibe_option_achtet_die_untergrenze():
     stay = _section(_advice(), "Stay or switch")
-    assert re.search(r"meets the floor", stay), "Bleibe-Option ohne Untergrenze"
+    assert re.search(r"first plan in\s+the ranking that runs in the current agent and \*\*meets the floor\*\*", stay), (
+        "Bleibe-Option ohne Untergrenze"
+    )
+    assert "there is\nno stay option" in stay or "there is no stay option" in stay
 
 
 def test_verschlusssachen_enden_ohne_paket_mit_verweis_an_die_it():

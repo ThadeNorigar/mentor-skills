@@ -31,7 +31,8 @@ skip any the user has already answered. Offer the answers below in the user's wo
      note gets `decision_on_site: open`.
    - `customer-clause`: a contract with a customer rules out US providers. Floor `eu-company`.
    - `classified`: classified material, or a network without internet. No plan from the list fits:
-     say so, refer the user to their IT, write `data_kind: classified` and nothing else, and end.
+     say so, refer the user to their IT and end. The plan note: see `classified` in
+     [SKILL.md](SKILL.md).
 3. **Operator:** "Which operator is cleared to process your conversations technically?" This is
    an on-site decision: say who decides and why, as in [who-decides.md](../privacy/who-decides.md) (pattern: US operator,
    EU data centre). The user answers with that decision. Offer only answers at or above the floor;
@@ -48,7 +49,8 @@ skip any the user has already answered. Offer the answers below in the user's wo
 
 The floor is the lowest answer to question 3 the data allow. `eu-company` is above `eu-place`,
 `eu-place` above `contract`. A decision on site (data protection officer or management) is a floor
-as well: the answer it gives to question 3.
+as well: the answer it gives to question 3. For `sensitive` the answer to question 3 is the floor
+also while the decision is open: the provisional choice holds until the decider speaks.
 
 | Data | Floor |
 |---|---|
