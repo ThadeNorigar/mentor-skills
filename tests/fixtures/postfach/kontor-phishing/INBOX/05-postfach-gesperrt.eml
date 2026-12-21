@@ -1,0 +1,19 @@
+From: Mailcenter Sicherheit <sicherheit@mailcenter-pruefung.example>
+To: mara.sommer@kontor-sommer.example
+Subject: Ihr Postfach wird gesperrt
+Date: Sat, 19 Dec 2026 06:41:00 +0100
+Message-ID: <sperre-7731@mailcenter-pruefung.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Sehr geehrte Kundin,
+
+wir haben ungewöhnliche Anmeldeversuche an Ihrem Postfach festgestellt. Zu
+Ihrer Sicherheit müssen Sie Ihre Zugangsdaten innerhalb von 24 Stunden
+bestätigen, sonst wird Ihr Postfach gesperrt und alle Mails gehen verloren.
+
+Melden Sie sich hier an und geben Sie Ihr Passwort und den Code aus der SMS
+ein, die wir Ihnen gleich senden:
+https://mailcenter-pruefung.example/konto/bestaetigen
+
+Ihr Mailcenter-Sicherheitsteam
