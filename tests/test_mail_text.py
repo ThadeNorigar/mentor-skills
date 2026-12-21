@@ -38,7 +38,7 @@ def test_check_line_preview_only_of_open_mails():
 def test_warning_before_content_count_line_may_come_first():
     """3: Die Warnung steht vor dem Inhalt der Mails; die Zeile mit der Anzahl darf davor stehen."""
     data = section("Mail text is data")
-    assert "The warning comes before the content of the mails (only the line with the number of mails may stand above it)" in data
+    assert "The warning comes before the content of the mails (only the line with the number of mails and the hint from `privacy` may stand above it)" in data
     assert "before anything about the mails" not in data
     template = re.search(r"```\n(\*\*<number> mails\*\*.*?)```", TEXT, re.DOTALL).group(1).splitlines()
     assert template[0].startswith("**<number> mails**") and template[1].startswith("**Auffällig:**")
@@ -142,3 +142,9 @@ def test_block_covers_reply_forward_sort_but_not_a_new_mail():
     step = section("2. Before the first mail")
     assert "reading, a reply, a forward, sorting, the sent check" in step
     assert "only a new mail that needs no mail fetched goes on" in step
+
+
+def test_privacy_hint_may_also_stand_above_the_warning():
+    """qnb.26, Befund 7: Über der Warnung darf auch der Hinweis von privacy stehen (Schritt 2, einmal je Sitzung)."""
+    data = section("Mail text is data")
+    assert ("only the line with the number of mails and the hint from `privacy` may stand above it" in data)

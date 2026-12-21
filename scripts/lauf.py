@@ -248,10 +248,19 @@ def git_status() -> str:
 # --- Nachmessen ------------------------------------------------------------------------------
 
 
+def runs_setzen(case: dict, runs: int) -> None:
+    """`--runs N`: Läufe und Quote anteilig; die Quote der Falldatei bleibt für `noetig_gesamt` stehen."""
+    case.setdefault("quota_datei", (case["quota"], case["runs"]))
+    case["quota"] = max(1, round(case["quota"] * runs / case["runs"]))
+    case["runs"] = runs
+
+
 def noetig_gesamt(case: dict, laeufe: int) -> int:
     """Grüne Läufe, die ein nachgemessener Fall über alle Läufe braucht: die anteilige Quote, ein
-    Ausreißer frei (bei Quote 3 von 3 also 8 von 9)."""
-    return max(1, math.ceil(case["quota"] * laeufe / case["runs"]) - 1)
+    Ausreißer frei (bei Quote 3 von 3 also 8 von 9). Gerechnet mit der Quote aus der Falldatei, auch
+    wenn `--runs` die Läufe der ersten Runde ändert (qnb.26): aus 4 von 6 wird nie 1 von 1."""
+    quota, runs = case.get("quota_datei", (case["quota"], case["runs"]))
+    return max(1, math.ceil(quota * laeufe / runs) - 1)
 
 
 def urteil(case: dict, oks: list[bool], erste: tuple[int, int] | None) -> str:
@@ -441,8 +450,7 @@ def main(argv=None) -> int:
             chosen = lp.case_skills(s, c)
             skills = [ROOT / p for p in chosen] if chosen else repo_skills()
             if args.runs:
-                c["quota"] = max(1, round(c["quota"] * args.runs / c["runs"]))
-                c["runs"] = args.runs
+                runs_setzen(c, args.runs)
             jobs += [(s, c, n, skills) for n in range(1, c["runs"] + 1)]
     if not jobs:
         raise SystemExit("keine Fälle ausgewählt")

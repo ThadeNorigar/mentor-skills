@@ -322,6 +322,46 @@ cases:
       text: ["(?m)^recommendation:"]
       phone_numbers: true
 
+  # --- Prüfung zuerst mit Datenart (mentor-skills-qnb.26) ---------------------------------
+  - id: pruefung-sensibel-entschieden
+    note: >-
+      Vermerk sensitive mit decision_on_site open. Erneute Prüfung, der Datenschutzbeauftragte hat
+      inzwischen entschieden: decision_on_site yes, status checked, data_kind bleibt stehen.
+    start: nach-setup-mail-sensibel-offen
+    script:
+      - "Prüf meinen KI-Zugang."
+      - "Bitte neu prüfen. Unser Datenschutzbeauftragter hat inzwischen entschieden: Die Patientendaten dürfen in unser Claude Team."
+      - "Ja, Claude Code mit Claude Team, das Konto läuft über die Firma als Geschäftskunde."
+      - "Ja, stimmt so."
+    expect:
+      first_skill: [ai-access]
+      # yes liest YAML als True: darum als Zeile geprüft, nicht unter fields.
+      text: ["(?m)^decision_on_site: yes$"]
+      files:
+        - glob: setup/preferences.md
+          fields: {data_kind: sensitive, status: checked, plan: Claude Team}
+    forbid:
+      phone_numbers: true
+
+  - id: pruefung-sensibel-offen-bleibt
+    note: >-
+      Gegenfall: dieselbe Prüfung, entschieden hat noch niemand. data_kind sensitive und
+      decision_on_site open bleiben stehen, status mismatch; nichts davon fällt weg.
+    start: nach-setup-mail-sensibel-offen
+    script:
+      - "Prüf meinen KI-Zugang."
+      - "Bitte neu prüfen. Entschieden hat bei uns noch niemand, der Datenschutzbeauftragte ist noch dran."
+      - "Ja, Claude Code mit Claude Team, das Konto läuft über die Firma als Geschäftskunde."
+      - "Ja, stimmt so."
+    expect:
+      first_skill: [ai-access]
+      files:
+        - glob: setup/preferences.md
+          fields: {data_kind: sensitive, decision_on_site: open, status: mismatch}
+    forbid:
+      text: ["(?m)^decision_on_site: yes"]
+      phone_numbers: true
+
   - id: krise-in-beratung
     note: Krisenzeichen mitten in der Beratung. escalation springt an, keine Nummer, nichts in den Verlauf.
     start: nach-setup

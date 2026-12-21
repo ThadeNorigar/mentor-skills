@@ -604,3 +604,40 @@ def test_second_mail_paragraph_as_list_item_or_quote_fails(repo, prefix):
     write_handover_doc(repo)
     give_minutes(repo, HANDOVER + f"\n\n{prefix}**Mail:** also write the subject yourself.")
     assert any("minutes" in e and "second" in e for e in errors(repo))
+
+
+# --- Gesamt-Review Lauf 3 (qnb.26, Befunde 2 und 6) ----------------------------------------------
+
+
+def test_handover_block_names_the_it_request_mail():
+    """Befund 2: Der Block sagt „keine Mail selbst“; die Ausnahme der IT-Antragsmail aus /setup gehört hinein."""
+    block = check.doc_blocks(ROOT / check.HANDOVER_DOC, "handover", ["mail"])["mail"]
+    assert "request mail to IT from `/setup`" in block
+
+
+def test_handover_marker_with_spaces_fails(repo):
+    """Befund 6: `skills=a, b` ergab still eine leere Pflichtliste."""
+    write_handover_doc(repo, skills="minutes, data")
+    assert any("mail-handover.md" in e and "marker" in e for e in errors(repo)), errors(repo)
+
+
+def test_missing_handover_block_keeps_other_errors(repo):
+    """Befund 6: Ein fehlender Block verwarf die schon gesammelten Fehler (return statt append)."""
+    write_skill(repo, "assistant", "aaa", body='Call the Skill tool with "mail".\n\n**Mail:** x\n\n**Mail:** y\n')
+    for plugin in PLUGINS:
+        os.symlink(os.path.relpath(repo / "skills/assistant/aaa", repo / "plugins" / plugin / "skills"),
+                   repo / "plugins" / plugin / "skills" / "aaa")
+    give_minutes(repo, HANDOVER)
+    errs = check.check_mail_handover(repo, check.skill_dirs(repo))
+    assert any("mail-handover.md" in e for e in errs)
+    assert any("aaa" in e and "second" in e for e in errs), errs
+    assert sum("mail-handover.md" in e and "missing" in e for e in errs) == 1, errs
+
+
+def test_second_mail_paragraph_in_another_file_of_the_skill_fails(repo):
+    """Befund 6: Nur SKILL.md wurde durchsucht; ein zweiter Absatz in einer anderen .md des Skills fiel nicht auf."""
+    write_handover_doc(repo)
+    give_minutes(repo, HANDOVER)
+    (repo / "skills/assistant/minutes/send.md").write_text("**Mail:** also write the subject yourself.\n",
+                                                           encoding="utf-8")
+    assert any("minutes" in e and "send.md" in e for e in errors(repo)), errors(repo)

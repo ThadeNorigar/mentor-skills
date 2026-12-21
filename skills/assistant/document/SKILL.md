@@ -119,7 +119,8 @@ save the file, then call the Skill tool with "mail" and pass the user's words an
 (with no file, as in light mode or for a result only in the chat: that the result is the text above). Without a
 result to carry, call it at once with the user's words. `mail` shows the preview and asks for the
 yes; add no question of your own. Write no such mail yourself, not even a subject, a salutation or
-a line of the body.
+a line of the body. The one exception is the request mail to IT from `/setup`, where your rules
+allow it.
 
 ## Light mode
 

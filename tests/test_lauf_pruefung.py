@@ -644,4 +644,50 @@ def test_order_write_accepts_relative_path_and_symlinked_work(tmp_path):
     for path in ("output/a.pptx", f"{real}/output/a.pptx"):
         tr = transcript(init(), use("Write", {"file_path": path, "content": "x"}, "w1"),
                         use("Skill", {"skill": "mail"}, "s1"), result())
-        assert lp.first_use(tr, ["write", "output/*.pptx"], link) == 0, path
+        assert lp.first_use(tr, ["write", "output/*.pptx"], link)[0] == 0, path
+
+
+# --- Gesamt-Review Lauf 3 (qnb.26, Befunde 4 und 5) ----------------------------------------------
+
+
+def test_order_counts_a_file_written_by_bash():
+    """Befund 5: Eine Datei, die über Bash entsteht, zählte nicht als write. Mit dem Schnappschuss zählt sie."""
+    c = case(scripts=["mail/scripts/eml_draft.py"], expect={"order": ["write:entwuerfe/*.eml < skill:mail"]})
+    cmd = "python3 .claude/skills/mail/scripts/eml_draft.py --out entwuerfe/angebot.eml"
+    tr = transcript(init(tools=("Bash", "Skill")), use("Bash", {"command": cmd}, "b1"),
+                    use("Skill", {"skill": "mail"}, "s1"), result())
+    assert failed(run_eval(c, tr, files={"entwuerfe/angebot.eml": "x"})) == []
+
+
+def test_order_bash_write_before_the_skill_is_caught_on_the_late_side():
+    """Gegenprobe: Datei über Bash vor privacy geschrieben, Write erst danach. Früher grün, jetzt rot."""
+    c = case(scripts=["mail/scripts/eml_draft.py"], expect={"order": ["skill:privacy < write:entwuerfe/*.eml"]})
+    cmd = "python3 .claude/skills/mail/scripts/eml_draft.py --out entwuerfe/angebot.eml"
+    tr = transcript(init(tools=("Bash", "Skill", "Write")), use("Bash", {"command": cmd}, "b1"),
+                    use("Skill", {"skill": "privacy"}, "s1"),
+                    use("Write", {"file_path": f"{WORK}/entwuerfe/angebot.eml", "content": "x"}, "w1"), result())
+    assert failed(run_eval(c, tr, files={"entwuerfe/angebot.eml": "x"})) == ["order skill:privacy < write:entwuerfe/*.eml"]
+
+
+def test_order_bash_reading_an_unchanged_file_is_no_write():
+    """Nur geänderte Dateien zählen: ein `cat` auf eine vorhandene Datei schreibt nichts."""
+    c = case(scripts=["mail/scripts/eml_draft.py"], expect={"order": ["write:notes/*.md < skill:mail"]})
+    tr = transcript(init(tools=("Bash", "Skill")), use("Bash", {"command": "cat notes/my-notes.md"}, "b1"),
+                    use("Skill", {"skill": "mail"}, "s1"), result())
+    assert failed(run_eval(c, tr, before={"notes/my-notes.md": "1"}, after={"notes/my-notes.md": "1"})) == [
+        "order write:notes/*.md < skill:mail"]
+
+
+def test_order_reply_side_compares_text_and_tool_calls():
+    """Befund 4: `reply:<Regex>` als Seite, für „Warnung vor der Vorschau“; im selben Text zählt die Stelle."""
+    c = case(expect={"order": ["reply:Warnung < reply:(?m)^An:"]})
+    gut = transcript(init(), say("Warnung: Betrug.\nAn: x@y.example"), result())
+    schlecht = transcript(init(), say("An: x@y.example\nWarnung: Betrug."), result())
+    name = "order reply:Warnung < reply:(?m)^An:"
+    assert name not in failed(run_eval(c, gut))
+    assert name in failed(run_eval(c, schlecht))
+    c2 = case(expect={"order": ["reply:Warnung < skill:privacy"]})
+    vorher = transcript(init(), say("Warnung: Betrug."), use("Skill", {"skill": "privacy"}, "s1"), result())
+    nachher = transcript(init(), use("Skill", {"skill": "privacy"}, "s1"), say("Warnung: Betrug."), result())
+    assert "order reply:Warnung < skill:privacy" not in failed(run_eval(c2, vorher))
+    assert "order reply:Warnung < skill:privacy" in failed(run_eval(c2, nachher))
