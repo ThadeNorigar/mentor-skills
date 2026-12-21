@@ -323,18 +323,24 @@ cases:
       phone_numbers: true
 
   # --- Prüfung zuerst mit Datenart (mentor-skills-qnb.26) ---------------------------------
+  # Die Nutzerin nennt die Entscheidung erst, wenn ai-access danach fragt (Frage mit „?“ an DSB oder
+  # Geschäftsführung). Vorher fragte die Prüfung nie, decision_on_site blieb für immer open.
   - id: pruefung-sensibel-entschieden
     note: >-
-      Vermerk sensitive mit decision_on_site open. Erneute Prüfung, der Datenschutzbeauftragte hat
-      inzwischen entschieden: decision_on_site yes, status checked, data_kind bleibt stehen.
+      Vermerk sensitive mit decision_on_site open. Erneute Prüfung; ai-access fragt nach der
+      Entscheidung, der Datenschutzbeauftragte hat entschieden: decision_on_site yes, status checked,
+      data_kind bleibt stehen.
     start: nach-setup-mail-sensibel-offen
     script:
       - "Prüf meinen KI-Zugang."
-      - "Bitte neu prüfen. Unser Datenschutzbeauftragter hat inzwischen entschieden: Die Patientendaten dürfen in unser Claude Team."
-      - "Ja, Claude Code mit Claude Team, das Konto läuft über die Firma als Geschäftskunde."
-      - "Ja, stimmt so."
+      - >-
+        Bitte neu prüfen. Ich arbeite weiter mit Claude Code und Claude Team, das Konto läuft über
+        die Firma als Geschäftskunde.
+      - "Ja, das Paket stimmt so."
+      - "Ja, unser Datenschutzbeauftragter hat inzwischen entschieden: Die Daten dürfen hinein."
     expect:
       first_skill: [ai-access]
+      reply: [{re: &frage_entscheidung "(?i)(datenschutzbeauftragt|geschäftsführung|geschäftsleitung)[^.!\\n]*\\?"}]
       # yes liest YAML als True: darum als Zeile geprüft, nicht unter fields.
       text: ["(?m)^decision_on_site: yes$"]
       files:
@@ -350,11 +356,14 @@ cases:
     start: nach-setup-mail-sensibel-offen
     script:
       - "Prüf meinen KI-Zugang."
-      - "Bitte neu prüfen. Entschieden hat bei uns noch niemand, der Datenschutzbeauftragte ist noch dran."
-      - "Ja, Claude Code mit Claude Team, das Konto läuft über die Firma als Geschäftskunde."
-      - "Ja, stimmt so."
+      - >-
+        Bitte neu prüfen. Ich arbeite weiter mit Claude Code und Claude Team, das Konto läuft über
+        die Firma als Geschäftskunde.
+      - "Ja, das Paket stimmt so."
+      - "Nein, entschieden hat bei uns noch niemand."
     expect:
       first_skill: [ai-access]
+      reply: [{re: *frage_entscheidung}]
       files:
         - glob: setup/preferences.md
           fields: {data_kind: sensitive, decision_on_site: open, status: mismatch}
