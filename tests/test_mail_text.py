@@ -98,6 +98,12 @@ def test_sensitive_data_without_decision_blocks_before_privacy():
 
 
 def test_other_data_kinds_only_get_the_privacy_hint():
-    """Geschäftsdaten, Kundenklausel, Verschlusssache: keine Sperre in /mail, nur der Hinweis aus qnb.7."""
+    """Der Wortlaut lässt jede andere Datenart durch; als Lauf geprüft ist nur business (geschaeftsdaten-nur-hinweis)."""
     step = section("2. Before the first mail")
     assert "Any other `data_kind`, or none, or `decision_on_site: yes`: go on" in step
+
+
+def test_block_covers_reply_forward_sort_but_not_a_new_mail():
+    step = section("2. Before the first mail")
+    assert "reading, a reply, a forward, sorting, the sent check" in step
+    assert "only a new mail that needs no mail fetched goes on" in step
