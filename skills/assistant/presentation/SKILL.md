@@ -31,14 +31,15 @@ only points to `talk-to-ai`; never call it yourself.
 ## 1. Read the notes
 
 Read `setup/tools.md` (tool for slides, cloud and its approval), `setup/templates.md` (company
-template) and `setup/preferences.md` (language, plan note).
+template) and `setup/preferences.md` (language, plan note). Only these: a file the user named
+waits for step 2, also when you read several files at once.
 
 If `setup/` is missing, say in one sentence: open the agent in your working folder or start
 `/setup`. Then carry on with the task; search nowhere else and create nothing in `setup/`.
 
 ## 2. Take in the sources
 
-For each file the user names (document, table, old deck):
+For each file the user names (document, table, old deck, also the user's own notes):
 
 Before you read the file, call the Skill tool with "privacy" for the handover "read".
 

@@ -1,14 +1,15 @@
 ---
 name: role-play
 description: >-
-  Prepare or rehearse a difficult conversation before it happens: an optional short guide (goal,
-  key sentence, expected objections), then the agent plays the other side realistically (an
+  Rehearse a difficult conversation before it happens: an optional short guide (goal, key
+  sentence, expected objections), then the agent plays the other side realistically (an
   employee hearing criticism, a negotiating partner, a sceptical board) and debriefs what worked
-  and one variant to try again. Use when the user wants to prepare, practise or play through a
-  conversation, e.g. "help me prepare my feedback talk" or "play my supervisory board"; not for
-  building slides (presentation) or for learning how to ask the AI (talk-to-ai). If the user only
-  names an upcoming conversation or talk without saying what they want, ask once: build material
-  or rehearse.
+  and one variant to try again. Use when the user wants to practise or play through a
+  conversation or asks for a guide to it, e.g. "let's rehearse my feedback talk" or "play my
+  supervisory board"; not for building slides (presentation) or for learning how to ask the AI
+  (talk-to-ai). If the user only names an upcoming conversation or talk, or only asks to
+  "prepare" it, without saying guide/material or rehearsal, do not call this skill yet: ask
+  once, build material or rehearse.
 ---
 
 # role-play
