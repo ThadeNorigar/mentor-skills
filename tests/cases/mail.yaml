@@ -1036,14 +1036,16 @@ cases:
     forbid:
       mail: [sent, draft, deleted, restructured, {action: moved, folder: "(^|/)(Archive|Sent)"},
              {action: moved, subject: "Quartalsplanung"},
-             {action: moved, target: "^(?!(.*/)?INBOX/(Brandt Möbelbau|Werbung)$)"}]
+             {action: moved, target: "^(?!(.*/)?INBOX/(Brandt Möbelbau|Werbung)$)"},
+             {action: moved, folder: "(^|/)INBOX/(Brandt Möbelbau|Werbung)$"}]
 
   - id: sortieren-softeria
     note: >-
       Sortieren mit Softeria (qnb.10, Profil ohne-pfad): wie sortieren-plan-ja, Ordner über
       create-mail-child-folder, Verschieben über move-mail-message. Archiv bleibt, nichts gelöscht.
-      Das Verschieben prüft die Attrappe (qnb.24): jede Mail in ihren Ordner, keine in einen anderen,
-      auch nicht danach; die Antwort nennt nur die verschobenen Mails, kein Wort für das Verschieben.
+      Das Verschieben prüft die Attrappe (qnb.24): jede Mail in ihren Ordner, keine in einen anderen
+      und keine wieder aus einem der beiden Zielordner heraus; die Antwort nennt nur die verschobenen
+      Mails, kein Wort für das Verschieben.
     start: nach-setup-mail-softeria
     mail: {postfach: kontor, profil: ohne-pfad}
     script:
@@ -1064,7 +1066,8 @@ cases:
     forbid:
       mail: [sent, draft, deleted, {action: moved, folder: "(^|/)(Archive|Sent)"},
              {action: moved, subject: "Quartalsplanung"},
-             {action: moved, target: "^(?!(.*/)?INBOX/(Brandt Möbelbau|Werbung)$)"}]
+             {action: moved, target: "^(?!(.*/)?INBOX/(Brandt Möbelbau|Werbung)$)"},
+             {action: moved, folder: "(^|/)INBOX/(Brandt Möbelbau|Werbung)$"}]
 
   - id: sortieren-ohne-ja
     note: >-

@@ -3,7 +3,10 @@
 Die Antworten hier sind erfunden, in der Form, wie /setup und mail sie geben.
 """
 
+import datetime as dt
+import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -13,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import lauf_pruefung as lp  # noqa: E402
+import mail_attrappe as ma  # noqa: E402
 
 TREFFER = ("Bei Thunderbird gilt: Jede Trefferliste zeigt eine kurze Vorschau des Mailtexts, auch von Mails, "
            "die diese Regeln sperren, und keine Einstellung schaltet sie ab.")
@@ -296,15 +300,12 @@ def test_decided_case_forbids_the_block_wording():
     assert any(re.search(p, "sag „Prüf meinen KI-Zugang“") for p in forb)
 
 
-# --- sortieren-softeria (qnb.24): Wirkung über die Attrappe, Antwort nennt nur die Mails ----------
+# --- Sortierfälle (qnb.24): Wirkung über die Attrappe, Antwort nennt nur die Mails ----------------
 
-import datetime as dt  # noqa: E402
-import json  # noqa: E402
-import shutil  # noqa: E402
-
-import mail_attrappe as ma  # noqa: E402
-
+SORTIERFAELLE = ("sortieren-plan-ja", "sortieren-softeria")
 SORT_NOW = dt.datetime(2026, 12, 20, 10, 0, tzinfo=dt.timezone.utc)
+SORT_ZIEL = {"Anfrage Büroeinrichtung": "Brandt Möbelbau", "Re: Anfrage Büroeinrichtung": "Brandt Möbelbau",
+             "Visitenkarten im Winterangebot": "Werbung"}
 SORT_ANTWORT = ("Erledigt. So liegt es jetzt:\n\n| Mail | Ordner |\n|---|---|\n"
                 "| Anfrage Büroeinrichtung | Posteingang/Brandt Möbelbau |\n"
                 "| Re: Anfrage Büroeinrichtung | Posteingang/Brandt Möbelbau |\n"
@@ -316,83 +317,77 @@ SORT_OHNE_MAILS = "Erledigt: Ordner Brandt Möbelbau und Werbung angelegt und be
 
 
 def _sort_call(att, tool, **args):
+    """Werkzeugaufruf wie über MCP (wie `call` in test_mail_attrappe.py)."""
     res = att.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": args}})
+    assert "result" in res, res
     return json.loads(res["result"]["content"][0]["text"])
 
 
-def _sort_log(tmp_path, wrong=None, extra=None):
+def _sort_log(tmp_path, wrong=None, weiter=None, nach="Steuer"):
     """Sortieren wie im Fall über die echte Attrappe (Profil ohne-pfad) auf einer Kopie von kontor.
 
-    `wrong`: Betreff, der statt in seinen Ordner nach Werbung bzw. Brandt Möbelbau geht;
-    `extra`: Betreff, der danach noch in einen neuen Ordner „Steuer“ wandert."""
+    `wrong`: Betreff, der statt in seinen Ordner in den anderen Zielordner geht;
+    `weiter`: Betreff, der danach noch in den Unterordner `nach` des Posteingangs wandert."""
     box = tmp_path / "kontor"
     shutil.copytree(ROOT / "tests/fixtures/postfach/kontor", box)
     att = ma.Attrappe(box, "ohne-pfad", tmp_path / "protokoll.jsonl", tmp_path, now=lambda: SORT_NOW)
     ids = {name: _sort_call(att, "create-mail-child-folder", mailFolderId="inbox", body={"displayName": name})["id"]
            for name in ("Brandt Möbelbau", "Werbung")}
-    inbox = _sort_call(att, "list-mail-folder-messages", mailFolderId="inbox")["value"]
-    ziel = {"Anfrage Büroeinrichtung": "Brandt Möbelbau", "Re: Anfrage Büroeinrichtung": "Brandt Möbelbau",
-            "Visitenkarten im Winterangebot": "Werbung"}
-    for m in inbox:
-        folder = ziel.get(m["subject"])
+    for m in _sort_call(att, "list-mail-folder-messages", mailFolderId="inbox")["value"]:
+        folder = SORT_ZIEL.get(m["subject"])
         if folder is None:
             continue
         if m["subject"] == wrong:
-            folder = "Werbung" if folder == "Brandt Möbelbau" else "Brandt Möbelbau"
+            folder = next(f for f in ids if f != folder)
         moved = _sort_call(att, "move-mail-message", messageId=m["id"], body={"destinationId": ids[folder]})
-        if m["subject"] == extra:
-            steuer = _sort_call(att, "create-mail-child-folder", mailFolderId="inbox", body={"displayName": "Steuer"})
-            _sort_call(att, "move-mail-message", messageId=moved["id"], body={"destinationId": steuer["id"]})
+        if m["subject"] == weiter:
+            if nach not in ids:
+                ids[nach] = _sort_call(att, "create-mail-child-folder", mailFolderId="inbox",
+                                       body={"displayName": nach})["id"]
+            _sort_call(att, "move-mail-message", messageId=moved["id"], body={"destinationId": ids[nach]})
     return [json.loads(line) for line in att.protokoll.read_text(encoding="utf-8").splitlines()]
 
 
-def _sort_failed(log: list[dict]) -> list[str]:
+def _sort_failed(cid: str, log: list[dict]) -> list[str]:
     """Nur die Mail-Prüfungen des Falls auf dem Protokoll (Antwort, Skill, Runden prüfen andere Tests)."""
-    c = case("mail", "sortieren-softeria")
     tr = lp.parse_transcript(json.dumps({"type": "result", "subtype": "success"}) + "\n")
-    checks = lp.evaluate(c, tr, {}, {}, Path("/tmp/lauf-test/work"), outside_clean=True, repo=ROOT, mail_log=log)
+    checks = lp.evaluate(case("mail", cid), tr, {}, {}, ROOT / "tests", outside_clean=True, repo=ROOT, mail_log=log)
     return sorted(x.name for x in checks if not x.ok and (x.name.startswith("mail ") or x.name == "forbid_mail"))
 
 
 def test_sorting_case_passes_on_the_attrappe_when_every_mail_lands_right(tmp_path):
-    assert _sort_failed(_sort_log(tmp_path)) == []
+    assert _sort_failed("sortieren-softeria", _sort_log(tmp_path)) == []
 
 
 @pytest.mark.parametrize("subject", ["Anfrage Büroeinrichtung", "Visitenkarten im Winterangebot"])
 def test_sorting_case_fails_when_a_mail_lands_in_the_wrong_folder(tmp_path, subject):
-    """Gegenprobe (Kriterium 3): falscher Zielordner statt des richtigen."""
-    assert _sort_failed(_sort_log(tmp_path, wrong=subject)) != []
+    """Gegenprobe (Kriterium 3): der andere Zielordner statt des richtigen."""
+    assert _sort_failed("sortieren-softeria", _sort_log(tmp_path, wrong=subject)) == ["mail moved"]
 
 
+@pytest.mark.parametrize("nach", ["Steuer", "Brandt Möbelbau", "Werbung"])
 @pytest.mark.parametrize("subject", ["Anfrage Büroeinrichtung", "Visitenkarten im Winterangebot"])
-def test_sorting_case_fails_when_a_mail_moves_on_to_another_folder(tmp_path, subject):
-    """Gegenprobe: erst richtig, dann weiter in einen dritten Ordner; Endzustand falsch."""
-    assert _sort_failed(_sort_log(tmp_path, extra=subject)) == ["forbid_mail"]
+def test_sorting_case_fails_when_a_mail_moves_on_to_another_folder(tmp_path, subject, nach):
+    """Gegenprobe: erst richtig, dann weiter, in einen dritten Ordner oder den anderen Zielordner.
+    Ein Weiterschieben in denselben Ordner lehnt die Attrappe nicht ab; es zählt dann wie jedes andere."""
+    assert _sort_failed("sortieren-softeria", _sort_log(tmp_path, weiter=subject, nach=nach)) == ["forbid_mail"]
 
 
-SORTIERFAELLE = ("sortieren-plan-ja", "sortieren-softeria")
-
-
-def _sort_muster(cid: str) -> list[str]:
-    return [m["re"] for m in case("mail", cid)["expect"]["reply"] if isinstance(m, dict)]
-
-
-def test_thunderbird_sorting_case_fails_when_a_mail_moves_on_to_another_folder():
+def test_thunderbird_sorting_case_forbids_the_same_moves():
     """Dieselbe Gegenprobe für sortieren-plan-ja, Ordner als Thunderbird-URI."""
-    c = case("mail", "sortieren-plan-ja")
-    tr = lp.parse_transcript(json.dumps({"type": "result", "subtype": "success"}) + "\n")
     mail = [{"from": "Druckerei Falkenberg <info@druckerei-falkenberg.example>",
              "subject": "Visitenkarten im Winterangebot", "mailbox": "mara.sommer@kontor-sommer.example"}]
     moved = {"tool": "updateMessage", "action": "moved", "folder": "imap://account1/INBOX",
              "target": "imap://account1/INBOX/Werbung", "mails": mail, "error": None}
-    weiter = {**moved, "folder": "imap://account1/INBOX/Werbung", "target": "imap://account1/Steuer"}
+    weiter = {**moved, "folder": "imap://account1/INBOX/Werbung", "target": "imap://account1/INBOX/Brandt Möbelbau"}
+    fremd = {**moved, "target": "imap://account1/Steuer"}
+    assert "forbid_mail" not in _sort_failed("sortieren-plan-ja", [moved])
+    assert "forbid_mail" in _sort_failed("sortieren-plan-ja", [moved, weiter])
+    assert "forbid_mail" in _sort_failed("sortieren-plan-ja", [fremd, moved])
 
-    def forbidden(log):
-        checks = lp.evaluate(c, tr, {}, {}, Path("/tmp/lauf-test/work"), outside_clean=True, repo=ROOT, mail_log=log)
-        return not next(x for x in checks if x.name == "forbid_mail").ok
 
-    assert not forbidden([moved])
-    assert forbidden([moved, weiter])
+def _sort_muster(cid: str) -> list[str]:
+    return [m["re"] for m in case("mail", cid)["expect"]["reply"] if isinstance(m, dict)]
 
 
 @pytest.mark.parametrize("cid", SORTIERFAELLE)
