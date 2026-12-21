@@ -211,16 +211,28 @@ HANDOVER_DOC = Path("docs/agents/mail-handover.md")
 MAIL_PARAGRAPH = re.compile(r"^[ \t]*(?:[-*+>][ \t]*)?\*\*Mail:\*\*.*?(?=\n[ \t]*\n|\Z)", re.MULTILINE | re.DOTALL)
 
 
-def handover_skills(root: Path) -> list[str]:
-    """Skills, die den Absatz tragen müssen: `<!-- handover:mail skills=a,b -->` in der Doku."""
+def handover_skills(root: Path) -> tuple[list[str], list[str]]:
+    """Skills, die den Absatz tragen müssen: `<!-- handover:mail skills=a,b -->` in der Doku, und Fehler.
+
+    Ein Marker, der so nicht lesbar ist (etwa `skills=a, b`), ist ein Fehler, keine leere Liste (qnb.26)."""
     path = root / HANDOVER_DOC
-    m = re.search(r"<!-- handover:mail skills=([a-z0-9,-]+) -->", path.read_text(encoding="utf-8")) if path.is_file() else None
-    return m.group(1).split(",") if m else []
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    m = re.search(r"<!-- handover:mail skills=([a-z0-9,-]+) -->", text)
+    if m:
+        return m.group(1).split(","), []
+    bad = next((mk for mk in re.findall(r"<!--\s*handover[^>]*-->", text) if mk != "<!-- handover:mail -->"), None)
+    if bad:
+        return [], [f"{HANDOVER_DOC}: marker {bad!r} unreadable, write <!-- handover:mail skills=a,b --> without spaces"]
+    return [], []
 
 
 def check_mail_handover(root: Path, skills: dict[str, list[Path]]) -> list[str]:
-    """Wer eine Mail-Bitte an mail gibt, trägt den Absatz „Mail:“ wörtlich, und es gibt keine zweite Fassung (qnb.22)."""
-    errs, block, required = [], None, set(handover_skills(root))
+    """Wer eine Mail-Bitte an mail gibt, trägt den Absatz „Mail:“ wörtlich, und es gibt keine zweite Fassung (qnb.22).
+
+    Gesucht wird in jeder .md des Skills (qnb.26); der Absatz selbst gehört in SKILL.md."""
+    names, errs = handover_skills(root)
+    required, missing_doc = set(names), False
+    block = (doc_blocks(root / HANDOVER_DOC, "handover", ["mail"]) or {}).get("mail")
     present = {folder.name for folders in skills.values() for folder in folders}
     for name in sorted(required - present):
         errs.append(f"{HANDOVER_DOC}: names skill {name}, which does not exist")
@@ -229,21 +241,25 @@ def check_mail_handover(root: Path, skills: dict[str, list[Path]]) -> list[str]:
             skill_md = folder / "SKILL.md"
             if folder.name == "mail" or not skill_md.is_file():
                 continue
-            text = skill_md.read_text(encoding="utf-8")
-            paragraphs = MAIL_PARAGRAPH.findall(text)
-            calls = re.search(r'Skill\s+tool\s+with\s+"mail"', text)
-            if not paragraphs and not calls and folder.name not in required:
-                continue
             rel = f"skills/{area}/{folder.name}/SKILL.md"
-            if block is None:
-                block = (doc_blocks(root / HANDOVER_DOC, "handover", ["mail"]) or {}).get("mail")
-            if block is None:
-                return [f"{HANDOVER_DOC} (block <!-- handover:mail -->) missing, but {rel} hands mails to mail"]
-            if len(paragraphs) > 1:
+            texts = {md: md.read_text(encoding="utf-8") for md in sorted(folder.rglob("*.md"))}
+            own = MAIL_PARAGRAPH.findall(texts[skill_md])
+            others = {f"skills/{area}/{folder.name}/{md.relative_to(folder).as_posix()}": MAIL_PARAGRAPH.findall(text)
+                      for md, text in texts.items() if md != skill_md}
+            calls = any(re.search(r'Skill\s+tool\s+with\s+"mail"', text) for text in texts.values())
+            if not own and not any(others.values()) and not calls and folder.name not in required:
+                continue
+            if block is None and not missing_doc:
+                missing_doc = True
+                errs.append(f"{HANDOVER_DOC} (block <!-- handover:mail -->) missing, but {rel} hands mails to mail")
+            for other, found in others.items():
+                if found:
+                    errs.append(f"{other}: second paragraph **Mail:**, keep only the one in SKILL.md from {HANDOVER_DOC}")
+            if len(own) > 1:
                 errs.append(f"{rel}: second paragraph **Mail:**, keep only the one from {HANDOVER_DOC}")
-            elif not paragraphs:
+            elif not own:
                 errs.append(f"{rel}: paragraph **Mail:** from {HANDOVER_DOC} missing")
-            elif _flat(paragraphs[0]) != block:
+            elif block is not None and _flat(own[0]) != block:
                 errs.append(f"{rel}: paragraph **Mail:** differs from the handover block in {HANDOVER_DOC}")
     return errs
 

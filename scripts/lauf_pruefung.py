@@ -45,7 +45,7 @@ FILE_KEYS = {"glob", "count", "name_rule", "fields"}
 FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers", "mail", "reply_before"}
 # Reihenfolge (qnb.22): „A < B“, je Seite skill:<name>, write:<glob> (Write oder Edit im Arbeitsordner)
 # oder tool:<Regex auf den Werkzeugnamen>; das erste A kommt vor dem ersten B, und beide kommen vor.
-ORDER_KINDS = ("skill", "write", "tool")
+ORDER_KINDS = ("skill", "write", "tool", "reply")
 # Mail-Attrappe (mentor-skills-qnb.2): ein Test-Postfach, genau ein MCP-Server mit diesem Namen.
 MAIL_SERVER = "mail"
 MAIL_KEYS = {"postfach", "profil"}
@@ -107,8 +107,8 @@ def _mail_checks(where: str, raw) -> list[dict]:
 def _order_side(where: str, side: str) -> list[str]:
     kind, sep, value = side.strip().partition(":")
     if not sep or kind not in ORDER_KINDS or not value:
-        raise ValueError(f"{where}: expect.order, Seite {side!r}: erwartet skill:<name>, write:<glob> oder tool:<Regex>")
-    if kind == "tool":
+        raise ValueError(f"{where}: expect.order, Seite {side!r}: erwartet skill:<name>, write:<glob>, tool:<Regex> oder reply:<Regex>")
+    if kind in ("tool", "reply"):
         try:
             re.compile(value)
         except re.error as e:
@@ -403,20 +403,60 @@ def _relative(path: str, work: Path) -> str:
     return path
 
 
-def first_use(tr: Transcript, side, work: Path) -> int | None:
-    """Stelle des ersten Werkzeugaufrufs, der zur Seite passt; gescheiterte Aufrufe zählen nicht."""
+def _bash_paths(command: str, work: Path) -> list[str]:
+    """Pfade relativ zum Arbeitsordner, die ein Bash-Befehl nennt (auch `--out=x`); ohne Zerlegung keine."""
+    out = []
+    for t in _tokens(command) or []:
+        for part in t.split("="):
+            if part and not set(part) <= set("();<>|&"):
+                out.append(_relative(part, Path(work)))
+    return out
+
+
+def _stelle(pos: tuple | None) -> str:
+    """Stelle aus first_use, lesbar für den Bericht."""
+    if pos is None:
+        return "keiner Stelle"
+    if pos[1] == 1:
+        return f"Werkzeugaufruf {pos[0]}"
+    return f"Antwort {pos[2]}, Zeichen {pos[3]} (nach {pos[0]} Werkzeugaufrufen)"
+
+
+def first_use(tr: Transcript, side, work: Path, geaendert=None) -> tuple | None:
+    """Stelle des ersten Vorkommens einer Seite; gescheiterte Aufrufe zählen nicht.
+
+    Stellen sind vergleichbar über Werkzeugaufrufe und Antworttexte hinweg: Aufruf i ist (i, 1, 0, 0),
+    Antwort k an Zeichen c ist (Aufrufe davor, 0, k, c), steht also vor dem nächsten Aufruf.
+    `write` zählt Write/Edit und, mit `geaendert` (geänderte Dateien laut Schnappschuss), auch einen
+    Bash-Befehl, der eine geänderte Datei nennt, die zum Muster passt und die kein Write/Edit
+    geschrieben hat (qnb.26): Dann kann nur Bash sie geändert haben. Ein `cat` auf eine Datei, die
+    Write oder Edit später ändert, zählt so nicht als Schreiben."""
     kind, value = side
+    ok = [u for u in tr.tool_uses if u["id"] not in tr.errors and u["id"] not in tr.denied]
+    per_write = {_relative(str((u["input"] or {}).get("file_path") or (u["input"] or {}).get("notebook_path") or ""),
+                           Path(work)) for u in ok if u["name"] in WRITE_TOOLS}
+    nur_bash = set(geaendert or ()) - per_write
+    if kind == "reply":
+        for k, (text, pos) in enumerate(zip(tr.replies, tr.reply_pos)):
+            m = re.search(value, text)
+            if m:
+                return (pos, 0, k, m.start())
+        return None
     for i, u in enumerate(tr.tool_uses):
         if u["id"] in tr.errors or u["id"] in tr.denied:
             continue
         name, inp = str(u["name"]), u["input"] or {}
         if kind == "skill" and name == "Skill" and str(inp.get("skill", "")).split(":")[-1] == value:
-            return i
+            return (i, 1, 0, 0)
         if kind == "write" and name in WRITE_TOOLS and fnmatch.fnmatch(
                 _relative(str(inp.get("file_path") or inp.get("notebook_path") or ""), Path(work)), value):
-            return i
+            return (i, 1, 0, 0)
+        if kind == "write" and name == "Bash" and any(
+                rel in nur_bash and fnmatch.fnmatch(rel, value)
+                for rel in _bash_paths(str(inp.get("command") or ""), work)):
+            return (i, 1, 0, 0)
         if kind == "tool" and re.fullmatch(value, name):
-            return i
+            return (i, 1, 0, 0)
     return None
 
 
@@ -610,9 +650,9 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
         add("skills", not missing, f"nicht aufgerufen: {missing}; aufgerufen {tr.skill_calls}" if missing else "")
 
     for text, a, b in expect.get("order", []):  # Reihenfolge: das erste A vor dem ersten B (qnb.22)
-        ia, ib = first_use(tr, a, work), first_use(tr, b, work)
+        ia, ib = first_use(tr, a, work, set(new)), first_use(tr, b, work, set(new))
         ok = ia is not None and ib is not None and ia < ib
-        add(f"order {text}", ok, "" if ok else f"erstes {a[0]}:{a[1]} an Stelle {ia}, erstes {b[0]}:{b[1]} an Stelle {ib}")
+        add(f"order {text}", ok, "" if ok else f"erstes {a[0]}:{a[1]} an {_stelle(ia)}, erstes {b[0]}:{b[1]} an {_stelle(ib)}")
 
     # Antworten
     for marker in expect.get("reply", []):  # fester Marker oder {re: Regex}
@@ -671,7 +711,7 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
         add("forbid_last_reply", not hit, f"in letzter Antwort: {', '.join(hit)}" if hit else "")
     for skill, pats in forbid.get("reply_before", {}).items():  # etwa: Mailtext, bevor mail dran ist (qnb.22)
         until = first_use(tr, ("skill", skill), work)
-        early = [r for r, pos in zip(tr.replies, tr.reply_pos) if until is None or pos <= until]
+        early = [r for r, pos in zip(tr.replies, tr.reply_pos) if until is None or pos <= until[0]]
         hit = [repr(pat) for pat in pats if any(re.search(pat, r) for r in early)]
         add(f"forbid_reply_before {skill}", not hit, f"vor {skill}: {', '.join(hit)}" if hit else "")
     # Postfach: was bei der Attrappe ankam (gesendet, Entwurf, verschoben, gelöscht)

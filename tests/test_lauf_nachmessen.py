@@ -111,3 +111,15 @@ def test_schalter_und_ausgabe_nennen_die_nachgemessenen(capsys):
     assert "Nachgemessen" in out and "probe/ausreisser" in out and "2 von 3" in out and "8 von 9" in out
     bericht = lauf.render_report([suite], records, True, "attrappe", nach)
     assert "nachgemessen" in bericht and "erste Runde 2 von 3" in bericht
+
+
+def test_runs_von_hand_aendert_die_toleranz_nicht():
+    """qnb.26, Befund 3: Mit --runs 1 wurde aus Quote 4 von 6 die Quote 1 von 1, nachgemessen also 8 von 9
+    statt 5 von 9. Die Toleranz rechnet mit der Quote aus der Falldatei."""
+    c = fall("x", runs=6, quota=4)
+    lauf.runs_setzen(c, 1)
+    assert (c["runs"], c["quota"]) == (1, 1)
+    assert lauf.noetig_gesamt(c, 9) == 5
+    c = fall("y")
+    lauf.runs_setzen(c, 1)
+    assert lauf.noetig_gesamt(c, 9) == 8

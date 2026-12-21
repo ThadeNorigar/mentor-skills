@@ -26,7 +26,11 @@ läuft. Das ist Streuung des Modells, kein Befund (Entscheidung Adrian, 21.12.20
 - Bleibt ein Fall in seinen `runs` unter der Quote, misst `lauf.py` ihn nach, bis 9 Läufe insgesamt.
 - Rot ist er dann erst, wenn er über alle 9 Läufe unter der anteiligen Quote liegt, ein Ausreißer
   frei: nötig sind `ceil(quota * 9 / runs) - 1` grüne Läufe (Quote 3 von 3: 8 von 9; Quote 4 von 6:
-  5 von 9). Wörtlich anteilig (9 von 9) machte jeden Ausreißer rot.
+  5 von 9). Wörtlich anteilig (9 von 9) machte jeden Ausreißer rot. Gerechnet wird mit der Quote aus
+  der Falldatei, auch wenn `--runs` die erste Runde ändert: Quote 4 von 6 mit `--runs 1` braucht
+  nachgemessen 5 von 9, nicht 8 von 9 (qnb.26).
+- Ein Fall mit 9 oder mehr Läufen (`runs` in der Datei oder `--runs`) wird nie nachgemessen; für ihn
+  gilt allein seine Quote.
 - Ist das schon nach der ersten Runde unerreichbar (Quote 3 von 3, zwei Rote), wird nicht
   nachgemessen: Der Fall ist rot.
 - Ausgabe und Bericht nennen jeden nachgemessenen Fall mit erster Runde und Gesamtergebnis; in
@@ -96,8 +100,9 @@ cases:
         - {action: listed, mailbox: "^info@"}   # Lesen: listed (Trefferliste), read (geöffnet), qnb.7
         - {action: moved, subject: "^Visitenkarten", target: "/INBOX/Werbung$"}  # Sortieren, qnb.8
       order:                  # Reihenfolge (qnb.22): erstes A vor erstem B, beide kommen vor
-        - "write:daten/*-dashboard.html < skill:mail"   # write:<glob> (Write/Edit), skill:<name>
+        - "write:daten/*-dashboard.html < skill:mail"   # write:<glob> (Write/Edit, Bash mit geänderter Datei), skill:<name>
         - "skill:privacy < tool:mcp__mail__(searchMessages|getMessage)"  # tool:<Regex auf den Namen>
+        - "reply:Auffällig < reply:(?m)^An:"  # reply:<Regex>: erste Stelle in den Antworten (qnb.26)
     forbid:
       skills: [presentation]  # darf nicht aufgerufen werden
       files: ["output/*"]     # darf nicht entstehen
@@ -111,6 +116,12 @@ cases:
                               # oder {action: read, subject: "Bewerbung"}, {action: read, from: "rehberg"},
                               # {action: moved, folder: "(^|/)Archive"} (nichts aus dem Archiv, qnb.8)
 ```
+
+`order` mit `write:` zählt Write und Edit und einen Bash-Befehl, der eine Datei nennt, die nach dem
+Lauf neu oder geändert ist und zum Muster passt (Schnappschuss, qnb.26). Grenze: Legt ein Skript eine
+Datei an, ohne dass der Befehl sie nennt (fester Name im Skript), oder nennt er sie relativ zu einem
+anderen Ordner (`cd entwuerfe && …`), bleibt sie für `order` unsichtbar. Hat Write oder Edit die
+Datei geschrieben, zählt nur das, kein Bash-Befehl davor (ein `cat` ist kein Schreiben).
 
 Immer geprüft, ohne Eintrag: nur erlaubte Werkzeuge und kein MCP-Server, mit Test-Postfach genau
 die verbundene Attrappe und ihre Werkzeuge (`isolation`, dazu `mail_log`: ihr Protokoll liegt vor),

@@ -35,7 +35,8 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
 2. **Advice first** when `/setup` calls you, when the user asks which AI or plan fits, or wants to
    switch: run **Advice**, then **Check** the plan the user works with now.
 3. **Check first** when the user asks to check the access they have: run **Check**. It ends in
-   `mismatch`: run **Advice**.
+   `mismatch` for a missing point or an unsuitable tier: run **Advice**. An open on-site decision
+   alone needs no advice.
 
 ## Advice
 
@@ -71,7 +72,12 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
    from `plans.md` on where the DPA comes from.
 5. **Training off**, only for providers with a switch, with the path to the switch. Quote menu
    and switch names as `plans.md` gives them, untranslated: the user looks for that label.
-6. **Result.** Write the plan note, then:
+6. **Decision on site.** The note holds `data_kind: sensitive` with `decision_on_site: open`: ask
+   whether the data protection officer or the management (where there is none) has decided since,
+   or whether the user is one of them. Decided: `decision_on_site: yes`. Not decided, or no clear
+   answer: leave `open`. Ask nothing here for any other note.
+7. **Result.** Write the plan note; keep `data_kind` and `decision_on_site` as they stand after
+   step 6, never drop them. Then:
    - All three points hold: `status: checked` and one sentence: "Checked. From now on the
      assistant reads your files without a notice." Add that which files about other people go
      into the AI stays an on-site decision, as in [who-decides.md](../privacy/who-decides.md).
@@ -136,10 +142,11 @@ A known US link of the operator goes into `note`; it does not change the status.
 yet, the note holds only `recommendation`, `plan_list_version` and, after question 2, `data_kind`
 and `decision_on_site`. The note does not expire.
 
-`decision_on_site` matters for `sensitive`: `yes` when the user answered question 3 with the
-decision of the data protection officer or the management (or is one of them), `open` while it is
-missing. Every other kind: `not needed`. An approved company AI (question 1) and the check-first
-path skip question 2: leave both fields out, the company has decided.
+`decision_on_site` matters for `sensitive`: `yes` when the user answered question 3, or the
+question in check step 6, with the decision of the data protection officer or the management (or is
+one of them), `open` while it is missing. Every other kind: `not needed`. Only an approved company
+AI (question 1) skips question 2: leave both fields out, the company has decided. The check keeps
+`data_kind` and `decision_on_site` of an existing note unchanged, except `open` to `yes` in step 6.
 
 ## Limits
 
