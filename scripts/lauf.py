@@ -14,6 +14,10 @@ Nennt ein Fall ein Test-Postfach (`mail:`), startet Claude Code genau einen MCP-
 Mail-Attrappe (scripts/mail_attrappe.py) mit einer Kopie des Postfachs neben dem Arbeitsordner.
 Ihr Protokoll geht in die Prüfung (mentor-skills-qnb.2).
 
+Ein Fall unter seiner Quote wird nachgemessen, bis 9 Läufe insgesamt; rot ist er erst, wenn er über
+alle Läufe mehr als einen Ausreißer neben seiner anteiligen Quote hat (mentor-skills-h9m.27).
+`--ohne-nachmessen` schaltet das ab, etwa für eine Quotenmessung.
+
 Aufruf (siehe tests/cases/README.md):
     uv run python scripts/lauf.py <skill>            # tests/cases/<skill>.yaml
     uv run python scripts/lauf.py --all              # alle Dateien in tests/cases/
@@ -27,6 +31,7 @@ import concurrent.futures as cf
 import datetime as dt
 import html
 import json
+import math
 import os
 import queue
 import shutil
@@ -49,6 +54,7 @@ BOXES = ROOT / "tests/fixtures/postfach"
 ATTRAPPE = ROOT / "scripts/mail_attrappe.py"
 MODEL = "claude-opus-5-5"
 LINE_TIMEOUT = 300
+NACHMESSEN_BIS = 9  # Läufe je Fall insgesamt, wenn die erste Runde unter der Quote bleibt
 
 
 def claude_cmd(model: str, mcp_config: Path | None = None, scripts: list[str] = ()) -> list[str]:
@@ -239,10 +245,81 @@ def git_status() -> str:
                           text=True, check=True).stdout
 
 
+# --- Nachmessen ------------------------------------------------------------------------------
+
+
+def noetig_gesamt(case: dict, laeufe: int) -> int:
+    """Grüne Läufe, die ein nachgemessener Fall über alle Läufe braucht: die anteilige Quote, ein
+    Ausreißer frei (bei Quote 3 von 3 also 8 von 9)."""
+    return max(1, math.ceil(case["quota"] * laeufe / case["runs"]) - 1)
+
+
+def urteil(case: dict, oks: list[bool], erste: tuple[int, int] | None) -> str:
+    """Ohne Nachmessen die Quote des Falls, nach dem Nachmessen `noetig_gesamt` über alle Läufe."""
+    if erste is None:
+        return lp.verdict(oks, case["quota"])
+    return lp.verdict(oks, noetig_gesamt(case, len(oks)))
+
+
+def durchlauf(jobs: list[tuple], ausfuehren, parallel: int, nachmessen: bool = True, melden=print,
+              bis: int = NACHMESSEN_BIS) -> tuple[list[dict], dict]:
+    """Führt die Läufe aus; Fälle unter ihrer Quote bekommen Läufe bis `bis` dazu.
+
+    `ausfuehren(suite, case, n, skills)` liefert einen Lauf-Datensatz (in main: run_one). Rückgabe:
+    alle Datensätze und je nachgemessenem Fall (suite, id) das Ergebnis der ersten Runde (grün, Läufe)."""
+    records: list[dict] = []
+
+    def runde(js):
+        with cf.ThreadPoolExecutor(parallel) as ex:
+            for fut in cf.as_completed([ex.submit(ausfuehren, *j) for j in js]):
+                r = fut.result()
+                records.append(r)
+                bad = [x["name"] for x in r["checks"] if not x["ok"]]
+                melden(f"{r['suite']}/{r['id']} Lauf {r['run']}: {'ok' if r['ok'] else 'ROT ' + ', '.join(bad)}"
+                       f" (erster Skill {r['first']}, {r['sec']} s)")
+
+    runde(jobs)
+    nach, extra = {}, []
+    if nachmessen:
+        faelle = {}
+        for s, c, _, sk in jobs:
+            faelle.setdefault((s["name"], c["id"]), (s, c, sk))
+        for key, (s, c, sk) in faelle.items():
+            oks = [r["ok"] for r in records if (r["suite"], r["id"]) == key]
+            erreichbar = oks.count(False) <= bis - noetig_gesamt(c, bis)  # sonst wären die Läufe umsonst
+            if len(oks) < bis and lp.verdict(oks, c["quota"]) != "bestanden" and erreichbar:
+                nach[key] = (sum(oks), len(oks))
+                extra += [(s, c, n, sk) for n in range(len(oks) + 1, bis + 1)]
+    if extra:
+        melden(f"Nachmessen: {len(nach)} Fall/Fälle bis {bis} Läufe")
+        runde(extra)
+    for r in records:  # für die Häufungsregel auch in ergebnisse.jsonl
+        if (r["suite"], r["id"]) in nach:
+            r["erste_runde"] = list(nach[(r["suite"], r["id"])])
+    return records, nach
+
+
+def nachgemessene_melden(suites: list[dict], records: list[dict], nachgemessen: dict) -> None:
+    """Liste der nachgemessenen Fälle, damit Häufungen sichtbar bleiben (Regel: tests/cases/README.md)."""
+    if not nachgemessen:
+        return
+    print("Nachgemessen (Fall, erste Runde, gesamt):")
+    for s in suites:
+        for c in s["cases"]:
+            erste = nachgemessen.get((s["name"], c["id"]))
+            if not erste:
+                continue
+            oks = [r["ok"] for r in records if r["suite"] == s["name"] and r["id"] == c["id"]]
+            print(f"  {s['name']}/{c['id']}: {erste[0]} von {erste[1]}, gesamt {sum(oks)} von {len(oks)}"
+                  f" -> {urteil(c, oks, erste)}")
+
+
 # --- Bericht ---------------------------------------------------------------------------------
 
 
-def render_report(suites: list[dict], records: list[dict], repo_unchanged: bool, model: str) -> str:
+def render_report(suites: list[dict], records: list[dict], repo_unchanged: bool, model: str,
+                  nachgemessen: dict | None = None) -> str:
+    nachgemessen = nachgemessen or {}
     by_case = defaultdict(list)
     for r in records:
         by_case[(r["suite"], r["id"])].append(r)
@@ -253,7 +330,8 @@ def render_report(suites: list[dict], records: list[dict], repo_unchanged: bool,
             if not rs:
                 continue
             total += 1
-            v = lp.verdict([r["ok"] for r in rs], c["quota"])
+            erste = nachgemessen.get((suite["name"], c["id"]))
+            v = urteil(c, [r["ok"] for r in rs], erste)
             passed += v == "bestanden"
             runs = []
             for r in rs:
@@ -271,10 +349,14 @@ def render_report(suites: list[dict], records: list[dict], repo_unchanged: bool,
                     + "</li>")
             script = "".join(f"<li>{html.escape(s)}</li>" for s in c["script"])
             note = f"<p class=\"note\">{html.escape(c['note'])}</p>" if c["note"] else ""
+            if erste:
+                note += (f"<p class=\"note\">nachgemessen: erste Runde {erste[0]} von {erste[1]}, gesamt "
+                         f"{sum(r['ok'] for r in rs)} von {len(rs)}, nötig {noetig_gesamt(c, len(rs))}</p>")
             rows.append(
                 f"<section class=\"case {'ok' if v == 'bestanden' else 'bad'}\"><h2><span class=\"badge\">{v}</span> "
                 f"{html.escape(suite['name'])} / <code>{html.escape(c['id'])}</code> "
-                f"<span class=\"quota\">{sum(r['ok'] for r in rs)} von {len(rs)}, nötig {c['quota']}</span></h2>"
+                f"<span class=\"quota\">{sum(r['ok'] for r in rs)} von {len(rs)}, nötig "
+                f"{noetig_gesamt(c, len(rs)) if erste else c['quota']}</span></h2>"
                 f"{note}<ol class=\"script\">{script}</ol><ul class=\"runs\">{''.join(runs)}</ul></section>")
     denied = sum(r["denied"] for r in records)
     iso = ("Repo unverändert (git status vorher = nachher)" if repo_unchanged
@@ -326,7 +408,7 @@ def resolve(targets: list[str], all_: bool) -> list[Path]:
     return paths
 
 
-def main(argv=None) -> int:
+def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("targets", nargs="*", help="Skill-Name oder Pfad zu einer .yaml")
     ap.add_argument("--all", action="store_true", help="alle Dateien in tests/cases/")
@@ -336,6 +418,13 @@ def main(argv=None) -> int:
     ap.add_argument("--model", default=MODEL)
     ap.add_argument("--out", default=str(ROOT / ".lauf"), help="Ordner für Bericht und Ergebnisse")
     ap.add_argument("--keep", action="store_true", help="auch bestandene Laufordner behalten")
+    ap.add_argument("--ohne-nachmessen", action="store_true",
+                    help=f"Fälle unter der Quote nicht bis {NACHMESSEN_BIS} Läufe nachmessen (Quotenmessung)")
+    return ap
+
+
+def main(argv=None) -> int:
+    ap = parser()
     args = ap.parse_args(argv)
     if not args.targets and not args.all:
         ap.error("Skill-Name, Pfad oder --all angeben")
@@ -361,29 +450,25 @@ def main(argv=None) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     status_before = git_status()
-    records = []
-    with cf.ThreadPoolExecutor(args.parallel) as ex:
-        futures = [ex.submit(run_one, s, c, n, sk, args.model, args.keep, today) for s, c, n, sk in jobs]
-        for fut in cf.as_completed(futures):
-            r = fut.result()
-            records.append(r)
-            bad = [x["name"] for x in r["checks"] if not x["ok"]]
-            print(f"{r['suite']}/{r['id']} Lauf {r['run']}: {'ok' if r['ok'] else 'ROT ' + ', '.join(bad)}"
-                  f" (erster Skill {r['first']}, {r['sec']} s)", flush=True)
+    records, nach = durchlauf(jobs, lambda s, c, n, sk: run_one(s, c, n, sk, args.model, args.keep, today),
+                              args.parallel, nachmessen=not args.ohne_nachmessen,
+                              melden=lambda text: print(text, flush=True))
     repo_unchanged = git_status() == status_before
 
     (out / "ergebnisse.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records),
                                           encoding="utf-8")
     report = out / "bericht.html"
-    report.write_text(render_report(suites, records, repo_unchanged, args.model), encoding="utf-8")
+    report.write_text(render_report(suites, records, repo_unchanged, args.model, nach), encoding="utf-8")
     verdicts = []
     for s in suites:
         for c in s["cases"]:
             rs = [r["ok"] for r in records if r["suite"] == s["name"] and r["id"] == c["id"]]
             if rs:
-                verdicts.append((f"{s['name']}/{c['id']}", sum(rs), len(rs), lp.verdict(rs, c["quota"])))
+                verdicts.append((f"{s['name']}/{c['id']}", sum(rs), len(rs),
+                                 urteil(c, rs, nach.get((s["name"], c["id"])))))
     for name, k, n, v in verdicts:
         print(f"{v:16} {name} ({k} von {n})")
+    nachgemessene_melden(suites, records, nach)
     print(f"Repo unverändert: {'ja' if repo_unchanged else 'NEIN'}")
     print(f"Bericht: {report}")
     return 0 if repo_unchanged and all(v == "bestanden" for *_, v in verdicts) else 1

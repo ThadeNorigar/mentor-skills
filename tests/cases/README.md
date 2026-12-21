@@ -9,7 +9,7 @@ und prüft von außen. Spec: `docs/specs/2026-11-26-mentor-skills-v1.md`, „Tes
 ```
 uv run python scripts/lauf.py <skill>          # ein Skill: tests/cases/<skill>.yaml
 uv run python scripts/lauf.py --all            # alle Dateien hier
-uv run python scripts/lauf.py <skill> --case <id> --runs 1   # schnell einen Fall
+uv run python scripts/lauf.py <skill> --case <id> --runs 1 --ohne-nachmessen   # schnell einen Fall
 uv run python scripts/lauf.py tests/fixtures/cases/probe-note.yaml   # Selbsttest des Werkzeugs
 uv run python scripts/lauf.py tests/fixtures/cases/probe-mail.yaml --runs 1   # Selbsttest der Mail-Attrappe
 ```
@@ -17,6 +17,27 @@ uv run python scripts/lauf.py tests/fixtures/cases/probe-mail.yaml --runs 1   # 
 Bericht: `.lauf/bericht.html` (lokal, nicht im Repo), Rohdaten `.lauf/ergebnisse.jsonl`.
 Ausgang 0 nur, wenn alle Fälle ihre Quote schaffen und das Repo unverändert blieb.
 Ordner roter Läufe bleiben unter `/tmp/mentor-lauf-*` liegen (Transkript in `transcript.jsonl`).
+
+## Nachmessen und Ausreißer (mentor-skills-h9m.27)
+
+Gesamtläufe mit über 200 Fällen finden fast immer einen Fall, der 1 von 3 rot ist und danach grün
+läuft. Das ist Streuung des Modells, kein Befund (Entscheidung Adrian, 21.12.2026). Deshalb:
+
+- Bleibt ein Fall in seinen `runs` unter der Quote, misst `lauf.py` ihn nach, bis 9 Läufe insgesamt.
+- Rot ist er dann erst, wenn er über alle 9 Läufe unter der anteiligen Quote liegt, ein Ausreißer
+  frei: nötig sind `ceil(quota * 9 / runs) - 1` grüne Läufe (Quote 3 von 3: 8 von 9; Quote 4 von 6:
+  5 von 9). Wörtlich anteilig (9 von 9) machte jeden Ausreißer rot.
+- Ist das schon nach der ersten Runde unerreichbar (Quote 3 von 3, zwei Rote), wird nicht
+  nachgemessen: Der Fall ist rot.
+- Ausgabe und Bericht nennen jeden nachgemessenen Fall mit erster Runde und Gesamtergebnis; in
+  `.lauf/ergebnisse.jsonl` tragen seine Läufe `erste_runde` (grün, Läufe).
+- `--ohne-nachmessen` schaltet das ab: für Quotenmessungen (wie viele von n schafft ein Fall
+  wirklich) und für schnelle Einzelläufe mit `--runs 1`, die sonst bis 9 Läufe nachmessen.
+
+**Wann aus einem Ausreißer ein Bead wird:** nicht für einen nachgemessenen Fall, der grün endet.
+Ein Bead gibt es, wenn ein Fall auch nach dem Nachmessen rot ist, oder wenn derselbe Fall in zwei
+Gesamtläufen hintereinander in der Liste der Nachgemessenen steht (Häufung). Nie wird dafür eine
+Quote in `tests/cases/` gelockert.
 
 ## Abschottung (immer an)
 
