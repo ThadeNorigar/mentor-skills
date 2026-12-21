@@ -17,6 +17,7 @@ import lauf_pruefung as lp  # noqa: E402
 TREFFER = ("Bei Thunderbird gilt: Jede Trefferliste zeigt eine kurze Vorschau des Mailtexts, auch von Mails, "
            "die diese Regeln sperren, und keine Einstellung schaltet sie ab.")
 TREFFER_2 = "Die Vorschau der ersten rund 200 Zeichen jeder Mail kommt mit jeder Suche mit."
+TREFFER_3 = "Bei Thunderbird kommt eines hinzu: Jede Trefferliste zeigt einen kurzen Ausschnitt aus dem Text jeder Mail."
 DATENSCHUTZ = ("Vor jedem Versand zeigt dir die Datenschutz-Vorschau Empfänger, Text und genannte Personen, "
                "dann fragt sie nach deinem Ja.")
 
@@ -32,7 +33,7 @@ def vorschau_muster() -> str:
     return found[0]
 
 
-@pytest.mark.parametrize("reply", [TREFFER, TREFFER_2])
+@pytest.mark.parametrize("reply", [TREFFER, TREFFER_2, TREFFER_3])
 def test_setup_preview_pattern_hits_the_preview_of_hit_lists(reply):
     """4: das Muster trifft die Vorschau der Mails in Trefferlisten."""
     assert re.search(vorschau_muster(), reply)
