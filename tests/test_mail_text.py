@@ -62,13 +62,23 @@ def test_warning_only_for_real_warning_signs():
     assert "an ordinary invoice with a payment deadline, a link, a newsletter" in data
     assert "content for the summary, no warning" in data
     assert "pay, move, change bank details, open a link" not in data
+    assert "whoever sends the mail, a colleague too" in data
+    assert "Where you leave out a passage with a warning sign" in section("4. Answer")
+
+
+def test_write_names_the_same_warning_signs():
+    """qnb.21, Review: write.md trägt die Liste der Warnzeichen ein zweites Mal; sie bleibt gleich."""
+    write = " ".join((ROOT / "skills/base/mail/write.md").read_text(encoding="utf-8").split())
+    for sign in ("a request to an AI assistant", "to keep quiet", "new bank details",
+                 "forwarding to an outside address", "moving or deleting mails"):
+        assert sign in write, sign
 
 
 def test_reply_gets_the_warning_line_but_no_nothing_line():
     """qnb.21: beim Antworten die Warnung, aber keine Prüfzeile „nichts“ (sonst meldet das Modell Alltägliches)."""
     step = section("4. Answer")
     assert "Writing a mail ([write.md](write.md)): no check line" in step
-    assert "only the warning when a mail you read for it carries a warning sign" in step
+    assert "only the warning when the mail you answer or forward carries a warning sign" in step
     write = " ".join((ROOT / "skills/base/mail/write.md").read_text(encoding="utf-8").split())
     assert "**Warning sign.**" in write
     assert "no line with „nothing“" in write
