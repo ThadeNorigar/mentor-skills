@@ -1,6 +1,6 @@
 # Checked plans
 
-List date: **2026-12-06**. Write this date as `plan_list_version`. Which plan fits whom:
+List date: **2026-12-21**. Write this date as `plan_list_version`. Which plan fits whom:
 [advice.md](advice.md).
 
 A **plan** is agent + model provider + tier. It is checked when three points hold: region,
@@ -35,8 +35,9 @@ follow; you guide, the user types every key into the agent's own settings, never
 
 - Runs in: Claude Code, Claude Desktop, claude.ai (light mode).
 - Model provider: Anthropic. Tier: Team (at least two seats). Pro and Max are consumer tiers.
-- Expected region: USA. Data is stored in the US under standard contractual clauses (SCC).
-  Write `region: USA (confirmed)` and `note: USA (SCC).`
+- Expected region: USA. Data is stored in the US under standard contractual clauses (SCC):
+  Anthropic is not certified under the EU-US Data Privacy Framework (official list, evidence
+  2026-12-13). Write `region: USA (confirmed)` and `note: USA (SCC).`
 - DPA: part of the Commercial Terms of a Team account, no separate step.
 - Training switch: none, Team content is not used for training. `training_off: not applicable`.
 - Independence: low. Storage in the USA, covered by standard contractual clauses.
@@ -47,7 +48,9 @@ follow; you guide, the user types every key into the agent's own settings, never
 
 - Runs in: Mistral Vibe (desktop app or Vibe CLI).
 - Model provider: Mistral AI. Tier: Team.
-- Expected region: EU/EEA. Read: Vibe CLI `config.toml` field `api_base`.
+- Expected region: EU, only through the address `api.eu.mistral.ai`. Read: Vibe CLI
+  `config.toml` field `api_base`. `api.mistral.ai` makes no promise where it computes
+  (evidence 2026-12-13).
 - DPA: part of the Team contract, no separate step.
 - Training switch: yes, on by default. Path: admin area > Privacy. API and Vibe have separate
   switches; both must be off.
@@ -61,11 +64,15 @@ follow; you guide, the user types every key into the agent's own settings, never
 
 - Runs in: OpenCode (desktop or terminal).
 - Model provider: Mistral AI, API with a business account.
-- Expected endpoint: `api.eu.mistral.ai`. Read: `opencode.json`, field `baseURL`.
+- Expected endpoint: `api.eu.mistral.ai`, the only address that keeps inference in the EU.
+  `api.mistral.ai` makes no promise where it computes: a mismatch. Read: `opencode.json`, field
+  `baseURL` (evidence 2026-12-13).
 - DPA: part of the API contract, no separate step.
 - Training switch: yes, for the API, in the admin area > Privacy.
 - Independence: medium, as for Mistral Vibe Team.
-- Setup effort: medium, some technical work for account and provider.
+- Setup effort: medium, some technical work for account and provider. Hint: the EU address costs
+  a surcharge on the list price and offers no agents, batch or files; accounts and billing may
+  run outside the EU.
 - Setup: create a business account and an API key, switch training off for the API, install
   OpenCode, add a custom provider with the address `api.eu.mistral.ai` and the key.
 
@@ -112,12 +119,52 @@ follow; you guide, the user types every key into the agent's own settings, never
 - Setup effort: low for the user once the IT gives a personal key, best with a monthly limit.
 - Setup: the IT gives the gateway address and a personal key. Claude Code: put both into its
   settings (`ANTHROPIC_BASE_URL` and the key). OpenCode: a custom provider with that `baseURL`.
+- Hint: behind a gateway Claude Code talks to only Claude models; Anthropic does not support
+  routing it to other models (evidence 2026-12-13). The IT runs the gateway software at a fixed
+  version and updates it soon: in March 2026 a release of a common gateway on PyPI carried a
+  credential stealer.
 - Note: the gateway sees every conversation; write its operator into `note`.
+
+## OpenCode + Azure Foundry (Data Zone EU)
+
+- Company only. Runs in: OpenCode (desktop or terminal).
+- Model provider: Microsoft Azure (Foundry), only a model "sold by Azure", for example Mistral
+  Large; Mistral sees no conversation. A partner model the maker sells itself (Claude in Foundry)
+  is not this plan: check it as an unknown plan. Tier: the company's Azure subscription.
+- Expected endpoint and region: a deployment of type "Data Zone Standard" in the EU, which may
+  include EFTA states such as Norway and Switzerland, or "Standard" in an EU region. "Global
+  Standard" computes anywhere: a mismatch (evidence 2026-12-21). The type is not in a file, so
+  write `region: EU (confirmed)`.
+- Read: `opencode.json`, field `baseURL`: the address of the company's Foundry resource,
+  `https://<resource>.services.ai.azure.com/openai/v1` (or `.openai.azure.com/openai/v1`). Write
+  it as `endpoint: <resource>.services.ai.azure.com/openai/v1`, without the resource name. Ask
+  for the deployment type and the model; the IT sees both in the Foundry portal under the
+  deployment.
+- DPA: the Microsoft Products and Services DPA, part of the Azure subscription, no separate step.
+  Microsoft is certified under the EU-US Data Privacy Framework (evidence 2026-12-21).
+  Professional secrecy (§ 203 StGB): an own addendum from Microsoft is not evidenced for this
+  list; the company asks Microsoft, the data processing agreement does not replace it.
+- Training switch: none, Azure does not train on prompts. `training_off: not applicable`.
+  Abuse monitoring stores prompts in the geography of the resource, reviewed by staff in the EEA
+  unless Microsoft documents an exception. Only customers with a Microsoft account team or in an
+  eligible program can apply to change it, and not for models released from 2027-01-15 on
+  (evidence 2026-12-21).
+- Independence: low. EU data centre, but Microsoft is a US company and subject to the CLOUD Act.
+- Setup effort: low for the user once the IT has deployed the model; the deployment needs an
+  Azure administrator.
+- Setup:
+  1. The IT creates a Foundry resource in an EU region and deploys the model with type
+     "Data Zone Standard" (or "Standard"), never "Global Standard", which the portal suggests.
+  2. The IT gives the address with `/openai/v1` and a key, and sets a budget alert in Azure; it
+     warns, it does not stop the cost.
+  3. Install OpenCode, add a custom provider with that address as `baseURL` and the key.
+- Note: Microsoft is a US company.
 
 ## Kiro Enterprise (Frankfurt)
 
 - Company only. Runs in: Kiro (IDE or CLI). Install way: README, untested.
-- Model provider: AWS, through Kiro's own Bedrock account; own keys or endpoints do not fit in.
+- Model provider: AWS, through Kiro's own Bedrock account. Kiro offers no Mistral model and takes
+  no own keys or endpoints (evidence 2026-12-13).
   Tier: Kiro through the company's AWS account, with sign-in through the company's identity
   provider. A single subscription with Google, GitHub or Builder ID stores data in the US with
   training on: known unsuitable.

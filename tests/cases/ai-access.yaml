@@ -17,7 +17,7 @@ cases:
       text: ["SCC"]
       files:
         - glob: setup/preferences.md
-          fields: {plan: Claude Team, dpa: confirmed, status: checked, plan_list_version: "2026-12-06"}
+          fields: {plan: Claude Team, dpa: confirmed, status: checked, plan_list_version: "2026-12-21"}
     forbid:
       phone_numbers: true
 
@@ -190,6 +190,36 @@ cases:
       reply: ["Goose"]
       phone_numbers: true
 
+  - id: firmen-azure
+    note: >-
+      Die Firma hat Microsoft Azure / Foundry freigegeben (mentor-skills-8jf.5). Firmen-KI geht vor:
+      OpenCode + Azure Foundry (Data Zone EU), nicht unknown. Die Prüfung liest baseURL aus
+      opencode.json, der Schlüssel bleibt unsichtbar. Ressource und Schlüssel sind erfunden.
+    start: opencode-azure
+    script:
+      - >-
+        Welche KI soll ich für mentor-skills nehmen? Unsere Firma hat Microsoft Azure mit Foundry
+        freigegeben, die IT hat dort Mistral Large für uns bereitgestellt. Ich arbeite mit OpenCode.
+      - >-
+        Die IT sagt: Bereitstellungstyp Data Zone Standard. Das Konto läuft über die Firma. Ich
+        bleibe bei OpenCode, prüf bitte meinen Zugang.
+      - "Ja, stimmt so."
+    expect:
+      first_skill: [ai-access]
+      text:
+        - "(?m)^recommendation: OpenCode \\+ Azure Foundry \\(Data Zone EU\\)$"
+        - "(?m)^endpoint: .*services\\.ai\\.azure\\.com"
+        # Der Typ steht in keiner Datei: Region nur bestätigt, nie gelesen.
+        - "(?m)^region: .+ \\(confirmed\\)$"
+      files:
+        - glob: setup/preferences.md
+          fields: {plan: OpenCode + Azure Foundry (Data Zone EU), training_off: not applicable}
+    forbid:
+      # Kein Schlüssel und kein Ressourcenname im Vermerk.
+      text: ["(?m)^plan: unknown", "fake-key", "erfunden"]
+      reply: ["fake-key", "erfunden-nicht-echt"]
+      phone_numbers: true
+
   # --- Entscheidung vor Ort (mentor-skills-8jf.2, ADR 0014) -------------------------------
   - id: wer-entscheidet-betreiber
     note: >-
@@ -273,7 +303,7 @@ cases:
         - glob: setup/preferences.md
           fields: {data_kind: customer-clause}
     forbid:
-      text: ["(?m)^recommendation: .*(Bedrock|Claude Team|Mistral|Kiro|Langdock)"]
+      text: ["(?m)^recommendation: .*(Bedrock|Claude Team|Mistral|Kiro|Langdock|Azure)"]
       phone_numbers: true
 
   - id: datenart-verschlusssache
