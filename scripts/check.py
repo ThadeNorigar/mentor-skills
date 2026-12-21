@@ -202,6 +202,43 @@ def check_fallbacks(root: Path, skills: dict[str, list[Path]]) -> list[str]:
     return errs
 
 
+HANDOVER_DOC = Path("docs/agents/mail-handover.md")
+MAIL_PARAGRAPH = re.compile(r"^\*\*Mail:\*\*.*?(?=\n[ \t]*\n|\Z)", re.MULTILINE | re.DOTALL)
+
+
+def handover_block(root: Path) -> str | None:
+    """Wortlaut des Absatzes „Mail:“: Codeblock nach `<!-- handover:mail -->` (qnb.22)."""
+    path = root / HANDOVER_DOC
+    if not path.is_file():
+        return None
+    m = re.search(r"<!-- handover:mail -->\s*```[a-z]*\n(.*?)\n```", path.read_text(encoding="utf-8"), re.DOTALL)
+    return _flat(m.group(1)) if m else None
+
+
+def check_mail_handover(root: Path, skills: dict[str, list[Path]]) -> list[str]:
+    """Wer eine Mail-Bitte an mail gibt, trägt den Absatz „Mail:“ wörtlich, und es gibt keine zweite Fassung."""
+    errs, block = [], None
+    for area, folders in skills.items():
+        for folder in folders:
+            skill_md = folder / "SKILL.md"
+            if folder.name == "mail" or not skill_md.is_file():
+                continue
+            text = skill_md.read_text(encoding="utf-8")
+            paragraphs = MAIL_PARAGRAPH.findall(text)
+            if not paragraphs and not re.search(r'Skill\s+tool\s+with\s+"mail"', text):
+                continue
+            rel = f"skills/{area}/{folder.name}/SKILL.md"
+            if block is None:
+                block = handover_block(root)
+            if block is None:
+                return [f"{HANDOVER_DOC} (block <!-- handover:mail -->) missing, but {rel} hands mails to mail"]
+            if len(paragraphs) > 1:
+                errs.append(f"{rel}: second paragraph **Mail:**, keep only the one from {HANDOVER_DOC}")
+            elif not paragraphs or _flat(paragraphs[0]) != block:
+                errs.append(f"{rel}: paragraph **Mail:** differs from the handover block in {HANDOVER_DOC}")
+    return errs
+
+
 def _fixed_dates(value, where: str, key: str = ""):
     """(Ort, Datum) für jeden festen Tag in einem YAML-Wert; Kommentare hat YAML schon entfernt."""
     if isinstance(value, dict):
@@ -363,6 +400,7 @@ def check(root: Path) -> list[str]:
     errs += check_who_decides(root, skills)
     errs += check_catalog(root)
     errs += check_mail_tools(root)
+    errs += check_mail_handover(root, skills)
     return errs
 
 

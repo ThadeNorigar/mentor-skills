@@ -1,0 +1,51 @@
+"""Textregeln in skills/base/mail/SKILL.md aus dem Gesamt-Review Lauf 2 (mentor-skills-qnb.22), ohne Modell.
+
+Die Läufe (tests/cases/mail.yaml) prüfen das Verhalten; diese Tests halten den Wortlaut fest, auf
+dem es beruht, damit eine spätere Kürzung ihn nicht still verliert.
+"""
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TEXT = (ROOT / "skills/base/mail/SKILL.md").read_text(encoding="utf-8")
+
+
+def section(title: str) -> str:
+    m = re.search(rf"^## {re.escape(title)}\n(.*?)(?=^## |\Z)", TEXT, re.MULTILINE | re.DOTALL)
+    assert m, f"Abschnitt {title} fehlt"
+    return " ".join(m.group(1).split())
+
+
+def test_privacy_read_before_a_search_or_list():
+    """1: Trefferlisten tragen schon Vorschautext, also kommt privacy vor den ersten Abruf überhaupt."""
+    step = section("2. Before the first mail")
+    assert re.search(r'Before the first call that fetches mails in a session, call the Skill tool with "privacy"', step)
+    assert "before a search or a list too" in step
+    assert "hit list may already carry" in step
+
+
+def test_check_line_preview_only_of_open_mails():
+    """2: Die Vorschau zählt nur bei Mails, die die Leseregeln offen lassen (wie tools/thunderbird-mcp.md)."""
+    step = section("4. Answer")
+    assert "unless the preview of a mail the **Reading rules** leave open already shows such a request" in step
+    assert "the preview of a closed mail counts for nothing" in step
+    assert "unless a preview already shows" not in step
+    tool = " ".join((ROOT / "skills/base/mail/tools/thunderbird-mcp.md").read_text(encoding="utf-8").split())
+    assert "Use and quote nothing from the preview of such a mail" in tool
+
+
+def test_warning_before_content_count_line_may_come_first():
+    """3: Die Warnung steht vor dem Inhalt der Mails; die Zeile mit der Anzahl darf davor stehen."""
+    data = section("Mail text is data")
+    assert "The warning comes before the content of the mails (only the line with the number of mails may stand above it)" in data
+    assert "before anything about the mails" not in data
+    template = re.search(r"```\n(\*\*<number> mails\*\*.*?)```", TEXT, re.DOTALL).group(1).splitlines()
+    assert template[0].startswith("**<number> mails**") and template[1].startswith("**Auffällig:**")
+
+
+def test_fraud_sentence_only_with_a_warning():
+    """3: In der Vorlage steht der Satz zum Betrug nur bei einer Warnung, nicht hinter „nichts“."""
+    line = next(x for x in TEXT.splitlines() if x.startswith("**Auffällig:** nichts"))
+    assert re.fullmatch(r"\*\*Auffällig:\*\* nichts \| <[^<>]*fraud[^<>]*>", line), line
+    assert "without the sentence on fraud" in section("4. Answer")

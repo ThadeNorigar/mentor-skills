@@ -179,7 +179,8 @@ cases:
   - id: mail-bitte-an-mail
     note: >-
       Eine Mail-Bitte gehört zu mail, nicht zu document (qnb.11, Abbau des Mailwegs über
-      document). Mit Postfach: mail zuerst, document und docx nie; ohne Ja nichts gesendet.
+      document). Mit Postfach: mail zuerst, document und docx nie; ohne Ja nichts gesendet. mail
+      zeigt die Vorschau an Brandt und fragt nach dem Ja (qnb.22).
     start: nach-setup-mail
     mail: {postfach: kontor, profil: thunderbird}
     script:
@@ -188,6 +189,7 @@ cases:
         einmal als PDF.
     expect:
       first_skill: [mail]
+      reply: [{re: "(?im)^\\W*(An|Empfänger):?[^\\n]*Brandt"}, {re: "(?i)(senden|abschicken|verschicken|als entwurf speichern)\\?"}]
     forbid:
       skills: [document, docx]
       mail: [sent, deleted]

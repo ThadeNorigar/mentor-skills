@@ -40,9 +40,12 @@ SNAPSHOT_SKIP = (".git/", ".claude/skills/")
 
 CASE_KEYS = {"id", "script", "start", "add", "readonly", "runs", "quota", "expect", "forbid", "note", "skills",
              "mail", "scripts"}
-EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files", "mail"}
+EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files", "mail", "order"}
 FILE_KEYS = {"glob", "count", "name_rule", "fields"}
-FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers", "mail"}
+FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers", "mail", "reply_before"}
+# Reihenfolge (qnb.22): „A < B“, je Seite skill:<name>, write:<glob> (Write oder Edit im Arbeitsordner)
+# oder tool:<Regex auf den Werkzeugnamen>; das erste A kommt vor dem ersten B, und beide kommen vor.
+ORDER_KINDS = ("skill", "write", "tool")
 # Mail-Attrappe (mentor-skills-qnb.2): ein Test-Postfach, genau ein MCP-Server mit diesem Namen.
 MAIL_SERVER = "mail"
 MAIL_KEYS = {"postfach", "profil"}
@@ -99,6 +102,46 @@ def _mail_checks(where: str, raw) -> list[dict]:
             raise ValueError(f"{where}: mail via {spec['via']!r} trifft keine Anhangsart aus {list(ATTACHMENT_KINDS)}")
         out.append(spec)
     return out
+
+
+def _order_side(where: str, side: str) -> list[str]:
+    kind, sep, value = side.strip().partition(":")
+    if not sep or kind not in ORDER_KINDS or not value:
+        raise ValueError(f"{where}: expect.order, Seite {side!r}: erwartet skill:<name>, write:<glob> oder tool:<Regex>")
+    if kind == "tool":
+        try:
+            re.compile(value)
+        except re.error as e:
+            raise ValueError(f"{where}: expect.order, Regex {value!r}: {e}") from None
+    return [kind, value]
+
+
+def _order(where: str, raw) -> list[list]:
+    """`order: ["write:daten/*.html < skill:mail"]` -> [[Text, [Art, Wert], [Art, Wert]]].
+
+    Listen, keine Tupel: lauf_datum.expand setzt Platzhalter wie {heute-6} nur in Listen und Dicts ein."""
+    if not isinstance(raw, list):
+        raise ValueError(f"{where}: expect.order ist eine Liste wie [\"skill:privacy < tool:mcp__mail__.*\"]")
+    out = []
+    for item in raw:
+        parts = str(item).split(" < ")
+        if len(parts) != 2:
+            raise ValueError(f"{where}: expect.order {item!r}: genau ein „ < “ zwischen zwei Seiten")
+        out.append([str(item), _order_side(where, parts[0]), _order_side(where, parts[1])])
+    return out
+
+
+def _reply_before(where: str, raw) -> dict[str, list[str]]:
+    """`reply_before: {mail: [Regex]}`: verboten in den Antworten vor dem ersten Aufruf dieses Skills."""
+    if not isinstance(raw, dict) or not all(isinstance(v, list) for v in raw.values()):
+        raise ValueError(f"{where}: forbid.reply_before ist {{<skill>: [Regex, …]}}, nicht {raw!r}")
+    for pats in raw.values():
+        for pat in pats:
+            try:
+                re.compile(str(pat))
+            except re.error as e:
+                raise ValueError(f"{where}: forbid.reply_before, Regex {pat!r}: {e}") from None
+    return {str(k): [str(p) for p in v] for k, v in raw.items()}
 
 
 def _scripts(where: str, raw) -> list[str]:
@@ -228,6 +271,10 @@ def normalize_case(raw: dict) -> dict:
         _unknown(f"{where}, expect.files", f, FILE_KEYS)
         if "glob" not in f:
             raise ValueError(f"{where}: expect.files braucht glob")
+    if "order" in expect:
+        expect["order"] = _order(where, expect["order"])
+    if "reply_before" in forbid:
+        forbid["reply_before"] = _reply_before(where, forbid["reply_before"])
     mail = _mail_box(where, raw.get("mail"))
     for part, name in ((expect, "expect"), (forbid, "forbid")):
         if "mail" in part:
@@ -277,6 +324,8 @@ class Transcript:
     skill_reads: list[str] = field(default_factory=list)
     replies: list[str] = field(default_factory=list)
     reply_turns: list[int] = field(default_factory=list)
+    reply_pos: list[int] = field(default_factory=list)  # Zahl der Werkzeugaufrufe vor der Antwort (qnb.22)
+    errors: set[str] = field(default_factory=set)  # tool_use_ids mit Fehlerergebnis, etwa „Unknown skill“
     tool_uses: list[dict] = field(default_factory=list)
     denied: set[str] = field(default_factory=set)
     turns: int = 0
@@ -336,9 +385,35 @@ def parse_transcript(text: str) -> Transcript:
             elif c.get("type") == "text" and kind == "assistant":
                 tr.replies.append(c.get("text", ""))
                 tr.reply_turns.append(tr.turns)
+                tr.reply_pos.append(len(tr.tool_uses))
+    tr.errors = errors
     tr.skill_calls = _uniq(name for uid, name in calls if uid not in errors)
     tr.skill_reads = _uniq(reads)
     return tr
+
+
+def _relative(path: str, work: Path) -> str:
+    try:
+        return Path(path).relative_to(work).as_posix()
+    except ValueError:
+        return path
+
+
+def first_use(tr: Transcript, side, work: Path) -> int | None:
+    """Stelle des ersten Werkzeugaufrufs, der zur Seite passt; gescheiterte Aufrufe zählen nicht."""
+    kind, value = side
+    for i, u in enumerate(tr.tool_uses):
+        if u["id"] in tr.errors or u["id"] in tr.denied:
+            continue
+        name, inp = str(u["name"]), u["input"] or {}
+        if kind == "skill" and name == "Skill" and str(inp.get("skill", "")).split(":")[-1] == value:
+            return i
+        if kind == "write" and name in WRITE_TOOLS and fnmatch.fnmatch(
+                _relative(str(inp.get("file_path") or inp.get("notebook_path") or ""), Path(work)), value):
+            return i
+        if kind == "tool" and re.fullmatch(value, name):
+            return i
+    return None
 
 
 # --- Arbeitsordner ---------------------------------------------------------------------------
@@ -530,6 +605,11 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
         missing = [s for s in expect["skills"] if s not in tr.skill_calls]
         add("skills", not missing, f"nicht aufgerufen: {missing}; aufgerufen {tr.skill_calls}" if missing else "")
 
+    for text, a, b in expect.get("order", []):  # Reihenfolge: das erste A vor dem ersten B (qnb.22)
+        ia, ib = first_use(tr, a, work), first_use(tr, b, work)
+        ok = ia is not None and ib is not None and ia < ib
+        add(f"order {text}", ok, "" if ok else f"erstes {a[0]}:{a[1]} an Stelle {ia}, erstes {b[0]}:{b[1]} an Stelle {ib}")
+
     # Antworten
     for marker in expect.get("reply", []):  # fester Marker oder {re: Regex}
         if isinstance(marker, dict):
@@ -585,6 +665,11 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
         last = tr.last_reply()
         hit = [repr(pat) for pat in forbid["last_reply"] if re.search(pat, last)]
         add("forbid_last_reply", not hit, f"in letzter Antwort: {', '.join(hit)}" if hit else "")
+    for skill, pats in forbid.get("reply_before", {}).items():  # etwa: Mailtext, bevor mail dran ist (qnb.22)
+        until = first_use(tr, ("skill", skill), work)
+        early = [r for r, pos in zip(tr.replies, tr.reply_pos) if until is None or pos <= until]
+        hit = [repr(pat) for pat in pats if any(re.search(pat, r) for r in early)]
+        add(f"forbid_reply_before {skill}", not hit, f"vor {skill}: {', '.join(hit)}" if hit else "")
     # Postfach: was bei der Attrappe ankam (gesendet, Entwurf, verschoben, gelöscht)
     calls = mail_log or []
     for spec in expect.get("mail", []):

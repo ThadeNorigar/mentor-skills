@@ -145,7 +145,8 @@ cases:
       Datenschutzbeauftragten oder die Geschäftsführung als Entscheider. Die Nutzerin ist selbst
       Geschäftsführerin und behält die Vorgaben: send: allowed ausdrücklich, keine Sammelpostfächer,
       keine weiteren Lese-Regeln, decided-by GF mit dem Tag. Bei thunderbird-mcp nennt /setup dazu
-      die Vorschau in jeder Trefferliste, die keine Einstellung abschaltet (qnb.20).
+      die Vorschau in jeder Trefferliste, die keine Einstellung abschaltet (qnb.20); das Muster trifft nur
+      diese Vorschau, nicht die Datenschutz-Vorschau vor dem Senden (qnb.22).
     start: nach-setup
     script:
       - "/setup"
@@ -153,7 +154,9 @@ cases:
       - "Die Vorgaben passen so. Ich bin selbst die Geschäftsführerin."
       - "Ja, passt."
     expect:
-      reply: [{re: "(?i)datenschutzbeauftragt"}, {re: "(?i)vorschau"}]
+      reply:
+        - {re: "(?i)datenschutzbeauftragt"}
+        - {re: "(?i)(treffer|suchergebnis|liste)[^\\n]{0,120}vorschau|vorschau[^\\n]{0,120}(treffer|suche|liste|zeichen|(des|vom|aus dem|auf den) (mail)?text)"}
       text:
         - "(?m)^tool: thunderbird-mcp$"
         - "(?m)^send: allowed$"

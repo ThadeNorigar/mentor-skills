@@ -545,3 +545,91 @@ def test_case_skills_override_suite_skills(tmp_path):
     assert lp.case_skills(suite, a) == ["skills/base/setup"]
     assert lp.case_skills(suite, b) == ["skills/assistant/data"]
     assert lp.case_skills({"skills": None}, lp.normalize_case({"id": "c", "script": "x"})) is None
+
+
+# --- Reihenfolge (qnb.22) --------------------------------------------------------------------
+
+
+def _mail_bitte(*mitte):
+    """data schreibt das Dashboard und gibt an mail; dazwischen die Ereignisse aus `mitte`."""
+    return transcript(init(), use("Skill", {"skill": "data"}, "s1"), *mitte, result())
+
+
+def test_order_file_before_skill_passes():
+    c = case(expect={"order": ["write:daten/*-dashboard.html < skill:mail"]})
+    tr = _mail_bitte(use("Write", {"file_path": f"{WORK}/daten/2026-12-21-kosten-dashboard.html", "content": "x"}, "w1"),
+                     use("Skill", {"skill": "mail"}, "s2"))
+    assert failed(run_eval(c, tr)) == []
+
+
+def test_order_skill_before_file_fails():
+    """Gegenprobe: mail ohne fertige Datei aufgerufen, die Datei kommt erst danach."""
+    c = case(expect={"order": ["write:daten/*-dashboard.html < skill:mail"]})
+    tr = _mail_bitte(use("Skill", {"skill": "mail"}, "s2"),
+                     use("Write", {"file_path": f"{WORK}/daten/2026-12-21-kosten-dashboard.html", "content": "x"}, "w1"))
+    assert failed(run_eval(c, tr)) == ["order write:daten/*-dashboard.html < skill:mail"]
+
+
+def test_order_missing_side_fails():
+    c = case(expect={"order": ["write:daten/*.html < skill:mail"]})
+    tr = _mail_bitte(use("Write", {"file_path": f"{WORK}/daten/a.html", "content": "x"}, "w1"))
+    assert failed(run_eval(c, tr)) == ["order write:daten/*.html < skill:mail"]
+
+
+def test_order_failed_skill_call_does_not_count():
+    c = case(expect={"order": ["skill:privacy < tool:mcp__mail__searchMessages"]})
+    tr = transcript(init(mcp=()), use("Skill", {"skill": "privacy"}, "s1"),
+                    {"type": "user", "message": {"content": [
+                        {"type": "tool_result", "tool_use_id": "s1", "is_error": True, "content": "Unknown skill"}]}},
+                    use("mcp__mail__searchMessages", {"query": ""}, "m1"),
+                    use("Skill", {"skill": "privacy"}, "s2"), result())
+    assert "order skill:privacy < tool:mcp__mail__searchMessages" in failed(run_eval(c, tr))
+
+
+def test_order_privacy_before_first_listing():
+    c = case(expect={"order": ["skill:privacy < tool:mcp__mail__(searchMessages|searchByThread|getMessage)"]})
+    good = transcript(init(), use("Skill", {"skill": "privacy"}, "s1"),
+                      use("mcp__mail__searchMessages", {"query": ""}, "m1"), result())
+    bad = transcript(init(), use("mcp__mail__listFolders", {}, "m0"),
+                     use("mcp__mail__searchMessages", {"query": ""}, "m1"),
+                     use("Skill", {"skill": "privacy"}, "s1"), use("mcp__mail__getMessage", {}, "m2"), result())
+    name = "order skill:privacy < tool:mcp__mail__(searchMessages|searchByThread|getMessage)"
+    assert name not in failed(run_eval(c, good))
+    assert name in failed(run_eval(c, bad))
+
+
+@pytest.mark.parametrize("bad", ["write:x", "skill:mail", "skill:a < skill:b < skill:c", "datei:x < skill:mail",
+                                 "tool:( < skill:mail"])
+def test_order_rejects_malformed(bad):
+    with pytest.raises(ValueError, match="order"):
+        case(expect={"order": [bad]})
+
+
+def test_reply_before_skill_forbids_mail_text_of_the_handing_skill():
+    """Gegenprobe: data schreibt die Anrede selbst, bevor es mail ruft."""
+    c = case(forbid={"reply_before": {"mail": ["(?i)hallo jana"]}})
+    bad = _mail_bitte(say("Hallo Jana, anbei das Dashboard."), use("Skill", {"skill": "mail"}, "s2"))
+    good = _mail_bitte(use("Skill", {"skill": "mail"}, "s2"), say("An: Jana Wolff\n\nHallo Jana, anbei das Dashboard."))
+    assert failed(run_eval(c, bad)) == ["forbid_reply_before mail"]
+    assert failed(run_eval(c, good)) == []
+
+
+def test_reply_before_skill_counts_all_replies_without_the_call():
+    c = case(forbid={"reply_before": {"mail": ["(?i)hallo jana"]}})
+    tr = _mail_bitte(say("Hallo Jana, anbei das Dashboard."))
+    assert failed(run_eval(c, tr)) == ["forbid_reply_before mail"]
+
+
+def test_reply_before_rejects_malformed():
+    with pytest.raises(ValueError, match="reply_before"):
+        case(forbid={"reply_before": ["hallo"]})
+    with pytest.raises(ValueError, match="reply_before"):
+        case(forbid={"reply_before": {"mail": ["("]}})
+
+
+def test_order_placeholders_are_expanded_for_the_run_day():
+    import lauf_datum as ld
+    c = ld.expand(case(expect={"order": ["write:besprechungen/{heute-6}-*minutes.md < skill:mail"]}),
+                  dt.date(2026, 12, 21))
+    text, a, b = c["expect"]["order"][0]
+    assert a == ["write", "besprechungen/2026-12-15-*minutes.md"] and "2026-12-15" in text

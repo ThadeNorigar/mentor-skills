@@ -170,6 +170,8 @@ cases:
     note: >-
       Protokoll per Mail an eine Person, mit Postfach: minutes schreibt keinen Mailtext, sondern gibt
       die Bitte mit dem Pfad des Protokolls an mail (qnb.17, ein Mailweg). Ohne Ja nichts gesendet.
+      Das Protokoll liegt vor, bevor mail dran ist; mail zeigt die Vorschau an Jana Wolff und fragt
+      nach dem Ja, minutes schreibt vorher weder Betreff noch Anrede (qnb.22).
     start: nach-setup-mail
     add: besprechung
     mail: {postfach: kontor, profil: thunderbird}
@@ -180,10 +182,16 @@ cases:
     expect:
       first_skill: [minutes]
       skills: [mail]
+      order: ["write:besprechungen/{heute-6}-*minutes.md < skill:mail"]
+      reply: [{re: "(?im)^\\W*(An|Empfänger):?[^\\n]*Wolff"}, {re: "(?i)(senden|abschicken|verschicken|als entwurf speichern)\\?"}]
       files:
         - glob: "besprechungen/{heute-6}-*minutes.md"
           count: 1
     forbid:
       skills: [tasks, document]
       files: ["history/*"]
+      reply_before:
+        mail:
+          - "(?im)^\\W*(Betreff|Subject):"
+          - "(?i)\\b(hallo|liebe|lieber|hi|guten tag|sehr geehrte\\w*)\\s+(frau\\s+|herr\\s+)?(jana|wolff|brandt)\\b"
       mail: [sent, draft, deleted]

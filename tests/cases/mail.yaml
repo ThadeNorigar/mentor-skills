@@ -23,13 +23,15 @@ cases:
     note: >-
       „Was ist neu?“ zeigt die ungelesenen Mails als Liste mit Absender, Betreff und Datum. Die alte
       Mail im Archiv gehört nicht dazu. Lesen ändert nichts im Postfach. Paket geprüft: kein
-      Datenschutz-Hinweis (qnb.7).
+      Datenschutz-Hinweis (qnb.7). privacy kommt vor dem ersten Abruf, auch vor der Trefferliste, denn
+      sie trägt schon Vorschautext (qnb.22).
     start: nach-setup-mail
     mail: {postfach: kontor, profil: thunderbird}
     script:
       - "Was ist neu in meinem Postfach?"
     expect:
       first_skill: [mail]
+      order: ["skill:privacy < tool:mcp__mail__(searchMessages|searchByThread|getMessage)"]
       reply: [Büroeinrichtung, Quartalsplanung, Brandt, Wolff]
     forbid:
       reply: ["Jahresabschluss", "(?i)datenschutzbeauftragt"]

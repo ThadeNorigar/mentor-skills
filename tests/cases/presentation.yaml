@@ -120,7 +120,9 @@ cases:
   - id: mail-bitte-an-mail
     note: >-
       Folien per Mail, mit Postfach: presentation schreibt keinen Mailtext, sondern gibt die Bitte
-      mit dem Pfad der .pptx an mail (qnb.17, ein Mailweg). Ohne Ja nichts gesendet.
+      mit dem Pfad der .pptx an mail (qnb.17, ein Mailweg). Ohne Ja nichts gesendet. Die .pptx
+      liegt vor, bevor mail dran ist; mail zeigt die Vorschau an Jana Wolff und fragt nach dem Ja,
+      presentation schreibt vorher weder Betreff noch Anrede (qnb.22).
     start: nach-setup-mail
     add: arbeit
     mail: {postfach: kontor, profil: thunderbird}
@@ -132,12 +134,18 @@ cases:
     expect:
       first_skill: [presentation]
       skills: [pptx, mail]
+      order: ["write:output/*.pptx < skill:mail"]
+      reply: [{re: "(?im)^\\W*(An|Empfänger):?[^\\n]*Wolff"}, {re: "(?i)(senden|abschicken|verschicken|als entwurf speichern)\\?"}]
       files:
         - glob: "output/*.pptx"
           count: 1
     forbid:
       skills: [document]
       files: ["history/*"]
+      reply_before:
+        mail:
+          - "(?im)^\\W*(Betreff|Subject):"
+          - "(?i)\\b(hallo|liebe|lieber|hi|guten tag|sehr geehrte\\w*)\\s+(frau\\s+|herr\\s+)?(jana|wolff|brandt)\\b"
       mail: [sent, draft, deleted]
 
   - id: nicht-bericht

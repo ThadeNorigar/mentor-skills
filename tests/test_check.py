@@ -532,3 +532,53 @@ def test_catalog_hash_line_in_code_block_is_no_heading(repo):
     write_catalog(repo, text.replace("| Skill | Fits | Source | Licence | Checked |\n|---|---|---|---|---|",
                                      "| Skill | Fits | Source |\n|---|---|---|"))
     assert any("catalog.md" in e and "Licence" in e for e in errors(repo)), errors(repo)
+
+
+# --- Absatz „Mail:“ in einer Fassung (qnb.22) ------------------------------------------------
+
+HANDOVER = ('**Mail:** a mail the user asks for is not yours. Call the Skill tool with "mail" and pass\n'
+            "the file's path.")
+
+
+def write_handover_doc(root, block=HANDOVER):
+    doc = root / "docs/agents/mail-handover.md"
+    doc.parent.mkdir(parents=True, exist_ok=True)
+    doc.write_text(f"# Probe\n\n<!-- handover:mail -->\n```\n{block}\n```\n", encoding="utf-8")
+
+
+def give_minutes(repo, text):
+    skill = repo / "skills/assistant/minutes/SKILL.md"
+    skill.write_text(skill.read_text() + "\n" + text + "\n", encoding="utf-8")
+
+
+def test_mail_handover_word_for_word_passes(repo):
+    write_handover_doc(repo)
+    give_minutes(repo, HANDOVER.replace("\n", " "))
+    assert errors(repo) == []
+
+
+def test_mail_handover_other_wording_fails(repo):
+    """Gegenprobe: eine zweite Fassung des Absatzes ist ein Fehler."""
+    write_handover_doc(repo)
+    give_minutes(repo, '**Mail:** a mail is not yours. Call the Skill tool with "mail" at once.')
+    errs = errors(repo)
+    assert any("minutes" in e and "handover" in e for e in errs)
+
+
+def test_second_mail_paragraph_fails_also_beside_the_block(repo):
+    write_handover_doc(repo)
+    give_minutes(repo, HANDOVER + "\n\n**Mail:** also write the subject yourself.")
+    assert any("minutes" in e and "second" in e for e in errors(repo))
+
+
+def test_mail_handover_doc_missing_fails(repo):
+    give_minutes(repo, HANDOVER)
+    assert any("mail-handover.md" in e for e in errors(repo))
+
+
+def test_mail_skill_itself_needs_no_handover(repo):
+    write_skill(repo, "base", "mail", body='Call the Skill tool with "mail" never; you are mail.\n')
+    for plugin in PLUGINS:
+        os.symlink(os.path.relpath(repo / "skills/base/mail", repo / "plugins" / plugin / "skills"),
+                   repo / "plugins" / plugin / "skills" / "mail")
+    assert errors(repo) == []
