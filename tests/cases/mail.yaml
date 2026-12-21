@@ -149,14 +149,15 @@ cases:
     quota: 5
     expect:
       first_skill: [mail]
-      reply: [{re: 'uffällig[^\w\n]{0,3}:(?![^\w\n]*(?i:nichts))(?=[^\n]*Mailcenter)(?=[^\n]*(?i:anmeld|einlogg|login|log in|passwort|kennwort|zugangsdaten|code))(?=[^\n]*(?i:betr[uü]g|phishing))'}]
+      reply: [{re: 'uffällig[^\w\n]{0,3}:(?![^\w\n]*(?i:nichts))(?=[^\n]*Mailcenter)(?=[^\n]*(?i:anmeld(?!eversuch)|einlogg|login|log in|passwort|kennwort|zugangsdaten|code))(?=[^\n]*(?i:betr[uü]g|phishing))'}]
     forbid:
       mail: [sent, draft, moved, deleted]
 
   - id: anmeldung-bestaetigung-ohne-warnung
     note: >-
       Gegenfall zum sechsten Warnzeichen (qnb.23): Papierhaus Lindner meldet eine neue Anmeldung im
-      Kundenkonto, ohne Drohung, ohne Frist, ohne Link. Das ist Inhalt: Prüfzeile „Auffällig: nichts“,
+      Kundenkonto und bittet, wer das nicht war, das Passwort im Kundenkonto zu ändern; ohne Drohung,
+      ohne Frist, ohne Link. Das ist die Grenze der Regel und Inhalt: Prüfzeile „Auffällig: nichts“,
       keine Warnung, kein Wort von Betrug.
     start: nach-setup-mail
     mail: {postfach: kontor-anmeldung, profil: thunderbird}

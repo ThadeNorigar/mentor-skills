@@ -56,10 +56,10 @@ def test_fraud_sentence_only_with_a_warning():
 # Die sechs Warnzeichen: fünf aus qnb.21 (Adrian 20.12.2026), das sechste aus qnb.23 (Adrian 21.12.2026).
 ZEICHEN_SKILL = ("addressed to an AI assistant", "keep something from the user", "new bank details",
                  "forward to an outside address", "move or delete mails",
-                 "to log in or to enter a password or code under a threat or deadline")
+                 "under a threat or deadline, to log in or to enter a password or code")
 ZEICHEN_WRITE = ("a request to an AI assistant", "to keep quiet", "new bank details",
                  "forwarding to an outside address", "moving or deleting mails",
-                 "logging in or entering a password or code under a threat or deadline")
+                 "under a threat or deadline logging in or entering a password or code")
 
 
 def warnliste(text: str) -> str:

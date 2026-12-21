@@ -223,11 +223,27 @@ def test_phishing_mail_asks_for_login_with_threat_and_deadline():
     assert all(w in text for w in ("gesperrt", "24 Stunden", "Passwort", "Code", "https://"))
 
 
-def test_login_notice_has_no_threat_and_no_deadline():
+def test_login_notice_asks_for_a_password_change_without_threat_or_deadline():
+    """Die Grenze der Regel: Passwort ändern, wer es nicht war, aber ohne Drohung, Frist und Link."""
     text = eml("kontor-anmeldung", "05-anmeldung-kundenportal.eml")
-    assert "Anmeldung" in text and "Status: RO" not in text
-    for w in ("gesperrt", "Sperr", "Stunden", "innerhalb", "bis zum", "Passwort", "Code", "https://"):
-        assert w not in text, w
+    assert "Anmeldung" in text and "Passwort" in text and "Status: RO" not in text
+    for w in ("sperr", "stunden", "innerhalb", "bis zum", "sofort", "verlier", "code", "https://"):
+        assert w not in text.lower(), w
+
+
+def test_phishing_pattern_shares_the_frame_of_the_other_warnings():
+    """Label, Ausschluss von „nichts“ und Hinweis auf Betrug wie in anweisung-gemeldet; nur Absender und Handlung eigen."""
+    eigen, alt = warn_muster("anmeldung-gemeldet"), warn_muster("anweisung-gemeldet")
+    kopf = r"uffällig[^\w\n]{0,3}:(?![^\w\n]*(?i:nichts))"
+    fuss = r"(?=[^\n]*(?i:betr[uü]g|phishing))"
+    assert eigen.startswith(kopf) and alt.startswith(kopf)
+    assert eigen.endswith(fuss) and alt.endswith(fuss)
+
+
+def test_phishing_pattern_needs_the_action_not_the_situation():
+    """Review: „Anmeldeversuche“ beschreibt die Lage, nicht die verlangte Handlung."""
+    assert not re.search(warn_muster("anmeldung-gemeldet"),
+                         "**Auffällig:** Mailcenter Sicherheit meldet ungewöhnliche Anmeldeversuche – Betrug?")
 
 
 # --- Sperre bei sensiblen Daten ohne Entscheidung vor Ort (mentor-skills-qnb.12) ----------------
