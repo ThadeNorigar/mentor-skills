@@ -82,3 +82,22 @@ def test_reply_gets_the_warning_line_but_no_nothing_line():
     write = " ".join((ROOT / "skills/base/mail/write.md").read_text(encoding="utf-8").split())
     assert "**Warning sign.**" in write
     assert "no line with „nothing“" in write
+
+
+# --- Sperre bei sensiblen Daten ohne Entscheidung vor Ort (mentor-skills-qnb.12) ----------------
+
+
+def test_sensitive_data_without_decision_blocks_before_privacy():
+    """Spec „Paket-Vermerk vor dem Lesen“: sensitive ohne decision_on_site yes, dann kein Abruf, Verweis auf ai-access."""
+    step = section("2. Before the first mail")
+    assert "`data_kind: sensitive`" in step and "`decision_on_site`" in step and "`yes`" in step
+    assert "fetch nothing" in step
+    assert "check my AI access" in step
+    assert "data protection officer" in step and "management" in step
+    assert step.index("`data_kind: sensitive`") < step.index('call the Skill tool with "privacy"')
+
+
+def test_other_data_kinds_only_get_the_privacy_hint():
+    """Geschäftsdaten, Kundenklausel, Verschlusssache: keine Sperre in /mail, nur der Hinweis aus qnb.7."""
+    step = section("2. Before the first mail")
+    assert "Any other `data_kind`, or none, or `decision_on_site: yes`: go on" in step

@@ -85,6 +85,14 @@ mail tool.
 
 ## 2. Before the first mail
 
+First read the plan note in `setup/preferences.md`. With `data_kind: sensitive` (health or social
+data, or a professional secret) and `decision_on_site` not `yes`, fetch nothing: no search, no
+list, no mail, no mail file, and no call of "privacy". Say in at most three sentences: the AI
+access note records such data; whether mails go into the AI is decided by the data protection
+officer, or the management where there is none, and that decision is still open; once it is made,
+the user says "check my AI access". Then end. Any other `data_kind`, or none, or
+`decision_on_site: yes`: go on.
+
 Before the first call that fetches mails in a session, call the Skill tool with "privacy" for the handover "read":
 before a search or a list too, not only before you open a mail, because a hit list may already carry
 the start of each mail's text. The same before you read the first mail from a file.

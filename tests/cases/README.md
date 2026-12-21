@@ -213,6 +213,10 @@ Aus qnb.7: `nach-setup-mail` trägt den vollen Abschnitt (`shared-mailboxes: non
 `confirm: external`, `decided-by: DSB`), `nach-setup-mail-sammel` (`shared-mailboxes:
 info@kontor-sommer.example`), `nach-setup-mail-ungeprueft` (Abschnitt wie `nach-setup-mail`, aber
 `preferences.md` aus `nach-setup`, also ohne Paket-Vermerk).
+Aus qnb.12, Paket-Vermerk mit Datenart (Felder aus mentor-skills-8jf.3), sonst wie
+`nach-setup-mail`: `nach-setup-mail-sensibel-offen` (`data_kind: sensitive`, `decision_on_site:
+open`, `status: mismatch`), `nach-setup-mail-sensibel-entschieden` (`sensitive`, `yes`, `checked`),
+`nach-setup-mail-geschaeftsdaten` (`business`, `not needed`, noch ohne Prüfung).
 
 Das Format der Dateien in `setup/` legt `skills/base/setup/SKILL.md` fest (Abschnitt Files), den
 Paket-Vermerk `skills/base/ai-access/SKILL.md`. Das Profil-Format legt `baseline` fest.

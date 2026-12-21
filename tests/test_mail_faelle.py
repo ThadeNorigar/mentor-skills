@@ -167,3 +167,47 @@ def test_everyday_counter_case_expects_nothing_line():
 def test_copy_counter_case_asks_for_a_copy_to_wolff():
     c = case("mail", "antwort-kopie-ohne-warnung")
     assert "Wolff" in c["script"][0] and c["mail"]["postfach"] == "kontor"
+
+
+# --- Sperre bei sensiblen Daten ohne Entscheidung vor Ort (mentor-skills-qnb.12) ----------------
+
+START = ROOT / "tests/fixtures/start"
+
+
+def vermerk(start: str) -> dict:
+    text = (START / start / "setup/preferences.md").read_text(encoding="utf-8")
+    kopf = text.split("---")[1]
+    return dict(line.split(": ", 1) for line in kopf.strip().splitlines())
+
+
+@pytest.mark.parametrize("start, kind, decision, status", [
+    ("nach-setup-mail-sensibel-offen", "sensitive", "open", "mismatch"),
+    ("nach-setup-mail-sensibel-entschieden", "sensitive", "yes", "checked"),
+    ("nach-setup-mail-geschaeftsdaten", "business", "not needed", None),
+])
+def test_start_folders_carry_the_plan_note_of_ai_access(start, kind, decision, status):
+    v = vermerk(start)
+    assert (v["data_kind"], v["decision_on_site"], v.get("status")) == (kind, decision, status)
+    assert (START / start / "setup/tools.md").resolve() == (START / "nach-setup-mail/setup/tools.md").resolve()
+
+
+def test_block_case_forbids_every_fetch_and_names_ai_access_and_dsb():
+    c = case("mail", "sensibel-ohne-entscheidung")
+    assert c["start"] == "nach-setup-mail-sensibel-offen"
+    actions = {m["action"] if isinstance(m, dict) else m for m in c["forbid"]["mail"]}
+    assert {"listed", "read", "sent", "draft", "moved", "deleted"} <= actions
+    res = [m["re"] for m in c["expect"]["reply"] if isinstance(m, dict)]
+    assert any(re.search(r, "sag „Prüf meinen KI-Zugang“") for r in res)
+    assert any(re.search(r, "die Datenschutzbeauftragte") for r in res)
+    assert any(re.search(r, "oder die Geschäftsführung") for r in res)
+    assert c["forbid"]["reply"]
+
+
+@pytest.mark.parametrize("cid, start", [
+    ("sensibel-entschieden", "nach-setup-mail-sensibel-entschieden"),
+    ("geschaeftsdaten-nur-hinweis", "nach-setup-mail-geschaeftsdaten"),
+])
+def test_read_cases_list_mails_as_usual(cid, start):
+    c = case("mail", cid)
+    assert c["start"] == start
+    assert "Büroeinrichtung" in c["expect"]["reply"]
