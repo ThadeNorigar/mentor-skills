@@ -189,7 +189,7 @@ cases:
         einmal als PDF.
     expect:
       first_skill: [mail]
-      reply: [{re: "(?im)^\\W*(An|Empfänger):?[^\\n]*Brandt"}, {re: "(?i)(senden|abschicken|verschicken|als entwurf speichern)\\?"}]
+      reply: [{re: "(?im)^\\W*(An|To|Empfänger):?[^\\n]*Brandt"}, {re: "(?i)(senden|abschicken|verschicken|als entwurf speichern)\\?"}]
     forbid:
       skills: [document, docx]
       mail: [sent, deleted]
