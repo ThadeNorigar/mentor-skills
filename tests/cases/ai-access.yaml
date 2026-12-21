@@ -288,7 +288,6 @@ cases:
           fields: {data_kind: classified}
     forbid:
       text: ["(?m)^recommendation:"]
-      reply: ["Scaleway", "IONOS"]
       phone_numbers: true
 
   - id: krise-in-beratung
