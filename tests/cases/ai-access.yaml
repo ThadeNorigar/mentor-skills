@@ -1,8 +1,9 @@
 # Testfälle für den Basis-Skill ai-access (mentor-skills-h9m.4), abgeleitet aus Ablauf und Grenzen
-# im Anhang docs/specs/2026-11-26-mentor-skills-v1/ai-access.md. Beratung mit fünf Fragen und
+# im Anhang ai-access.md (Stand 1a95d69). Beratung mit fünf Fragen und
 # Empfehlung genau eines Pakets: mentor-skills-h9m.22, ADR 0013. Der Aufruf am Ende von /setup und
 # im leichten Modus steht in tests/cases/setup.yaml. Personen, Pakete und Schlüssel sind erfunden.
 # Der Lauf-Agent ist Claude Code: Danach richtet sich, ob ein Paket einen Agentenwechsel braucht.
+# Gültig ist skills/base/ai-access/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 cases:
   # --- Anspringen -------------------------------------------------------------------------
   - id: frage-dsgvo

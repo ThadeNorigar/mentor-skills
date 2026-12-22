@@ -91,7 +91,7 @@ die Datenart die rechtliche Untergrenze darunter.
 
 ## Implementation Decisions
 
-**Grundsatz: Durchsetzung vor Regeltext** (ADR 0017, Ticket 1).
+**Grundsatz: Durchsetzung vor Regeltext** ([ADR 0017](../adr/0017-durchsetzung-vor-regeltext.md), Ticket 1).
 
 - `rules.yaml` ist die einzige Quelle. Jede Regel hat ein Pflichtfeld `durchsetzung`
   (`gateway`, `sperre`, `hook`, `regel`). Eine Regel mit `regel` braucht das Feld `warum`, sonst

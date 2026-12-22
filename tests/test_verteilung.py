@@ -50,4 +50,3 @@ def test_npx_skills_lists_each_skill_once(tmp_path):
     assert {n: c for n, c in counts.items() if c != 1} == {}
     assert ENTRIES <= set(counts), f"Einstiege fehlen: {ENTRIES - set(counts)}"
     assert set(counts) == expected_skills(ROOT)
-    assert len(counts) == 18

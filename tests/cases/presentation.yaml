@@ -1,7 +1,8 @@
-# Testfälle für presentation (mentor-skills-h9m.5), aus Anhang presentation.md (Ablauf, Ablage,
+# Testfälle für presentation (mentor-skills-h9m.5), aus Anhang presentation.md (Stand 1a95d69; Ablauf, Ablage,
 # Grenzen). Die Platzhalter pptx, docx, pdf, xlsx tragen die Original-description von
 # anthropics/skills: Sie messen, dass presentation vor pptx greift. Arbeitsdateien aus
 # tests/fixtures/add/arbeit. Personen und Zahlen sind erfunden.
+# Gültig ist skills/assistant/presentation/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 skills:
   - skills/base/privacy
   - skills/base/escalation

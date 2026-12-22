@@ -1,6 +1,6 @@
 # 0001 Zwei Plugins aus einem Repo, gemeinsame Basis
 
-**Status:** angenommen, 17.11.2026 (Adrian)
+**Status:** angenommen, 17.11.2026 (Adrian). Ergänzt 22.12.2026: drittes Plugin `mentor-skills-guardrails` mit derselben Basis (ADR 0017, mentor-skills-q62.1).
 
 ## Kontext
 

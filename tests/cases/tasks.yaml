@@ -1,7 +1,8 @@
-# Testfälle für tasks (mentor-skills-h9m.6), aus Anhang tasks.md, Abschnitt 8 und Grenzen.
+# Testfälle für tasks (mentor-skills-h9m.6), aus Anhang tasks.md (Stand 1a95d69), Abschnitt 8 und Grenzen.
 # Board aus tests/fixtures/add/board: WIP-Limit 3 in In Progress (voll), eine Karte in Obsidian von
 # Todo nach In Progress gezogen (Lieferantenaudit), eine blockierte, eine überfällige, zwei
 # Müller-Karten, eine seit gut zwei Monaten erledigte Karte (Archiv). Personen erfunden.
+# Gültig ist skills/assistant/tasks/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 skills:
   - skills/base/privacy
   - skills/base/escalation

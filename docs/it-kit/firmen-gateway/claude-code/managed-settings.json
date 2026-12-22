@@ -1,0 +1,49 @@
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://ki-gateway.firma.example",
+    "ANTHROPIC_MODEL": "claude-sonnet",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-sonnet",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+  },
+  "allowedProviders": ["customEndpoint"],
+  "apiKeyHelper": "/usr/local/bin/ki-schluessel",
+  "allowManagedHooksOnly": true,
+  "allowManagedPermissionRulesOnly": true,
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "deny": [
+      "Bash(rm -r*)",
+      "Bash(rm -R*)",
+      "Bash(rm -fr*)",
+      "Bash(rm -fR*)",
+      "Bash(rm * -r*)",
+      "Bash(rm * -R*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push * +*)",
+      "Bash(git commit --no-verify*)",
+      "Bash(git commit * --no-verify*)",
+      "Bash(git commit -n*)",
+      "Bash(git commit * -n*)",
+      "Bash(git -c core.hooksPath*)",
+      "Bash(git config * core.hooksPath*)",
+      "Bash(docker volume rm *)",
+      "Bash(docker volume prune*)",
+      "Bash(docker system prune *)",
+      "Bash(docker compose down -v*)",
+      "Bash(docker compose down * -v*)",
+      "Bash(docker compose down --volumes*)",
+      "Bash(docker compose down * --volumes*)",
+      "Bash(*ki-schluessel*)",
+      "Read(//**/.env)",
+      "Read(//**/.env.*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.config/ki-gateway/**)",
+      "Edit(//etc/claude-code/**)",
+      "Edit(//Library/Application Support/ClaudeCode/**)",
+      "Edit(//etc/git-hooks/**)"
+    ]
+  }
+}

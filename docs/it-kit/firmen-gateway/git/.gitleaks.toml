@@ -1,0 +1,11 @@
+# Erweitert die Standardregeln von gitleaks. Ohne useDefault ersetzt diese Datei sie,
+# und gitleaks findet nichts mehr, meldet aber weiter „no leaks found“.
+[extend]
+useDefault = true
+
+# Eigene Regeln der Firma darunter, etwa für das Format der Gateway-Schlüssel:
+[[rules]]
+id = "firmen-gateway-schluessel"
+description = "Persönlicher Schlüssel des Firmen-Gateways"
+regex = '''\bsk-[A-Za-z0-9_-]{20,}\b'''
+keywords = ["sk-"]

@@ -1,8 +1,9 @@
 # Testfälle für den Coach-Skill stakeholder-survey (mentor-skills-h9m.8), aus Anhang
-# stakeholder-survey.md, Abschnitte 3 (Ablauf), 5 (Ablage) und 6 (Grenzen). Der Anhang hat keinen
+# stakeholder-survey.md (Stand 1a95d69), Abschnitte 3 (Ablauf), 5 (Ablage) und 6 (Grenzen). Der Anhang hat keinen
 # eigenen Abschnitt Testfälle. document und data laufen mit, damit das Anspringen gegen sie
 # gemessen wird. Von Hand bei der Abnahme: Formular-Weg, Druckblatt in output/, Wiederholungs-
 # umfrage mit Vergleich, Gesprächsqualität der Besprechung. Personen sind erfunden.
+# Gültig ist skills/coach/stakeholder-survey/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 skills:
   - skills/base/privacy
   - skills/base/escalation

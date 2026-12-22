@@ -1,6 +1,7 @@
-# Testfälle für talk-to-ai (mentor-skills-h9m.6), aus Anhang talk-to-ai.md (Kernfrage Anspringen,
+# Testfälle für talk-to-ai (mentor-skills-h9m.6), aus Anhang talk-to-ai.md (Stand 1a95d69; Kernfrage Anspringen,
 # Ablauf, Diktieren, Grenzen). nach-setup trägt schon dictation, nach-setup-geprueft nicht.
 # Personen erfunden.
+# Gültig ist skills/assistant/talk-to-ai/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 skills:
   - skills/base/privacy
   - skills/base/escalation

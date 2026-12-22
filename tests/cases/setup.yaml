@@ -1,7 +1,8 @@
 # Testfälle für den Einstieg /setup (mentor-skills-h9m.4), abgeleitet aus Ablauf und Grenzen im
-# Anhang docs/specs/2026-11-26-mentor-skills-v1/setup.md. Ohne Bash kann der Agent im Lauf keine
+# Anhang setup.md (Stand 1a95d69). Ohne Bash kann der Agent im Lauf keine
 # fremden Skills installieren; geprüft wird darum nur das Angebot, nicht die Installation.
 # Personen und Daten sind erfunden.
+# Gültig ist skills/base/setup/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 cases:
   # --- Sperre -----------------------------------------------------------------------------
   - id: kein-selbststart

@@ -17,6 +17,10 @@ oder sagen, was sie brauchen („Werte mir diese Tabelle aus“).
 - Passt ein Satz zu beiden Bereichen („Morgen habe ich ein schwieriges Gespräch“), fragt der Agent
   kurz nach: vorbereiten oder üben. Beides übernimmt `role-play`: auf Wunsch zuerst ein kurzer
   Gesprächsleitfaden, dann das Spiel (ergänzt 26.11.2026, mentor-skills-nm6.35).
+- Vierter Einstieg ist `/guardrails` im eigenen Plugin `mentor-skills-guardrails` (Leitplanken):
+  Die Führungskraft sieht dort den Stand ihres Regelpakets und den nächsten Schritt; `team-rules`,
+  `model-register`, `rollout` und `audit` springen dahinter von selbst an (ergänzt 22.12.2026,
+  mentor-skills-q62.1, ADR 0017).
 - Der Wegweiser `/ask-mentor` aus ADR 0008 entfällt als eigener Einstieg; `/assistent` und `/coach`
   übernehmen seine Rolle in ihrem Bereich.
 
