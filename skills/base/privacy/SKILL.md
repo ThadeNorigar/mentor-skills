@@ -51,14 +51,16 @@ read (`mail` before a new mail) also calls you; for it only this check applies, 
   at most two sentences that no AI access from the list is suitable for such data and that the
   user's IT decides what may be used. Then end.
 - **`data_kind: sensitive`** (health or social data, or a professional secret) with
-  `decision_on_site` not `yes`: read nothing, no file, no search, no list, no mail. This holds for
-  every request that would read: a summary, a reply, a forward, sorting, the sent check. Say in at
-  most three sentences: the AI access note records such data; whether they go into the AI is
-  decided by the data protection officer, or the management where there is none, and that decision
-  is still open; once it is made, the user says "check my AI access". Then end; only work that needs
-  nothing read goes on, such as a new mail. A caller with nothing to read goes on silently.
-- **Any other `data_kind`, or none, or `decision_on_site: yes`:** no block; go on with steps 1
-  and 2 below, the hint included: `data_kind` and `decision_on_site` never replace `status: checked`.
+  `decision_on_site` not `yes`: a caller with nothing to read goes on, and you say nothing. Every
+  other caller reads nothing, no file, no search, no list, no mail. This holds for every request
+  that would read: a summary, a reply, a forward, sorting, the sent check. Say in at most three
+  sentences: the AI access note records such data; whether they go into the AI is decided by the
+  data protection officer, or the management where there is none, and that decision is still open;
+  once it is made, the user says "check my AI access". Then end; only work that needs nothing read
+  goes on, such as a new mail.
+- **Any other `data_kind` (`business`, `customer-clause`), none, or `sensitive` with
+  `decision_on_site: yes`:** no block; go on with steps 1 and 2 below, the hint included:
+  `data_kind` and `decision_on_site` never replace `status: checked`.
 
 1. **Plan note present** (`status: checked` in `setup/preferences.md`, or the copy-block line in
    light mode): stay silent and let the calling skill go on.

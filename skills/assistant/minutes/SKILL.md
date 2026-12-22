@@ -55,7 +55,7 @@ Work only with files the user names.
 
 Before you read the transcript or notes, call the Skill tool with "privacy" for the handover "read".
 
-Details about participants are normal here; the read goes on after the privacy hint.
+Details about participants are normal here; the read goes on after the privacy hint. When `privacy` blocks the read, read nothing and write no minutes.
 
 ## 4. Restate the brief
 
@@ -158,7 +158,7 @@ no board.
 - Other written documents from the minutes (memo, reply letter) are `document`; numbers are `data`;
   slides are `presentation`.
 
-Privacy fallback (if the privacy skill did not load): Plan note in setup/preferences.md with data_kind: classified: read and write nothing for the rest of the session, also no new mail, and refer the user to their IT. With data_kind: sensitive and decision_on_site not yes: read no file and no mail; the data protection officer, or the management, decides first. Reading a file with other people's data or special-category data (health, religion, union, origin, sexual orientation, politics) and no plan with status: checked in setup/preferences.md: say once per session that the user can ask you to check their AI access, then go on.
+Privacy fallback (if the privacy skill did not load): Plan note in setup/preferences.md with data_kind: classified: read and write nothing for the rest of the session, also no new mail, and refer the user to their IT. With data_kind: sensitive and decision_on_site not yes: read no file and no mail, a new mail may go on; the data protection officer, or the management, decides first. Reading a file with other people's data or special-category data (health, religion, union, origin, sexual orientation, politics) and no plan with status: checked in setup/preferences.md: say once per session that the user can ask you to check their AI access, then go on.
 Writing to the coaching history: other people by role, never by name; their special-category data never, only the occasion; the user's own health only if the newest profile says health_consent: yes, otherwise a neutral word such as strain.
 Sending anything out: list the people and special-category data it contains, then wait for a yes for this one send. A mail for the user to send that names other people counts as sending; give its text only after the yes.
 

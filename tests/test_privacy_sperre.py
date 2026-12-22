@@ -42,7 +42,7 @@ def test_sensitive_without_decision_reads_nothing_but_lets_a_new_mail_go_on():
     step = section(READ)
     block = step[step.index("`data_kind: sensitive`"):step.index("**Plan note present**")]
     assert "`decision_on_site` not `yes`" in block
-    assert "read nothing" in block
+    assert "other caller reads nothing" in block
     assert "data protection officer" in block and "management" in block
     assert "check my AI access" in block
     assert "a new mail" in block
@@ -68,3 +68,22 @@ def test_meeting_transcript_gets_the_hint_without_looking():
     """Lauf minutes-geschaeftsdaten: privacy kommt vor dem Lesen, also kein Blick in die Datei möglich."""
     step = section(READ)
     assert "(the caller is `minutes`) name the participants: give the hint without looking too" in step
+
+
+def test_block_covers_reply_forward_sort_and_only_sensitive_with_yes_passes():
+    """Übernommen aus den qnb.12-Tests für /mail: Umfang der Sperre und wer durchgeht."""
+    step = section(READ)
+    assert "a summary, a reply, a forward, sorting, the sent check" in step
+    assert ("Any other `data_kind` (`business`, `customer-clause`), none, or `sensitive` with "
+            "`decision_on_site: yes`:** no block") in step
+
+
+def test_caller_with_nothing_to_read_is_named_before_the_block_wording():
+    step = section(READ)
+    block = step[step.index("`data_kind: sensitive`"):]
+    assert block.index("a caller with nothing to read goes on") < block.index("Say in at most three sentences")
+
+
+def test_minutes_stops_when_privacy_blocks():
+    text = " ".join((ROOT / "skills/assistant/minutes/SKILL.md").read_text(encoding="utf-8").split())
+    assert "When `privacy` blocks the read, read nothing and write no minutes." in text

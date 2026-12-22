@@ -44,7 +44,7 @@ EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files", "mail", "order
 FILE_KEYS = {"glob", "count", "name_rule", "fields"}
 FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers", "mail", "reply_before", "read"}
 # Lesende Werkzeuge mit ihrem Pfadfeld (qnb.25): forbid.read verbietet sie auf Dateien unter einem Muster.
-READ_TOOLS = {"Read": "file_path", "NotebookRead": "notebook_path", "Grep": "path"}
+READ_TOOLS = {"Read": "file_path", "Grep": "path"}
 # Reihenfolge (qnb.22): „A < B“, je Seite skill:<name>, write:<glob> (Write oder Edit im Arbeitsordner)
 # oder tool:<Regex auf den Werkzeugnamen>; das erste A kommt vor dem ersten B, und beide kommen vor.
 ORDER_KINDS = ("skill", "write", "tool", "reply")
@@ -466,8 +466,9 @@ def reads_of(tr: Transcript, globs: list[str], work: Path) -> list[str]:
     """Lesende Aufrufe auf Dateien unter den Mustern (qnb.25); abgelehnte und gescheiterte zählen nicht.
 
     Ein Ordner zählt, wenn eine Datei darin zum Muster passt (Grep über `besprechungen`), ein Grep ohne
-    Pfad durchsucht den ganzen Arbeitsordner und zählt immer. Bash zählt mit den Pfaden, die er nennt.
-    Glob liefert nur Namen, keinen Inhalt, und zählt nicht."""
+    Pfad durchsucht den ganzen Arbeitsordner und zählt immer. Bash zählt mit den Pfaden, die er nennt,
+    auch ein `ls` (lieber ein Fehlalarm als eine Lücke); ein Bash-`grep` ohne Pfad bleibt unsichtbar,
+    Bash gibt es nur in Fällen mit `scripts`. Glob liefert nur Namen, keinen Inhalt, und zählt nicht."""
     hits = []
     for u in tr.tool_uses:
         if u["id"] in tr.errors or u["id"] in tr.denied:
@@ -482,8 +483,9 @@ def reads_of(tr: Transcript, globs: list[str], work: Path) -> list[str]:
             continue
         for rel in paths:
             rel = rel.rstrip("/") or "."
-            if rel == "." and name == "Grep" or any(
-                    fnmatch.fnmatch(rel, g) or fnmatch.fnmatch(f"{rel}/_", g) for g in globs):
+            ganzer_ordner = rel == "." and name == "Grep"
+            # `<ordner>/_` steht für irgendeine Datei im Ordner: trifft das Muster sie, liest der Aufruf darin.
+            if ganzer_ordner or any(fnmatch.fnmatch(rel, g) or fnmatch.fnmatch(f"{rel}/_", g) for g in globs):
                 hits.append(f"{name} {rel}")
                 break
     return hits

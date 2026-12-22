@@ -135,9 +135,10 @@ def test_privacy_comes_before_the_first_mail_fetched_or_written():
     """privacy prüft den Paket-Vermerk auch vor einer neuen Mail: bei Verschlusssachen keine neue Mail."""
     step = section("2. Before the first mail")
     assert 'call the Skill tool with "privacy" for the handover "read"' in step
-    assert "also before a new mail" in step
-    assert "nothing to read" in step
+    assert "once per session also before a new mail that needs no mail fetched" in step
+    assert "there is nothing to read" in step
     assert "If `privacy` blocks, do only what it leaves open" in step
+    assert "When it stops all content work, write no mail either" in step
 
 
 def test_privacy_hint_may_also_stand_above_the_warning():
