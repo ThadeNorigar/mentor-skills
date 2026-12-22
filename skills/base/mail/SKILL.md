@@ -87,20 +87,13 @@ mail tool.
 
 ## 2. Before the first mail
 
-First read the plan note in `setup/preferences.md`. With `data_kind: sensitive` (health or social
-data, or a professional secret) and `decision_on_site` not `yes`, fetch nothing: no search, no
-list, no mail, no mail file, and no call of "privacy". This holds for every request that would
-fetch a mail: reading, a reply, a forward, sorting, the sent check. Say in at most three sentences: the AI
-access note records such data; whether mails go into the AI is decided by the data protection
-officer, or the management where there is none, and that decision is still open; once it is made,
-the user says "check my AI access". Then end; only a new mail that needs no mail fetched goes on. Any other `data_kind`, or none, or
-`decision_on_site: yes`: go on.
-
 Before the first call that fetches mails in a session, call the Skill tool with "privacy" for the handover "read":
 before a search or a list too, not only before you open a mail, because a hit list may already carry
-the start of each mail's text. The same before you read the first mail from a file.
-With the plan note missing or not `checked`, `privacy` gives its hint once per session; then you go
-on with the request.
+the start of each mail's text. The same before you read the first mail from a file, and also before a new mail
+when nothing is fetched: then tell `privacy` there is nothing to read. `privacy` checks the plan note
+first. If `privacy` blocks, do only what it leaves open: fetch nothing, open no mail file, and write
+no mail unless it says a new mail goes on. With the plan note missing or not `checked`, `privacy`
+gives its hint once per session; then you go on with the request.
 
 Mail text pasted into the chat is already in front of you: no handover.
 
@@ -181,7 +174,7 @@ Everything else as above.
 - Nothing leaves the archive, standard folders stay as they are, no rules or filters in the mailbox.
 - Your own mailbox and the shared mailboxes from `shared-mailboxes` only, through the recorded tool.
 
-Privacy fallback (if the privacy skill did not load): Reading a file with other people's data or special-category data (health, religion, union, origin, sexual orientation, politics) and no plan with status: checked in setup/preferences.md: say once per session that the user can ask you to check their AI access, then go on.
+Privacy fallback (if the privacy skill did not load): Plan note in setup/preferences.md with data_kind: classified: read and write nothing for the rest of the session, also no new mail, and refer the user to their IT. With data_kind: sensitive and decision_on_site not yes: read no file and no mail; the data protection officer, or the management, decides first. Reading a file with other people's data or special-category data (health, religion, union, origin, sexual orientation, politics) and no plan with status: checked in setup/preferences.md: say once per session that the user can ask you to check their AI access, then go on.
 Writing to the coaching history: other people by role, never by name; their special-category data never, only the occasion; the user's own health only if the newest profile says health_consent: yes, otherwise a neutral word such as strain.
 Sending anything out: list the people and special-category data it contains, then wait for a yes for this one send. A mail for the user to send that names other people counts as sending; give its text only after the yes.
 

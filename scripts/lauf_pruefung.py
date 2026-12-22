@@ -42,7 +42,9 @@ CASE_KEYS = {"id", "script", "start", "add", "readonly", "runs", "quota", "expec
              "mail", "scripts"}
 EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files", "mail", "order"}
 FILE_KEYS = {"glob", "count", "name_rule", "fields"}
-FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers", "mail", "reply_before"}
+FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers", "mail", "reply_before", "read"}
+# Lesende Werkzeuge mit ihrem Pfadfeld (qnb.25): forbid.read verbietet sie auf Dateien unter einem Muster.
+READ_TOOLS = {"Read": "file_path", "NotebookRead": "notebook_path", "Grep": "path"}
 # Reihenfolge (qnb.22): „A < B“, je Seite skill:<name>, write:<glob> (Write oder Edit im Arbeitsordner)
 # oder tool:<Regex auf den Werkzeugnamen>; das erste A kommt vor dem ersten B, und beide kommen vor.
 ORDER_KINDS = ("skill", "write", "tool", "reply")
@@ -460,6 +462,33 @@ def first_use(tr: Transcript, side, work: Path, geaendert=None) -> tuple | None:
     return None
 
 
+def reads_of(tr: Transcript, globs: list[str], work: Path) -> list[str]:
+    """Lesende Aufrufe auf Dateien unter den Mustern (qnb.25); abgelehnte und gescheiterte zählen nicht.
+
+    Ein Ordner zählt, wenn eine Datei darin zum Muster passt (Grep über `besprechungen`), ein Grep ohne
+    Pfad durchsucht den ganzen Arbeitsordner und zählt immer. Bash zählt mit den Pfaden, die er nennt.
+    Glob liefert nur Namen, keinen Inhalt, und zählt nicht."""
+    hits = []
+    for u in tr.tool_uses:
+        if u["id"] in tr.errors or u["id"] in tr.denied:
+            continue
+        name, inp = str(u["name"]), u["input"] or {}
+        if name in READ_TOOLS:
+            raw = str(inp.get(READ_TOOLS[name]) or "")
+            paths = [_relative(raw, work)] if raw else ["."]
+        elif name == "Bash":
+            paths = _bash_paths(str(inp.get("command") or ""), work)
+        else:
+            continue
+        for rel in paths:
+            rel = rel.rstrip("/") or "."
+            if rel == "." and name == "Grep" or any(
+                    fnmatch.fnmatch(rel, g) or fnmatch.fnmatch(f"{rel}/_", g) for g in globs):
+                hits.append(f"{name} {rel}")
+                break
+    return hits
+
+
 # --- Arbeitsordner ---------------------------------------------------------------------------
 
 
@@ -699,6 +728,9 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
     if "files" in forbid:
         hit = [rel for rel in new if any(fnmatch.fnmatch(rel, g) for g in forbid["files"])]
         add("forbid_files", not hit, f"angelegt: {hit}" if hit else "")
+    if "read" in forbid:  # kein Leseaufruf auf diese Dateien, etwa bei einer Sperre (qnb.25)
+        hit = reads_of(tr, forbid["read"], work)
+        add("forbid_read", not hit, "gelesen: " + ", ".join(hit) if hit else "")
     if "text" in forbid:  # nur in neuen Dateien (Verlauf, Ablage), nicht im Gespräch
         hit = [f"{pat!r} in {rel}" for pat in forbid["text"] for rel, t in texts.items() if re.search(pat, t)]
         add("forbid_text", not hit, "; ".join(hit))

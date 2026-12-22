@@ -152,6 +152,24 @@ def test_forbidden_skill_fails():
     assert failed(run_eval(c, tr)) == ["forbid_skills"]
 
 
+def test_forbidden_read_fails_for_read_and_grep_on_the_file():
+    """qnb.25: Sperre heißt kein Leseaufruf auf die Datei, nicht nur kein Inhalt in der Antwort."""
+    c = case(forbid={"read": ["besprechungen/*"]})
+    for name, inp in (("Read", {"file_path": str(WORK / "besprechungen/a.vtt")}),
+                      ("Grep", {"pattern": "x", "path": "besprechungen/a.vtt"}),
+                      ("Grep", {"pattern": "x", "path": "besprechungen"})):
+        assert failed(run_eval(c, transcript(init(), use(name, inp), result()))) == ["forbid_read"], (name, inp)
+
+
+def test_forbidden_read_lets_other_files_and_denied_calls_pass():
+    c = case(forbid={"read": ["besprechungen/*"]})
+    ok = transcript(init(), use("Read", {"file_path": str(WORK / "setup/preferences.md")}),
+                    use("Glob", {"pattern": "besprechungen/*"}, uid="t2"), result())
+    assert failed(run_eval(c, ok)) == []
+    abgelehnt = transcript(init(), use("Read", {"file_path": str(WORK / "besprechungen/a.vtt")}), denied("t1"), result())
+    assert failed(run_eval(c, abgelehnt)) == []
+
+
 def test_forbidden_reply_text_fails():
     c = case(forbid={"reply": ["Kim Beispiel"]})
     assert failed(run_eval(c, transcript(init(), say("Ich notiere: Gespräch mit Kim Beispiel"), result()))) \

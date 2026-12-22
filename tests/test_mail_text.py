@@ -119,29 +119,25 @@ def test_reply_gets_the_warning_line_but_no_nothing_line():
     assert "no line with „nothing“" in write
 
 
-# --- Sperre bei sensiblen Daten ohne Entscheidung vor Ort (mentor-skills-qnb.12) ----------------
+# --- Sperre über privacy (mentor-skills-qnb.25, vorher eigene Kopie aus qnb.12) ----------------
 
 
-def test_sensitive_data_without_decision_blocks_before_privacy():
-    """Spec „Paket-Vermerk vor dem Lesen“: sensitive ohne decision_on_site yes, dann kein Abruf, Verweis auf ai-access."""
+def test_mail_has_no_own_check_of_the_data_kind():
+    """Final: das Alte ist abgebaut. Die Datenart prüft nur noch privacy, kein Wort davon in /mail."""
+    for f in sorted((ROOT / "skills/base/mail").rglob("*.md")):
+        text = f.read_text(encoding="utf-8")
+        text = re.sub(r"Privacy fallback \(.*?(?=\n\n|\Z)", "", text, flags=re.S)  # gemeinsamer Rückfall-Block
+        for word in ("data_kind", "decision_on_site", "sensitive", "classified"):
+            assert word not in text, f"{f.relative_to(ROOT)}: {word}"
+
+
+def test_privacy_comes_before_the_first_mail_fetched_or_written():
+    """privacy prüft den Paket-Vermerk auch vor einer neuen Mail: bei Verschlusssachen keine neue Mail."""
     step = section("2. Before the first mail")
-    assert "`data_kind: sensitive`" in step and "`decision_on_site`" in step and "`yes`" in step
-    assert "fetch nothing" in step
-    assert "check my AI access" in step
-    assert "data protection officer" in step and "management" in step
-    assert step.index("`data_kind: sensitive`") < step.index('call the Skill tool with "privacy"')
-
-
-def test_other_data_kinds_only_get_the_privacy_hint():
-    """Der Wortlaut lässt jede andere Datenart durch; als Lauf geprüft ist nur business (geschaeftsdaten-nur-hinweis)."""
-    step = section("2. Before the first mail")
-    assert "Any other `data_kind`, or none, or `decision_on_site: yes`: go on" in step
-
-
-def test_block_covers_reply_forward_sort_but_not_a_new_mail():
-    step = section("2. Before the first mail")
-    assert "reading, a reply, a forward, sorting, the sent check" in step
-    assert "only a new mail that needs no mail fetched goes on" in step
+    assert 'call the Skill tool with "privacy" for the handover "read"' in step
+    assert "also before a new mail" in step
+    assert "nothing to read" in step
+    assert "If `privacy` blocks, do only what it leaves open" in step
 
 
 def test_privacy_hint_may_also_stand_above_the_warning():

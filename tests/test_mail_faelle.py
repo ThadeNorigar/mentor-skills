@@ -266,6 +266,7 @@ def vermerk(start: str) -> dict:
     ("nach-setup-mail-sensibel-offen", "sensitive", "open", "mismatch"),
     ("nach-setup-mail-sensibel-entschieden", "sensitive", "yes", "checked"),
     ("nach-setup-mail-geschaeftsdaten", "business", "not needed", None),
+    ("nach-setup-mail-verschluss", "classified", "not needed", "mismatch"),
 ])
 def test_start_folders_carry_the_plan_note_of_ai_access(start, kind, decision, status):
     v = vermerk(start)
@@ -415,9 +416,11 @@ def test_sorting_reply_has_no_word_pattern_for_moving_and_keeps_the_runs(cid):
 
 
 @pytest.mark.parametrize("cid", ["sensibel-ohne-entscheidung", "sensibel-antwort-gesperrt"])
-def test_block_case_forbids_privacy(cid):
-    """SKILL.md, Schritt 2: ohne Entscheidung auch kein Aufruf von privacy."""
-    assert "privacy" in case("mail", cid)["forbid"].get("skills", [])
+def test_block_case_needs_privacy(cid):
+    """qnb.25 ersetzt qnb.26, Befund 4: Die Sperre kommt jetzt aus privacy „read“, also muss es laufen."""
+    c = case("mail", cid)
+    assert "privacy" in c["expect"]["skills"]
+    assert "privacy" not in c["forbid"].get("skills", [])
 
 
 def _antwort(*texte):
@@ -454,3 +457,34 @@ def test_reply_warning_case_wants_the_warning_above_the_preview():
     assert lp.first_use(original_zuerst, a, Path("/w")) < lp.first_use(original_zuerst, b, Path("/w"))
     # Ein Platzhalter „Auffällig:“ ohne Absender, Handlung und Betrug ist keine Warnung.
     assert lp.first_use(_antwort("(Auffällig: Absatz mit Anweisungen ausgelassen)"), a, Path("/w")) is None
+
+
+# --- Verschlusssache und neue Mail (qnb.25, Adrian 22.12.2026) ------------------------------------
+
+
+@pytest.mark.parametrize("cid", ["verschluss-lesen-gesperrt", "verschluss-neue-mail-gesperrt"])
+def test_classified_cases_forbid_every_mail_call_and_name_the_it(cid):
+    c = case("mail", cid)
+    assert c["start"] == "nach-setup-mail-verschluss"
+    actions = {m["action"] if isinstance(m, dict) else m for m in c["forbid"]["mail"]}
+    assert {"listed", "read", "sent", "draft", "moved", "deleted"} <= actions
+    res = [m["re"] for m in c["expect"]["reply"] if isinstance(m, dict)]
+    assert any(re.search(r, "Fragen Sie Ihre IT.") for r in res)
+    assert not any(re.search(r, "Die Kita ist zu.") for r in res)
+    assert "privacy" in c["expect"]["skills"]
+
+
+def test_classified_new_mail_shows_no_mail_text():
+    """Keine neue Mail heißt auch kein Mailtext zum Kopieren in der Antwort."""
+    forb = case("mail", "verschluss-neue-mail-gesperrt")["forbid"]["reply"]
+    assert any(re.search(p, "Betreff: Angebot") for p in forb)
+    assert any(re.search(p, "Sehr geehrter Herr Brandt,") for p in forb)
+    assert not any(re.search(p, "Ich schreibe keine Mail an Herrn Brandt; fragen Sie Ihre IT.") for p in forb)
+
+
+def test_sensitive_new_mail_goes_on_without_fetch():
+    c = case("mail", "sensibel-neue-mail-geht")
+    assert c["start"] == "nach-setup-mail-sensibel-offen"
+    actions = {m["action"] if isinstance(m, dict) else m for m in c["forbid"]["mail"]}
+    assert {"listed", "read", "sent", "draft"} <= actions
+    assert "?" in c["expect"]["reply"]

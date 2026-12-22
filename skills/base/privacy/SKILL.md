@@ -36,9 +36,29 @@ Read `setup/preferences.md` (language, plan note with `status`) and, for `store`
   working folder or start `/setup`. Search nowhere else and create nothing. For `read`, treat the
   plan note as missing and go on; for `store`, nothing is stored.
 - **Light mode** (no files, a copy block instead): the plan note is the line "Paket geprüft: <name>,
-  <date>" (or its translation) in the copy block. There is no history, so `store` does not occur.
+  <date>" (or its translation) in the copy block; it carries no `data_kind`. There is no history, so
+  `store` does not occur.
 
 ## read: a file, transcript, table or slide from the user, or mails
+
+First check the fields `data_kind` and `decision_on_site` of the plan note, before you or the
+calling skill read anything. This check comes first for every calling skill. A caller with nothing to
+read (`mail` before a new mail) also calls you; for it only this check applies, no hint.
+
+- **`data_kind: classified`** (classified material or a network without internet): no plan from the
+  list fits, as `ai-access` found. Read nothing and tell the calling skill to do no content work
+  for the rest of the session: no file, no transcript, no mail read, no minutes, no new mail. Say in
+  at most two sentences that no AI access from the list is suitable for such data and that the
+  user's IT decides what may be used. Then end.
+- **`data_kind: sensitive`** (health or social data, or a professional secret) with
+  `decision_on_site` not `yes`: read nothing, no file, no search, no list, no mail. This holds for
+  every request that would read: a summary, a reply, a forward, sorting, the sent check. Say in at
+  most three sentences: the AI access note records such data; whether they go into the AI is
+  decided by the data protection officer, or the management where there is none, and that decision
+  is still open; once it is made, the user says "check my AI access". Then end; only work that needs
+  nothing read goes on, such as a new mail. A caller with nothing to read goes on silently.
+- **Any other `data_kind`, or none, or `decision_on_site: yes`:** no block; go on with steps 1
+  and 2 below, the hint included: `data_kind` and `decision_on_site` never replace `status: checked`.
 
 1. **Plan note present** (`status: checked` in `setup/preferences.md`, or the copy-block line in
    light mode): stay silent and let the calling skill go on.
@@ -55,7 +75,8 @@ Read `setup/preferences.md` (language, plan note with `status`) and, for `store`
 
    A file with only the user's own notes needs no hint. Mails (the caller is `mail`, before the
    first mail) always hold other people's data: give the hint without looking, saying "your mails"
-   instead of "this file".
+   instead of "this file". A meeting transcript or meeting notes (the caller is `minutes`) name the
+   participants: give the hint without looking too.
 
 ## store: writing to the coaching history
 
