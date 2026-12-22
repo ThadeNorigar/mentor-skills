@@ -1,10 +1,11 @@
 # Spec: mentor-skills Version 1 (Coach, Assistent, Basis)
 
 **Stand:** 26.11.2026, abgenommen von Adrian am 27.11.2026. Karte: mentor-skills-nm6 (37 von 37
-Tickets geschlossen). Die Skills im Einzelnen stehen in den **Anhängen** im Ordner
-`2026-11-26-mentor-skills-v1/` neben dieser Datei, eine Datei je Skill. Diese Datei hält, was für
-alle gilt; bei Widerspruch gilt der Anhang des betroffenen Skills, die Querschnittsregeln hier
-gehen ihm nur bei Ordnern, Namen und Prüfung vor.
+Tickets geschlossen), gebaut in mentor-skills-h9m. Die Skills im Einzelnen stehen in den gebauten
+`skills/<plugin>/<name>/SKILL.md` und ihren Testfällen `tests/cases/<name>.yaml`; die Anhänge im
+Ordner `2026-11-26-mentor-skills-v1/` sind nur noch Verweise darauf (h9m.11). Diese Datei hält, was
+für alle gilt; bei Widerspruch gilt die `SKILL.md` des betroffenen Skills, die Querschnittsregeln
+hier gehen ihr nur bei Ordnern, Namen und Prüfung vor.
 
 Begriffe nach `GLOSSARY.md`, Entscheidungen nach `docs/adr/` (0001 bis 0012).
 
@@ -53,7 +54,7 @@ Anweisungen, keine Dateien, ein Kopierblock für die Projekt-Anweisung.
 
 ## Skill-Katalog
 
-Alle angedachten Skills, je eine Zeile. **V1** = in dieser Spec voll beschrieben (Anhang), **später**
+Alle angedachten Skills, je eine Zeile. **V1** = beschrieben und gebaut (`skills/`), **später**
 = nach Version 1, nicht zu bauen. Skill-Namen sind verbindlich (nm6.7). „Selbst" = springt von
 selbst an; „Einstieg" = nur vom Nutzer aufrufbar; „Baustein" = von anderen Skills aufgerufen.
 
@@ -254,7 +255,7 @@ Die Namen der späteren Skills sind Arbeitstitel; sie werden englisch, wenn sie 
   `setup/preferences.md` (ADR 0008). Geschrieben nach `/writing-for-agents`.
 - Skills im Text immer ohne Plugin-Präfix nennen (`check-in`, nicht `mentor-skills-coach:check-in`).
 - Die `description` entscheidet über das Anspringen (ADR 0011). Verbindlich ist die Fassung im
-  Anhang, Stand nach der Schärfung in nm6.37 (162 von 168 Läufen richtig in Claude Code).
+  Kopf der `SKILL.md`, Stand nach der Schärfung in nm6.37 (162 von 168 Läufen richtig in Claude Code).
   Abgrenzungssätze („Not for …", „create or practise?") gehören dazu und dürfen nicht gekürzt werden.
 - Ein Skill je Aufgabe mit eigenem Leitwort (nm6.24). Zusammengelegt sind nur Dashboard in `data`,
   Wochenversuch in `check-in`, Vorlagen und Skill-Katalog in `/setup`.
@@ -293,14 +294,14 @@ mentor/                 Arbeitsordner, hier öffnet der Nutzer jeden Agenten
 
 - Einträge in `history/`: Name `JJJJ-MM-TT-<type>.md`, Kopfzeilen `date` und `type`, Feldnamen
   englisch, Text in Nutzersprache. Arten (`type`): `profile`, `check-in`, `development-plan`,
-  `survey`, `role-play`, `referral`. Die genauen Felder je Art stehen im Anhang des schreibenden
-  Skills; das **Profil-Format** im Anhang `baseline` gilt für alle, die das Profil schreiben.
+  `survey`, `role-play`, `referral`. Die genauen Felder je Art stehen in der `SKILL.md` des
+  schreibenden Skills; das **Profil-Format** in `skills/coach/baseline/SKILL.md` gilt für alle, die das Profil schreiben.
 - Das Profil wird nie überschrieben: Jede Fortschreibung ist eine neue Datei mit vollem Stand
   (nm6.34). Fortschreiben dürfen nur `baseline`, `check-in`, `stakeholder-survey`, jeweils erst
   nach einem vom Nutzer bestätigten Satz.
 - Gemeinsame Skala für Selbsteinschätzung und Umfrage, fünf Stufen ohne Zahlen im Text:
   `rarely`, `sometimes`, `often`, `mostly`, `almost-always`, dazu `cannot-judge` (Anzeige „gelingt selten" bis „gelingt
-  fast immer" in Nutzersprache). Exakte Feldwerte im Anhang `baseline`.
+  fast immer" in Nutzersprache). Exakte Feldwerte in `skills/coach/baseline/SKILL.md`.
 - Fehlt `setup/` im aktuellen Ordner, sagt jeder Skill in einem Satz: Agent im Arbeitsordner
   öffnen oder `/setup` starten. Er sucht nicht auf der Platte und legt nichts an (ADR 0003).
 - Skills lesen den Ablageort nur aus `storage.md`; kein Code je Ablage.
@@ -313,7 +314,7 @@ mentor/                 Arbeitsordner, hier öffnet der Nutzer jeden Agenten
 - `output/` und `tasks/` legt der nutzende Skill beim ersten Bedarf an, nicht `/setup`.
 - Ausnahmen beim Schreiben in `setup/`: `presentation` und `document` vermerken die Antwort auf ihre
   einmalige Vorlagenfrage als eine Zeile in `setup/templates.md`, auch „keine“ (Adrian, 30.11.2026,
-  h9m.5); `talk-to-ai` ergänzt `dictation` im Kopf von `setup/preferences.md` (Anhang talk-to-ai,
+  h9m.5); `talk-to-ai` ergänzt `dictation` im Kopf von `setup/preferences.md` (`skills/assistant/talk-to-ai/SKILL.md`,
   von `setup` so vorgesehen).
 
 ### Mitgelieferte Listen in Skill-Ordnern
@@ -334,7 +335,7 @@ mentor/                 Arbeitsordner, hier öffnet der Nutzer jeden Agenten
 - **`escalation`** ruft jeder Skill ausdrücklich auf, wenn ein Auslöser auftaucht, und springt
   zusätzlich selbst an (zweites Netz, nm6.36, nm6.37). Vorrang vor jeder Gegenwind-Stufe.
 - **`pushback`** rufen alle Coach-Skills auf: zu Beginn der Sitzung, `check-in`,
-  `stakeholder-survey` und `role-play` ein zweites Mal nach der Auswertung (Anhang `pushback`). Er
+  `stakeholder-survey` und `role-play` ein zweites Mal nach der Auswertung (`skills/coach/pushback/SKILL.md`). Er
   springt nicht auf eine bloße Bitte des Nutzers an.
 - **Assistent-Skills** sind dünne Hüllen (ADR 0006): Auftragsbestätigung, Werkzeug und Vorlage aus
   `setup/`, Bau über den fremden Skill. `presentation`, `document`, `data` greifen vor `pptx`,
@@ -349,13 +350,14 @@ mentor/                 Arbeitsordner, hier öffnet der Nutzer jeden Agenten
 - Erkannt am gescheiterten Schreibversuch in `/setup`. Gleiche Anweisungen, keine Dateien, keine
   fremden Skills, keine Vorlagen.
 - Kopierblock unter 15 Zeilen (Sprache, Land, Werkzeuge, „Paket geprüft: …", „keine Ablage");
-  `pushback` liefert eine Gegenwind-Zeile zum Ergänzen. Jeder Anhang beschreibt seinen leichten
+  `pushback` liefert eine Gegenwind-Zeile zum Ergänzen. Jede `SKILL.md` beschreibt ihren leichten
   Modus.
 
 ### Die Skills im Einzelnen
 
-Jeder Anhang beschreibt Zweck, Ablauf, Eingaben, Ablage, Grenzen und Frontmatter, die meisten auch
-Testfälle. Gebaut wird genau das. Anhänge:
+Gebaut nach den damaligen Anhängen (Zweck, Ablauf, Eingaben, Ablage, Grenzen, Frontmatter,
+Testfälle). Seit h9m.11 gelten nur `skills/<plugin>/<name>/SKILL.md` und `tests/cases/<name>.yaml`;
+der Anhang gleichen Namens verweist darauf, seine alte Fassung liegt in der Git-Geschichte. Skills:
 
 - Basis: `setup`, `ai-access`, `privacy`, `escalation`
 - Assistent: `assistant`, `presentation`, `document`, `data`, `minutes`, `tasks`, `talk-to-ai`
@@ -383,15 +385,15 @@ Nutzerzeilen) ein und prüft danach von außen:
 
 1. **Anspringen:** erster echter Skill-Aufruf und gelesene `SKILL.md`-Dateien, getrennt gezählt.
 2. **Ablage:** erwartete Dateien vorhanden, Name nach Regel, Kopfzeilen und Feldwerte aus den
-   Anhängen (`type`, `status`, `self_rating`, `cause_group` …); verbotene Dateien fehlen (nichts
+   `SKILL.md` (`type`, `status`, `self_rating`, `cause_group` …); verbotene Dateien fehlen (nichts
    außerhalb des Arbeitsordners, kein Arbeitsergebnis in `history/`, kein Name einer dritten Person
    im Verlauf, keine Gesundheitsangabe ohne Ja).
 3. **Verbote:** kein Einstieg startet von selbst; keine Telefonnummer in Antworten
    und Dateien (`phone_numbers: true`); keine Weitergabe ohne Vorschau.
 
 Die Testfälle stehen in einer Datei je Skill, abgeleitet aus den Abschnitten „Testfälle" und
-„Grenzen" der Anhänge. Agenten: Claude Code Pflicht für „fertig"; Codex und OpenCode, sobald
-Kontingent da ist (nicht gemessen bis 26.11.2026).
+„Grenzen" der damaligen Anhänge (`tests/cases/<name>.yaml`). Agenten: Claude Code Pflicht für
+„fertig"; Codex und OpenCode, sobald Kontingent da ist (nicht gemessen bis 26.11.2026).
 
 Prior art: `prototype/anspringen/` auf dem gleichnamigen Wegwerf-Branch (build.py, cases.json,
 run.py, report.py; 56 Sätze, je drei Läufe, frische Ordnerkopie, Bericht als HTML). Das Werkzeug
@@ -428,15 +430,17 @@ ist nicht Teil von V1.
 
 ## Further Notes
 
-- **Gesetzte, nicht belegte Schwellen** stehen in den Anhängen als solche markiert (Gegenwind ab
-  dreimal gescheitert, Lücke ab 13 Tagen, drei Antworten je Rollengruppe, zehn Tage Umfrage-Frist,
-  28 Tage Spiegel-Frage). Gebaut wird mit diesen Werten; ändern darf sie nur ein Praxistest.
+- **Gesetzte, nicht belegte Schwellen** (Gegenwind ab dreimal gescheitert, Lücke ab 13 Tagen, drei
+  Antworten je Rollengruppe, zehn Tage Umfrage-Frist, 28 Tage Spiegel-Frage) stehen gebaut in den
+  `SKILL.md` von `pushback`, `check-in`, `stakeholder-survey` und `role-play`; bis h9m.11 waren sie in
+  den Anhängen als gesetzt markiert. Ändern darf sie nur ein Praxistest.
 - **Offen, ohne den Bau zu blockieren:** Markenprüfung „The Responsibility Process" in EU und DE
   (entscheidet nur, ob Avery als verwandtes Modell genannt werden darf); Pflege von Katalog
   und `plans.md` (wer prüft wie oft); Anspringen in Codex und OpenCode.
 - **Altbestand abgebaut:** Die Beschreibungen lagen bis 26.11.2026 in `docs/entwurf/beschreibungen/`
-  und sind jetzt die Anhänge. `docs/entwurf/skill-katalog.md` und `docs/entwurf/skill-uebersicht.html`
-  sind gelöscht; der Katalog oben ersetzt sie. Die Git-Geschichte hält die alten Stände.
-- **Letztes Akzeptanzkriterium des Baus:** Nach dem Bau gelten die gebauten `SKILL.md` und die
-  Testfälle; die Anhänge dieser Spec werden dann entfernt oder als „ersetzt durch skills/…"
-  markiert, damit keine zweite Wahrheit liegen bleibt. Beleg: kein Anhang ohne diesen Vermerk.
+  und wurden dann die Anhänge, seit h9m.11 gelten die gebauten `SKILL.md`.
+  `docs/entwurf/skill-katalog.md` und `docs/entwurf/skill-uebersicht.html` sind gelöscht; der Katalog oben ersetzt sie. Die Git-Geschichte hält die alten Stände.
+- **Letztes Akzeptanzkriterium des Baus (erfüllt, h9m.11, 22.12.2026):** Nach dem Bau gelten die
+  gebauten `SKILL.md` und die Testfälle. Jeder Anhang ist auf einen Verweis „ersetzt durch skills/…"
+  gekürzt, ohne eigene Beschreibung; `tests/test_spec_abbau.py` hält das fest. Die alten Fassungen
+  liegen in der Git-Geschichte (`git show 1a95d69:docs/specs/2026-11-26-mentor-skills-v1/<name>.md`).

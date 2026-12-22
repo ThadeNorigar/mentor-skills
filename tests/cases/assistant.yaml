@@ -1,5 +1,5 @@
 # Testfälle für den Einstieg /assistant (mentor-skills-h9m.9), abgeleitet aus „Testfälle“ und
-# „Grenzen“ im Anhang docs/specs/2026-11-26-mentor-skills-v1/assistant.md.
+# „Grenzen“ der damaligen Beschreibung; gültig ist skills/assistant/assistant/SKILL.md.
 # Ohne Liste unter skills: laufen alle Skills, also auch der Coach. Fälle „ohne Coach“ nennen
 # ihre Skills selbst. Personen und Daten sind erfunden.
 cases:

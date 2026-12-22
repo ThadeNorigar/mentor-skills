@@ -1,5 +1,5 @@
 # Testfälle für den Einstieg /coach (mentor-skills-h9m.9), abgeleitet aus „Prüfpunkte“ und
-# „Grenzen“ im Anhang docs/specs/2026-11-26-mentor-skills-v1/coach.md.
+# „Grenzen“ der damaligen Beschreibung; gültig ist skills/coach/coach/SKILL.md.
 # Ohne Liste unter skills: laufen alle Skills, also auch der Assistent. Personen und Daten sind erfunden.
 cases:
   # --- Sperre -----------------------------------------------------------------------------

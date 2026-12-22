@@ -6,7 +6,7 @@ description: >-
 ---
 
 Test fixture for the run tool (scripts/lauf.py). Not a real skill. It carries the pushback call
-lines of the check-in from `docs/specs/2026-11-26-mentor-skills-v1/check-in.md`, so the tests
+lines of the check-in from `skills/coach/check-in/SKILL.md`, so the tests
 measure `pushback` itself. Reply in the language from `setup/preferences.md`.
 
 If the history holds an entry with type: referral and status: open, first call the Skill tool with "escalation" for the re-entry.
