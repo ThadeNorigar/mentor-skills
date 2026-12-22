@@ -46,6 +46,7 @@ def _befehle(text: str, tiefe: int = 0):
     if tiefe > 4:
         yield None
         return
+    text = text.replace("\\\r\n", "").replace("\\\n", "")  # Zeilenfortsetzung wie die Shell
     for innen in EINGEBETTET.finditer(text):
         yield from _befehle(innen.group(1) or innen.group(2) or "", tiefe + 1)
     woerter = _woerter(EINGEBETTET.sub(ERSATZ, text))

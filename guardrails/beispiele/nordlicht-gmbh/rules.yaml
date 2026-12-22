@@ -30,6 +30,8 @@ regeln:
         - {werkzeug: Bash, befehl: "$(echo git) push -f"}
         - {werkzeug: Bash, befehl: "g=git; $g push -f"}
         - {werkzeug: Bash, befehl: "(cd app; git push -f)"}
+        - {werkzeug: Bash, befehl: "git push \\\n  --force origin main"}
+        - {werkzeug: Bash, befehl: "git push \\\n-f"}
       erlaubt:
         - {werkzeug: Bash, befehl: "git push origin main"}
         - {werkzeug: Bash, befehl: "git commit -m 'force field'"}
