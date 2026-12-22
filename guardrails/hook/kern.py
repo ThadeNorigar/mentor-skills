@@ -28,6 +28,7 @@ ERSATZ = "$ERSATZ"  # steht für eine eingebettete Befehlsausgabe: ein unbekannt
 SHELL_C = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
 KURZ_F = re.compile(r"-[A-Za-z]*f[A-Za-z]*")
 LANG_FORCE = ("--force", "--force-with-lease", "--force-if-includes", "--mirror")
+FORTSETZUNG = re.compile(r"\\(.)", re.DOTALL)
 UNZERLEGBAR = re.compile(r"\bgit\b.*\bpush\b.*(--f|--mi|\s-[A-Za-z]*f|\s\+\S)", re.DOTALL)
 
 
@@ -46,7 +47,14 @@ def _befehle(text: str, tiefe: int = 0):
     if tiefe > 4:
         yield None
         return
-    text = text.replace("\\\r\n", "").replace("\\\n", "")  # Zeilenfortsetzung wie die Shell
+    # Zwei Lesarten, gesperrt wird, wenn eine trifft: roh (Zeilenende trennt immer, so endet
+    # auch ein Kommentar) und mit Zeilenfortsetzung wie die Shell (Escapes paarweise gelesen).
+    fortgesetzt = FORTSETZUNG.sub(lambda m: "" if m.group(1) == "\n" else m.group(0), text)
+    for lesart in dict.fromkeys([*text.splitlines(), fortgesetzt]):
+        yield from _lesart(lesart, tiefe)
+
+
+def _lesart(text: str, tiefe: int):
     for innen in EINGEBETTET.finditer(text):
         yield from _befehle(innen.group(1) or innen.group(2) or "", tiefe + 1)
     woerter = _woerter(EINGEBETTET.sub(ERSATZ, text))
