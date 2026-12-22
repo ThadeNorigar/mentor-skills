@@ -1,0 +1,16 @@
+#!/bin/sh
+# Secret-Prüfung vor jedem Commit, systemweit über core.hooksPath (siehe ANLEITUNG.md).
+# Ohne gitleaks kein Commit: lieber gesperrt als ungeprüft.
+command -v gitleaks >/dev/null 2>&1 || {
+  echo "gitleaks fehlt: Commit gesperrt. Bitte die IT fragen." >&2
+  exit 1
+}
+gitleaks git --pre-commit --redact --staged --verbose || {
+  echo "Möglicher Zugangsschlüssel im Commit. Entfernen und als Umgebungsvariable ablegen." >&2
+  exit 1
+}
+# Der eigene Hook des Repos läuft danach weiter, falls vorhanden.
+repo_hook="$(git rev-parse --git-dir)/hooks/pre-commit"
+if [ -x "$repo_hook" ]; then
+  exec "$repo_hook" "$@"
+fi

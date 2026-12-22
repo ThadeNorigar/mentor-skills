@@ -30,6 +30,9 @@ gleichnamigen Ordner daneben.
   (`git submodule update --remote vendor/mentor-skills`, Commit, Deploy; mentor-av3).
 - `.claude-plugin/marketplace.json`: beide Plugins, `source` je Plugin-Ordner
 - `docs/research/`: Recherchen mit Quellen, `docs/adr/`: Entscheidungen, `GLOSSARY.md`: Begriffe
+- `docs/it-kit/firmen-gateway/`: Kit für die IT einer Firma (Gateway, Budget je Schlüssel, verwaltete
+  Einstellungen, Secret-Prüfung), von Hand geschrieben bis zum Compiler der Leitplanken (q62).
+  Feste Tags und Pflichtteile prüft `tests/test_it_kit.py`; neue Datei dort in `ANLEITUNG.md` nennen.
 
 ## Prüfen
 

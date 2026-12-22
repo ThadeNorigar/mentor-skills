@@ -1,0 +1,38 @@
+# Firmen-Gateway: LiteLLM mit Postgres für Schlüssel und Budgets.
+# Jedes Abbild hat ein festes Tag. Nie latest, main, main-stable oder lts:
+# Ein Update ist eine bewusste Entscheidung der IT (siehe ANLEITUNG.md, Abschnitt 1).
+services:
+  gateway:
+    image: ghcr.io/berriai/litellm:v1.108.28
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?in .env setzen}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:?in .env setzen}
+      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD:?in .env setzen}@db:5432/litellm
+    ports:
+      # Nur lokal; nach außen geht es über den TLS-Proxy der Firma.
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16.16
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_DB: litellm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?in .env setzen}
+    volumes:
+      - gateway-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  gateway-db:
