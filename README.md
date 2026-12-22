@@ -28,10 +28,10 @@ the base stays installed once.
 |---|---|---|
 | Claude Code | [Marketplace](#claude-code) | tested |
 | Claude Desktop, claude.ai | [Marketplace by click](#claude-desktop-claudeai) | tested |
-| Codex | [`npx skills`](#codex) | install tested, model run untested |
+| Codex | [`npx skills`](#codex) | tested (Codex 0.171.0) |
 | OpenCode, OpenWork | [Script](#opencode-openwork) | tested (OpenCode 2.4.4) |
-| Goose | [Script](#goose) | install tested, model run untested |
-| Mistral Vibe | [`npx skills`](#mistral-vibe) | install tested, model run untested |
+| Goose | [Script](#goose) | install tested, model run untested (bead `mentor-skills-h9m.28`) |
+| Mistral Vibe | [`npx skills`](#mistral-vibe) | install tested, model run untested (bead `mentor-skills-h9m.28`) |
 | Kiro | [`npx skills`](#kiro) | install tested, model run untested |
 | Langdock | [Upload ZIP](#langdock) | untested |
 
@@ -93,6 +93,10 @@ npx skills add ThadeNorigar/mentor-skills -g -a codex -s '*' -y
 Puts the skills into `~/.agents/skills`. Entry point: `$setup`. Do not install via `codex plugin`:
 Codex drops the skills that way (research `docs/research/2026-12-04-verteilung-je-agent.md`,
 section 4).
+
+Codex hides the three entry points from the model, but they stay on disk. Asked in plain words to
+"set up mentor-skills", the model found `setup/SKILL.md` by searching the disk and followed it.
+Questions about coaching or daily work did not start an entry point. Start setup with `$setup`.
 
 ### OpenCode, OpenWork
 
