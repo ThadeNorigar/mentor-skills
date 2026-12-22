@@ -17,7 +17,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import check  # noqa: E402
 
-PLUGINS = {"mentor-skills-assistant": "assistant", "mentor-skills-coach": "coach"}
+PLUGINS = {"mentor-skills-assistant": "assistant", "mentor-skills-coach": "coach",
+           "mentor-skills-guardrails": "guardrails"}
 
 
 def write_skill(root, area, name, *, locked=False, body="Probe skill body.\n", extra_head=""):
@@ -47,6 +48,7 @@ def link_all(root):
             encoding="utf-8",
         )
         (pdir / "skills").mkdir(exist_ok=True)
+        (root / "skills" / area).mkdir(parents=True, exist_ok=True)
         for src_area in ("base", area):
             for skill in sorted((root / "skills" / src_area).iterdir()):
                 os.symlink(
@@ -82,7 +84,7 @@ def test_valid_scaffold_passes(repo):
 
 
 def test_empty_scaffold_passes(tmp_path):
-    for area in ("base", "assistant", "coach"):
+    for area in ("base", "assistant", "coach", "guardrails"):
         (tmp_path / "skills" / area).mkdir(parents=True)
     link_all(tmp_path)
     assert errors(tmp_path) == []
@@ -645,3 +647,49 @@ def test_second_mail_paragraph_in_another_file_of_the_skill_fails(repo):
     (repo / "skills/assistant/minutes/send.md").write_text("**Mail:** also write the subject yourself.\n",
                                                            encoding="utf-8")
     assert any("minutes" in e and "send.md" in e for e in errors(repo)), errors(repo)
+
+
+# --- Leitplanken: Regelwerke unter guardrails/beispiele (ADR 0017) --------
+
+REGELWERK = """\
+version: 1
+regeln:
+  - id: kein-chat
+    titel: Kein Chat
+    durchsetzung: regel
+    text: Keine Kundendaten im Chat.
+    warum: Chat-Oberflächen erreicht keine Ebene über dem Text.
+"""
+
+
+def regelwerk_anlegen(root, text):
+    pfad = root / "guardrails" / "beispiele" / "probe" / "rules.yaml"
+    pfad.parent.mkdir(parents=True)
+    pfad.write_text(text, encoding="utf-8")
+
+
+def test_guardrails_plugin_without_manifest(repo):
+    (repo / "plugins/mentor-skills-guardrails/.claude-plugin/plugin.json").unlink()
+    assert any("mentor-skills-guardrails" in e and "plugin.json" in e for e in errors(repo))
+
+
+def test_valid_rule_set_passes(repo):
+    regelwerk_anlegen(repo, REGELWERK)
+    assert errors(repo) == []
+
+
+def test_rule_without_warum_rejected(repo):
+    regelwerk_anlegen(repo, REGELWERK.replace("    warum: Chat-Oberflächen erreicht keine Ebene über dem Text.\n", ""))
+    assert any("rules.yaml" in e and "warum" in e for e in errors(repo))
+
+
+def test_enforced_rule_without_examples_rejected(repo):
+    text = REGELWERK.replace("durchsetzung: regel", "durchsetzung: sperre").replace(
+        "    text: Keine Kundendaten im Chat.\n", "    sperre: {werkzeug: Read, muster: ['**/.env']}\n")
+    regelwerk_anlegen(repo, text)
+    assert any("rules.yaml" in e and "beispiele.gesperrt" in e for e in errors(repo))
+
+
+def test_broken_rule_yaml_reported(repo):
+    regelwerk_anlegen(repo, "version: 1\nregeln: [\n")
+    assert any("rules.yaml" in e and "YAML" in e for e in errors(repo))

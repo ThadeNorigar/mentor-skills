@@ -1,0 +1,46 @@
+# Beispielregelwerk einer erfundenen Firma (Nordlicht GmbH). Keine echten Personen oder Firmen.
+version: 1
+firma: Nordlicht GmbH
+regeln:
+  - id: kein-force-push
+    titel: Kein Force-Push
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: force-push
+    meldung: >-
+      Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die
+      Änderung zurücknimmt.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "git push --force origin main"}
+        - {werkzeug: Bash, befehl: "git push -f"}
+        - {werkzeug: Bash, befehl: "cd app && git push --force-with-lease"}
+        - {werkzeug: Bash, befehl: "git push origin +main"}
+        - {werkzeug: Bash, befehl: "git -C app push -fu origin main"}
+        - {werkzeug: Bash, befehl: "bash -c 'git push --force'"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "git push origin main"}
+        - {werkzeug: Bash, befehl: "git commit -m 'force field'"}
+        - {werkzeug: Bash, befehl: "echo git push -f"}
+        - {werkzeug: Read, pfad: "README.md"}
+  - id: keine-zugangsdateien
+    titel: Zugangsdateien nicht lesen
+    durchsetzung: sperre
+    sperre:
+      werkzeug: Read
+      muster: ["**/.env", "**/.env.*"]
+    beispiele:
+      gesperrt:
+        - {werkzeug: Read, pfad: "app/.env"}
+        - {werkzeug: Read, pfad: ".env.production"}
+      erlaubt:
+        - {werkzeug: Read, pfad: "app/env.md"}
+  - id: keine-kundendaten-im-chat
+    titel: Keine Kundendaten in Chat-Oberflächen
+    durchsetzung: regel
+    text: >-
+      Kundendaten gehören nicht in ChatGPT, claude.ai oder Copilot im Browser; nutze dafür den
+      Agenten mit dem Firmen-Gateway.
+    warum: >-
+      Chat-Oberflächen laufen nicht über das Gateway und haben keine verwalteten Einstellungen
+      für Hooks; keine Ebene über dem Text erreicht sie.

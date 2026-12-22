@@ -11,14 +11,20 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
 
 ## Aufbau (siehe ADR 0001)
 
-- `skills/base/`: in beiden Plugins (Setup mit Vorlagen und Skill-Katalog, KI-Zugang, Datenschutz,
+- `skills/base/`: in allen Plugins (Setup mit Vorlagen und Skill-Katalog, KI-Zugang, Datenschutz,
   Eskalationsregel)
 - `skills/assistant/`: persönlicher Assistent, bindet vorhandene Skills ein
 - `skills/coach/`: Coaching-Kern
-- Einstiege: nur `/setup`, `/assistant`, `/coach` ruft der Nutzer auf; alle anderen Skills springen
-  von selbst an (ADR 0011)
-- `plugins/mentor-skills-assistant/`, `plugins/mentor-skills-coach/`: je `.claude-plugin/plugin.json`,
-  in `skills/` nur Symlinks auf `skills/base/*` und den eigenen Bereich. Neuer Skill: Ordner unter
+- `skills/guardrails/`: Leitplanken (ADR 0017, Epic mentor-skills-q62), Skills folgen ab q62.9. Den Code
+  (Compiler, Hook-Kern, Adapter) trägt `guardrails/`: `rules.yaml` rein, Regelpaket raus
+  (`uv run python -m guardrails.compiler <rules.yaml> <ziel>`). Der Hook-Kern bleibt bei der
+  Standardbibliothek, weil er auf jedem Rechner des Teams ohne Installation läuft. Die Wirkung
+  (erzwungen, geprüft, nur Regel) berechnet `guardrails/regelwerk.py`, nie von Hand. Neue Prüfung:
+  Funktion in `guardrails/hook/kern.py` (`PRUEFUNGEN`), Beispiele `gesperrt`/`erlaubt` an der Regel.
+- Einstiege: nur `/setup`, `/assistant`, `/coach` und `/guardrails` (ab q62.12) ruft der Nutzer auf;
+  alle anderen Skills springen von selbst an (ADR 0011)
+- `plugins/mentor-skills-assistant/`, `plugins/mentor-skills-coach/`, `plugins/mentor-skills-guardrails/`:
+  je `.claude-plugin/plugin.json`, in `skills/` nur Symlinks auf `skills/base/*` und den eigenen Bereich. Neuer Skill: Ordner unter
   `skills/<bereich>/` anlegen, Symlink in jedes betroffene Plugin
   (`ln -s ../../../skills/<bereich>/<name> plugins/<plugin>/skills/<name>`) und in
   `docs/landkarte.html` einen Eintrag im JSON-Block plus einen Knoten im Array `N`
@@ -28,7 +34,7 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   `vendor/mentor-skills` und siezt. Die Karte bleibt neutral und steuert ihr Aussehen über
   CSS-Variablen; APC CI legt Mentor darüber (`static/css/landkarte-ci.css`, mentor-3fr). Nach einer Änderung zieht Mentor das Submodul nach
   (`git submodule update --remote vendor/mentor-skills`, Commit, Deploy; mentor-av3).
-- `.claude-plugin/marketplace.json`: beide Plugins, `source` je Plugin-Ordner
+- `.claude-plugin/marketplace.json`: alle drei Plugins, `source` je Plugin-Ordner
 - `docs/research/`: Recherchen mit Quellen, `docs/adr/`: Entscheidungen, `GLOSSARY.md`: Begriffe
 - `docs/it-kit/firmen-gateway/`: Kit für die IT einer Firma (Gateway, Budget je Schlüssel, verwaltete
   Einstellungen, Secret-Prüfung), von Hand geschrieben bis zum Compiler der Leitplanken (q62).

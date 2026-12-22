@@ -29,15 +29,19 @@ Grundsatz, wo eine Regel landet und wann sie als durchgesetzt gelten darf.
   3. **Hook**: prüft einen Tool-Aufruf vor der Ausführung, sperrt im Fehlerfall (fail-closed).
   4. **Regel**: Text, den das Modell befolgen soll. Nur, wo keine Ebene darüber greift.
 - **Pflichtfeld `durchsetzung`** an jeder Regel: `gateway`, `sperre`, `hook` oder `regel`.
-- **Erzwungen nur mit Test.** Die Marke „erzwungen“ trägt eine Regel nur, wenn ein Test die Sperre
+- **Erzwungen nur mit Test.** Die Wirkung „erzwungen“ trägt eine Regel nur, wenn ein Test die Sperre
   **und** das Durchlassen von Erlaubtem belegt. `check.py` schlägt fehl, wenn der Test fehlt.
 - **Nur Regel nur mit Begründung.** Eine Regel mit `durchsetzung: regel` braucht das Feld `warum`
   (warum keine stärkere Ebene greift); ohne lehnt der Compiler ab. Eine Quote für den Anteil an
   „nur Regel“ gibt es nicht: Die Lücke soll bewusst sein, nicht verboten.
-- **Ehrliche Marken.** Jede Regel trägt nach außen eine Marke: **erzwungen**, **geprüft**
+- **Ehrliche Wirkung.** Jede Regel trägt nach außen eine Wirkung: **erzwungen**, **geprüft**
   (protokolliert, nicht verhindert) oder **nur Regel**. Webseite und Nachweis zeigen
-  sie offen. Wie `rules.yaml` eine nur geprüfte Regel ausdrückt, legt der Compiler fest
-  (Ticket q62.5).
+  sie offen. Niemand schreibt sie von Hand; der Compiler berechnet sie aus den Feldern
+  (Ticket q62.5, Adrian 22.12.2026): Hook- und Gateway-Regeln tragen `aktion: sperren` oder
+  `aktion: protokollieren`. Sperren auf `hook`, `sperre` oder `gateway` heißt erzwungen und
+  verlangt `beispiele` mit `gesperrt` und `erlaubt`; protokollieren heißt geprüft; `regel`
+  heißt nur Regel. Der Begriff hieß zuerst „Marke“ und wurde umbenannt, weil Marke in
+  ADR 0004 die geschützten fremden Namen meint.
 
 ## Erwogene Optionen
 

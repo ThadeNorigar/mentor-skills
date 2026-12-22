@@ -32,7 +32,7 @@ daran erinnert:
   zurückübersetzen, anonymisieren, auf ein strengeres Modell umleiten oder verweigern.
 - **Gefährliches gesperrt.** Hooks und Sperrliste verhindern Löschen von Produktivdaten,
   Force-Push, Geheimnisse im Commit, Lesen von Zugangsdateien und Prod-Deploys ohne Freigabe.
-- **Ehrlich markiert.** Jede Regel trägt eine **Marke**: erzwungen, geprüft oder nur Regel. Die
+- **Ehrlich markiert.** Jede Regel trägt eine **Wirkung**: erzwungen, geprüft oder nur Regel. Die
   Webseite und der Nachweis zeigen sie offen.
 - **Nachweis ohne Inhalt.** Jede Sperre, Umleitung und Freigabe landet im Protokoll: wer, welche
   Regel, wann, welches Modell, nie der Inhalt.
@@ -47,9 +47,9 @@ schießen.
 |---|---|---|
 | Leitplanken | guardrails | Bereich und Plugin `mentor-skills-guardrails`: Regeln der Führungskraft für die KI-Arbeit ihres Teams, als Code durchgesetzt |
 | Schutzklasse | protection class | Von der Führungskraft benannte Gruppe von Daten (Vorlage: öffentlich, intern, personenbezogen, Beschäftigtendaten, besonders sensibel, nur anonym, nie). Zeigt auf eine oder mehrere Datenarten (ADR 0014) und legt Mindeststufe und Behandlung im Gateway fest |
-| Stufe | tier | Art des Modellwegs: 0 Verbraucher-Abo, 1 US-Anbieter mit AV-Vertrag, 2 EU-Region beim US-Konzern, 3 EU-Anbieter ohne US-Mutter, 4 lokal |
+| Modellweg | model route | Art, wie ein Modell erreicht wird: 0 Verbraucher-Abo, 1 US-Anbieter mit AV-Vertrag, 2 EU-Region beim US-Konzern, 3 EU-Anbieter ohne US-Mutter, 4 lokal |
 | Regelpaket | rule package | Alles, was aus `rules.yaml` erzeugt wird: Gateway-Konfiguration, verwaltete Agenten-Einstellungen, Hooks, Regeltext |
-| Marke | enforcement mark | erzwungen (Gateway, Sperre oder Hook, mit Test belegt), geprüft (protokolliert, nicht verhindert), nur Regel (Text, mit Begründung) |
+| Wirkung | effect | erzwungen (Gateway, Sperre oder Hook, mit Test belegt), geprüft (protokolliert, nicht verhindert), nur Regel (Text, mit Begründung) |
 | Gateway | gateway | Der einzige Weg der Agenten zu Modellen (LiteLLM mit eigener Prüfkette) |
 
 „Datenklasse“ bleibt nach dem Glossar gemieden; die Schutzklasse ist die Wahl der Führungskraft,
@@ -59,16 +59,16 @@ die Datenart die rechtliche Untergrenze darunter.
 
 1. Als Führungskraft will ich im Gespräch festlegen, welche Daten mein Team mit KI verarbeitet, damit ich nicht selbst eine Richtlinie schreiben muss.
 2. Als Führungskraft will ich Schutzklassen aus einer Vorlage übernehmen und umbenennen, damit sie zu unserer Sprache passen.
-3. Als Führungskraft will ich zu jeder Schutzklasse sehen, welche Stufe das Recht mindestens verlangt, damit ich keine zu schwache wähle.
+3. Als Führungskraft will ich zu jeder Schutzklasse sehen, welchen Modellweg das Recht mindestens verlangt, damit ich keine zu schwache wähle.
 4. Als Führungskraft will ich bei Gesundheitsdaten, Sozialdaten und Berufsgeheimnis hören, dass der Datenschutzbeauftragte entscheidet, und dessen Entscheidung eintragen, damit die Verantwortung richtig liegt.
 5. Als Führungskraft will ich für jede Schutzklasse festlegen, ob durchgelassen, pseudonymisiert, anonymisiert, umgeleitet oder verweigert wird.
-6. Als Führungskraft will ich Dinge festlegen, die nie erlaubt sind (etwa Emotionserkennung am Arbeitsplatz), damit sie in keiner Stufe durchgehen.
+6. Als Führungskraft will ich Dinge festlegen, die nie erlaubt sind (etwa Emotionserkennung am Arbeitsplatz), damit sie auf keinem Modellweg durchgehen.
 7. Als Führungskraft will ich festlegen, welche Aktionen eine Freigabe brauchen (etwa ein Prod-Deploy), damit niemand sie nebenbei auslöst.
 8. Als Führungskraft will ich zu jeder Regel sehen, ob sie erzwungen, geprüft oder nur Regel ist, damit ich weiß, worauf ich mich verlassen kann.
 9. Als Führungskraft will ich, dass jede „nur Regel“ eine Begründung trägt, damit Lücken bewusst bleiben.
 10. Als Führungskraft will ich eintragen, welche Modelle mein Team nutzen darf, und je Schutzklasse eines zuordnen.
 11. Als Führungskraft will ich, dass beim Eintragen Region, AV-Vertrag und Training aus geprüft werden, damit kein falsch eingestelltes Modell durchrutscht.
-12. Als Führungskraft will ich Anbieter, Stufen und Datenarten in einer Matrix sehen, damit ich die Wahl verstehe.
+12. Als Führungskraft will ich Anbieter, Modellwege und Datenarten in einer Matrix sehen, damit ich die Wahl verstehe.
 13. Als Führungskraft will ich, dass ein Modell, das nicht eingetragen ist, für mein Team nicht erreichbar ist.
 14. Als Führungskraft will ich das Datenschutzmodell schnell wechseln können (ein Modell ersetzen, eine Klasse strenger stellen), ohne dass jemand im Team etwas umstellen muss.
 15. Als IT will ich aus den Regeln ein fertiges Paket bekommen, das ich auf die Rechner und das Gateway spiele.
@@ -98,7 +98,7 @@ die Datenart die rechtliche Untergrenze darunter.
   lehnt der Compiler ab. Keine harte Quote.
 - Rangfolge: Gateway (wirkt für jeden Agenten und jede Oberfläche), dann Sperre oder Sandbox, dann
   Hook, zuletzt Regeltext. Eine Regel landet auf der stärksten Ebene, die sie tragen kann.
-- Marke „erzwungen“ nur mit einem Test, der die Sperre und das Durchlassen von Erlaubtem belegt.
+- Wirkung „erzwungen“ nur mit einem Test, der die Sperre und das Durchlassen von Erlaubtem belegt.
   `check.py` schlägt fehl, wenn er fehlt.
 
 **Module**
@@ -123,11 +123,11 @@ die Datenart die rechtliche Untergrenze darunter.
   (Issues #46087, #31950, #49638; Teilfix #30028). Ein Spike (Ticket 3) belegt eine eigene
   Lösung mit Tests. Bis er grün ist, wird eine Klasse mit Pseudonymisierung verweigert oder
   umgeleitet, nie ohne Schutz durchgelassen.
-- **Matrix** aus Anbieter, Stufe und Datenart mit Spalten für pseudonymisiert und anonymisiert:
+- **Matrix** aus Anbieter, Modellweg und Datenart mit Spalten für pseudonymisiert und anonymisiert:
   eine Datei in `skills/base`, gelesen von `ai-access` und den Leitplanken. Quelle der Fakten:
   `docs/research/2026-12-13-mail-skillset-firma.md` (Abschnitt 3),
   `docs/research/2026-12-13-mistral-wege.md`, `skills/base/ai-access/plans.md`.
-- **Egress:** Anleitung für die IT (Firewall lässt nur das Gateway nach außen), Marke „nur Regel“,
+- **Egress:** Anleitung für die IT (Firewall lässt nur das Gateway nach außen), Wirkung „nur Regel“,
   bis die IT sie bestätigt.
 - **Stufe „streng“ (optional):** eigene Umgebung (Server oder VM, ersatzweise WSL2 ohne
   Windows-Laufwerke und Windows-Programme) mit der Sandbox von Claude Code darin
@@ -137,7 +137,7 @@ die Datenart die rechtliche Untergrenze darunter.
   Umgebung ist die Grenze.
 - **Skills** (englisch nach ADR 0008, Texte nach `/writing-for-agents`):
   - `guardrails`: Einstieg, Stand in wenigen Zeilen, nächster Schritt, Übergabe.
-  - `team-rules`: Gespräch mit der Führungskraft, schreibt `rules.yaml`, nennt jede Marke.
+  - `team-rules`: Gespräch mit der Führungskraft, schreibt `rules.yaml`, nennt jede Wirkung.
   - `model-register`: Modelle je Schutzklasse, prüft Region, AV-Vertrag, Training aus.
   - `rollout`: Paket erzeugen und einspielen, Selbsttest, Egress-Anleitung, Stufe streng.
   - `audit`: Bericht aus dem Protokoll für DSB oder Geschäftsführung.

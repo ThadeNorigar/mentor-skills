@@ -4,7 +4,8 @@ Prüft alle SKILL.md und Manifeste nach der Spec Version 1, „Billige Prüfung 
 Kopf, Sperrfelder der Einstiege, Plugin-Ordner mit Symlinks, Marketplace, fremde Marken,
 Plugin-Präfixe, Testfall-Dateien ohne Skill, Rückfall-Kurzregeln bei Aufrufen von privacy und
 escalation (Wortlaut in docs/agents/fallback-rules.md), Entscheidung vor Ort (ADR 0014), Skill-Katalog mit Lizenz und Prüfdatum, eine Werkzeugdatei je
-Mail-Werkzeug (qnb.10). Aufruf: `uv run python scripts/check.py [repo-wurzel]`. Exit 1 bei Fehlern.
+Mail-Werkzeug (qnb.10), Regelwerke der Leitplanken unter guardrails/beispiele (ADR 0017: Pflichtfeld
+durchsetzung, nur Regel mit warum, erzwungen mit Beispielen für Sperre und Durchlassen). Aufruf: `uv run python scripts/check.py [repo-wurzel]`. Exit 1 bei Fehlern.
 """
 
 from __future__ import annotations
@@ -18,11 +19,14 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(1, str(Path(__file__).resolve().parent.parent))
 import lauf_datum as ld  # noqa: E402
+from guardrails import regelwerk  # noqa: E402
 
-AREAS = ("base", "assistant", "coach")
+AREAS = ("base", "assistant", "coach", "guardrails")
 ENTRIES = {"setup", "assistant", "coach"}
-PLUGINS = {"mentor-skills-assistant": "assistant", "mentor-skills-coach": "coach"}
+PLUGINS = {"mentor-skills-assistant": "assistant", "mentor-skills-coach": "coach",
+           "mentor-skills-guardrails": "guardrails"}
 
 # ADR 0004 und Spec: keine fremden Marken. DiSC und DISC nur in dieser Schreibung,
 # damit „disc“ als englisches Wort durchgeht.
@@ -410,6 +414,19 @@ def check_mail_tools(root: Path) -> list[str]:
     return errs
 
 
+def check_rule_sets(root: Path) -> list[str]:
+    """Jedes Regelwerk unter guardrails/beispiele/ muss der Compiler annehmen (ADR 0017). Dass
+    die Beispiele erzwungener Regeln auch halten, belegt tests/test_guardrails.py."""
+    errs = []
+    for path in sorted((root / "guardrails" / "beispiele").glob("*/rules.yaml")):
+        rel = path.relative_to(root)
+        try:
+            regelwerk.pruefe_datei(path)
+        except regelwerk.RegelwerkFehler as fehler:
+            errs += [f"{rel}: {f}" for f in fehler.fehler]
+    return errs
+
+
 def check(root: Path) -> list[str]:
     root = Path(root)
     skills = skill_dirs(root)
@@ -426,6 +443,7 @@ def check(root: Path) -> list[str]:
     errs += check_catalog(root)
     errs += check_mail_tools(root)
     errs += check_mail_handover(root, skills)
+    errs += check_rule_sets(root)
     return errs
 
 

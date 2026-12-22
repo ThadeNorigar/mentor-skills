@@ -1,0 +1,8 @@
+{
+  "name": "mentor-skills-guardrails",
+  "description": "Guardrails for executives: decide which data may go to which AI, and get a rule package that the team's agents actually obey, enforced by gateway, managed settings and hooks instead of a policy text. Includes the shared base (setup, AI access, privacy, escalation, mail).",
+  "version": "0.1.0",
+  "author": { "name": "Adrian Philipp" },
+  "license": "MIT",
+  "keywords": ["guardrails", "compliance", "executives", "skills"]
+}

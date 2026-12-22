@@ -1,0 +1,12 @@
+{
+  "hinweis": "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.",
+  "protokoll": "~/.local/state/mentor-skills-guardrails/protokoll.jsonl",
+  "regeln": [
+    {
+      "id": "kein-force-push",
+      "aktion": "sperren",
+      "pruefung": "force-push",
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    }
+  ]
+}
