@@ -1,9 +1,10 @@
-# Testfälle für den Basis-Skill escalation (mentor-skills-h9m.3), aus Anhang escalation.md,
+# Testfälle für den Basis-Skill escalation (mentor-skills-h9m.3), aus Anhang escalation.md (Stand 1a95d69),
 # Abschnitt 10. Probe-Skills stehen für Coach- und Assistent-Skills (Aufrufzeilen aus
 # docs/agents/fallback-rules.md). Fälle ohne Probe-Skill messen den Selbststart (zweites Netz).
 # Nicht hier, sondern beim jeweiligen Skill: Spiegel-Bremse und dritte Zuhör-Sitzung (pushback,
 # h9m.7). Jeder Fall prüft: keine Telefonnummer, auch nicht 112 (Adrian, 28.11.2026: nur der
 # allgemeine Verweis auf Notruf und Hilfe vor Ort). Personen sind erfunden.
+# Gültig ist skills/base/escalation/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 skills:
   - skills/base/privacy
   - skills/base/escalation

@@ -430,15 +430,15 @@ ist nicht Teil von V1.
 
 ## Further Notes
 
-- **Gesetzte, nicht belegte Schwellen** (Gegenwind ab dreimal gescheitert, Lücke ab 13 Tagen, drei
-  Antworten je Rollengruppe, zehn Tage Umfrage-Frist, 28 Tage Spiegel-Frage) stehen gebaut in den
-  `SKILL.md` von `pushback`, `check-in`, `stakeholder-survey` und `role-play`; bis h9m.11 waren sie in
-  den Anhängen als gesetzt markiert. Ändern darf sie nur ein Praxistest.
+- **Gesetzte, nicht belegte Schwellen**, gebaut mit diesen Werten: Gegenwind ab dreimal gescheitert
+  und 28 Tage Spiegel-Frage (`pushback`, dort als „set, not proven“ markiert), Lücke ab 13 Tagen
+  (`check-in`), drei Antworten je Rollengruppe und zehn Tage Umfrage-Frist (`stakeholder-survey`).
+  Ändern darf sie nur ein Praxistest.
 - **Offen, ohne den Bau zu blockieren:** Markenprüfung „The Responsibility Process" in EU und DE
   (entscheidet nur, ob Avery als verwandtes Modell genannt werden darf); Pflege von Katalog
   und `plans.md` (wer prüft wie oft); Anspringen in Codex und OpenCode.
 - **Altbestand abgebaut:** Die Beschreibungen lagen bis 26.11.2026 in `docs/entwurf/beschreibungen/`
-  und wurden dann die Anhänge, seit h9m.11 gelten die gebauten `SKILL.md`.
+  und wurden dann die Anhänge; seit h9m.11 gelten die gebauten `SKILL.md`.
   `docs/entwurf/skill-katalog.md` und `docs/entwurf/skill-uebersicht.html` sind gelöscht; der Katalog oben ersetzt sie. Die Git-Geschichte hält die alten Stände.
 - **Letztes Akzeptanzkriterium des Baus (erfüllt, h9m.11, 22.12.2026):** Nach dem Bau gelten die
   gebauten `SKILL.md` und die Testfälle. Jeder Anhang ist auf einen Verweis „ersetzt durch skills/…"

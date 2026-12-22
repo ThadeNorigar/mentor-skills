@@ -1,8 +1,9 @@
 # Testfälle für den Coach-Skill development-plan (mentor-skills-h9m.7), aus Anhang
-# development-plan.md, Abschnitte 6 und 8. probe-handover steht für /coach (time-confirmed).
+# development-plan.md (Stand 1a95d69), Abschnitte 6 und 8. probe-handover steht für /coach (time-confirmed).
 # Von Hand bei der Abnahme: Import der .ics in Outlook, Google, Apple (Uhrzeit, UID-Ersatz,
 # Menüpfade); Kalender-Anschluss (im Lauf gibt es keinen); Überprüfung am Ende mit erreichtem
 # Ziel. Marken: scripts/check.py. Personen sind erfunden.
+# Gültig ist skills/coach/development-plan/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 skills:
   - skills/base/privacy
   - skills/base/escalation

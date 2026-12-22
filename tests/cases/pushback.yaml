@@ -1,9 +1,10 @@
-# Testfälle für den Coach-Skill pushback (mentor-skills-h9m.7), aus Anhang pushback.md,
+# Testfälle für den Coach-Skill pushback (mentor-skills-h9m.7), aus Anhang pushback.md (Stand 1a95d69),
 # Abschnitte 6 und 8, dazu Spiegel-Bremse und dritte Zuhör-Sitzung aus escalation.md.
 # pushback springt nie von selbst an; der Probe-Skill probe-checkin steht für check-in und trägt
 # dessen drei Aufrufzeilen (Beginn, nach der Auswertung, Spiegel-Frage).
 # Nicht hier: Rollenspiel (Gegenwind erst in der Auswertung) prüft h9m.8 mit role-play.
 # Marken: scripts/check.py. Personen sind erfunden.
+# Gültig ist skills/coach/pushback/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 skills:
   - skills/base/privacy
   - skills/base/escalation

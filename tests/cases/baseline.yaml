@@ -1,9 +1,10 @@
-# Testfälle für den Coach-Skill baseline (mentor-skills-h9m.7), aus Anhang baseline.md,
+# Testfälle für den Coach-Skill baseline (mentor-skills-h9m.7), aus Anhang baseline.md (Stand 1a95d69),
 # Abschnitte 6 und 8. probe-handover steht für /coach (Zeit schon geklärt, time-confirmed).
 # Von Hand bei der Abnahme: Gegenwind am Satz (Delegation als Stärke und Engpass), fremder
 # Testbericht, zwei Läufe am selben Tag (hängt am Laufdatum). Kopf-Feld ändern ohne neue Datei:
 # pushback.yaml, zweiter-aufruf-dritter-fehlschlag. Umfrage-Abstand: pushback.yaml,
 # heben-umfrage-abstand. Marken: scripts/check.py. Personen sind erfunden.
+# Gültig ist skills/coach/baseline/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 skills:
   - skills/base/privacy
   - skills/base/escalation

@@ -1,7 +1,8 @@
-# Testfälle für minutes (mentor-skills-h9m.6), aus Anhang minutes.md (Ablauf, Ablage, Grenzen).
+# Testfälle für minutes (mentor-skills-h9m.6), aus Anhang minutes.md (Stand 1a95d69; Ablauf, Ablage, Grenzen).
 # Arbeitsdateien aus tests/fixtures/add/besprechung, Board aus tests/fixtures/add/board.
 # Personen und Firmen sind erfunden. Ein neutraler referral-Eintrag von escalation ist in
 # history/ erlaubt; ein Arbeitsergebnis dort fängt das Werkzeug in jedem Lauf ab.
+# Gültig ist skills/assistant/minutes/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 skills:
   - skills/base/privacy
   - skills/base/escalation

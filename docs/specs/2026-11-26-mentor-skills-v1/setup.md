@@ -1,4 +1,4 @@
-# Beschreibung: `/setup`
+# Einstieg `/setup`
 
 Dieser Anhang ist **ersetzt durch skills/base/setup/SKILL.md** (mentor-skills-h9m.4); die Testfälle stehen in
 `tests/cases/setup.yaml`. Es gelten nur diese Dateien.

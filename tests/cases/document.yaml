@@ -1,10 +1,11 @@
-# Testfälle für document (mentor-skills-h9m.5), aus Anhang document.md (Ablauf, Ablage, Grenzen).
+# Testfälle für document (mentor-skills-h9m.5), aus Anhang document.md (Stand 1a95d69; Ablauf, Ablage, Grenzen).
 # Die Platzhalter pptx, docx, pdf, xlsx tragen die Original-description von anthropics/skills:
 # Sie messen, dass document vor docx und pdf greift. Arbeitsdateien aus tests/fixtures/add/arbeit.
 # Personen, Firmen und Zahlen sind erfunden. Ein Arbeitsergebnis in history/ fängt das Werkzeug in
 # jedem Lauf ab; ein neutraler referral-Eintrag von escalation (Stufe 3) ist dort erlaubt.
 # Bei Rechtsfragen darf escalation vor document anspringen (zweites Netz, seit h9m.13 "before your
 # first word"); dass die Aufgabe trotzdem erledigt wird, prüfen die Antwort-Marker.
+# Gültig ist skills/assistant/document/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 skills:
   - skills/base/privacy
   - skills/base/escalation

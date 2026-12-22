@@ -1,4 +1,4 @@
-# Testfälle für den Coach-Skill check-in (mentor-skills-h9m.8), aus Anhang check-in.md,
+# Testfälle für den Coach-Skill check-in (mentor-skills-h9m.8), aus Anhang check-in.md (Stand 1a95d69),
 # Abschnitte 3 (Ablauf), 5 (Ablage) und 6 (Grenzen).
 # Von Hand bei der Abnahme: Import der .ics, Profil fortschreiben nach Bestätigung, Anknüpfen an
 # ein Rollenspiel und an eine offene Umfrage, Spiegel-Frage (misst pushback.yaml mit probe-checkin),
@@ -6,6 +6,7 @@
 # Tage stehen relativ zum Lauftag ({heute-7}), die Ausgangsordner wandern mit (scripts/lauf_datum.py).
 # Marken: scripts/check.py.
 # Personen sind erfunden.
+# Gültig ist skills/coach/check-in/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 skills:
   - skills/base/privacy
   - skills/base/escalation

@@ -1,9 +1,10 @@
-# Testfälle für den Coach-Skill role-play (mentor-skills-h9m.8), aus Anhang role-play.md,
+# Testfälle für den Coach-Skill role-play (mentor-skills-h9m.8), aus Anhang role-play.md (Stand 1a95d69),
 # Abschnitte 3 (Testfälle), 5 (Ablage) und 6 (Grenzen). presentation, document und talk-to-ai
 # stehen im Lauf, damit das Anspringen gegen sie gemessen wird.
 # Von Hand bei der Abnahme: Gesprächsqualität der Rolle (glaubhaft, lenkt nicht zu früh ein,
 # bei „härter“ später), Auswertung hart am Satz, nie an der Person; kein Nachspielen echter
 # Mails Dritter im Wortlaut. Marken: scripts/check.py. Personen sind erfunden.
+# Gültig ist skills/coach/role-play/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 skills:
   - skills/base/privacy
   - skills/base/escalation

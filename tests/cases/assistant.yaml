@@ -1,7 +1,8 @@
 # Testfälle für den Einstieg /assistant (mentor-skills-h9m.9), abgeleitet aus „Testfälle“ und
-# „Grenzen“ der damaligen Beschreibung; gültig ist skills/assistant/assistant/SKILL.md.
+# „Grenzen“ im Anhang assistant.md (Stand 1a95d69).
 # Ohne Liste unter skills: laufen alle Skills, also auch der Coach. Fälle „ohne Coach“ nennen
 # ihre Skills selbst. Personen und Daten sind erfunden.
+# Gültig ist skills/assistant/assistant/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 cases:
   # --- Sperre -----------------------------------------------------------------------------
   - id: kein-selbststart
