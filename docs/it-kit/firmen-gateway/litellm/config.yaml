@@ -8,23 +8,23 @@ model_list:
       model: mistral/mistral-large-latest
       api_key: os.environ/MISTRAL_API_KEY
 
-  # Claude Code spricht hinter einem Gateway nur mit Claude-Modellen.
-  # Beispiel: Claude über Amazon Bedrock in einer EU-Region. Modell-ID und Region vor dem
-  # Einsatz in der Konsole des Anbieters prüfen; Zugang über die Rolle des Servers.
-  # - model_name: claude-sonnet
-  #   litellm_params:
-  #     model: bedrock/eu.anthropic.claude-sonnet-4-5-20250929-v1:0
-  #     aws_region_name: eu-central-1
+  # Claude Code spricht hinter einem Gateway nur mit Claude-Modellen. Beispiel: Claude über
+  # Amazon Bedrock in einer EU-Region, Zugang über die Rolle des Servers oder AWS_* in der .env.
+  # Modell-ID und Region vor dem Einsatz in der Konsole des Anbieters prüfen. Der model_name ist
+  # der Name, den claude-code/managed-settings.json in ANTHROPIC_MODEL nennt.
+  - model_name: claude-sonnet
+    litellm_params:
+      model: bedrock/eu.anthropic.claude-sonnet-4-5-20250929-v1:0
+      aws_region_name: eu-central-1
 
 litellm_settings:
   # Inhalte von Anfragen und Antworten gehen nicht ins Protokoll; Kosten werden weiter gezählt.
   turn_off_message_logging: true
-  drop_params: true
   # Jeder neue Schlüssel bekommt diese Werte, wenn beim Anlegen nichts anderes steht.
   default_key_generate_params:
     max_budget: 20
     budget_duration: 30d
-    models: ["mistral-large"]
+    models: ["claude-sonnet", "mistral-large"]
   # Obergrenze: Ein Schlüssel mit höherem Budget oder längerer Laufzeit wird abgelehnt.
   upperbound_key_generate_params:
     max_budget: 50

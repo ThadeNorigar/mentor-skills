@@ -6,11 +6,12 @@ command -v gitleaks >/dev/null 2>&1 || {
   exit 1
 }
 gitleaks git --pre-commit --redact --staged --verbose || {
-  echo "Möglicher Zugangsschlüssel im Commit. Entfernen und als Umgebungsvariable ablegen." >&2
+  echo "gitleaks meldet einen möglichen Zugangsschlüssel oder einen Fehler: Commit gesperrt." >&2
   exit 1
 }
-# Der eigene Hook des Repos läuft danach weiter, falls vorhanden.
-repo_hook="$(git rev-parse --git-dir)/hooks/pre-commit"
+# Der eigene pre-commit-Hook des Repos läuft danach weiter, falls vorhanden, auch aus einem
+# Worktree (dort liegt er im gemeinsamen Git-Ordner).
+repo_hook="$(git rev-parse --git-common-dir)/hooks/pre-commit"
 if [ -x "$repo_hook" ]; then
   exec "$repo_hook" "$@"
 fi

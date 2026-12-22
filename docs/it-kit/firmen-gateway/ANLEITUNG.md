@@ -38,7 +38,8 @@ Modellanbieter und dort das Training mit Kundendaten aus.
 
 1. `litellm/docker-compose.yml` und `litellm/config.yaml` in einen Ordner legen.
 2. Daneben eine `.env` mit Rechten 600 anlegen und darin `LITELLM_MASTER_KEY`,
-   `POSTGRES_PASSWORD` und `MISTRAL_API_KEY` setzen. Die Werte erzeugt und verwahrt die IT; sie
+   `POSTGRES_PASSWORD` und `MISTRAL_API_KEY` setzen, für Claude über Bedrock dazu den Zugang zu
+   AWS (besser über die Rolle des Servers). Die Werte erzeugt und verwahrt die IT; sie
    stehen nie in einer Datei unter Versionskontrolle. Der Hauptschlüssel beginnt mit `sk-`.
 3. `docker compose up -d` starten. Das Gateway lauscht nur auf `127.0.0.1:4000`; nach außen geht
    es über den TLS-Proxy.
@@ -53,10 +54,12 @@ mehrere kritische Lücken im Proxy. Darum: Sicherheitsmeldungen von LiteLLM abon
 (`ghcr.io/berriai/litellm:v1.108.28@sha256:…`).
 
 **Welche Modelle.** Claude Code spricht hinter einem Gateway nur mit Claude-Modellen; Anthropic
-unterstützt andere Modelle dort nicht. Für Claude Code also Claude über einen EU-Weg (etwa Amazon
-Bedrock oder Google Vertex in einer EU-Region, auskommentiertes Beispiel in `litellm/config.yaml`).
-OpenCode und andere Agenten im OpenAI-Format können jedes Modell im Gateway nutzen, im Beispiel
-Mistral.
+unterstützt andere Modelle dort nicht. Für Claude Code also Claude über einen EU-Weg (im Beispiel
+Amazon Bedrock in Frankfurt, `claude-sonnet` in `litellm/config.yaml`; Google Vertex in einer
+EU-Region geht ebenso). Der Name im Gateway (`model_name`) muss zu `ANTHROPIC_MODEL` in
+`claude-code/managed-settings.json` passen. OpenCode und andere Agenten im OpenAI-Format können
+jedes Modell im Gateway nutzen, im Beispiel Mistral. Wer kein Claude anbietet, lässt Claude Code
+weg und streicht den Eintrag.
 
 **Protokoll ohne Inhalt.** `turn_off_message_logging: true` hält Anfragen und Antworten aus dem
 Protokoll; Kosten je Schlüssel werden weiter gezählt. Ob die Datenbank des Gateways selbst
@@ -68,7 +71,7 @@ Testanfrage prüfen.
 `litellm/config.yaml` setzt zwei Werte:
 
 - `default_key_generate_params`: was ein neuer Schlüssel bekommt, wenn beim Anlegen nichts steht
-  (im Beispiel 20 je 30 Tage, nur das Modell `mistral-large`).
+  (im Beispiel 20 je 30 Tage, die Modelle `claude-sonnet` und `mistral-large`).
 - `upperbound_key_generate_params`: die Obergrenze. Ein Schlüssel mit mehr Budget oder längerem
   Zeitraum wird abgelehnt, auch wenn jemand mit dem Hauptschlüssel ihn anlegen will.
 
@@ -78,12 +81,16 @@ ihrem eigenen Rahmen.
 Einen Schlüssel anlegen, auf dem Server, mit `LITELLM_MASTER_KEY` in der Umgebung:
 
 ```sh
-./schluessel-anlegen.sh anna.beispiel /sicher/anna.beispiel.schluessel 20
+./schluessel-anlegen.sh anna.beispiel /sicher/anna.beispiel.schluessel
+./schluessel-anlegen.sh ben.beispiel /sicher/ben.beispiel.schluessel 30 mistral-large
 ```
 
-Der Schlüssel landet nur in der Ausgabedatei, nie auf dem Bildschirm. Die IT bringt die Datei auf
+Ohne weitere Angaben gelten die Vorgaben aus `default_key_generate_params`; Budget und Modelle
+lassen sich je Person setzen, nie über die Obergrenze. Der Schlüssel landet nur in der
+Ausgabedatei (Rechte 600), nie auf dem Bildschirm; der Hauptschlüssel geht über stdin an curl und
+steht damit nicht in der Prozessliste. Die IT bringt die Datei auf
 den Rechner der Person nach `~/.config/ki-gateway/schluessel` (Rechte 600). Verlässt jemand die
-Firma, sperrt die IT seinen Schlüssel im Gateway (`/key/block` oder `/key/delete`).
+Firma, löscht die IT den Schlüssel im Gateway (`/key/delete`).
 
 ## 3. Verwaltete Einstellungen für Claude Code
 
@@ -104,22 +111,29 @@ Was die Datei festlegt:
 
 - **Fester Ausgang.** `env.ANTHROPIC_BASE_URL` nennt das Gateway, `allowedProviders` mit
   `customEndpoint` lässt nur genau diese Adresse zu. Die Adresse auf die eigene ändern.
+  `ANTHROPIC_MODEL` und `ANTHROPIC_DEFAULT_HAIKU_MODEL` nennen das Claude-Modell im Gateway.
+  Adresse und Schlüssel muss die Person damit nicht selbst eintragen (anders als im Paket
+  „Company gateway“ von `ai-access` ohne verwaltete Einstellungen).
 - **Persönlicher Schlüssel.** `apiKeyHelper` liest ihn aus der Datei der Person.
 - **Kein Modus ohne Rückfragen.** `disableBypassPermissionsMode` auf `disable`.
 - **Nur die Regeln der Firma.** `allowManagedPermissionRulesOnly` und `allowManagedHooksOnly`:
   Regeln und Hooks aus Projekt- oder Nutzerdateien gelten nicht mehr. Erlaubnisse, die das Team
   braucht, gehören deshalb ebenfalls in diese Datei.
-- **Sperrliste** (`permissions.deny`): rekursives Löschen, Force-Push, Commit ohne Hooks,
-  Umbiegen des Hook-Ordners, Löschen von Docker-Volumes, Lesen von `.env`-Dateien, SSH-Schlüsseln
-  und der Schlüsseldatei, Ändern der verwalteten Dateien.
+- **Sperrliste** (`permissions.deny`): rekursives Löschen, Force-Push (auch mit `+` vor dem
+  Zweig), Commit ohne Hooks, Umbiegen des Hook-Ordners, Löschen von Docker-Volumes, Lesen von
+  `.env`-Dateien (auch `.env.example`), SSH-Schlüsseln und der Schlüsseldatei, Aufruf des
+  Schlüssel-Helfers durch den Agenten, Ändern der verwalteten Dateien (Linux und macOS; für
+  Windows den Pfad in der Schreibweise der Doku von Claude Code ergänzen).
 
 **Grenze:** Eine Sperre für `Read` greift bei den Lesewerkzeugen des Agenten und bei `cat` und
 ähnlichen Befehlen, nicht bei jedem Programm, das eine Datei selbst öffnet. Die Sperrliste
 verhindert Versehen, sie ist keine Sicherheitsgrenze. Eine echte Grenze ziehen Dateirechte, eine
 eigene Umgebung (Server, VM) und die Sandbox von Claude Code darin.
 
-**OpenCode** hat keine verwalteten Einstellungen in dieser Form. Dort trägt das Gateway die Last:
-Ohne persönlichen Schlüssel kein Modell, und nur die Modelle, die der Schlüssel erlaubt.
+**OpenCode** und andere Agenten: Das Kit bringt dafür keine verwalteten Einstellungen mit. Dort
+trägt das Gateway die Last: ohne persönlichen Schlüssel kein Modell, und nur die Modelle, die der
+Schlüssel erlaubt. Die Leitplanken (`docs/specs/2026-12-21-leitplanken.md` im Repo) sollen später
+auch Regeln für OpenCode und Codex erzeugen.
 
 ## 4. Secret-Prüfung vor jedem Commit
 
@@ -132,11 +146,16 @@ sudo git config --system core.hooksPath /etc/git-hooks
 ```
 
 Ab dann prüft gitleaks jeden Commit. Fehlt gitleaks, sperrt der Hook den Commit, statt ungeprüft
-durchzulassen. Der eigene Hook eines Repos läuft danach weiter. Ein Repo kann `core.hooksPath`
-lokal überschreiben; die Sperrliste in Abschnitt 3 verbietet das dem Agenten, einem Menschen nicht.
+durchzulassen. Der eigene `pre-commit`-Hook eines Repos (`.git/hooks/pre-commit`) läuft danach
+weiter, auch aus einem Worktree. Andere Hooks des Repos (`commit-msg`, `pre-push`) laufen mit dem
+systemweiten Ordner nicht mehr; wer sie braucht, legt sie zusätzlich nach `/etc/git-hooks/`. Ein
+Repo kann `core.hooksPath` lokal überschreiben; die Sperrliste in Abschnitt 3 verbietet das dem
+Agenten, einem Menschen nicht.
 
-Repos, die das Werkzeug pre-commit nutzen, nehmen `git/.pre-commit-config.yaml` auf. Beide Wege
-lesen `git/.gitleaks.toml`, wenn sie als `.gitleaks.toml` im Wurzelordner des Repos liegt.
+`git/.pre-commit-config.yaml` ist der zweite Weg, für Rechner ohne systemweiten Hook und für die
+CI (`pre-commit run --all-files`). Beide zusammen auf einem Rechner gehen nicht: `pre-commit
+install` richtet sich nicht ein, solange `core.hooksPath` gesetzt ist. Beide Wege lesen
+`git/.gitleaks.toml`, wenn sie als `.gitleaks.toml` im Wurzelordner des Repos liegt.
 
 **Zwei Fallen bei gitleaks:**
 
