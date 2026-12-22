@@ -44,3 +44,12 @@ def test_auswerten_datei(tmp_path):
     datei = tmp_path / "lauf.jsonl"
     datei.write_text("\n".join([befehl("cat /x/skills/coach/SKILL.md"), nachricht("Hallo")]) + "\n")
     assert ce.auswerten(datei) == {"skills": ["coach"], "einstiege": ["coach"], "antwort": "Hallo"}
+
+
+def test_glob_ueber_alle_skills_liest_jeden_einstieg():
+    zeilen = [befehl("cat ~/.agents/skills/*/SKILL.md")]
+    assert ce.gestartete_einstiege(zeilen) == list(ce.EINSTIEGE)
+
+
+def test_zeile_ohne_json_wird_uebersprungen():
+    assert ce.gelesene_skills(["Warnung: etwas", befehl("cat /x/skills/tasks/SKILL.md")]) == ["tasks"]

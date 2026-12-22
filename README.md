@@ -28,7 +28,7 @@ the base stays installed once.
 |---|---|---|
 | Claude Code | [Marketplace](#claude-code) | tested |
 | Claude Desktop, claude.ai | [Marketplace by click](#claude-desktop-claudeai) | tested |
-| Codex | [`npx skills`](#codex) | tested (Codex 0.171.0) |
+| Codex | [`npx skills`](#codex) | tested (Codex 0.171.0), [see note](#codex) |
 | OpenCode, OpenWork | [Script](#opencode-openwork) | tested (OpenCode 2.4.4) |
 | Goose | [Script](#goose) | install tested, model run untested (bead `mentor-skills-h9m.28`) |
 | Mistral Vibe | [`npx skills`](#mistral-vibe) | install tested, model run untested (bead `mentor-skills-h9m.28`) |
@@ -96,7 +96,8 @@ section 4).
 
 Codex hides the three entry points from the model, but they stay on disk. Asked in plain words to
 "set up mentor-skills", the model found `setup/SKILL.md` by searching the disk and followed it.
-Questions about coaching or daily work did not start an entry point. Start setup with `$setup`.
+Questions about coaching or daily work did not start an entry point. Start setup with `$setup`
+(open finding: bead `mentor-skills-h9m.29`).
 
 ### OpenCode, OpenWork
 

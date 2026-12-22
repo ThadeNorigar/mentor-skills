@@ -3,7 +3,9 @@
 Bead mentor-skills-h9m.17. Codex lädt einen Skill, indem das Modell dessen `SKILL.md` per
 Shell liest; ein Einstieg mit `allow_implicit_invocation: false` fehlt im Prompt, liegt aber auf
 der Platte. Gezählt wird darum jeder Befehl, der `skills/<name>/SKILL.md` nennt. Ein Aufruf per
-`$setup` legt den Skill ohne Befehl in den Kontext und zählt hier nicht.
+`$setup` legt den Skill ohne Befehl in den Kontext und zählt hier nicht. `skills/*/SKILL.md`
+zählt als Lesen jedes Skills. Grenze: Wer erst in den Ordner wechselt (`cd …/setup; cat SKILL.md`),
+wird nicht erkannt; die Befehle eines Laufs darum auch von Hand sichten.
 
 Lauf (isoliertes HOME, Codex-Anmeldung aus dem echten CODEX_HOME):
 
@@ -25,13 +27,13 @@ from pathlib import Path
 from typing import Iterable
 
 EINSTIEGE = ("setup", "assistant", "coach")
-SKILL_DATEI = re.compile(r"skills/([a-z0-9-]+)/SKILL\.md")
+SKILL_DATEI = re.compile(r"skills/([a-z0-9-]+|\*)/SKILL\.md")
 
 
 def _items(zeilen: Iterable[str]):
     for zeile in zeilen:
-        if not zeile.strip():
-            continue
+        if not zeile.lstrip().startswith("{"):
+            continue  # Leerzeile oder Warnung von Codex auf stdout
         ereignis = json.loads(zeile)
         if ereignis.get("type") == "item.completed":
             yield ereignis.get("item", {})
@@ -41,9 +43,10 @@ def gelesene_skills(zeilen: Iterable[str]) -> list[str]:
     namen: list[str] = []
     for item in _items(zeilen):
         if item.get("type") == "command_execution":
-            for name in SKILL_DATEI.findall(item.get("command", "")):
-                if name not in namen:
-                    namen.append(name)
+            for treffer in SKILL_DATEI.findall(item.get("command", "")):
+                for name in EINSTIEGE if treffer == "*" else (treffer,):
+                    if name not in namen:
+                        namen.append(name)
     return namen
 
 
@@ -52,20 +55,19 @@ def gestartete_einstiege(zeilen: Iterable[str]) -> list[str]:
 
 
 def auswerten(datei: Path) -> dict:
-    zeilen = datei.read_text().splitlines()
-    antworten = [i.get("text", "") for i in _items(zeilen) if i.get("type") == "agent_message"]
-    skills = gelesene_skills(zeilen)
+    zeilen = datei.read_text(encoding="utf-8").splitlines()
+    antworten = [item.get("text", "") for item in _items(zeilen) if item.get("type") == "agent_message"]
     return {
-        "skills": skills,
-        "einstiege": [n for n in skills if n in EINSTIEGE],
+        "skills": gelesene_skills(zeilen),
+        "einstiege": gestartete_einstiege(zeilen),
         "antwort": antworten[-1] if antworten else "",
     }
 
 
 def main(argv: list[str]) -> int:
     for pfad in argv:
-        e = auswerten(Path(pfad))
-        print(f"{pfad}: Skills {', '.join(e['skills']) or '-'}; Einstiege {', '.join(e['einstiege']) or '-'}")
+        lauf = auswerten(Path(pfad))
+        print(f"{pfad}: Skills {', '.join(lauf['skills']) or '-'}; Einstiege {', '.join(lauf['einstiege']) or '-'}")
     return 0
 
 
