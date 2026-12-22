@@ -1,0 +1,62 @@
+# 0017 Durchsetzung vor Regeltext: Leitplanken entstehen aus einer Quelle als Code
+
+**Status:** angenommen, 21.12.2026 (Adrian, Grilling in der Sitzung „Entwicklerumgebung als
+Skillset“), Epic mentor-skills-q62, Ticket mentor-skills-q62.1. Spec:
+[`docs/specs/2026-12-21-leitplanken.md`](../specs/2026-12-21-leitplanken.md).
+
+## Kontext
+
+Führungskräfte regeln die KI-Arbeit ihres Teams heute, wenn überhaupt, mit einer Richtlinie als
+Text. Ob sie eingehalten wird, prüft niemand: Ein Modell vergisst eine Anweisung im Kontext, ein
+Teammitglied kopiert Beschäftigtendaten in ein Verbraucher-Abo, ein Agent im Modus ohne Rückfragen
+löscht eine Datenbank. Ein Text beweist nichts, weder dem Team noch dem Datenschutzbeauftragten.
+
+Die Leitplanken (Plugin `mentor-skills-guardrails`) sollen das ändern: Was die Führungskraft
+festlegt, setzen Gateway, verwaltete Agenten-Einstellungen und Hooks durch. Dafür braucht es einen
+Grundsatz, wo eine Regel landet und wann sie als durchgesetzt gelten darf.
+
+## Entscheidung
+
+- **Eine Quelle.** `rules.yaml` ist die einzige Quelle des Regelpakets. Ein Compiler ohne KI
+  erzeugt daraus Gateway-Konfiguration, verwaltete Einstellungen der Agenten (Claude Code,
+  OpenCode, Codex), Hooks und **zuletzt** den Regeltext. Niemand pflegt
+  eine der erzeugten Dateien von Hand.
+- **Rangfolge der Ebenen.** Eine Regel landet auf der stärksten Ebene, die sie tragen kann:
+  1. **Gateway**: wirkt für jeden Agenten und jede Oberfläche, weil alle Anfragen dort durchgehen.
+  2. **Sperre oder Sandbox**: verwaltete Einstellungen, die der Agent selbst nicht abschalten kann.
+     Die Sandbox von Claude Code gilt nur für Bash und ist keine Sicherheitsgrenze; in der
+     optionalen Stufe „streng“ ist die eigene Umgebung die Grenze.
+  3. **Hook**: prüft einen Tool-Aufruf vor der Ausführung, sperrt im Fehlerfall (fail-closed).
+  4. **Regel**: Text, den das Modell befolgen soll. Nur, wo keine Ebene darüber greift.
+- **Pflichtfeld `durchsetzung`** an jeder Regel: `gateway`, `sperre`, `hook` oder `regel`.
+- **Erzwungen nur mit Test.** Die Marke „erzwungen“ trägt eine Regel nur, wenn ein Test die Sperre
+  **und** das Durchlassen von Erlaubtem belegt. `check.py` schlägt fehl, wenn der Test fehlt.
+- **Nur Regel nur mit Begründung.** Eine Regel mit `durchsetzung: regel` braucht das Feld `warum`
+  (warum keine stärkere Ebene greift); ohne lehnt der Compiler ab. Eine Quote für den Anteil an
+  „nur Regel“ gibt es nicht: Die Lücke soll bewusst sein, nicht verboten.
+- **Ehrliche Marken.** Jede Regel trägt nach außen eine Marke: **erzwungen**, **geprüft**
+  (protokolliert, nicht verhindert) oder **nur Regel**. Webseite und Nachweis zeigen
+  sie offen. Wie `rules.yaml` eine nur geprüfte Regel ausdrückt, legt der Compiler fest
+  (Ticket q62.5).
+
+## Erwogene Optionen
+
+- **Richtlinie als Text, vom Modell befolgt:** schnell geschrieben, aber nicht belegbar und im
+  Modus ohne Rückfragen wirkungslos. Verworfen.
+- **Mindestquote erzwungener Regeln:** drängt dazu, Regeln zu streichen oder
+  zu zerlegen, statt Lücken zu benennen. Verworfen zugunsten der Begründungspflicht.
+- **Getrennte Pflege je Agent** (eigene Hook-Skripte, eigene Einstellungen): jede Änderung an
+  mehreren Stellen, Abweichungen fallen erst im Ernstfall auf. Verworfen zugunsten einer Quelle.
+
+## Folgen
+
+- Der Compiler braucht Vergleichsdateien je Beispielregelwerk (erfundene Firma) und einen Test für
+  die Ablehnung ohne `warum` (Ticket q62.5).
+- `check.py` bekommt eine Prüfung: jede erzwungene Regel hat einen Sperr- und einen Durchlasstest.
+- Wo ein Agent keine Hooks hat, trägt das Gateway die Last; die Recherche q62.2 klärt Codex und
+  OpenCode.
+- Chat-Oberflächen (ChatGPT, claude.ai, Copilot) erreicht keine Ebene über dem Text; dort gilt
+  „nur Regel“ mit Begründung.
+- Der Einstieg `/guardrails` ergänzt ADR 0011. Das Plugin `mentor-skills-guardrails` kommt zu den
+  zwei Plugins aus ADR 0001 hinzu; Gerüst, Marketplace und die Projekt-`CLAUDE.md` zieht
+  Ticket q62.5 nach.
