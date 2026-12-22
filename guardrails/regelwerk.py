@@ -10,7 +10,8 @@ Jede Regel hat `id`, `titel` und das Pflichtfeld `durchsetzung`:
 - `regel`: `text` und `warum` (warum keine stärkere Ebene greift).
 
 Die **Wirkung** schreibt niemand von Hand, sie folgt aus den Feldern: sperren auf hook, sperre
-oder gateway heißt erzwungen und verlangt `beispiele` mit `gesperrt` und `erlaubt`; protokollieren
+oder gateway heißt erzwungen und verlangt `beispiele` mit `gesperrt` und `erlaubt`, die der Compiler
+ausführt (hält eines nicht, lehnt er ab); protokollieren
 heißt geprüft; regel heißt nur Regel.
 """
 
@@ -73,7 +74,8 @@ def pruefe(daten: dict) -> list[str]:
             fehler.append(f"{wo}: id fehlt oder ist nicht klein-mit-bindestrich")
         elif rid in gesehen:
             fehler.append(f"{wo}: id doppelt")
-        gesehen.add(rid)
+        else:
+            gesehen.add(rid)
         if _leer(regel.get("titel")):
             fehler.append(f"{wo}: titel fehlt")
         art = regel.get("durchsetzung")
@@ -104,7 +106,9 @@ def _pruefe_art(regel: dict, art: str) -> list[str]:
     if art == "sperre":
         if "aktion" in regel:
             fehler.append("sperre sperrt immer und trägt kein aktion")
-        sperre = regel.get("sperre") or {}
+        sperre = regel.get("sperre")
+        if not isinstance(sperre, dict):
+            return fehler + ["sperre fehlt oder ist keine Zuordnung mit werkzeug und muster"]
         if sperre.get("werkzeug") not in SPERR_WERKZEUGE:
             fehler.append(f"sperre.werkzeug fehlt oder unbekannt (erlaubt: {', '.join(SPERR_WERKZEUGE)})")
         muster = sperre.get("muster")
@@ -114,10 +118,31 @@ def _pruefe_art(regel: dict, art: str) -> list[str]:
             fehler += [f"sperre.muster {m!r}: nur die Form **/<name> wird unterstützt"
                        for m in muster if not isinstance(m, str) or not MUSTER.match(m)]
     if wirkung(regel) == ERZWUNGEN:
-        beispiele = regel.get("beispiele") or {}
+        beispiele = regel.get("beispiele")
+        beispiele = beispiele if isinstance(beispiele, dict) else {}
         for seite in ("gesperrt", "erlaubt"):
-            if not isinstance(beispiele.get(seite), list) or not beispiele[seite]:
+            faelle = beispiele.get(seite)
+            if not isinstance(faelle, list) or not faelle:
                 fehler.append(f"erzwungen ohne beispiele.{seite} (ADR 0017: Test für Sperre und Durchlassen)")
+            elif not fehler:
+                fehler += _probe(regel, seite, faelle)
+    return fehler
+
+
+def _probe(regel: dict, seite: str, faelle: list) -> list[str]:
+    """Führt die Beispiele einer erzwungenen Regel aus: Ein Beispiel, das nicht hält, macht die
+    Wirkung „erzwungen“ unwahr, also lehnt der Compiler ab."""
+    fehler = []
+    for aufruf in faelle:
+        if not isinstance(aufruf, dict) or not isinstance(aufruf.get("werkzeug"), str):
+            fehler.append(f"beispiele.{seite}: {aufruf!r} ist kein Aufruf mit werkzeug")
+            continue
+        if regel["durchsetzung"] == "hook":
+            gesperrt = kern.PRUEFUNGEN[regel["pruefung"]]["pruefe"](aufruf)
+        else:
+            gesperrt = sperre_trifft(regel, aufruf)
+        if gesperrt != (seite == "gesperrt"):
+            fehler.append(f"beispiele.{seite}: {aufruf!r} hält nicht")
     return fehler
 
 

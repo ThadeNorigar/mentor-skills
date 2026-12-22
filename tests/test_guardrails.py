@@ -112,9 +112,15 @@ def test_beispiel_der_erzwungenen_regel_haelt(pakete, rules, regel, seite, aufru
 
 def test_jede_regel_der_beispiele_hat_faelle():
     assert BEISPIELE, "kein Beispielregelwerk unter guardrails/beispiele/"
-    erzwungen = {r["id"] for rules in BEISPIELE for r in regelwerk.lade(rules)["regeln"]
-                 if regelwerk.wirkung(r) == regelwerk.ERZWUNGEN}
-    assert erzwungen == {"kein-force-push", "keine-zugangsdateien"}
+    for rules in BEISPIELE:
+        assert [f for f in _faelle() if f.values[0] == rules], f"{rules}: keine erzwungene Regel mit Beispielen"
+
+
+def test_kern_begruendet_auch_das_durchlassen():
+    from guardrails.hook import kern
+    regeln = [{"id": "kein-force-push", "aktion": "sperren", "pruefung": "force-push", "meldung": "Gesperrt."}]
+    assert kern.entscheide({"werkzeug": "Bash", "befehl": "ls"}, regeln) == {
+        "sperren": False, "meldung": "Keine Leitplanke greift.", "treffer": []}
 
 
 # --- Wirkung geprüft und Protokoll ----------------------------------------
@@ -189,6 +195,12 @@ ERZWUNGEN_OHNE_ERLAUBT = GEPRUEFT.replace("aktion: protokollieren", "aktion: spe
     (GEPRUEFT.replace("pruefung: force-push", "pruefung: alles"), "pruefung"),
     (GEPRUEFT.replace("durchsetzung: hook", "durchsetzung: gateway"), "q62.6"),
     (GEPRUEFT.replace("aktion: protokollieren", "aktion: warnen"), "aktion"),
+    (ERZWUNGEN_OHNE_ERLAUBT + "      erlaubt:\n        - {werkzeug: Bash, befehl: \"git push --force\"}\n",
+     "hält nicht"),
+    (GEPRUEFT.replace("id: force-push-beobachten", "id: [x]"), "id"),
+    (NUR_REGEL_OHNE_WARUM.replace("durchsetzung: regel", "durchsetzung: sperre\n    sperre: Read"), "sperre"),
+    ("regeln: nein\n", "version"),
+    ("- nur eine Liste\n", "version"),
 ])
 def test_compiler_lehnt_ab(tmp_path, text, erwartet):
     with pytest.raises(regelwerk.RegelwerkFehler) as fehler:

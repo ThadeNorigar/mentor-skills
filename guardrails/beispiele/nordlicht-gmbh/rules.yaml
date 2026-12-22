@@ -18,13 +18,28 @@ regeln:
         - {werkzeug: Bash, befehl: "git push origin +main"}
         - {werkzeug: Bash, befehl: "git -C app push -fu origin main"}
         - {werkzeug: Bash, befehl: "bash -c 'git push --force'"}
+        - {werkzeug: Bash, befehl: "bash -lc 'git push --force'"}
+        - {werkzeug: Bash, befehl: "sudo -u bot git push --force"}
+        - {werkzeug: Bash, befehl: "env -i git push --force"}
+        - {werkzeug: Bash, befehl: "timeout 9 git push --force"}
+        - {werkzeug: Bash, befehl: "git push --force>/dev/null"}
+        - {werkzeug: Bash, befehl: "git push -f>/dev/null"}
+        - {werkzeug: Bash, befehl: "git push --mirr"}
+        - {werkzeug: Bash, befehl: "git push --forc origin main"}
+        - {werkzeug: Bash, befehl: "git --config-env a=B push --force"}
+        - {werkzeug: Bash, befehl: "$(echo git) push -f"}
+        - {werkzeug: Bash, befehl: "g=git; $g push -f"}
+        - {werkzeug: Bash, befehl: "(cd app; git push -f)"}
       erlaubt:
         - {werkzeug: Bash, befehl: "git push origin main"}
         - {werkzeug: Bash, befehl: "git commit -m 'force field'"}
+        - {werkzeug: Bash, befehl: "git commit -m \"a; git push -f\""}
         - {werkzeug: Bash, befehl: "echo git push -f"}
+        - {werkzeug: Bash, befehl: "git push --follow-tags origin main"}
+        - {werkzeug: Bash, befehl: "git pull --ff-only"}
         - {werkzeug: Read, pfad: "README.md"}
   - id: keine-zugangsdateien
-    titel: Zugangsdateien nicht lesen
+    titel: Zugangsdateien nicht mit dem Lesewerkzeug öffnen
     durchsetzung: sperre
     sperre:
       werkzeug: Read

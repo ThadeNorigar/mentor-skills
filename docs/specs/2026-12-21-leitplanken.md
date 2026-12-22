@@ -46,7 +46,7 @@ schießen.
 | Begriff | English | Bedeutung |
 |---|---|---|
 | Leitplanken | guardrails | Bereich und Plugin `mentor-skills-guardrails`: Regeln der Führungskraft für die KI-Arbeit ihres Teams, als Code durchgesetzt |
-| Schutzklasse | protection class | Von der Führungskraft benannte Gruppe von Daten (Vorlage: öffentlich, intern, personenbezogen, Beschäftigtendaten, besonders sensibel, nur anonym, nie). Zeigt auf eine oder mehrere Datenarten (ADR 0014) und legt Mindeststufe und Behandlung im Gateway fest |
+| Schutzklasse | protection class | Von der Führungskraft benannte Gruppe von Daten (Vorlage: öffentlich, intern, personenbezogen, Beschäftigtendaten, besonders sensibel, nur anonym, nie). Zeigt auf eine oder mehrere Datenarten (ADR 0014) und legt den mindestens nötigen Modellweg und die Behandlung im Gateway fest |
 | Modellweg | model route | Art, wie ein Modell erreicht wird: 0 Verbraucher-Abo, 1 US-Anbieter mit AV-Vertrag, 2 EU-Region beim US-Konzern, 3 EU-Anbieter ohne US-Mutter, 4 lokal |
 | Regelpaket | rule package | Alles, was aus `rules.yaml` erzeugt wird: Gateway-Konfiguration, verwaltete Agenten-Einstellungen, Hooks, Regeltext |
 | Wirkung | effect | erzwungen (Gateway, Sperre oder Hook, mit Test belegt), geprüft (protokolliert, nicht verhindert), nur Regel (Text, mit Begründung) |

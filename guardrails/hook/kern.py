@@ -18,77 +18,107 @@ import re
 import shlex
 from pathlib import Path
 
-GIT_OPTIONEN_MIT_WERT = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
-HUELLEN = {"sudo", "env", "nohup", "time", "command", "exec", "nice", "xargs"}
+OPERATOR = "();<>|&\n"
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh"}
-TRENNER = re.compile(r"&&|\|\||[;|&\n]")
+HARMLOS = {"echo", "printf", "true", ":"}
+VORSATZ = {"!", "{", "}", "if", "then", "else", "elif", "do", "while", "until", "time"}
 ZUWEISUNG = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 EINGEBETTET = re.compile(r"\$\((.*?)\)|`(.*?)`", re.DOTALL)
+ERSATZ = "$ERSATZ"  # steht für eine eingebettete Befehlsausgabe: ein unbekannter Befehl
+SHELL_C = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
+KURZ_F = re.compile(r"-[A-Za-z]*f[A-Za-z]*")
+LANG_FORCE = ("--force", "--force-with-lease", "--force-if-includes", "--mirror")
+UNZERLEGBAR = re.compile(r"\bgit\b.*\bpush\b.*(--f|--mi|\s-[A-Za-z]*f|\s\+\S)", re.DOTALL)
 
 
-def _woerter(stueck: str) -> list[str] | None:
+def _woerter(text: str) -> list[str] | None:
+    lexer = shlex.shlex(text, posix=True, punctuation_chars=OPERATOR)
+    lexer.whitespace, lexer.whitespace_split, lexer.commenters = " \t\r", True, ""
     try:
-        return shlex.split(stueck, comments=False, posix=True)
+        return list(lexer)
     except ValueError:
         return None
 
 
 def _befehle(text: str, tiefe: int = 0):
     """Liefert die einfachen Befehle eines Shell-Texts als Wortlisten, auch aus `sh -c`, `eval`,
-    `$( )` und Backticks. Ein Stück, das sich nicht zerlegen lässt, kommt als None."""
+    `$( )` und Backticks. Ein Text, der sich nicht zerlegen lässt, kommt als None."""
     if tiefe > 4:
         yield None
         return
     for innen in EINGEBETTET.finditer(text):
         yield from _befehle(innen.group(1) or innen.group(2) or "", tiefe + 1)
-    for stueck in TRENNER.split(text):
-        woerter = _woerter(stueck)
-        if woerter is None:
-            yield None
-            continue
-        while woerter and (ZUWEISUNG.match(woerter[0]) or woerter[0] in HUELLEN):
-            woerter = woerter[1:]
-        if not woerter:
-            continue
-        name = os.path.basename(woerter[0])
-        if name in SHELLS and "-c" in woerter[1:]:
-            rest = woerter[woerter.index("-c") + 1:]
-            if rest:
-                yield from _befehle(rest[0], tiefe + 1)
-            continue
-        if name == "eval":
-            yield from _befehle(" ".join(woerter[1:]), tiefe + 1)
-            continue
-        yield woerter
+    woerter = _woerter(EINGEBETTET.sub(ERSATZ, text))
+    if woerter is None:
+        yield None
+        return
+    befehl, umleitung = [], False
+    for wort in woerter + [";"]:
+        if wort and all(z in OPERATOR for z in wort):
+            umleitung = "<" in wort or ">" in wort
+            if not umleitung:
+                yield from _einfach(befehl, tiefe)
+                befehl = []
+        elif umleitung:
+            umleitung = False  # Ziel der Umleitung, kein Wort des Befehls
+        else:
+            befehl.append(wort)
+
+
+def _einfach(woerter: list[str], tiefe: int):
+    while woerter and (woerter[0] in VORSATZ or ZUWEISUNG.match(woerter[0])):
+        woerter = woerter[1:]
+    if not woerter:
+        return
+    name = os.path.basename(woerter[0])
+    if name in SHELLS:
+        for i, wort in enumerate(woerter[1:], 1):
+            if SHELL_C.fullmatch(wort) and i + 1 < len(woerter):
+                yield from _befehle(woerter[i + 1], tiefe + 1)
+                return
+    if name == "eval":
+        yield from _befehle(" ".join(woerter[1:]), tiefe + 1)
+        return
+    yield woerter
+
+
+def _ist_force(wort: str) -> bool:
+    if KURZ_F.fullmatch(wort) or (wort.startswith("+") and len(wort) > 1):
+        return True
+    lang = wort.split("=", 1)[0]
+    # git nimmt eindeutige Abkürzungen langer Optionen an (--forc, --mirr).
+    return lang.startswith("--") and len(lang) >= 4 and any(o.startswith(lang) for o in LANG_FORCE)
 
 
 def _ist_force_push(woerter: list[str]) -> bool:
-    if os.path.basename(woerter[0]) != "git":
+    """Streng ausgelegt: git an beliebiger Stelle (auch hinter sudo, env, timeout), push an
+    beliebiger Stelle danach, dann ein Force-Zeichen. Ein Befehl, dessen Name erst zur Laufzeit
+    feststeht ($g, $(...)), zählt als git."""
+    if os.path.basename(woerter[0]) in HARMLOS:
         return False
-    rest = woerter[1:]
-    while rest and rest[0].startswith("-"):
-        rest = rest[2:] if rest[0] in GIT_OPTIONEN_MIT_WERT else rest[1:]
-    if not rest or rest[0] != "push":
+    if woerter[0].startswith("$"):
+        anfang = 0
+    else:
+        anfang = next((i for i, w in enumerate(woerter) if os.path.basename(w) == "git"), None)
+        if anfang is None:
+            return False
+    rest = woerter[anfang + 1:]
+    if "push" not in rest:
         return False
-    for wort in rest[1:]:
-        if wort in ("--force", "--mirror") or wort.startswith("--force-with-lease"):
-            return True
-        if re.fullmatch(r"-[A-Za-z]*f[A-Za-z]*", wort):
-            return True
-        if wort.startswith("+") and len(wort) > 1:
-            return True
-    return False
+    return any(_ist_force(w) for w in rest[rest.index("push") + 1:])
 
 
 def force_push(aufruf: dict) -> bool:
-    """Wahr bei einem git push, der die Historie der Gegenstelle überschreiben kann."""
+    """Wahr bei einem git push, der die Historie der Gegenstelle überschreiben kann.
+
+    Grenzen: Werte aus Variablen (`X=--force; git push $X`) und Aliase in der git-Konfiguration
+    sieht der Hook nicht. Die feste Grenze ist der Schutz der Zweige auf dem Git-Server."""
     if aufruf.get("werkzeug") != "Bash":
         return False
     befehl = aufruf.get("befehl") or ""
     for woerter in _befehle(befehl):
         if woerter is None:
-            # Nicht zerlegbar: sperren, sobald der Text nach git push mit Force aussieht.
-            if re.search(r"\bgit\b.*\bpush\b.*(--force|--mirror|\s-[A-Za-z]*f|\s\+\S)", befehl, re.DOTALL):
+            if UNZERLEGBAR.search(befehl):
                 return True
             continue
         if _ist_force_push(woerter):
@@ -101,13 +131,15 @@ def force_push(aufruf: dict) -> bool:
 PRUEFUNGEN = {
     "force-push": {"pruefe": force_push, "werkzeuge": ["Bash"]},
 }
+KEINE_REGEL = "Keine Leitplanke greift."
 
 
 def entscheide(aufruf: dict, regeln: list[dict]) -> dict:
     """Prüft einen Aufruf gegen die Hook-Regeln aus regeln.json.
 
     Ergebnis: {"sperren": bool, "meldung": str, "treffer": [{"regel", "aktion"}]}. Eine Regel mit
-    aktion `sperren` sperrt; `protokollieren` lässt durch und meldet nur den Treffer.
+    aktion `sperren` sperrt; `protokollieren` lässt durch und meldet nur den Treffer. Die Meldung
+    ist nie leer: Sie nennt die sperrenden Regeln, sonst die protokollierten, sonst KEINE_REGEL.
     """
     treffer = []
     for regel in regeln:
@@ -119,7 +151,7 @@ def entscheide(aufruf: dict, regeln: list[dict]) -> dict:
     sperren = [t for t in treffer if t["aktion"] == "sperren"]
     return {
         "sperren": bool(sperren),
-        "meldung": " ".join(t["meldung"] for t in sperren),
+        "meldung": " ".join(t["meldung"] for t in (sperren or treffer)) or KEINE_REGEL,
         "treffer": [{"regel": t["regel"], "aktion": t["aktion"]} for t in treffer],
     }
 

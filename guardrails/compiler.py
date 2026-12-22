@@ -72,7 +72,8 @@ def regeltext(daten: dict) -> str:
             zeilen += ["", r["meldung"].strip()]
         elif r["durchsetzung"] == "sperre":
             muster = ", ".join(f"`{m}`" for m in r["sperre"]["muster"])
-            zeilen += ["", f"Gesperrt für {r['sperre']['werkzeug']}: {muster}."]
+            zeilen += ["", f"Gesperrt für das Werkzeug {r['sperre']['werkzeug']}: {muster}. Shell-Befehle "
+                       "deckt diese Sperre nicht ab."]
         zeilen.append("")
     return "\n".join(zeilen)
 

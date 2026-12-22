@@ -12,13 +12,13 @@ Wirkung: **erzwungen** (Code sperrt, mit Test belegt), **geprüft** (protokollie
 
 Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt.
 
-## Zugangsdateien nicht lesen
+## Zugangsdateien nicht mit dem Lesewerkzeug öffnen
 
 - Wirkung: erzwungen
 - Ebene: sperre
 - Kennung: `keine-zugangsdateien`
 
-Gesperrt für Read: `**/.env`, `**/.env.*`.
+Gesperrt für das Werkzeug Read: `**/.env`, `**/.env.*`. Shell-Befehle deckt diese Sperre nicht ab.
 
 ## Keine Kundendaten in Chat-Oberflächen
 
