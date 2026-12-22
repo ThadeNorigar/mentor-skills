@@ -79,15 +79,20 @@ def _einfach(woerter: list[str], tiefe: int):
         woerter = woerter[1:]
     if not woerter:
         return
-    name = os.path.basename(woerter[0])
-    if name in SHELLS:
-        for i, wort in enumerate(woerter[1:], 1):
-            if SHELL_C.fullmatch(wort) and i + 1 < len(woerter):
-                yield from _befehle(woerter[i + 1], tiefe + 1)
-                return
-    if name == "eval":
-        yield from _befehle(" ".join(woerter[1:]), tiefe + 1)
-        return
+    # Shell oder eval an beliebiger Stelle (auch hinter sudo, env, timeout): jedes Wort nach -c
+    # kann das Skript sein, also wird jedes geprüft.
+    if os.path.basename(woerter[0]) not in HARMLOS:
+        for s, wort in enumerate(woerter):
+            name = os.path.basename(wort)
+            if name in SHELLS:
+                schalter = next((i for i in range(s + 1, len(woerter)) if SHELL_C.fullmatch(woerter[i])), None)
+                if schalter is not None:
+                    for skript in woerter[schalter + 1:]:
+                        yield from _befehle(skript, tiefe + 1)
+                break
+            if name == "eval":
+                yield from _befehle(" ".join(woerter[s + 1:]), tiefe + 1)
+                break
     yield woerter
 
 

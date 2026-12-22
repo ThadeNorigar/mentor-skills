@@ -19,6 +19,10 @@ regeln:
         - {werkzeug: Bash, befehl: "git -C app push -fu origin main"}
         - {werkzeug: Bash, befehl: "bash -c 'git push --force'"}
         - {werkzeug: Bash, befehl: "bash -lc 'git push --force'"}
+        - {werkzeug: Bash, befehl: "sudo bash -c 'git push --force'"}
+        - {werkzeug: Bash, befehl: "env bash -c 'git push -f'"}
+        - {werkzeug: Bash, befehl: "bash -c -- 'git push --force'"}
+        - {werkzeug: Bash, befehl: "sudo eval git push -f"}
         - {werkzeug: Bash, befehl: "sudo -u bot git push --force"}
         - {werkzeug: Bash, befehl: "env -i git push --force"}
         - {werkzeug: Bash, befehl: "timeout 9 git push --force"}
