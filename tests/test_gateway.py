@@ -433,11 +433,14 @@ def test_interne_felder_von_litellm_zaehlen_nicht(paket):
     _, kette = lade_kette(paket)
     data = {"model": "modell-us", "messages": [{"role": "user", "content": "Hallo"}]}
     data.update(metadata={"user_api_key_user_email": GEHEIM, "requester_metadata": {}},
-                litellm_metadata={"x": GEHEIM}, proxy_server_request={"body": {"a": GEHEIM}},
+                proxy_server_request={"body": {"a": GEHEIM}},
                 secret_fields={"raw_headers": {"x": GEHEIM}}, litellm_logging_obj=object())
     assert vor(kette, data, call_type="acompletion")["model"] == "modell-us"
     data["metadata"]["requester_metadata"] = {"kunde": GEHEIM}
     assert vor(kette, data, call_type="acompletion")["model"] == "modell-eu"
+    # Responses-Form: LiteLLM schreibt in litellm_metadata, das liest die Kette nicht.
+    data = {"model": "modell-us", "input": "Hallo", "litellm_metadata": {"user_api_key_user_email": GEHEIM}}
+    assert vor(kette, data, call_type="aresponses")["model"] == "modell-us"
 
 
 @pytest.mark.parametrize("feld", ["content_policy_fallbacks", "fallbacks", "mock_testing_fallbacks", "Fallbacks"])
@@ -453,3 +456,11 @@ def test_metadata_des_clients_auf_v1_messages_wird_gelesen(paket):
     data = anthropic("Hallo")
     data["metadata"] = {"user_id": GEHEIM}
     assert vor(kette, data)["model"] == "modell-eu"
+
+
+def test_metadata_des_clients_auf_v1_responses_wird_gelesen(paket):
+    """Im Responses-Weg legt LiteLLM seine Daten in litellm_metadata ab (gemessen); metadata ist
+    das Feld des Clients und geht zum Anbieter."""
+    _, kette = lade_kette(paket)
+    data = {"model": "modell-us", "input": "Hallo", "litellm_metadata": {}, "metadata": {"notiz": GEHEIM}}
+    assert vor(kette, data, call_type="aresponses")["model"] == "modell-eu"

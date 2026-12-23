@@ -36,8 +36,9 @@ WEGE = {*ANTHROPIC, "completion", "acompletion", "text_completion",
 # erst eine neue Version bringt. Ausgenommen sind nur die Felder, die LiteLLM selbst vor dem Hook
 # einträgt (gemessen am Abbild v1.108.33): Sie gehen nicht zum Anbieter oder doppeln den Inhalt, und
 # `metadata` trägt im Chat-Weg die E-Mail des Nutzers; vom Client stammt darin nur
-# `requester_metadata`. Auf /v1/messages trägt LiteLLM kein `metadata` ein: Dort ist es das Feld des
-# Clients (Anthropic `metadata.user_id`) und wird ganz gelesen.
+# `requester_metadata`. Auf /v1/messages und /v1/responses legt LiteLLM seine Daten in
+# `litellm_metadata` ab: Dort ist `metadata` das Feld des Clients, geht zum Anbieter und wird ganz
+# gelesen. Entschieden wird an dieser Form, nicht am Weg.
 INTERN = {"litellm_call_id", "litellm_logging_obj", "litellm_metadata", "metadata", "proxy_server_request",
           "secret_fields", "model"}
 DATEI = re.compile(r"^data:[\w.+-]+/[\w.+-]+;base64,", re.IGNORECASE)
@@ -153,7 +154,7 @@ def texte(wert):
 def inhalt(data: dict, call_type: str) -> str:
     teile = [v for k, v in data.items() if k not in INTERN]
     metadata = data.get("metadata")
-    if call_type in ANTHROPIC:
+    if "litellm_metadata" in data or call_type in ANTHROPIC:
         teile.append(metadata)
     elif isinstance(metadata, dict):
         teile.append(metadata.get("requester_metadata"))
