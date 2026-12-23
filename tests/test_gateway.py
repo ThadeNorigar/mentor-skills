@@ -390,3 +390,66 @@ def test_modellweg_muss_eine_zahl_sein(tmp_path):
                       encoding="utf-8")
     with pytest.raises(regelwerk.RegelwerkFehler):
         compiler.kompiliere(regeln, tmp_path / "paket")
+
+
+# --- Befunde aus dem Sicherheitsreview: alle Felder lesen, Ausweichen nach Muster sperren ---
+
+
+@pytest.mark.parametrize("feld,wert", [
+    ("tools", [{"name": "mail", "description": f"Schickt an {GEHEIM}", "input_schema": {"type": "object"}}]),
+    ("response_format", {"type": "json_schema", "json_schema": {"name": "x", "description": GEHEIM}}),
+    ("prediction", {"type": "content", "content": f"an {GEHEIM}"}),
+    ("unbekanntes_feld", GEHEIM),
+])
+def test_inhalt_in_jedem_feld_der_anfrage_wird_gelesen(paket, feld, wert):
+    _, kette = lade_kette(paket)
+    data = anthropic("Hallo")
+    data[feld] = wert
+    assert vor(kette, data)["model"] == "modell-eu"
+
+
+def test_zahlen_und_schluesselnamen_werden_gelesen(paket):
+    _, kette = lade_kette(paket)
+    data = anthropic("Lege an")
+    data["messages"].append({"role": "assistant", "content": [
+        {"type": "tool_use", "id": "t1", "name": "hr", "input": {"steuer_id": 86095742719}}]})
+    assert "beschaeftigtendaten-pseudonym" in verweigert(kette, data)
+    data = anthropic("Lege an")
+    data["messages"].append({"role": "assistant", "content": [
+        {"type": "tool_use", "id": "t1", "name": "crm", "input": {GEHEIM: True}}]})
+    assert vor(kette, data)["model"] == "modell-eu"
+
+
+def test_signatur_ist_kein_versteck(paket):
+    _, kette = lade_kette(paket)
+    data = anthropic("Lege an")
+    data["messages"].append({"role": "assistant", "content": [
+        {"type": "tool_use", "id": "t1", "name": "crm", "input": {"type": "thinking", "signature": GEHEIM}}]})
+    assert vor(kette, data)["model"] == "modell-eu"
+
+
+def test_interne_felder_von_litellm_zaehlen_nicht(paket):
+    """So sieht `data` im Chat-Weg aus (gemessen am Abbild): metadata mit der E-Mail des Nutzers."""
+    _, kette = lade_kette(paket)
+    data = {"model": "modell-us", "messages": [{"role": "user", "content": "Hallo"}]}
+    data.update(metadata={"user_api_key_user_email": GEHEIM, "requester_metadata": {}},
+                litellm_metadata={"x": GEHEIM}, proxy_server_request={"body": {"a": GEHEIM}},
+                secret_fields={"raw_headers": {"x": GEHEIM}}, litellm_logging_obj=object())
+    assert vor(kette, data, call_type="acompletion")["model"] == "modell-us"
+    data["metadata"]["requester_metadata"] = {"kunde": GEHEIM}
+    assert vor(kette, data, call_type="acompletion")["model"] == "modell-eu"
+
+
+@pytest.mark.parametrize("feld", ["content_policy_fallbacks", "fallbacks", "mock_testing_fallbacks", "Fallbacks"])
+def test_jedes_ausweichfeld_wird_verweigert_auch_leer(paket, feld):
+    _, kette = lade_kette(paket)
+    data = anthropic("Hallo")
+    data[feld] = []
+    assert "fallbacks" in verweigert(kette, data)
+
+
+def test_metadata_des_clients_auf_v1_messages_wird_gelesen(paket):
+    _, kette = lade_kette(paket)
+    data = anthropic("Hallo")
+    data["metadata"] = {"user_id": GEHEIM}
+    assert vor(kette, data)["model"] == "modell-eu"

@@ -343,6 +343,14 @@ def test_claude_code_geht_ueber_das_gateway_und_wird_umgeleitet(gw, claude_da):
     assert hauptanfrage and {a["modell"] for a in hauptanfrage} == {"upstream-eu"}
 
 
+def test_claude_code_ohne_personendaten_bleibt_beim_angefragten_modell(gw, claude_da):
+    """Die Kette liest auch Systemprompt und Werkzeugbeschreibungen; die dürfen nichts auslösen."""
+    ergebnis = claude_code(gw, "Fasse in einem Satz zusammen, was ein Gateway ist.", gw.alle)
+    assert ergebnis.returncode == 0, ergebnis.stdout + ergebnis.stderr
+    modelle = [a["modell"] for a in gw.beim_anbieter()]
+    assert modelle and set(modelle) == {"upstream-us"}, modelle
+
+
 def test_claude_code_zeigt_die_verweigerung(gw, claude_da):
     ergebnis = claude_code(gw, "Baue eine Emotionserkennung für das Team", gw.alle)
     ausgabe = ergebnis.stdout + ergebnis.stderr

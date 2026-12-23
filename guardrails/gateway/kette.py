@@ -29,17 +29,23 @@ import re
 from pathlib import Path
 
 # Wege, deren Inhalt die Kette lesen kann (call_type von LiteLLM). Alles andere wird verweigert.
-WEGE = {"anthropic_messages", "aanthropic_messages", "completion", "acompletion", "text_completion",
+ANTHROPIC = {"anthropic_messages", "aanthropic_messages"}
+WEGE = {*ANTHROPIC, "completion", "acompletion", "text_completion",
         "atext_completion", "responses", "aresponses", "embedding", "aembedding"}
-# Teile der Anfrage, die Inhalt tragen. Metadaten und Einstellungen bleiben außen vor. Darin wird
-# jede Zeichenkette gelesen, nur die undurchsichtige Signatur von Denkblöcken nicht.
-INHALT = ("messages", "system", "input", "instructions", "prompt")
-OHNE_INHALT = {"signature"}
+# Gelesen wird die ganze Anfrage (jede Zeichenkette, Zahl und jeder Schlüsselname), auch Felder, die
+# erst eine neue Version bringt. Ausgenommen sind nur die Felder, die LiteLLM selbst vor dem Hook
+# einträgt (gemessen am Abbild v1.108.33): Sie gehen nicht zum Anbieter oder doppeln den Inhalt, und
+# `metadata` trägt im Chat-Weg die E-Mail des Nutzers; vom Client stammt darin nur
+# `requester_metadata`. Auf /v1/messages trägt LiteLLM kein `metadata` ein: Dort ist es das Feld des
+# Clients (Anthropic `metadata.user_id`) und wird ganz gelesen.
+INTERN = {"litellm_call_id", "litellm_logging_obj", "litellm_metadata", "metadata", "proxy_server_request",
+          "secret_fields", "model"}
 DATEI = re.compile(r"^data:[\w.+-]+/[\w.+-]+;base64,", re.IGNORECASE)
 # Verweise auf Verlauf beim Anbieter: Den sieht die Kette nicht, also kann sie ihn nicht einordnen.
 VERLAUF = ("previous_response_id", "conversation")
-# Ausweichmodelle des Clients: LiteLLM wiche damit an der Kette vorbei auf ein anderes Modell aus.
-AUSWEICHEN = ("fallbacks", "context_window_fallbacks", "mock_testing_fallbacks")
+# Ausweichmodelle des Clients (fallbacks, content_policy_fallbacks, ...): LiteLLM wiche damit an der
+# Kette vorbei auf ein anderes Modell aus. Gesperrt ist jedes Feld mit „fallback“ im Namen, auch leer.
+AUSWEICHEN = re.compile("fallback", re.IGNORECASE)
 
 VERWEIGERT, UMGELEITET, DURCHGELASSEN = "verweigert", "umgeleitet", "durchgelassen"
 MELDUNG_WEG = "Dieser Weg zum Modell ist im Gateway nicht freigegeben (Leitplanken); melde das der IT."
@@ -126,24 +132,32 @@ class Unlesbar(Exception):
 
 
 def texte(wert):
-    """Alle Zeichenketten mit Inhalt, rekursiv. Eine eingebettete Datei wirft Unlesbar."""
+    """Alle Zeichenketten, Zahlen und Schlüsselnamen, rekursiv. Eine eingebettete Datei wirft Unlesbar."""
     if isinstance(wert, str):
         if DATEI.match(wert):
             raise Unlesbar
         yield wert
+    elif isinstance(wert, int | float) and not isinstance(wert, bool):
+        yield str(wert)
     elif isinstance(wert, dict):
         if wert.get("type") == "base64":
             raise Unlesbar
         for k, v in wert.items():
-            if k not in OHNE_INHALT:
-                yield from texte(v)
-    elif isinstance(wert, list):
+            yield str(k)
+            yield from texte(v)
+    elif isinstance(wert, list | tuple):
         for v in wert:
             yield from texte(v)
 
 
-def inhalt(data: dict) -> str:
-    return "\n".join(t for teil in INHALT if teil in data for t in texte(data[teil]))
+def inhalt(data: dict, call_type: str) -> str:
+    teile = [v for k, v in data.items() if k not in INTERN]
+    metadata = data.get("metadata")
+    if call_type in ANTHROPIC:
+        teile.append(metadata)
+    elif isinstance(metadata, dict):
+        teile.append(metadata.get("requester_metadata"))
+    return "\n".join(texte(teile))
 
 
 def ausfuehrung(klasse: dict) -> str:
@@ -183,10 +197,10 @@ def entscheide(data: dict, call_type: str, stand: dict) -> dict:
         return verweigerung(MELDUNG_WEG, modell_angefragt=angefragt)
     if any(data.get(k) for k in VERLAUF):
         return verweigerung(MELDUNG_VERLAUF, modell_angefragt=angefragt)
-    if any(data.get(k) for k in AUSWEICHEN):
+    if any(AUSWEICHEN.search(str(k)) for k in data):
         return verweigerung(MELDUNG_AUSWEICHEN, modell_angefragt=angefragt)
     try:
-        text = inhalt(data)
+        text = inhalt(data, call_type)
     except Unlesbar:
         return verweigerung(MELDUNG_DATEI, modell_angefragt=angefragt, behandlung="datei-unlesbar")
 
