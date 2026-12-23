@@ -1,0 +1,392 @@
+"""Gateway-Kette der Leitplanken (mentor-skills-q62.6), ohne Docker.
+
+Naht: der erzeugte Callback `gateway/leitplanken.py` aus dem Regelpaket, aufgerufen wie von LiteLLM
+(`async_pre_call_hook` mit Anfrage, Schlüssel und Weg). Geprüft wird nur, was außen sichtbar ist:
+das Modell in der Anfrage, die Verweigerung mit Satz und die Zeilen im Protokoll. Der Lauf gegen
+das echte Abbild steht in tests/test_gateway_docker.py.
+"""
+
+import asyncio
+import importlib.util
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from guardrails import compiler  # noqa: E402
+
+PROBE = ROOT / "tests" / "fixtures" / "leitplanken-gateway" / "rules.yaml"
+GEHEIM = "kai.muster@probe-gmbh.de"
+
+
+@pytest.fixture
+def paket(tmp_path):
+    ziel = tmp_path / "paket"
+    compiler.kompiliere(PROBE, ziel, protokoll=str(tmp_path / "hook.jsonl"),
+                        gateway_protokoll=str(tmp_path / "gateway.jsonl"))
+    return ziel
+
+
+def lade_kette(paket: Path, modellrechte=None):
+    """Lädt den Callback, wie LiteLLM ihn aus der config.yaml lädt: Datei neben der Konfiguration."""
+    pfad = paket / "gateway" / "leitplanken.py"
+    spec = importlib.util.spec_from_file_location("leitplanken", pfad)
+    modul = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modul)
+    kette = modul.pruefkette
+
+    async def alle_erlaubt(schluessel, modell):
+        return True
+
+    kette.modellrechte = modellrechte or alle_erlaubt
+    return modul, kette
+
+
+def schluessel(**kw):
+    werte = {"api_key": "sk-gehasht-1234567890", "key_alias": "kai", "team_id": "team-1",
+             "team_alias": "vertrieb", "user_id": "kai", "models": []}
+    werte.update(kw)
+    return SimpleNamespace(**werte)
+
+
+def anthropic(text: str, model="modell-us", stream=True) -> dict:
+    return {"model": model, "stream": stream, "litellm_call_id": "anfrage-1", "max_tokens": 100,
+            "system": "Du bist ein Agent.",
+            "messages": [{"role": "user", "content": [{"type": "text", "text": text}]}]}
+
+
+def vor(kette, data, call_type="anthropic_messages", key=None):
+    return asyncio.run(kette.async_pre_call_hook(key or schluessel(), None, data, call_type))
+
+
+def protokoll(tmp_path) -> list[dict]:
+    datei = tmp_path / "gateway.jsonl"
+    return [json.loads(z) for z in datei.read_text(encoding="utf-8").splitlines()] if datei.exists() else []
+
+
+def test_email_leitet_auf_das_modell_der_schutzklasse_um(paket, tmp_path):
+    _, kette = lade_kette(paket)
+    data = vor(kette, anthropic(f"Schreib an {GEHEIM}"))
+    assert data["model"] == "modell-eu"
+    [eintrag] = protokoll(tmp_path)
+    assert eintrag["ereignis"] == "einordnung"
+    assert (eintrag["schutzklasse"], eintrag["regel"], eintrag["ergebnis"]) == (
+        "personenbezogen", "personenbezogen-in-der-eu", "umgeleitet")
+    assert (eintrag["modell_angefragt"], eintrag["modell"]) == ("modell-us", "modell-eu")
+    assert eintrag["treffer"] == {"personenbezogen": {"email": 1}}
+    assert GEHEIM not in (tmp_path / "gateway.jsonl").read_text()
+
+
+def test_ohne_treffer_bleibt_das_angefragte_modell(paket, tmp_path):
+    _, kette = lade_kette(paket)
+    assert vor(kette, anthropic("Fasse den Projektplan zusammen"))["model"] == "modell-us"
+    [eintrag] = protokoll(tmp_path)
+    assert (eintrag["schutzklasse"], eintrag["regel"], eintrag["ergebnis"], eintrag["treffer"]) == (
+        "intern", None, "durchgelassen", {})
+
+
+def test_modell_ab_der_untergrenze_bleibt(paket):
+    _, kette = lade_kette(paket)
+    assert vor(kette, anthropic(f"Schreib an {GEHEIM}", model="modell-lokal"))["model"] == "modell-lokal"
+
+
+def verweigert(kette, data, **kw) -> str:
+    with pytest.raises(Exception) as fehler:
+        vor(kette, data, **kw)
+    assert fehler.value.status_code == 400
+    return fehler.value.detail["error"]
+
+
+def test_klasse_nie_verweigert_mit_dem_satz_der_regel(paket, tmp_path):
+    _, kette = lade_kette(paket)
+    data = anthropic("Baue eine Emotionserkennung für das Team")
+    assert "keine-emotionserkennung" in verweigert(kette, data)
+    assert data["model"] == "modell-us"
+    [eintrag] = protokoll(tmp_path)
+    assert (eintrag["schutzklasse"], eintrag["ergebnis"], eintrag["modell"]) == ("nie", "verweigert", None)
+    assert eintrag["treffer"] == {"nie": {"stichwort": 1}}
+
+
+def test_pseudonymisieren_wird_bis_q62_7_verweigert(paket, tmp_path):
+    _, kette = lade_kette(paket)
+    assert "beschaeftigtendaten-pseudonym" in verweigert(kette, anthropic("Die Krankmeldung von Kai"))
+    assert protokoll(tmp_path)[0]["behandlung"] == "pseudonymisieren"
+
+
+def test_anonymisieren_mit_ersatz_umleiten_geht_an_das_modell_der_klasse(paket):
+    _, kette = lade_kette(paket)
+    data = vor(kette, anthropic("Karte 4111 1111 1111 1111", model="modell-eu"))
+    assert data["model"] == "modell-lokal"
+
+
+def test_bei_mehreren_klassen_gilt_die_strengste(paket, tmp_path):
+    _, kette = lade_kette(paket)
+    verweigert(kette, anthropic(f"Krankmeldung von {GEHEIM}"))
+    eintrag = protokoll(tmp_path)[0]
+    assert eintrag["schutzklasse"] == "beschaeftigtendaten"
+    assert set(eintrag["treffer"]) == {"personenbezogen", "beschaeftigtendaten"}
+    assert vor(kette, anthropic(f"Karte 4111 1111 1111 1111 an {GEHEIM}"))["model"] == "modell-lokal"
+
+
+def test_umleitung_nur_auf_ein_modell_das_der_schluessel_darf(paket, tmp_path):
+    gefragt = []
+
+    async def nur_us(key, modell):
+        gefragt.append(modell)
+        return modell == "modell-us"
+
+    _, kette = lade_kette(paket, modellrechte=nur_us)
+    data = anthropic(f"Schreib an {GEHEIM}")
+    meldung = verweigert(kette, data)
+    assert "modell-eu" in meldung and "Personenbezogen" in meldung
+    assert data["model"] == "modell-us"
+    assert gefragt == ["modell-eu"]
+    eintrag = protokoll(tmp_path)[0]
+    assert (eintrag["ergebnis"], eintrag["behandlung"]) == ("verweigert", "modellrecht-fehlt")
+    # Ohne Umleitung fragt die Kette nicht: Die Rechte am angefragten Modell prüft LiteLLM selbst.
+    assert vor(kette, anthropic("Hallo"))["model"] == "modell-us"
+    assert gefragt == ["modell-eu"]
+
+
+# --- Wege: OpenCode (/v1/chat/completions), Codex (/v1/responses) ------------
+
+
+def test_chat_completions_liest_auch_tool_argumente(paket):
+    _, kette = lade_kette(paket)
+    data = {"model": "modell-us", "stream": True, "messages": [
+        {"role": "user", "content": "Lege den Kontakt an"},
+        {"role": "assistant", "content": None, "tool_calls": [{"id": "c1", "type": "function", "function": {
+            "name": "kontakt", "arguments": json.dumps({"mail": GEHEIM})}}]},
+        {"role": "tool", "tool_call_id": "c1", "content": "ok"}]}
+    assert vor(kette, data, call_type="acompletion")["model"] == "modell-eu"
+
+
+def test_responses_liest_eingabe_und_werkzeugausgabe(paket):
+    _, kette = lade_kette(paket)
+    data = {"model": "modell-us", "stream": True, "instructions": "Du bist Codex.", "input": [
+        {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Lies die Datei"}]},
+        {"type": "function_call", "call_id": "c1", "name": "shell", "arguments": "{\"cmd\": \"cat k.txt\"}"},
+        {"type": "function_call_output", "call_id": "c1", "output": "IBAN DE89 3704 0044 0532 0130 00"}]}
+    assert vor(kette, data, call_type="aresponses")["model"] == "modell-eu"
+
+
+def test_responses_mit_verlauf_beim_anbieter_wird_verweigert(paket):
+    _, kette = lade_kette(paket)
+    data = {"model": "modell-us", "input": "weiter", "previous_response_id": "resp_1"}
+    assert "previous_response_id" in verweigert(kette, data, call_type="aresponses")
+
+
+def test_anthropic_liest_tool_use_und_tool_result(paket):
+    _, kette = lade_kette(paket)
+    data = anthropic("Lies die Datei")
+    data["messages"] += [
+        {"role": "assistant", "content": [{"type": "tool_use", "id": "t1", "name": "Read",
+                                           "input": {"file_path": "kunden.csv"}}]},
+        {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1",
+                                      "content": [{"type": "text", "text": f"Kai;{GEHEIM}"}]}]}]
+    assert vor(kette, data)["model"] == "modell-eu"
+
+
+@pytest.mark.parametrize("call_type", ["aimage_generation", "acreate_file", "pass_through_endpoint"])
+def test_unbekannter_weg_wird_verweigert(paket, call_type):
+    _, kette = lade_kette(paket)
+    assert "nicht freigegeben" in verweigert(kette, {"model": "modell-us", "prompt": "x"}, call_type=call_type)
+
+
+def test_nicht_eingetragenes_modell_wird_verweigert(paket):
+    _, kette = lade_kette(paket)
+    assert "nicht eingetragen" in verweigert(kette, anthropic("Hallo", model="gpt-irgendwas"))
+
+
+def test_fehler_in_der_pruefung_verweigert(paket, tmp_path):
+    _, kette = lade_kette(paket)
+    del kette.stand["schutzklassen"]
+    assert "fehlgeschlagen" in verweigert(kette, anthropic("Hallo"))
+    assert protokoll(tmp_path)[0]["behandlung"] == "fehler:KeyError"
+
+
+# --- Protokoll am Ende und ohne Inhalt --------------------------------------
+
+
+def test_stromende_schreibt_eine_zeile_und_laesst_die_brocken_unveraendert(paket, tmp_path):
+    _, kette = lade_kette(paket)
+    data = vor(kette, anthropic(f"Schreib an {GEHEIM}"))
+    sse = (b'event: content_block_delta\ndata: {"delta": {"type": "input_json_delta", "partial_json": "{\\"a'
+           b'\\": 1"}}\n\n')
+    brocken = [sse, {"type": "message_stop"}]
+
+    async def strom():
+        for b in brocken:
+            yield b
+
+    async def lies():
+        return [b async for b in kette.async_post_call_streaming_iterator_hook(schluessel(), strom(), data)]
+
+    assert asyncio.run(lies()) == brocken
+    ende = protokoll(tmp_path)[-1]
+    assert (ende["ereignis"], ende["anfrage"], ende["modell"], ende["status"]) == ("ende", "anfrage-1", "modell-eu", "ok")
+
+
+def test_ende_ohne_streaming_und_bei_fehler_des_anbieters(paket, tmp_path):
+    _, kette = lade_kette(paket)
+    data = vor(kette, anthropic("Hallo", stream=False))
+    asyncio.run(kette.async_post_call_success_hook(data, schluessel(), {"content": [{"text": GEHEIM}]}))
+    asyncio.run(kette.async_post_call_failure_hook(data, RuntimeError(GEHEIM), schluessel()))
+    assert [(z["ereignis"], z.get("status")) for z in protokoll(tmp_path)] == [
+        ("einordnung", None), ("ende", "ok"), ("ende", "fehler")]
+
+
+def test_eigene_verweigerung_zaehlt_nicht_als_fehler_des_anbieters(paket, tmp_path):
+    _, kette = lade_kette(paket)
+    data = anthropic("Emotionserkennung")
+    with pytest.raises(Exception) as fehler:
+        vor(kette, data)
+    asyncio.run(kette.async_post_call_failure_hook(data, fehler.value, schluessel()))
+    assert [z["ereignis"] for z in protokoll(tmp_path)] == ["einordnung"]
+
+
+GEHEIMNISSE = [GEHEIM, "DE89 3704 0044 0532 0130 00", "86095742719", "Krankmeldung", "Emotionserkennung",
+               "4111 1111 1111 1111", "kunden.csv", "sk-gehasht-1234567890"]
+
+
+def test_protokoll_enthaelt_keinen_inhalt(paket, tmp_path):
+    _, kette = lade_kette(paket)
+    for text in GEHEIMNISSE[:-1]:
+        try:
+            vor(kette, anthropic(f"Bitte bearbeite {text} heute"), key=schluessel(key_alias=None))
+        except Exception:  # noqa: BLE001 - Verweigerungen gehören dazu
+            pass
+    roh = (tmp_path / "gateway.jsonl").read_text(encoding="utf-8")
+    for geheim in GEHEIMNISSE:
+        assert geheim not in roh
+    erlaubt = {"zeit", "ereignis", "anfrage", "weg", "schluessel", "team", "nutzer", *kette_felder()}
+    for zeile in protokoll(tmp_path):
+        assert set(zeile) <= erlaubt
+        assert zeile["schluessel"].startswith("sha256:")
+
+
+def kette_felder():
+    from guardrails.gateway import kette
+    return kette.FELDER
+
+
+# --- Compiler: Gateway-Teil von rules.yaml ----------------------------------
+
+TEXT = PROBE.read_text(encoding="utf-8")
+
+
+def test_config_kennt_nur_eingetragene_modelle_und_den_callback(paket):
+    import yaml
+    config = yaml.safe_load((paket / "gateway" / "config.yaml").read_text(encoding="utf-8"))
+    assert [m["model_name"] for m in config["model_list"]] == ["modell-us", "modell-eu", "modell-lokal"]
+    assert config["litellm_settings"] == {"callbacks": ["leitplanken.pruefkette"], "turn_off_message_logging": True}
+    assert "master_key" in config["general_settings"]
+
+
+def test_protokollieren_ordnet_ein_ohne_zu_behandeln(tmp_path):
+    from guardrails import regelwerk
+    regeln = tmp_path / "rules.yaml"
+    regeln.write_text(TEXT.replace("    schutzklasse: personenbezogen\n",
+                                   "    schutzklasse: personenbezogen\n    aktion: protokollieren\n"), encoding="utf-8")
+    regel = next(r for r in regelwerk.lade(regeln)["regeln"] if r["id"] == "personenbezogen-in-der-eu")
+    assert regelwerk.wirkung(regel) == "geprüft"
+    compiler.kompiliere(regeln, tmp_path / "paket", gateway_protokoll=str(tmp_path / "gateway.jsonl"))
+    _, kette = lade_kette(tmp_path / "paket")
+    assert vor(kette, anthropic(f"Schreib an {GEHEIM}"))["model"] == "modell-us"
+    [eintrag] = protokoll(tmp_path)
+    assert (eintrag["schutzklasse"], eintrag["treffer"]) == ("intern", {"personenbezogen": {"email": 1}})
+
+
+@pytest.mark.parametrize("alt,neu,erwartet", [
+    ("    modellweg: 2\n    behandlung: durchlassen\n    modell: modell-eu",
+     "    modellweg: 2\n    behandlung: durchlassen\n    modell: modell-us", "verlangt mindestens 2"),
+    ("erkenner: [email, iban]", "erkenner: [email, name]", "erkenner unbekannt"),
+    ("    ersatz: verweigern\n", "", "braucht ersatz"),
+    ("    modell: modell-lokal\n  - id: nie", "    modell: modell-gibt-es-nicht\n  - id: nie", "nicht unter modelle"),
+    ("    schutzklasse: nie\n", "    schutzklasse: personenbezogen\n", "braucht genau eine Regel"),
+    ("    erkenner: [kreditkarte]\n", "", "genau eine Grundklasse"),
+    ('        - {text: "Baue eine Spracherkennung"}', '        - {text: "Baue eine Emotionserkennung"}', "hält nicht"),
+    ("    schutzklasse: nie\n", "    schutzklasse: intern\n", "Grundklasse trifft immer"),
+    ("behandlung: verweigern\n\nregeln:", "behandlung: sperren\n\nregeln:", "behandlung fehlt oder unbekannt"),
+    ("  - name: modell-lokal\n    modellweg: 4", "  - name: modell-lokal\n    modellweg: 7", "modellweg fehlt oder nicht 0 bis 4"),
+])
+def test_compiler_lehnt_ungueltigen_gateway_teil_ab(tmp_path, alt, neu, erwartet):
+    from guardrails import regelwerk
+    assert alt in TEXT, alt
+    regeln = tmp_path / "rules.yaml"
+    regeln.write_text(TEXT.replace(alt, neu, 1), encoding="utf-8")
+    with pytest.raises(regelwerk.RegelwerkFehler) as fehler:
+        compiler.kompiliere(regeln, tmp_path / "paket")
+    assert any(erwartet in f for f in fehler.value.fehler), fehler.value.fehler
+
+
+# --- Befunde aus dem Review: nichts Unlesbares und nichts Ungeprüftes durchlassen ---
+
+
+def test_kennungsschluessel_in_tool_argumenten_werden_gelesen(paket):
+    _, kette = lade_kette(paket)
+    data = anthropic("Lege an")
+    data["messages"].append({"role": "assistant", "content": [
+        {"type": "tool_use", "id": "t1", "name": "crm", "input": {"id": GEHEIM, "type": GEHEIM}}]})
+    assert vor(kette, data)["model"] == "modell-eu"
+
+
+def test_text_der_mit_data_beginnt_wird_gelesen(paket):
+    _, kette = lade_kette(paket)
+    assert vor(kette, anthropic(f"data: {GEHEIM}"))["model"] == "modell-eu"
+
+
+@pytest.mark.parametrize("block", [
+    {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "iVBORw0KGgo="}},
+    {"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": "JVBERi0="}},
+    {"type": "image_url", "image_url": {"url": "data:image/png;base64,iVBORw0KGgo="}},
+])
+def test_eingebettete_datei_wird_verweigert_weil_unlesbar(paket, block):
+    _, kette = lade_kette(paket)
+    data = anthropic("Was steht hier?")
+    data["messages"][0]["content"].append(block)
+    assert "Dateien" in verweigert(kette, data)
+
+
+def test_ausweichmodelle_des_clients_werden_verweigert(paket):
+    _, kette = lade_kette(paket)
+    data = anthropic(f"Schreib an {GEHEIM}")
+    data["fallbacks"] = ["modell-us"]
+    assert "fallbacks" in verweigert(kette, data)
+
+
+def test_ohne_protokoll_keine_anfrage(paket, tmp_path):
+    _, kette = lade_kette(paket)
+    kette.stand["protokoll"] = str(tmp_path / "gibt-es-nicht" / "\0kaputt")
+    assert "Protokoll" in verweigert(kette, anthropic("Hallo"))
+
+
+@pytest.mark.parametrize("text", ["Steuer-ID 86 095 742 719", "Steuer-ID 860 957 427 19",
+                                  "iban de89 3704 0044 0532 0130 00"])
+def test_gaengige_schreibweisen_werden_erkannt(paket, text):
+    _, kette = lade_kette(paket)
+    try:
+        data = vor(kette, anthropic(text))
+        assert data["model"] != "modell-us"
+    except Exception as fehler:  # noqa: BLE001 - Verweigerung ist auch erkannt
+        assert fehler.status_code == 400
+
+
+def test_unbekanntes_modell_landet_nicht_im_wortlaut_im_protokoll(paket, tmp_path):
+    _, kette = lade_kette(paket)
+    verweigert(kette, anthropic("Hallo", model=GEHEIM))
+    assert GEHEIM not in (tmp_path / "gateway.jsonl").read_text()
+
+
+def test_modellweg_muss_eine_zahl_sein(tmp_path):
+    from guardrails import regelwerk
+    regeln = tmp_path / "rules.yaml"
+    regeln.write_text(TEXT.replace("  - name: modell-lokal\n    modellweg: 4", "  - name: modell-lokal\n    modellweg: true"),
+                      encoding="utf-8")
+    with pytest.raises(regelwerk.RegelwerkFehler):
+        compiler.kompiliere(regeln, tmp_path / "paket")

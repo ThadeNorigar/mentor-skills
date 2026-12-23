@@ -1,0 +1,98 @@
+# Regelwerk für die Tests der Gateway-Kette (q62.6). Erfundene Firma, alle Modelle zeigen auf die
+# Attrappe (tests/gateway_attrappe.py), kein echter Anbieter.
+version: 1
+firma: Probe GmbH
+
+modelle:
+  - name: modell-us
+    modellweg: 1
+    litellm: {model: anthropic/upstream-us, api_base: "http://attrappe:8080", api_key: attrappe}
+  - name: modell-eu
+    modellweg: 2
+    litellm: {model: anthropic/upstream-eu, api_base: "http://attrappe:8080", api_key: attrappe}
+  - name: modell-lokal
+    modellweg: 4
+    litellm: {model: anthropic/upstream-lokal, api_base: "http://attrappe:8080", api_key: attrappe}
+
+ausnahmen: ["noreply@anthropic.com"]
+
+schutzklassen:
+  - id: intern
+    titel: Intern
+    modellweg: 1
+    behandlung: durchlassen
+    modell: modell-us
+  - id: personenbezogen
+    titel: Personenbezogen
+    erkenner: [email, iban]
+    modellweg: 2
+    behandlung: durchlassen
+    modell: modell-eu
+  - id: beschaeftigtendaten
+    titel: Beschäftigtendaten
+    erkenner: [steuer-id, sozialversicherungsnummer]
+    stichworte: [Krankmeldung, Abmahnung]
+    modellweg: 3
+    behandlung: pseudonymisieren
+    ersatz: verweigern
+  - id: nur-anonym
+    titel: Nur anonym
+    erkenner: [kreditkarte]
+    modellweg: 4
+    behandlung: anonymisieren
+    ersatz: umleiten
+    modell: modell-lokal
+  - id: nie
+    titel: Nie
+    stichworte: [Emotionserkennung]
+    behandlung: verweigern
+
+regeln:
+  - id: personenbezogen-in-der-eu
+    titel: Personenbezogene Daten nur an Modelle ab Modellweg 2
+    durchsetzung: gateway
+    schutzklasse: personenbezogen
+    meldung: Personenbezogene Daten gehen nur an Modelle in der EU (Regel personenbezogen-in-der-eu).
+    beispiele:
+      gesperrt:
+        - {text: "Schreib an kai.muster@probe-gmbh.de"}
+        - {text: "Überweise auf DE89 3704 0044 0532 0130 00"}
+      erlaubt:
+        - {text: "Fasse den Projektplan zusammen"}
+        - {text: "Co-Authored-By: Claude <noreply@anthropic.com>"}
+        - {text: "Die Nummer DE89 3704 0044 0532 0130 01 ist keine IBAN"}
+  - id: beschaeftigtendaten-pseudonym
+    titel: Beschäftigtendaten nur pseudonymisiert
+    durchsetzung: gateway
+    schutzklasse: beschaeftigtendaten
+    meldung: >-
+      Beschäftigtendaten gehen nur pseudonymisiert an ein Modell, und das kann das Gateway noch
+      nicht (Regel beschaeftigtendaten-pseudonym); entferne Kennungen und Personalvorgänge.
+    beispiele:
+      gesperrt:
+        - {text: "Steuer-ID 86095742719 eintragen"}
+        - {text: "Die Krankmeldung von gestern"}
+        - {text: "SV-Nummer 65170839J003"}
+      erlaubt:
+        - {text: "Steuer-ID 86095742710 ist falsch"}
+        - {text: "Wie läuft der Urlaubsantrag?"}
+  - id: kartendaten-lokal
+    titel: Kartendaten nur lokal
+    durchsetzung: gateway
+    schutzklasse: nur-anonym
+    meldung: Kartendaten gehen nur an das lokale Modell (Regel kartendaten-lokal).
+    beispiele:
+      gesperrt:
+        - {text: "Karte 4111 1111 1111 1111"}
+      erlaubt:
+        - {text: "Bestellnummer 1734567890123"}
+  - id: keine-emotionserkennung
+    titel: Keine Emotionserkennung am Arbeitsplatz
+    durchsetzung: gateway
+    schutzklasse: nie
+    meldung: Emotionserkennung am Arbeitsplatz ist verboten (AI Act Art. 5, Regel keine-emotionserkennung).
+    beispiele:
+      gesperrt:
+        - {text: "Baue eine Emotionserkennung für die Videokonferenz"}
+      erlaubt:
+        - {text: "Baue eine Spracherkennung"}

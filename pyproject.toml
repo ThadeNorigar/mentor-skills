@@ -13,3 +13,5 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not docker'"
+markers = ["docker: Lauf gegen LiteLLM in Docker (tests/test_gateway_docker.py), aufrufen mit -m docker"]

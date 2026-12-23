@@ -6,7 +6,9 @@ Jede Regel hat `id`, `titel` und das Pflichtfeld `durchsetzung`:
   Hook-Kern), `meldung` (ein Satz: welche Regel greift, was stattdessen geht).
 - `sperre`: `sperre` mit `werkzeug` und `muster` (Liste, Form `**/<name>`); wird zur Sperrliste
   der verwalteten Einstellungen. Sperrt immer, trägt kein `aktion`.
-- `gateway`: kommt mit der Gateway-Kette (q62.6), bis dahin abgelehnt.
+- `gateway`: `schutzklasse` (id aus `schutzklassen`), `meldung` (Satz bei Verweigerung); optional
+  `aktion: protokollieren`. Beispiele sind Texte (`{text: ...}`): `gesperrt` trifft die Klasse,
+  erreicht also das Modell der Grundklasse nicht unverändert, `erlaubt` trifft sie nicht.
 - `regel`: `text` und `warum` (warum keine stärkere Ebene greift).
 
 Die **Wirkung** schreibt niemand von Hand, sie folgt aus den Feldern: sperren auf hook, sperre
@@ -23,6 +25,7 @@ from pathlib import Path
 
 import yaml
 
+from guardrails.gateway import kette
 from guardrails.hook import kern
 
 DURCHSETZUNG = ("gateway", "sperre", "hook", "regel")
@@ -31,6 +34,9 @@ ERZWUNGEN, GEPRUEFT, NUR_REGEL = "erzwungen", "geprüft", "nur Regel"
 SPERR_WERKZEUGE = ("Read", "Edit", "Write")
 MUSTER = re.compile(r"^\*\*/[^/]+$")
 ID = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+BEHANDLUNG = ("durchlassen", "umleiten", "pseudonymisieren", "anonymisieren", "verweigern")
+ERSATZ = ("verweigern", "umleiten")  # bis zur Pseudonymisierung in der Kette (q62.7)
+MODELLWEGE = (0, 1, 2, 3, 4)
 
 
 class RegelwerkFehler(ValueError):
@@ -63,7 +69,9 @@ def pruefe(daten: dict) -> list[str]:
     regeln = daten.get("regeln")
     if not isinstance(regeln, list) or not regeln:
         return ["regeln: keine Regeln"]
-    fehler, gesehen = [], set()
+    fehler, gesehen = pruefe_gateway(daten), set()
+    klassen = {k["id"]: k for k in daten.get("schutzklassen") or [] if isinstance(k, dict) and "id" in k}
+    gateway_gueltig = not fehler
     for nr, regel in enumerate(regeln, 1):
         rid = regel.get("id") if isinstance(regel, dict) else None
         wo = f"Regel {rid or nr}"
@@ -82,11 +90,98 @@ def pruefe(daten: dict) -> list[str]:
         if art not in DURCHSETZUNG:
             fehler.append(f"{wo}: durchsetzung fehlt oder unbekannt (erlaubt: {', '.join(DURCHSETZUNG)})")
             continue
-        fehler += [f"{wo}: {f}" for f in _pruefe_art(regel, art)]
+        fehler += [f"{wo}: {f}" for f in _pruefe_art(regel, art, daten, klassen if gateway_gueltig else None)]
+    gebunden = [r.get("schutzklasse") for r in regeln if isinstance(r, dict) and r.get("durchsetzung") == "gateway"]
+    for kid in klassen:
+        if kid != grundklasse(daten) and gebunden.count(kid) != 1:
+            fehler.append(f"Schutzklasse {kid}: braucht genau eine Regel mit durchsetzung gateway "
+                          f"(hat {gebunden.count(kid)})")
     return fehler
 
 
-def _pruefe_art(regel: dict, art: str) -> list[str]:
+def grundklasse(daten: dict) -> str | None:
+    """Die eine Schutzklasse ohne Erkenner und Stichworte: gilt, wenn keine andere trifft."""
+    ohne = [k.get("id") for k in daten.get("schutzklassen") or []
+            if isinstance(k, dict) and not k.get("erkenner") and not k.get("stichworte")]
+    return ohne[0] if len(ohne) == 1 else None
+
+
+def pruefe_gateway(daten: dict) -> list[str]:
+    """Abschnitte `modelle`, `ausnahmen` und `schutzklassen`. Ohne `schutzklassen` kein Gateway."""
+    modelle, klassen = daten.get("modelle"), daten.get("schutzklassen")
+    if modelle is None and klassen is None:
+        return []
+    fehler, wege = [], {}
+    if not isinstance(modelle, list) or not modelle:
+        return ["modelle: keine Modelle eingetragen (das Gateway erreicht nur eingetragene Modelle)"]
+    for nr, modell in enumerate(modelle, 1):
+        name = modell.get("name") if isinstance(modell, dict) else None
+        wo = f"Modell {name or nr}"
+        if _leer(name):
+            fehler.append(f"{wo}: name fehlt")
+            continue
+        if name in wege:
+            fehler.append(f"{wo}: name doppelt")
+        if not _modellweg(modell.get("modellweg")):
+            fehler.append(f"{wo}: modellweg fehlt oder nicht 0 bis 4")
+        if not isinstance(modell.get("litellm"), dict) or _leer(modell["litellm"].get("model")):
+            fehler.append(f"{wo}: litellm.model fehlt")
+        wege[name] = modell.get("modellweg")
+    ausnahmen = daten.get("ausnahmen", [])
+    if not isinstance(ausnahmen, list) or any(_leer(a) for a in ausnahmen):
+        fehler.append("ausnahmen: Liste von Zeichenketten")
+    if not isinstance(klassen, list) or not klassen:
+        return fehler + ["schutzklassen: keine Schutzklassen"]
+    gesehen = set()
+    for nr, klasse in enumerate(klassen, 1):
+        kid = klasse.get("id") if isinstance(klasse, dict) else None
+        wo = f"Schutzklasse {kid or nr}"
+        if not isinstance(kid, str) or not ID.match(kid) or kid in gesehen:
+            fehler.append(f"{wo}: id fehlt, doppelt oder nicht klein-mit-bindestrich")
+            continue
+        gesehen.add(kid)
+        fehler += [f"{wo}: {f}" for f in _pruefe_klasse(klasse, wege)]
+    if grundklasse(daten) is None:
+        fehler.append("schutzklassen: genau eine Grundklasse ohne erkenner und stichworte nötig")
+    return fehler
+
+
+def _modellweg(wert) -> bool:
+    return isinstance(wert, int) and not isinstance(wert, bool) and wert in MODELLWEGE
+
+
+def _pruefe_klasse(klasse: dict, wege: dict) -> list[str]:
+    fehler = []
+    if _leer(klasse.get("titel")):
+        fehler.append("titel fehlt")
+    unbekannt = [e for e in klasse.get("erkenner", []) if e not in kette.ERKENNER]
+    if unbekannt:
+        fehler.append(f"erkenner unbekannt: {', '.join(map(str, unbekannt))} (bekannt: {', '.join(kette.ERKENNER)})")
+    if any(_leer(w) for w in klasse.get("stichworte", [])):
+        fehler.append("stichworte: Liste von Zeichenketten")
+    behandlung = klasse.get("behandlung")
+    if behandlung not in BEHANDLUNG:
+        return fehler + [f"behandlung fehlt oder unbekannt (erlaubt: {', '.join(BEHANDLUNG)})"]
+    if behandlung in ("pseudonymisieren", "anonymisieren"):
+        if klasse.get("ersatz") not in ERSATZ:
+            fehler.append(f"{behandlung} braucht ersatz ({' oder '.join(ERSATZ)}), bis die Kette es kann (q62.7)")
+    elif "ersatz" in klasse:
+        return fehler + ["ersatz nur bei pseudonymisieren oder anonymisieren"]
+    if kette.ausfuehrung(klasse) == "verweigern":
+        return fehler
+    if not _modellweg(klasse.get("modellweg")):
+        fehler.append("modellweg fehlt oder nicht 0 bis 4")
+    modell = klasse.get("modell")
+    if modell not in wege:
+        fehler.append(f"modell {modell!r} ist nicht unter modelle eingetragen")
+    elif _modellweg(wege[modell]) and _modellweg(klasse.get("modellweg")) and wege[modell] < klasse["modellweg"]:
+        fehler.append(f"modell {modell} hat Modellweg {wege[modell]}, die Klasse verlangt mindestens {klasse['modellweg']}")
+    return fehler
+
+
+def _pruefe_art(regel: dict, art: str, daten: dict, klassen: dict | None) -> list[str]:
+    """Fehler einer Regel. `klassen` ist None, wenn der Gateway-Teil schon Fehler hat: Dann
+    bleiben Gateway-Regeln ungeprüft, bis er gültig ist."""
     fehler = []
     if art == "regel":
         if _leer(regel.get("text")):
@@ -95,7 +190,16 @@ def _pruefe_art(regel: dict, art: str) -> list[str]:
             fehler.append("durchsetzung regel ohne warum (ADR 0017: begründen, warum keine stärkere Ebene greift)")
         return fehler
     if art == "gateway":
-        return ["durchsetzung gateway kommt mit der Gateway-Kette (q62.6), noch nicht unterstützt"]
+        if klassen is None:
+            return fehler
+        if regel.get("schutzklasse") not in klassen:
+            return fehler + ["schutzklasse fehlt oder ist nicht unter schutzklassen eingetragen"]
+        if regel["schutzklasse"] == grundklasse(daten):
+            fehler.append("die Grundklasse trifft immer und trägt keine Regel")
+        if "aktion" in regel and regel["aktion"] not in AKTIONEN:
+            fehler.append(f"aktion unbekannt (erlaubt: {', '.join(AKTIONEN)})")
+        if _leer(regel.get("meldung")):
+            fehler.append("meldung fehlt")
     if art == "hook":
         if regel.get("aktion") not in AKTIONEN:
             fehler.append(f"aktion fehlt oder unbekannt (erlaubt: {', '.join(AKTIONEN)})")
@@ -125,14 +229,21 @@ def _pruefe_art(regel: dict, art: str) -> list[str]:
             if not isinstance(faelle, list) or not faelle:
                 fehler.append(f"erzwungen ohne beispiele.{seite} (ADR 0017: Test für Sperre und Durchlassen)")
             elif not fehler:
-                fehler += _probe(regel, seite, faelle)
+                fehler += _probe(regel, seite, faelle, daten, klassen)
     return fehler
 
 
-def _probe(regel: dict, seite: str, faelle: list) -> list[str]:
+def _probe(regel: dict, seite: str, faelle: list, daten: dict, klassen: dict) -> list[str]:
     """Führt die Beispiele einer erzwungenen Regel aus: Ein Beispiel, das nicht hält, macht die
     Wirkung „erzwungen“ unwahr, also lehnt der Compiler ab."""
     fehler = []
+    if regel["durchsetzung"] == "gateway":
+        for fall in faelle:
+            if not isinstance(fall, dict) or not isinstance(fall.get("text"), str):
+                fehler.append(f"beispiele.{seite}: {fall!r} ist kein Fall mit text")
+            elif gateway_trifft(klassen[regel["schutzklasse"]], fall["text"], daten) != (seite == "gesperrt"):
+                fehler.append(f"beispiele.{seite}: {fall!r} hält nicht")
+        return fehler
     for aufruf in faelle:
         if not isinstance(aufruf, dict) or not isinstance(aufruf.get("werkzeug"), str):
             fehler.append(f"beispiele.{seite}: {aufruf!r} ist kein Aufruf mit werkzeug")
@@ -156,6 +267,12 @@ def pruefe_datei(pfad: Path) -> dict:
     if fehler:
         raise RegelwerkFehler(fehler)
     return daten
+
+
+def gateway_trifft(klasse: dict, text: str, daten: dict) -> bool:
+    """Trifft die Schutzklasse den Text? Dieselben Erkenner wie in der Kette."""
+    return bool(kette.zaehle(text, klasse.get("erkenner", []), klasse.get("stichworte", []),
+                             daten.get("ausnahmen", [])))
 
 
 def sperre_trifft(regel: dict, aufruf: dict) -> bool:

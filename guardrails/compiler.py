@@ -7,9 +7,12 @@ Ausgabe:
   nur verwaltete Hooks und Regeln, Modus ohne Rückfragen aus). Gehört nach
   `/etc/claude-code/managed-settings.json` (Linux).
 - `hook/`: Hook-Kern, Adapter und `regeln.json`; gehört auf jedem Rechner nach `--installpfad`.
+- `gateway/`: nur mit `schutzklassen` in rules.yaml. `config.yaml` für LiteLLM (nur eingetragene
+  Modelle, Callback der Leitplanken, Protokoll ohne Inhalt), der Callback `leitplanken.py`, der
+  Kern `kette.py` und `kette.json`; alles zusammen nach `/app/leitplanken/` im Gateway.
 - `REGELN.md`: der Regeltext mit der Wirkung jeder Regel, zuletzt erzeugt.
 
-Gateway, OpenCode und Codex kommen mit q62.6 und q62.8.
+OpenCode und Codex kommen mit q62.8.
 """
 
 from __future__ import annotations
@@ -20,16 +23,22 @@ import shutil
 import sys
 from pathlib import Path
 
+import yaml
+
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from guardrails import regelwerk  # noqa: E402
+from guardrails.gateway import kette  # noqa: E402
 from guardrails.hook import kern  # noqa: E402
 
 HOOK_QUELLE = Path(__file__).resolve().parent / "hook"
 HOOK_DATEIEN = ("kern.py", "claude_code.py")
+GATEWAY_QUELLE = Path(__file__).resolve().parent / "gateway"
+GATEWAY_DATEIEN = ("leitplanken.py", "kette.py")
 INSTALLPFAD = "/etc/claude-code/mentor-skills-guardrails"
 PROTOKOLL = "~/.local/state/mentor-skills-guardrails/protokoll.jsonl"
+GATEWAY_PROTOKOLL = "/var/log/mentor-skills-guardrails/gateway.jsonl"
 KOPF = "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern."
 
 
@@ -59,6 +68,32 @@ def claude_code(daten: dict, installpfad: str, python: str) -> dict:
     return einstellungen
 
 
+def kette_stand(daten: dict, protokoll: str) -> dict:
+    """kette.json: was der Kern zur Laufzeit braucht, je Schutzklasse mit ihrer Regel."""
+    regeln = {r["schutzklasse"]: r for r in daten["regeln"] if r["durchsetzung"] == "gateway"}
+    klassen = []
+    for k in daten["schutzklassen"]:
+        klasse = {f: k[f] for f in ("id", "titel", "behandlung", "ersatz", "modellweg", "modell",
+                                     "erkenner", "stichworte") if f in k}
+        if k["id"] in regeln:
+            r = regeln[k["id"]]
+            klasse.update(regel=r["id"], aktion=r.get("aktion", "sperren"), meldung=r["meldung"].strip())
+        klassen.append(klasse)
+    return {"hinweis": KOPF, "protokoll": protokoll, "grundklasse": regelwerk.grundklasse(daten),
+            "ausnahmen": daten.get("ausnahmen", []),
+            "modelle": {m["name"]: m["modellweg"] for m in daten["modelle"]}, "schutzklassen": klassen}
+
+
+def litellm_config(daten: dict) -> str:
+    config = {
+        "model_list": [{"model_name": m["name"], "litellm_params": m["litellm"]} for m in daten["modelle"]],
+        "litellm_settings": {"callbacks": ["leitplanken.pruefkette"], "turn_off_message_logging": True},
+        "general_settings": {"master_key": "os.environ/LITELLM_MASTER_KEY",
+                             "database_url": "os.environ/DATABASE_URL"},
+    }
+    return f"# {KOPF}\n" + yaml.safe_dump(config, allow_unicode=True, sort_keys=False)
+
+
 def regeltext(daten: dict) -> str:
     zeilen = [f"# Leitplanken: {daten.get('firma', 'Regelwerk')}", "", f"_{KOPF}_", "",
               "Wirkung: **erzwungen** (Code sperrt, mit Test belegt), **geprüft** (protokolliert, "
@@ -70,6 +105,9 @@ def regeltext(daten: dict) -> str:
             zeilen += [f"- Warum nur Regel: {r['warum'].strip()}", "", r["text"].strip()]
         elif r["durchsetzung"] == "hook":
             zeilen += ["", r["meldung"].strip()]
+        elif r["durchsetzung"] == "gateway":
+            k = next(k for k in daten["schutzklassen"] if k["id"] == r["schutzklasse"])
+            zeilen += [f"- Schutzklasse: {k['titel']} (`{k['id']}`)", ""] + _gateway_text(k, r)
         elif r["durchsetzung"] == "sperre":
             muster = ", ".join(f"`{m}`" for m in r["sperre"]["muster"])
             zeilen += ["", f"Gesperrt für das Werkzeug {r['sperre']['werkzeug']}: {muster}. Shell-Befehle "
@@ -78,8 +116,26 @@ def regeltext(daten: dict) -> str:
     return "\n".join(zeilen)
 
 
+def _gateway_text(k: dict, r: dict) -> list[str]:
+    merkmale = [*k.get("erkenner", []), *(f"„{w}“" for w in k.get("stichworte", []))]
+    satz = f"Das Gateway erkennt: {', '.join(merkmale)}. "
+    behandlung = kette.ausfuehrung(k)
+    if behandlung != k["behandlung"]:
+        satz += f"Vorgesehen ist {k['behandlung']}; bis das Gateway es kann, gilt {behandlung}. "
+    if behandlung == "verweigern":
+        satz += "Die Anfrage wird verweigert."
+    elif behandlung == "umleiten":
+        satz += f"Die Anfrage geht immer an {k['modell']}."
+    else:
+        satz += f"Die Anfrage geht an ein Modell ab Modellweg {k['modellweg']}, sonst an {k['modell']}."
+    if r.get("aktion") == "protokollieren":
+        satz = "Nur protokolliert, nicht behandelt. " + satz
+    return [satz, "", r["meldung"].strip()]
+
+
 def kompiliere(rules: Path, ziel: Path, *, installpfad: str = INSTALLPFAD,
-               python: str = "python3", protokoll: str = PROTOKOLL) -> None:
+               python: str = "python3", protokoll: str = PROTOKOLL,
+               gateway_protokoll: str = GATEWAY_PROTOKOLL) -> None:
     """Prüft rules.yaml und schreibt das Regelpaket nach `ziel`. Wirft RegelwerkFehler."""
     daten = regelwerk.pruefe_datei(Path(rules))
     ziel = Path(ziel)
@@ -91,6 +147,12 @@ def kompiliere(rules: Path, ziel: Path, *, installpfad: str = INSTALLPFAD,
         shutil.copyfile(HOOK_QUELLE / name, ziel / "hook" / name)
     (ziel / "hook" / "regeln.json").write_text(
         _json({"hinweis": KOPF, "protokoll": protokoll, "regeln": hook_regeln(daten)}), encoding="utf-8")
+    if daten.get("schutzklassen"):
+        (ziel / "gateway").mkdir(exist_ok=True)
+        (ziel / "gateway" / "config.yaml").write_text(litellm_config(daten), encoding="utf-8")
+        (ziel / "gateway" / "kette.json").write_text(_json(kette_stand(daten, gateway_protokoll)), encoding="utf-8")
+        for name in GATEWAY_DATEIEN:
+            shutil.copyfile(GATEWAY_QUELLE / name, ziel / "gateway" / name)
     (ziel / "REGELN.md").write_text(regeltext(daten), encoding="utf-8")
 
 
@@ -100,9 +162,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("ziel", type=Path)
     p.add_argument("--installpfad", default=INSTALLPFAD)
     p.add_argument("--python", default="python3")
+    p.add_argument("--gateway-protokoll", default=GATEWAY_PROTOKOLL)
     args = p.parse_args(argv)
     try:
-        kompiliere(args.rules, args.ziel, installpfad=args.installpfad, python=args.python)
+        kompiliere(args.rules, args.ziel, installpfad=args.installpfad, python=args.python,
+                   gateway_protokoll=args.gateway_protokoll)
     except regelwerk.RegelwerkFehler as fehler:
         for f in fehler.fehler:
             print(f"{args.rules}: {f}", file=sys.stderr)

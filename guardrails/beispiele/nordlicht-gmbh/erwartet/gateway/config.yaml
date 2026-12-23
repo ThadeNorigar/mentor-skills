@@ -1,0 +1,17 @@
+# Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.
+model_list:
+- model_name: claude-eu
+  litellm_params:
+    model: bedrock/eu.anthropic.claude-sonnet-4-5-20250929-v1:0
+    aws_region_name: eu-central-1
+- model_name: mistral-large
+  litellm_params:
+    model: mistral/mistral-large-latest
+    api_key: os.environ/MISTRAL_API_KEY
+litellm_settings:
+  callbacks:
+  - leitplanken.pruefkette
+  turn_off_message_logging: true
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL

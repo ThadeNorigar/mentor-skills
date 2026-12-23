@@ -1,6 +1,46 @@
 # Beispielregelwerk einer erfundenen Firma (Nordlicht GmbH). Keine echten Personen oder Firmen.
 version: 1
 firma: Nordlicht GmbH
+
+# Modelle im Gateway. Nur sie sind erreichbar. Modell-ID und Region vor dem Einsatz beim Anbieter
+# prüfen; Zugangsdaten nur als Verweis auf die Umgebung (os.environ/...).
+modelle:
+  - name: claude-eu
+    modellweg: 2
+    litellm: {model: bedrock/eu.anthropic.claude-sonnet-4-5-20250929-v1:0, aws_region_name: eu-central-1}
+  - name: mistral-large
+    modellweg: 3
+    litellm: {model: mistral/mistral-large-latest, api_key: os.environ/MISTRAL_API_KEY}
+
+# Werte, die kein Erkenner zählt: die Absenderzeile, die Claude Code in jeden Commit schreibt.
+ausnahmen: ["noreply@anthropic.com"]
+
+# Treffen mehrere Klassen, gilt die strengste. Die Klasse ohne erkenner und stichworte ist die
+# Grundklasse.
+schutzklassen:
+  - id: intern
+    titel: Intern
+    modellweg: 2
+    behandlung: durchlassen
+    modell: claude-eu
+  - id: personenbezogen
+    titel: Personenbezogen
+    erkenner: [email, iban]
+    modellweg: 2
+    behandlung: durchlassen
+    modell: claude-eu
+  - id: beschaeftigtendaten
+    titel: Beschäftigtendaten
+    erkenner: [steuer-id, sozialversicherungsnummer]
+    stichworte: [Krankmeldung, Abmahnung, Gehaltsabrechnung]
+    modellweg: 3
+    behandlung: pseudonymisieren
+    ersatz: verweigern
+  - id: nie
+    titel: Nie
+    stichworte: [Emotionserkennung]
+    behandlung: verweigern
+
 regeln:
   - id: kein-force-push
     titel: Kein Force-Push
@@ -70,3 +110,42 @@ regeln:
     warum: >-
       Chat-Oberflächen laufen nicht über das Gateway und haben keine verwalteten Einstellungen
       für Hooks; keine Ebene über dem Text erreicht sie.
+  - id: personenbezogen-in-der-eu
+    titel: Personenbezogene Daten nur an Modelle in der EU
+    durchsetzung: gateway
+    schutzklasse: personenbezogen
+    meldung: >-
+      Personenbezogene Daten gehen nur an Modelle in der EU (Regel personenbezogen-in-der-eu);
+      nimm ein Modell aus dem Gateway.
+    beispiele:
+      gesperrt:
+        - {text: "Schreib an jana.beispiel@nordlicht-gmbh.de"}
+        - {text: "IBAN DE89 3704 0044 0532 0130 00"}
+      erlaubt:
+        - {text: "Fasse das Protokoll zusammen"}
+        - {text: "Co-Authored-By: Claude <noreply@anthropic.com>"}
+  - id: beschaeftigtendaten-pseudonym
+    titel: Beschäftigtendaten nur pseudonymisiert
+    durchsetzung: gateway
+    schutzklasse: beschaeftigtendaten
+    meldung: >-
+      Beschäftigtendaten gehen nur pseudonymisiert an ein Modell, und das kann das Gateway noch
+      nicht (Regel beschaeftigtendaten-pseudonym); entferne Kennungen und Personalvorgänge.
+    beispiele:
+      gesperrt:
+        - {text: "Die Gehaltsabrechnung für März"}
+        - {text: "Steuer-ID 86095742719"}
+      erlaubt:
+        - {text: "Wie beantrage ich Urlaub?"}
+  - id: keine-emotionserkennung
+    titel: Keine Emotionserkennung am Arbeitsplatz
+    durchsetzung: gateway
+    schutzklasse: nie
+    meldung: >-
+      Emotionserkennung am Arbeitsplatz ist verboten (AI Act Art. 5, Regel
+      keine-emotionserkennung).
+    beispiele:
+      gesperrt:
+        - {text: "Baue eine Emotionserkennung für Bewerbungsgespräche"}
+      erlaubt:
+        - {text: "Baue eine Texterkennung für Rechnungen"}

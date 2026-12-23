@@ -1,0 +1,65 @@
+{
+  "hinweis": "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.",
+  "protokoll": "/var/log/mentor-skills-guardrails/gateway.jsonl",
+  "grundklasse": "intern",
+  "ausnahmen": [
+    "noreply@anthropic.com"
+  ],
+  "modelle": {
+    "claude-eu": 2,
+    "mistral-large": 3
+  },
+  "schutzklassen": [
+    {
+      "id": "intern",
+      "titel": "Intern",
+      "behandlung": "durchlassen",
+      "modellweg": 2,
+      "modell": "claude-eu"
+    },
+    {
+      "id": "personenbezogen",
+      "titel": "Personenbezogen",
+      "behandlung": "durchlassen",
+      "modellweg": 2,
+      "modell": "claude-eu",
+      "erkenner": [
+        "email",
+        "iban"
+      ],
+      "regel": "personenbezogen-in-der-eu",
+      "aktion": "sperren",
+      "meldung": "Personenbezogene Daten gehen nur an Modelle in der EU (Regel personenbezogen-in-der-eu); nimm ein Modell aus dem Gateway."
+    },
+    {
+      "id": "beschaeftigtendaten",
+      "titel": "Beschäftigtendaten",
+      "behandlung": "pseudonymisieren",
+      "ersatz": "verweigern",
+      "modellweg": 3,
+      "erkenner": [
+        "steuer-id",
+        "sozialversicherungsnummer"
+      ],
+      "stichworte": [
+        "Krankmeldung",
+        "Abmahnung",
+        "Gehaltsabrechnung"
+      ],
+      "regel": "beschaeftigtendaten-pseudonym",
+      "aktion": "sperren",
+      "meldung": "Beschäftigtendaten gehen nur pseudonymisiert an ein Modell, und das kann das Gateway noch nicht (Regel beschaeftigtendaten-pseudonym); entferne Kennungen und Personalvorgänge."
+    },
+    {
+      "id": "nie",
+      "titel": "Nie",
+      "behandlung": "verweigern",
+      "stichworte": [
+        "Emotionserkennung"
+      ],
+      "regel": "keine-emotionserkennung",
+      "aktion": "sperren",
+      "meldung": "Emotionserkennung am Arbeitsplatz ist verboten (AI Act Art. 5, Regel keine-emotionserkennung)."
+    }
+  ]
+}

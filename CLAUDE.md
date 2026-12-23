@@ -21,6 +21,9 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   Standardbibliothek, weil er auf jedem Rechner des Teams ohne Installation läuft. Die Wirkung
   (erzwungen, geprüft, nur Regel) berechnet `guardrails/regelwerk.py`, nie von Hand. Neue Prüfung:
   Funktion in `guardrails/hook/kern.py` (`PRUEFUNGEN`), Beispiele `gesperrt`/`erlaubt` an der Regel.
+  Gateway-Kette (q62.6): `guardrails/gateway/` (`kette.py` Kern ohne LiteLLM, `leitplanken.py` als
+  CustomLogger); `rules.yaml` trägt dafür `modelle`, `schutzklassen` und Regeln `durchsetzung: gateway`.
+  Neuer Erkenner: Eintrag in `kette.ERKENNER`, möglichst mit Prüfziffer.
 - Einstiege: nur `/setup`, `/assistant`, `/coach` und `/guardrails` (ab q62.12) ruft der Nutzer auf;
   alle anderen Skills springen von selbst an (ADR 0011)
 - `plugins/mentor-skills-assistant/`, `plugins/mentor-skills-coach/`, `plugins/mentor-skills-guardrails/`:
@@ -44,6 +47,8 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
 
 - Prüfung ohne Modell: `uv run python scripts/check.py`, läuft auch im pre-commit-Hook
   (`.beads/hooks/pre-commit`, Abschnitt unter dem Beads-Block). Tests: `uv run pytest`.
+- Gateway-Kette gegen das echte LiteLLM: `uv run pytest -m docker` (eine Minute; Abbild per Digest
+  gepinnt, muss im lokalen Docker-Cache liegen). Der normale Lauf überspringt den Marker `docker`.
 - Skills headless in Claude Code: `uv run python scripts/lauf.py <skill>` oder `--all`, Testfälle in
   `tests/cases/<skill>.yaml`. Format und Abschottung: `tests/cases/README.md`.
 

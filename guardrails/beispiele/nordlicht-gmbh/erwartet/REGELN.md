@@ -28,3 +28,36 @@ Gesperrt für das Werkzeug Read: `**/.env`, `**/.env.*`. Shell-Befehle deckt die
 - Warum nur Regel: Chat-Oberflächen laufen nicht über das Gateway und haben keine verwalteten Einstellungen für Hooks; keine Ebene über dem Text erreicht sie.
 
 Kundendaten gehören nicht in ChatGPT, claude.ai oder Copilot im Browser; nutze dafür den Agenten mit dem Firmen-Gateway.
+
+## Personenbezogene Daten nur an Modelle in der EU
+
+- Wirkung: erzwungen
+- Ebene: gateway
+- Kennung: `personenbezogen-in-der-eu`
+- Schutzklasse: Personenbezogen (`personenbezogen`)
+
+Das Gateway erkennt: email, iban. Die Anfrage geht an ein Modell ab Modellweg 2, sonst an claude-eu.
+
+Personenbezogene Daten gehen nur an Modelle in der EU (Regel personenbezogen-in-der-eu); nimm ein Modell aus dem Gateway.
+
+## Beschäftigtendaten nur pseudonymisiert
+
+- Wirkung: erzwungen
+- Ebene: gateway
+- Kennung: `beschaeftigtendaten-pseudonym`
+- Schutzklasse: Beschäftigtendaten (`beschaeftigtendaten`)
+
+Das Gateway erkennt: steuer-id, sozialversicherungsnummer, „Krankmeldung“, „Abmahnung“, „Gehaltsabrechnung“. Vorgesehen ist pseudonymisieren; bis das Gateway es kann, gilt verweigern. Die Anfrage wird verweigert.
+
+Beschäftigtendaten gehen nur pseudonymisiert an ein Modell, und das kann das Gateway noch nicht (Regel beschaeftigtendaten-pseudonym); entferne Kennungen und Personalvorgänge.
+
+## Keine Emotionserkennung am Arbeitsplatz
+
+- Wirkung: erzwungen
+- Ebene: gateway
+- Kennung: `keine-emotionserkennung`
+- Schutzklasse: Nie (`nie`)
+
+Das Gateway erkennt: „Emotionserkennung“. Die Anfrage wird verweigert.
+
+Emotionserkennung am Arbeitsplatz ist verboten (AI Act Art. 5, Regel keine-emotionserkennung).

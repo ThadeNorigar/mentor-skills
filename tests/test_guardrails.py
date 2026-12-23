@@ -18,7 +18,9 @@ sys.path.insert(0, str(ROOT))
 
 from guardrails import compiler, regelwerk  # noqa: E402
 
-BEISPIELE = sorted((ROOT / "guardrails" / "beispiele").glob("*/rules.yaml"))
+VORLAGEN = sorted((ROOT / "guardrails" / "beispiele").glob("*/rules.yaml"))
+# Dazu das Regelwerk der Gateway-Tests: Auch seine Beispiele müssen halten.
+BEISPIELE = [*VORLAGEN, ROOT / "tests" / "fixtures" / "leitplanken-gateway" / "rules.yaml"]
 NORDLICHT = ROOT / "guardrails" / "beispiele" / "nordlicht-gmbh" / "rules.yaml"
 
 
@@ -105,13 +107,28 @@ def test_beispiel_der_erzwungenen_regel_haelt(pakete, rules, regel, seite, aufru
     if regel["durchsetzung"] == "hook":
         ergebnis = hook(pakete[rules], _claude_eingabe(aufruf))
         gesperrt = ergebnis.returncode == 2 and regel["id"] in ergebnis.stderr
+    elif regel["durchsetzung"] == "gateway":
+        gesperrt = regel["schutzklasse"] in gateway_treffer(pakete[rules], aufruf["text"])
     else:
         gesperrt = regelwerk.sperre_trifft(regel, aufruf)
     assert gesperrt == (seite == "gesperrt")
 
 
+def gateway_treffer(paket: Path, text: str) -> dict:
+    """Schickt den Text durch den erzeugten Callback und liest die Treffer aus dessen Protokoll."""
+    from test_gateway import anthropic, lade_kette, vor
+    _, kette = lade_kette(paket)
+    kette.stand["protokoll"] = str(paket / "probe.jsonl")
+    try:
+        vor(kette, anthropic(text, model=next(iter(kette.stand["modelle"]))))
+    except Exception as fehler:  # noqa: BLE001 - eine Verweigerung ist auch ein Treffer
+        assert getattr(fehler, "status_code", None) == 400
+    zeile = (paket / "probe.jsonl").read_text(encoding="utf-8").splitlines()[-1]
+    return json.loads(zeile)["treffer"]
+
+
 def test_jede_regel_der_beispiele_hat_faelle():
-    assert BEISPIELE, "kein Beispielregelwerk unter guardrails/beispiele/"
+    assert VORLAGEN, "kein Beispielregelwerk unter guardrails/beispiele/"
     for rules in BEISPIELE:
         assert [f for f in _faelle() if f.values[0] == rules], f"{rules}: keine erzwungene Regel mit Beispielen"
 
@@ -165,7 +182,8 @@ def test_ohne_treffer_kein_protokoll(tmp_path):
 def test_wirkung_folgt_aus_den_feldern():
     regeln = {r["id"]: regelwerk.wirkung(r) for r in regelwerk.lade(NORDLICHT)["regeln"]}
     assert regeln == {"kein-force-push": "erzwungen", "keine-zugangsdateien": "erzwungen",
-                      "keine-kundendaten-im-chat": "nur Regel"}
+                      "keine-kundendaten-im-chat": "nur Regel", "personenbezogen-in-der-eu": "erzwungen",
+                      "beschaeftigtendaten-pseudonym": "erzwungen", "keine-emotionserkennung": "erzwungen"}
     import yaml
     assert regelwerk.wirkung(yaml.safe_load(GEPRUEFT)["regeln"][0]) == "geprüft"
 
@@ -193,7 +211,7 @@ ERZWUNGEN_OHNE_ERLAUBT = GEPRUEFT.replace("aktion: protokollieren", "aktion: spe
     (ERZWUNGEN_OHNE_ERLAUBT, "beispiele.erlaubt"),
     (GEPRUEFT.replace("    durchsetzung: hook\n", ""), "durchsetzung fehlt"),
     (GEPRUEFT.replace("pruefung: force-push", "pruefung: alles"), "pruefung"),
-    (GEPRUEFT.replace("durchsetzung: hook", "durchsetzung: gateway"), "q62.6"),
+    (GEPRUEFT.replace("durchsetzung: hook", "durchsetzung: gateway"), "schutzklasse"),
     (GEPRUEFT.replace("aktion: protokollieren", "aktion: warnen"), "aktion"),
     (ERZWUNGEN_OHNE_ERLAUBT + "      erlaubt:\n        - {werkzeug: Bash, befehl: \"git push --force\"}\n",
      "hält nicht"),
@@ -219,10 +237,11 @@ def test_compiler_aufruf_meldet_ablehnung(tmp_path):
 
 # --- Vergleichsdateien ----------------------------------------------------
 
-ERZEUGT = ("claude-code/managed-settings.json", "hook/regeln.json", "REGELN.md")
+ERZEUGT = ("claude-code/managed-settings.json", "hook/regeln.json", "gateway/config.yaml",
+           "gateway/kette.json", "REGELN.md")
 
 
-@pytest.mark.parametrize("rules", BEISPIELE, ids=lambda p: p.parent.name)
+@pytest.mark.parametrize("rules", VORLAGEN, ids=lambda p: p.parent.name)
 def test_compiler_trifft_vergleichsdateien(tmp_path, rules):
     paket = kompiliert(tmp_path, rules, protokoll=compiler.PROTOKOLL)
     erwartet = rules.parent / "erwartet"
@@ -230,8 +249,11 @@ def test_compiler_trifft_vergleichsdateien(tmp_path, rules):
         assert (paket / name).read_text(encoding="utf-8") == (erwartet / name).read_text(encoding="utf-8"), name
     for name in compiler.HOOK_DATEIEN:
         assert (paket / "hook" / name).read_bytes() == (ROOT / "guardrails" / "hook" / name).read_bytes()
+    for name in compiler.GATEWAY_DATEIEN:
+        assert (paket / "gateway" / name).read_bytes() == (ROOT / "guardrails" / "gateway" / name).read_bytes()
     gesamt = sorted(p.relative_to(paket).as_posix() for p in paket.rglob("*") if p.is_file())
-    assert gesamt == sorted([*ERZEUGT, *(f"hook/{n}" for n in compiler.HOOK_DATEIEN)])
+    assert gesamt == sorted([*ERZEUGT, *(f"hook/{n}" for n in compiler.HOOK_DATEIEN),
+                             *(f"gateway/{n}" for n in compiler.GATEWAY_DATEIEN)])
 
 
 def test_installpfad_landet_im_hook_befehl(tmp_path):
