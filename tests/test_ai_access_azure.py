@@ -128,9 +128,12 @@ def test_frage_1_fuehrt_azure_zum_neuen_paket_nicht_zum_unbekannten():
 
 
 def test_rangliste_fuehrt_das_paket_mit_eu_place():
+    # Modellweg je Paket steht seit q62.4 in der Matrix, die Rangfolge nur noch in advice.md.
+    from test_matrix import plan_routes, routes
+
     stay = _section(ADVICE, "Stay or switch")
-    zeile = re.search(rf"^\| \d+ \| {re.escape(PLAN)} \| (\S+) \|$", stay, re.M)
-    assert zeile and zeile.group(1) == "eu-place"
+    assert re.search(rf"^\| \d+ \| {re.escape(PLAN)} \|$", stay, re.M)
+    assert routes()[plan_routes()[PLAN]] == "eu-place"
 
 
 def test_testfall_azure_freigegeben_empfiehlt_das_paket_und_liest_baseurl():

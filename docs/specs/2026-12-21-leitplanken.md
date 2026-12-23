@@ -129,7 +129,10 @@ die Datenart die rechtliche Untergrenze darunter.
 - **Matrix** aus Anbieter, Modellweg und Datenart mit Spalten für pseudonymisiert und anonymisiert:
   eine Datei in `skills/base`, gelesen von `ai-access` und den Leitplanken. Quelle der Fakten:
   `docs/research/2026-12-13-mail-skillset-firma.md` (Abschnitt 3),
-  `docs/research/2026-12-13-mistral-wege.md`, `skills/base/ai-access/plans.md`.
+  `docs/research/2026-12-13-mistral-wege.md`, `skills/base/ai-access/plans.md`. Gebaut mit q62.4 als
+  `skills/base/ai-access/matrix.md` (Vorlage; Pseudonymisieren und Anonymisieren senken die
+  Untergrenze nicht, Beleg `docs/research/2026-12-23-pseudonymisierung-recht.md`); der Compiler liest
+  sie nicht.
 - **Egress:** Anleitung für die IT (Firewall lässt nur das Gateway nach außen), Wirkung „nur Regel“,
   bis die IT sie bestätigt.
 - **Stufe „streng“ (optional):** eigene Umgebung (Server oder VM, ersatzweise WSL2 ohne
@@ -184,5 +187,6 @@ Keine Personendaten in Fällen und Fixtures, nur erfundene Personen.
   „Geplante Kernfunktionen in Mentor“; der Koordinator schließt es mit Verweis.
 - Die gemeinsame Matrix berührt `ai-access` (Epic `mentor-skills-8jf`, gleicher Koordinator):
   abstimmen, bevor Ticket 4 startet.
-- Abbau am Ende: `docs/entwurf/` gelöscht, Doppelungen der Matrix in `ai-access` entfernt,
+- Abbau am Ende: `docs/entwurf/` gelöscht, Doppelungen der Matrix in `ai-access` entfernt (erledigt
+  mit q62.4, `tests/test_matrix.py`),
   `h9m.23` geschlossen.

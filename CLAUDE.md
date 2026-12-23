@@ -27,6 +27,9 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   Rückübersetzung und Anonymisierung (Zählmarken): `guardrails/gateway/pseudonym.py`, gewählt über
   `behandlung` der Schutzklasse; Namen über `personen` in rules.yaml (Erkenner `person`) statt Presidio, Beleg in
   `docs/research/2026-12-23-pseudonymisierung-spike.md`.
+- Matrix Modellweg × Datenart × Paket (q62.4): `skills/base/ai-access/matrix.md`, einzige Quelle der
+  Untergrenzen und des Modellwegs je Paket; `advice.md` und die Leitplanken-Skills verweisen nur
+  darauf. Neues Paket in `plans.md`: Zeile in der Tabelle Plans (`tests/test_matrix.py`).
 - Einstiege: nur `/setup`, `/assistant`, `/coach` und `/guardrails` (ab q62.12) ruft der Nutzer auf;
   alle anderen Skills springen von selbst an (ADR 0011)
 - `plugins/mentor-skills-assistant/`, `plugins/mentor-skills-coach/`, `plugins/mentor-skills-guardrails/`:

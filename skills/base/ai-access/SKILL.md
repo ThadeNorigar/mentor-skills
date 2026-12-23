@@ -41,9 +41,9 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
 ## Advice
 
 1. Ask the five questions from [advice.md](advice.md) and find the plan with its table. An
-   approved company AI decides alone. The kind of data sets a floor for the operator; write
-   `data_kind` and `decision_on_site` into the plan note. `classified`: no plan fits, refer the user
-   to their IT and end; check nothing. The plan note then holds `data_kind: classified`,
+   approved company AI decides alone. The kind of data sets a floor for the operator, from
+   [matrix.md](matrix.md); write `data_kind` and `decision_on_site` into the plan note.
+   `classified`: no plan fits, refer the user to their IT and end; check nothing. The plan note then holds `data_kind: classified`,
    `status: mismatch` and `note: "No plan fits the data, ask IT."`; remove `plan`,
    `recommendation` and the check fields of an older note.
 2. Recognise the agent you run in (from your own system text) and settle **stay or switch** as

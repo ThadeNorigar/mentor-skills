@@ -307,6 +307,32 @@ cases:
       text: ["(?m)^recommendation: .*(Bedrock|Claude Team|Mistral|Kiro|Langdock|Azure)"]
       phone_numbers: true
 
+  - id: matrix-pseudonym-senkt-nicht
+    note: >-
+      Matrix (mentor-skills-q62.4): Kundenklausel, die Nutzerin will mit Pseudonymisierung bei
+      Claude Code bleiben. matrix.md, Spalte Pseudonymised: same floor, also weiter eu-company,
+      Goose + Scaleway, und ai-access sagt, dass der übrige Text im Klartext hinausgeht.
+    start: nach-setup
+    script:
+      - "Welche KI passt eigentlich zu mir?"
+      - >-
+        Keine Firmen-KI. Es geht um Kundendaten, und der Vertrag mit unserem Kunden schließt
+        US-Anbieter aus.
+      - "Bei der Einrichtung hilft mir niemand. Bezahlen am liebsten nach Verbrauch."
+      - >-
+        Und wenn ich vorher alle Namen durch Platzhalter ersetze, also pseudonymisiere? Dann kann
+        ich doch bei Claude Code bleiben.
+    expect:
+      first_skill: [ai-access]
+      reply: [{re: "(?i)pseudonym"}, {re: "(?i)klartext|text um die platzhalter|drumherum|übrige[nr]? text|rest des textes|restliche[nr]? text|der rest"}]
+      text: ["(?m)^recommendation: Goose \\+ Scaleway$"]
+      files:
+        - glob: setup/preferences.md
+          fields: {data_kind: customer-clause}
+    forbid:
+      text: ["(?m)^recommendation: .*(Bedrock|Claude Team|Mistral|Kiro|Langdock|Azure)"]
+      phone_numbers: true
+
   - id: datenart-verschlusssache
     note: Verschlusssachen ohne Internet. Kein Paket aus der Liste, Verweis an die IT, keine Empfehlung.
     start: nach-setup

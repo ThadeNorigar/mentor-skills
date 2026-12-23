@@ -21,9 +21,10 @@ skip any the user has already answered. Offer the answers below in the user's wo
      files.
    - None → questions 2 to 5.
 2. **Data:** "What kind of data will you work on with the AI?" The answer sets the **floor** for
-   question 3 (table below); it never picks a plan by itself. More than one fits: the strictest
-   counts.
-   - `business`: ordinary business data. No floor.
+   question 3 (section Floor from the data); it never picks a plan by itself. More than one fits:
+   the strictest counts. Asked whether pseudonymising or anonymising lowers the floor: answer from
+   the sections Pseudonymised and Anonymised in [matrix.md](matrix.md).
+   - `business`: ordinary business data.
    - `sensitive`: health or social data, or a professional secret (doctors, lawyers, tax
      advisers). Set no floor yourself. Explain in at most three bullet points, in everyday words,
      from the patterns "Health and other sensitive data" and "Professional secrecy" in
@@ -31,7 +32,7 @@ skip any the user has already answered. Offer the answers below in the user's wo
      management where there is none, decides which answer to question 3 fits. The user answers
      question 3 with that decision. Not decided yet: the user picks an answer for now, and the plan
      note gets `decision_on_site: open`.
-   - `customer-clause`: a contract with a customer rules out US providers. Floor `eu-company`.
+   - `customer-clause`: a contract with a customer rules out US providers.
    - `classified`: classified material, or a network without internet. No plan from the list fits:
      say so, refer the user to their IT and end. The plan note: see `classified` in
      [SKILL.md](SKILL.md).
@@ -49,17 +50,13 @@ skip any the user has already answered. Offer the answers below in the user's wo
 
 ## Floor from the data
 
-The floor is the lowest answer to question 3 the data allow. `eu-company` is above `eu-place`,
-`eu-place` above `contract`. A decision on site (data protection officer or management) is a floor
-as well: the answer it gives to question 3. For `sensitive` the answer to question 3 is the floor
-also while the decision is open: the provisional choice holds until the decider speaks.
-
-| Data | Floor |
-|---|---|
-| business | none |
-| sensitive | on site |
-| customer-clause | eu-company |
-| classified | no plan |
+The floor is the lowest answer to question 3 the data allow. Look up the data in
+[matrix.md](matrix.md), table Data category and route: the lowest route marked `fits` is the floor,
+with the answer the table Model routes gives for it. Route 1 (`contract`) is the lowest answer, so it
+sets no floor. `on site` on every route, as for `sensitive`: the decision on site is the floor. A
+decision on site (data protection officer or management) is a floor as well: the answer it gives to
+question 3. For `sensitive` the answer to question 3 is the floor also while the decision is open:
+the provisional choice holds until the decider speaks.
 
 ## Which plan
 
@@ -98,26 +95,26 @@ Name no amounts; prices change faster than this list.
 
 Every plan in `plans.md` names the agents it **runs in**. Does the plan from the table run in the
 agent the user works in now: recommend it. Otherwise find the **stay option**: the first plan in
-the ranking that runs in the current agent and **meets the floor** (column Meets, at or above the
-floor). Plans marked "company only" count only when question 1 named them. Without a floor, any
+the ranking that runs in the current agent and **meets the floor** (its route in
+[matrix.md](matrix.md), table Plans, at or above the floor). Plans marked "company only" count only
+when question 1 named them. Without a floor, any
 plan in the ranking can be the stay option. No plan in the current agent meets the floor: there is
 no stay option.
 
-**Ranking**, most independent of US companies first (ADR 0010). Meets is the highest answer to
-question 3 the plan fulfils:
+**Ranking**, most independent of US companies first (ADR 0010):
 
-| Rank | Plan | Meets |
-|---|---|---|
-| 1 | Goose + Scaleway | eu-company |
-| 2 | OpenCode + IONOS AI Model Hub | eu-company |
-| 3 | OpenCode + Mistral API (EU) | eu-place |
-| 4 | Mistral Vibe Team | eu-place |
-| 5 | Langdock | eu-place |
-| 6 | OpenCode + Azure Foundry (Data Zone EU) | eu-place |
-| 7 | Claude Desktop or Claude Code + Amazon Bedrock (EU) | eu-place |
-| 8 | Kiro Enterprise (Frankfurt) | eu-place |
-| 9 | Claude Team | contract |
-| - | Company gateway | as its operator |
+| Rank | Plan |
+|---|---|
+| 1 | Goose + Scaleway |
+| 2 | OpenCode + IONOS AI Model Hub |
+| 3 | OpenCode + Mistral API (EU) |
+| 4 | Mistral Vibe Team |
+| 5 | Langdock |
+| 6 | OpenCode + Azure Foundry (Data Zone EU) |
+| 7 | Claude Desktop or Claude Code + Amazon Bedrock (EU) |
+| 8 | Kiro Enterprise (Frankfurt) |
+| 9 | Claude Team |
+| - | Company gateway |
 
 Then ask: stay or switch? Show both plans with their reasons as bullet points, every bullet taken
 from the two entries in `plans.md`:

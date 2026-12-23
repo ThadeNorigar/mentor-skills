@@ -2,11 +2,14 @@
 
 Die Tabellen in skills/base/ai-access/advice.md dürfen keine Untergrenze unterlaufen: kein Paket in
 der Zuordnungstabelle und keine Bleibe-Option in der Rangfolge unter der Stufe, die die Datenart
-oder die Antwort zum Betreiber verlangt.
+oder die Antwort zum Betreiber verlangt. Untergrenzen und Modellweg je Paket stehen seit
+mentor-skills-q62.4 in skills/base/ai-access/matrix.md (gelesen über tests/test_matrix.py).
 """
 
 import re
 from pathlib import Path
+
+from test_matrix import data_kinds, plan_routes, routes
 
 ROOT = Path(__file__).resolve().parents[1]
 ADVICE = ROOT / "skills" / "base" / "ai-access" / "advice.md"
@@ -38,11 +41,31 @@ def _advice() -> str:
 
 
 def _floors() -> dict[str, str]:
-    return {r["Data"]: r["Floor"] for r in _table(_section(_advice(), "Floor from the data"))}
+    """Untergrenze je Datenart der Paketberatung, abgeleitet aus der Matrix."""
+    answer = routes()
+    out = {}
+    for kind, row in data_kinds().items():
+        if kind == "never":
+            continue  # nur Leitplanken; die Paketberatung fragt nicht danach
+        fits = [r for r in "1234" if row[r] == "fits"]
+        if row["1"] == "on site":
+            out[kind] = "on site"
+        elif not fits or fits[0] == "4":
+            out[kind] = "no plan"
+        elif fits[0] == "1":
+            out[kind] = "none"
+        else:
+            out[kind] = answer[fits[0]]
+    return out
 
 
 def _meets() -> dict[str, str]:
-    return {r["Plan"]: r["Meets"] for r in _table(_section(_advice(), "Stay or switch"))}
+    answer = routes()
+    return {plan: answer.get(route, route) for plan, route in plan_routes().items()}
+
+
+def _ranking() -> list[str]:
+    return [r["Plan"] for r in _table(_section(_advice(), "Stay or switch"))]
 
 
 def test_vier_datenarten_mit_ihrer_untergrenze():
@@ -56,7 +79,9 @@ def test_vier_datenarten_mit_ihrer_untergrenze():
 
 def test_jedes_paket_der_rangfolge_hat_eine_gueltige_stufe_und_steht_in_plans_md():
     headings = set(re.findall(r"^## (.+)$", PLANS.read_text(encoding="utf-8"), re.M))
-    for plan, meets in _meets().items():
+    meets_all = _meets()
+    assert sorted(_ranking()) == sorted(meets_all), "Rangfolge und Matrix nennen verschiedene Pakete"
+    for plan, meets in meets_all.items():
         assert plan in headings, f"{plan} fehlt in plans.md"
         assert meets in LEVELS or meets == "as its operator", f"{plan}: Stufe {meets}"
 
@@ -97,3 +122,9 @@ def test_verschlusssachen_enden_ohne_paket_mit_verweis_an_die_it():
 def test_datenart_kommt_vor_der_betreiber_frage():
     text = _advice()
     assert text.index("**Data:**") < text.index("**Operator:**")
+
+
+def test_rangfolge_faellt_nach_modellweg_nie_wieder_an():
+    pr = plan_routes()
+    wege = [int(pr[p]) for p in _ranking() if pr[p].isdigit()]
+    assert wege == sorted(wege, reverse=True), "Rangfolge widerspricht dem Modellweg der Matrix"
