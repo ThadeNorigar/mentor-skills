@@ -1,0 +1,3 @@
+interface:
+  display_name: "Team rules"
+  short_description: "Set which data go to which AI and write the team's rules.yaml"

@@ -303,7 +303,7 @@ def check_cases(root: Path, skills: dict[str, list[Path]]) -> list[str]:
 # ADR 0014: Ob etwas datenschutzrechtlich erlaubt ist, entscheiden DSB oder GF vor Ort. Die Skills
 # mit eigener Entscheidungsstelle verweisen auf den Baustein; kein Skill erteilt selbst eine Erlaubnis.
 WHO_DECIDES = Path("skills/base/privacy/who-decides.md")
-DECIDERS = ("ai-access", "privacy", "setup", "escalation", "stakeholder-survey", "talk-to-ai")
+DECIDERS = ("ai-access", "privacy", "setup", "escalation", "stakeholder-survey", "talk-to-ai", "team-rules")
 PERMISSIONS = [
     re.compile(r"\bfine for most work\b", re.IGNORECASE),
     re.compile(r"\bGDPR[- ]compliant\b(?!\?)", re.IGNORECASE),
@@ -415,10 +415,13 @@ def check_mail_tools(root: Path) -> list[str]:
 
 
 def check_rule_sets(root: Path) -> list[str]:
-    """Jedes Regelwerk unter guardrails/beispiele/ muss der Compiler annehmen (ADR 0017). Dass
-    die Beispiele erzwungener Regeln auch halten, belegt tests/test_guardrails.py."""
+    """Jedes Regelwerk unter guardrails/beispiele/ und jede Vorlage der Leitplanken-Skills muss der
+    Compiler annehmen (ADR 0017). Dass die Beispiele erzwungener Regeln auch halten, belegen
+    tests/test_guardrails.py und tests/test_team_rules.py."""
     errs = []
-    for path in sorted((root / "guardrails" / "beispiele").glob("*/rules.yaml")):
+    paths = [*(root / "guardrails" / "beispiele").glob("*/rules.yaml"),
+             *(root / "skills" / "guardrails").glob("*/template.yaml")]
+    for path in sorted(paths):
         rel = path.relative_to(root)
         try:
             regelwerk.pruefe_datei(path)

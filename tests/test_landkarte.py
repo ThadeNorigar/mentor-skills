@@ -44,7 +44,7 @@ def test_jeder_skill_genau_einmal():
 
 def test_bereich_wie_ordner():
     folders = skill_folders()
-    area = {"base": "basis", "assistant": "assistent", "coach": "coach"}
+    area = {"base": "basis", "assistant": "assistent", "coach": "coach", "guardrails": "leitplanken"}
     for s in karte()["skills"]:
         assert s["bereich"] == area[folders[s["id"]].parent.name], s["id"]
 
@@ -64,7 +64,7 @@ def test_jeder_skill_hat_text_und_rolle():
     for s in karte()["skills"]:
         for key in ("titel", "zweck", "start", "kat"):
             assert s.get(key) not in (None, ""), f"{s['id']}: {key} fehlt"
-        assert s["kat"] in {"einrichtung", "einstieg", "coach", "assistent", "baustein"}, s["id"]
+        assert s["kat"] in {"einrichtung", "einstieg", "coach", "assistent", "baustein", "leitplanken"}, s["id"]
         assert (s["kat"] == "baustein") == bool(s.get("baustein")), s["id"]
         if s["kat"] == "einstieg":
             assert s.get("einstieg") and s["start"] == "/" + s["id"], s["id"]

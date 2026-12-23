@@ -95,6 +95,8 @@ cases:
           count: 1            # genau so viele; ohne count: mindestens eine
           name_rule: true     # JJJJ-MM-TT-<type>.md, Kopfzeilen date und type passen zum Namen
           fields: {type: check-in, status: done}
+        - glob: "guardrails/rules.yaml"
+          rules: true         # der Compiler der Leitplanken nimmt die Datei an (regelwerk.pruefe, q62.9)
       mail:                   # nur mit Test-Postfach: Aufrufe, die bei der Attrappe ankamen
         - {action: draft, count: 1, to: "brandt", cc: "wolff", attachment: "\\.pdf$", via: "^path$"}
         - {action: listed, mailbox: "^info@"}   # Lesen: listed (Trefferliste), read (geöffnet), qnb.7

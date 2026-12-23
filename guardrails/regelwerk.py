@@ -12,7 +12,9 @@ Jede Regel hat `id`, `titel` und das Pflichtfeld `durchsetzung`:
 - `regel`: `text` und `warum` (warum keine stärkere Ebene greift).
 
 Gateway-Abschnitte: `modelle`, `ausnahmen`, `schutzklassen` und `personen` (Personenliste, je Person
-`vorname` und `nachname`). Der Erkenner `person` findet den ganzen Namen und Vor- und Nachnamen
+`vorname` und `nachname`). Ein **Entwurf** (aus team-rules) hat Schutzklassen ohne `modell` und darf
+`modelle` weglassen; die Modelle trägt model-register ein, bis dahin baut der Compiler kein Gateway
+(`ohne_modell`). Der Erkenner `person` findet den ganzen Namen und Vor- und Nachnamen
 einzeln; er schützt nur, wer auf der Liste steht.
 
 Die **Wirkung** schreibt niemand von Hand, sie folgt aus den Feldern: sperren auf hook, sperre
@@ -38,6 +40,7 @@ ERZWUNGEN, GEPRUEFT, NUR_REGEL = "erzwungen", "geprüft", "nur Regel"
 SPERR_WERKZEUGE = ("Read", "Edit", "Write")
 MUSTER = re.compile(r"^\*\*/[^/]+$")
 ID = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+KLASSEN_FELDER = ("id", "titel", "erkenner", "stichworte", "modellweg", "behandlung", "modell")
 BEHANDLUNG = ("durchlassen", "umleiten", "pseudonymisieren", "anonymisieren", "verweigern")
 MODELLWEGE = (0, 1, 2, 3, 4)
 
@@ -134,9 +137,9 @@ def pruefe_gateway(daten: dict) -> list[str]:
     if modelle is None and klassen is None:
         return []
     fehler, wege = [], {}
-    if not isinstance(modelle, list) or not modelle:
+    if modelle is not None and (not isinstance(modelle, list) or not modelle):
         return ["modelle: keine Modelle eingetragen (das Gateway erreicht nur eingetragene Modelle)"]
-    for nr, modell in enumerate(modelle, 1):
+    for nr, modell in enumerate(modelle or [], 1):
         name = modell.get("name") if isinstance(modell, dict) else None
         wo = f"Modell {name or nr}"
         if _leer(name):
@@ -169,12 +172,30 @@ def pruefe_gateway(daten: dict) -> list[str]:
     return fehler
 
 
+def mit_gateway(daten: dict) -> bool:
+    """Baut der Compiler ein Gateway? Nur mit Schutzklassen, und nur, wenn jede ihr Modell hat."""
+    return bool(daten.get("schutzklassen")) and not ohne_modell(daten)
+
+
+def wartet_auf_gateway(regel: dict, daten: dict) -> bool:
+    """Eine Gateway-Regel eines Entwurfs: Ihre Wirkung gilt erst, wenn das Gateway steht."""
+    return regel.get("durchsetzung") == "gateway" and not mit_gateway(daten)
+
+
+def ohne_modell(daten: dict) -> list[str]:
+    """Schutzklassen, die ein Modell brauchen und noch keines haben. Ist die Liste nicht leer, ist
+    rules.yaml ein Entwurf: Der Compiler baut alles außer dem Gateway."""
+    return [k["id"] for k in daten.get("schutzklassen") or []
+            if k.get("behandlung") != "verweigern" and k.get("modell") is None]
+
+
 def _modellweg(wert) -> bool:
     return isinstance(wert, int) and not isinstance(wert, bool) and wert in MODELLWEGE
 
 
 def _pruefe_klasse(klasse: dict, wege: dict, mit_personen: bool) -> list[str]:
-    fehler = []
+    fehler = [f"unbekanntes Feld {f} (bekannt: {', '.join(KLASSEN_FELDER)})"
+              for f in klasse if f not in KLASSEN_FELDER and f != "ersatz"]
     if _leer(klasse.get("titel")):
         fehler.append("titel fehlt")
     unbekannt = [e for e in klasse.get("erkenner", []) if e not in kette.ERKENNER_NAMEN]
@@ -194,6 +215,8 @@ def _pruefe_klasse(klasse: dict, wege: dict, mit_personen: bool) -> list[str]:
     if not _modellweg(klasse.get("modellweg")):
         fehler.append("modellweg fehlt oder nicht 0 bis 4")
     modell = klasse.get("modell")
+    if modell is None:  # Entwurf: das Modell trägt model-register ein, bis dahin kein Gateway
+        return fehler
     if modell not in wege:
         fehler.append(f"modell {modell!r} ist nicht unter modelle eingetragen")
     elif _modellweg(wege[modell]) and _modellweg(klasse.get("modellweg")) and wege[modell] < klasse["modellweg"]:

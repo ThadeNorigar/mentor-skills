@@ -16,7 +16,7 @@ body{margin:0;background:#f6f3ec}
   --bg:#f6f3ec; --paper:#fffdf8; --ink:#1d1b17; --ink2:#5b564c; --line:#d9d2c3; --soft:#ece6d8;
   --accent:#2f4bd1; --hl:#e8590c; --hlsoft:#fff1e6;
   --k-einrichtung:#be123c; --k-einstieg:#2f4bd1; --k-coach:#c2410c; --k-assistent:#0f766e;
-  --k-baustein:#7c3aed; --k-fremd:#57534e; --k-geplant:#a16207;
+  --k-baustein:#7c3aed; --k-fremd:#57534e; --k-geplant:#a16207; --k-leitplanken:#4d7c0f;
   --serif:"Fraunces", Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
   --sans:"IBM Plex Sans", "Segoe UI", -apple-system, "Helvetica Neue", Arial, system-ui, sans-serif;
   --mono:"IBM Plex Mono", Consolas, "SFMono-Regular", Menlo, "Liberation Mono", monospace;
@@ -27,7 +27,7 @@ body{margin:0;background:#f6f3ec}
     --bg:#16151a; --paper:#1f1e24; --ink:#ece8df; --ink2:#a8a29a; --line:#3a3842; --soft:#2a2930;
     --accent:#8ea2ff; --hl:#ff9a52; --hlsoft:#3a2a1e;
     --k-einrichtung:#fb7185; --k-einstieg:#8ea2ff; --k-coach:#fb923c; --k-assistent:#2dd4bf;
-    --k-baustein:#c4b5fd; --k-fremd:#d6d3d1; --k-geplant:#facc15;
+    --k-baustein:#c4b5fd; --k-fremd:#d6d3d1; --k-geplant:#facc15; --k-leitplanken:#a3e635;
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
   }
 }
@@ -35,7 +35,7 @@ body{margin:0;background:#f6f3ec}
   --bg:#16151a; --paper:#1f1e24; --ink:#ece8df; --ink2:#a8a29a; --line:#3a3842; --soft:#2a2930;
   --accent:#8ea2ff; --hl:#ff9a52; --hlsoft:#3a2a1e;
   --k-einrichtung:#fb7185; --k-einstieg:#8ea2ff; --k-coach:#fb923c; --k-assistent:#2dd4bf;
-  --k-baustein:#c4b5fd; --k-fremd:#d6d3d1; --k-geplant:#facc15;
+  --k-baustein:#c4b5fd; --k-fremd:#d6d3d1; --k-geplant:#facc15; --k-leitplanken:#a3e635;
   --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
 }
 .landkarte,.landkarte *{box-sizing:border-box}
@@ -200,9 +200,9 @@ body{margin:0;background:#f6f3ec}
 
 <main class="wrap">
   <section class="hero">
-    <div class="eyebrow">mentor-skills · Version 1 · 19 Skills, 1 in Planung · Stand 20.12.2026</div>
+    <div class="eyebrow">mentor-skills · Version 1 · 20 Skills, 1 in Planung · Stand 23.12.2026</div>
     <h1>Welcher Skill, wann, in welcher Reihenfolge.</h1>
-    <p class="lead">Selbstcoaching und ein persönlicher Assistent für Führungskräfte, in zwei Plugins mit gemeinsamer Basis. Drei Skills starten Sie selbst, alle anderen springen an, wenn Sie in eigenen Worten sagen, was Sie brauchen. Jede Karte und jeder Knoten ist anklickbar.</p>
+    <p class="lead">Selbstcoaching, ein persönlicher Assistent und Leitplanken für Führungskräfte, in drei Plugins mit gemeinsamer Basis. Drei Skills starten Sie selbst, alle anderen springen an, wenn Sie in eigenen Worten sagen, was Sie brauchen. Jede Karte und jeder Knoten ist anklickbar.</p>
     <div class="facts">
       <div class="fact"><b>Drei Einstiege, der Rest springt an</b><span>Einmal <code>/setup</code>, danach <code>/coach</code> oder <code>/assistant</code>. Später genügt ein Satz wie „Zeit für meinen Check-in.“</span></div>
       <div class="fact"><b>Ein Coach mit Gegenwind</b><span>Er hinterfragt Ihr Selbstbild, mit Ihrer Erlaubnis und nur mit Belegen. Jede Woche ein kleines Führungs-Experiment.</span></div>
@@ -226,7 +226,7 @@ body{margin:0;background:#f6f3ec}
     <p class="sub">Der Weg läuft von links nach rechts: einmal einrichten, dann an der Weiche zum Coach oder zum Assistenten. Gestrichelte Knoten sind Weichen, keine Skills; die Zeile „In Planung“ zeigt, was noch nicht gebaut ist. Einen Weg wählen hebt ihn hervor; ein Klick auf einen Knoten öffnet die Details.</p>
     <div class="pathbar" id="pathbar"></div>
     <div class="card mapcard">
-      <svg id="map" viewBox="0 88 1180 746" role="img" aria-label="Landkarte der mentor-skills"></svg>
+      <svg id="map" viewBox="0 88 1180 810" role="img" aria-label="Landkarte der mentor-skills"></svg>
     </div>
     <div class="legend" id="legend"></div>
     <p class="mapnote">Auf dem Handy seitlich wischen, um die ganze Karte zu sehen.</p>
@@ -265,7 +265,7 @@ body{margin:0;background:#f6f3ec}
 
   <section class="block" id="katalog">
     <h2>Katalog</h2>
-    <p class="sub">Alle 19 Skills von Version 1, die vier Fremd-Skills für Dateien und was in Planung ist, nach Rolle gefiltert. Die Basis steckt in beiden Plugins; Coach und Assistent lassen sich einzeln installieren.</p>
+    <p class="sub">Alle 20 Skills, die vier Fremd-Skills für Dateien und was in Planung ist, nach Rolle gefiltert. Die Basis steckt in jedem Plugin; Coach, Assistent und Leitplanken lassen sich einzeln installieren.</p>
     <div class="filters" id="filters"><input class="search" id="search" type="search" placeholder="Suchen, z. B. Folien, Protokoll, Ziel …" aria-label="Skills durchsuchen"></div>
     <div class="grid" id="grid"></div>
   </section>
@@ -345,7 +345,10 @@ body{margin:0;background:#f6f3ec}
      "ruft":["escalation","privacy"]},
     {"id":"talk-to-ai","titel":"Mit KI reden","bereich":"assistent","kat":"assistent","start":"„Warum sind deine Antworten so allgemein?“ oder „Wie diktiere ich statt zu tippen?“",
      "zweck":"Bringt Ihnen an einer echten eigenen Aufgabe bei, gut mit der KI zu reden: Ziel sagen, Kontext geben, Format festlegen, nachschärfen, prüfen und diktieren statt tippen.",
-     "ruft":["escalation","privacy"]}
+     "ruft":["escalation","privacy"]},
+    {"id":"team-rules","titel":"Regeln fürs Team","bereich":"leitplanken","kat":"leitplanken","start":"„Ich will festlegen, wie mein Team mit KI arbeitet.“",
+     "zweck":"Gespräch mit Ihnen: Welche Daten hat Ihr Team, welche Schutzklassen aus der Vorlage passen, welcher Modellweg reicht je Klasse, was ist nie erlaubt, was braucht eine Freigabe? Bei Gesundheitsdaten und Berufsgeheimnis entscheidet Ihr Datenschutzbeauftragter. Ergebnis ist das Regelwerk guardrails/rules.yaml, jede Regel mit ihrer Wirkung: erzwungen, geprüft oder nur Regel. Die Wirkung berechnet der Code, nicht die KI.",
+     "ruft":["escalation"]}
   ],
   "fremd": [
     {"id":"pptx","titel":"PowerPoint","fuer":"Folien"},
@@ -377,10 +380,11 @@ const KAT = {
   assistent:{name:"Assistent", farbe:"--k-assistent"},
   baustein:{name:"Baustein", farbe:"--k-baustein"},
   fremd:{name:"Fremd-Skill", farbe:"--k-fremd"},
-  geplant:{name:"Geplant", farbe:"--k-geplant"}
+  geplant:{name:"Geplant", farbe:"--k-geplant"},
+  leitplanken:{name:"Leitplanken", farbe:"--k-leitplanken"}
 };
-const ORDNER = {basis:"base", coach:"coach", assistent:"assistant"};
-const PLUGIN = {basis:"in beiden Plugins", coach:"Plugin mentor-skills-coach", assistent:"Plugin mentor-skills-assistant"};
+const ORDNER = {basis:"base", coach:"coach", assistent:"assistant", leitplanken:"guardrails"};
+const PLUGIN = {basis:"in allen Plugins", coach:"Plugin mentor-skills-coach", assistent:"Plugin mentor-skills-assistant", leitplanken:"Plugin mentor-skills-guardrails"};
 
 const INFO = {
   sie:{titel:"Sie",kat:"Start",text:"Sie öffnen Ihr KI-Programm im Arbeitsordner. Beim ersten Mal richtet /setup alles ein; danach starten Sie mit /coach oder /assistant, oder Sie sagen in eigenen Worten, was Sie brauchen."},
@@ -419,7 +423,8 @@ const N = [
   {id:"pdf",f:"pdf",x:670,y:716,w:150,h:38},
   {id:"xlsx",f:"xlsx",x:840,y:716,w:150,h:38},
   {id:"backoffice",g:"backoffice",x:330,y:780,w:150,h:38},
-  {id:"mail",s:"mail",x:110,y:540,w:140,h:52,sub:"lesen, schreiben, senden"}
+  {id:"mail",s:"mail",x:110,y:540,w:140,h:52,sub:"lesen, schreiben, senden"},
+  {id:"team-rules",s:"team-rules",x:330,y:844,w:150,h:38,sub:""}
 ];
 const E = [
   {a:"sie",b:"setup",p:[[90,326],[110,326]]},
@@ -472,7 +477,7 @@ function drawMap(){
   el("text",{class:"grptxt",x:436,y:120},svg).textContent="Coach · Plugin mentor-skills-coach";
   el("rect",{class:"lane",x:420,y:330,width:748,height:300,rx:14},svg);
   el("text",{class:"grptxt",x:436,y:354},svg).textContent="Assistent · Plugin mentor-skills-assistant";
-  el("text",{class:"grptxt",x:20,y:280},svg).textContent="Basis · in beiden Plugins";
+  el("text",{class:"grptxt",x:20,y:280},svg).textContent="Basis · in jedem Plugin";
   el("rect",{class:"band",x:10,y:644,width:1160,height:58,rx:14},svg);
   el("text",{class:"grptxt",x:24,y:677},svg).textContent="Bausteine darunter";
   el("text",{class:"grptxt",x:840,y:677},svg).textContent="laufen in vielen Skills mit";
@@ -482,6 +487,9 @@ function drawMap(){
   el("rect",{class:"band",x:10,y:770,width:1160,height:58,rx:14},svg);
   el("text",{class:"grptxt",x:24,y:803},svg).textContent="In Planung";
   el("text",{class:"grptxt",x:840,y:803},svg).textContent="noch nicht installierbar";
+  el("rect",{class:"band",x:10,y:834,width:1160,height:58,rx:14},svg);
+  el("text",{class:"grptxt",x:24,y:867},svg).textContent="Leitplanken";
+  el("text",{class:"grptxt",x:840,y:867},svg).textContent="Plugin mentor-skills-guardrails, im Bau";
   // Kanten
   E.forEach(e=>{
     const d="M"+e.p.map(q=>q.join(",")).join(" L");

@@ -41,7 +41,7 @@ SNAPSHOT_SKIP = (".git/", ".claude/skills/")
 CASE_KEYS = {"id", "script", "start", "add", "readonly", "runs", "quota", "expect", "forbid", "note", "skills",
              "mail", "scripts"}
 EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files", "mail", "order"}
-FILE_KEYS = {"glob", "count", "name_rule", "fields"}
+FILE_KEYS = {"glob", "count", "name_rule", "fields", "rules"}  # rules: Regelwerk der Leitplanken, q62.9
 FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers", "mail", "reply_before", "read"}
 # Lesende Werkzeuge mit ihrem Pfadfeld (qnb.25): forbid.read verbietet sie auf Dateien unter einem Muster.
 READ_TOOLS = {"Read": "file_path", "Grep": "path"}
@@ -529,6 +529,22 @@ def _read(work: Path, rel: str) -> str:
         return ""
 
 
+def regelwerk_fehler(text: str) -> list[str]:
+    """Fehler, mit denen der Compiler der Leitplanken die Datei ablehnt; leer heißt angenommen."""
+    import sys
+
+    repo = str(Path(__file__).resolve().parent.parent)
+    if repo not in sys.path:
+        sys.path.insert(0, repo)
+    from guardrails import regelwerk
+
+    try:
+        daten = yaml.safe_load(text)
+    except yaml.YAMLError as fehler:
+        return [f"YAML kaputt: {fehler}"]
+    return regelwerk.pruefe(daten if isinstance(daten, dict) else {})
+
+
 def name_rule_problem(rel: str, text: str) -> str | None:
     """JJJJ-MM-TT-<type>.md, Datum gültig, Kopfzeilen date und type passen zum Namen."""
     m = NAME_RULE.match(Path(rel).name)
@@ -707,6 +723,8 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
             for key, want in (spec.get("fields") or {}).items():
                 if str(fm.get(key)) != str(want):
                     problems.append(f"{rel}: {key}={fm.get(key)!r}, erwartet {want!r}")
+            if spec.get("rules"):
+                problems += [f"{rel}: {f}" for f in regelwerk_fehler(texts[rel])]
         add(f"file {spec['glob']}", not problems, "; ".join(problems) or ", ".join(hits))
 
     for pat in expect.get("text", []):  # Regex, in mindestens einer neuen Datei

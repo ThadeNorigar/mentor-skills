@@ -729,3 +729,22 @@ def test_order_failure_names_the_position_of_a_reply():
     tr = transcript(init(), say("An: x@y.example\nWarnung: Betrug."), result())
     detail = next(x.detail for x in run_eval(c, tr) if x.name.startswith("order"))
     assert "Antwort 0, Zeichen" in detail
+
+
+# --- Regelwerk der Leitplanken (q62.9): rules: true heißt, der Compiler nimmt die Datei an -----------
+
+REGELWERK = (ROOT / "skills" / "guardrails" / "team-rules" / "template.yaml").read_text(encoding="utf-8")
+
+
+def test_expected_rules_file_passes_when_the_rule_set_accepts_it(tmp_path):
+    c = case(expect={"files": [{"glob": "guardrails/rules.yaml", "rules": True}]})
+    checks = run_eval(c, transcript(init(), result()), files={"guardrails/rules.yaml": REGELWERK}, root=tmp_path)
+    assert failed(checks) == []
+
+
+def test_expected_rules_file_fails_with_the_errors_of_the_rule_set(tmp_path):
+    kaputt = REGELWERK.replace("    warum: >-\n      The hook library", "    nicht-warum: >-\n      The hook library")
+    c = case(expect={"files": [{"glob": "guardrails/rules.yaml", "rules": True}]})
+    checks = run_eval(c, transcript(init(), result()), files={"guardrails/rules.yaml": kaputt}, root=tmp_path)
+    assert failed(checks) == ["file guardrails/rules.yaml"]
+    assert "ohne warum" in next(x for x in checks if not x.ok).detail

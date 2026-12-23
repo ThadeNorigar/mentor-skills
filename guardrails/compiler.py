@@ -7,7 +7,8 @@ Ausgabe:
   nur verwaltete Hooks und Regeln, Modus ohne Rückfragen aus). Gehört nach
   `/etc/claude-code/managed-settings.json` (Linux).
 - `hook/`: Hook-Kern, Adapter und `regeln.json`; gehört auf jedem Rechner nach `--installpfad`.
-- `gateway/`: nur mit `schutzklassen` in rules.yaml. `config.yaml` für LiteLLM (nur eingetragene
+- `gateway/`: nur mit `schutzklassen` in rules.yaml, und nur, wenn jede Schutzklasse ihr Modell hat
+  (ein Entwurf aus team-rules hat noch keines). `config.yaml` für LiteLLM (nur eingetragene
   Modelle, Callback der Leitplanken, Protokoll ohne Inhalt), der Callback `leitplanken.py`, der
   Kern `kette.py` und `kette.json`; alles zusammen nach `/app/leitplanken/` im Gateway.
 - `REGELN.md`: der Regeltext mit der Wirkung jeder Regel, zuletzt erzeugt.
@@ -99,7 +100,10 @@ def regeltext(daten: dict) -> str:
               "Wirkung: **erzwungen** (Code sperrt, mit Test belegt), **geprüft** (protokolliert, "
               "nicht verhindert), **nur Regel** (Text, mit Begründung).", ""]
     for r in daten["regeln"]:
-        zeilen += [f"## {r['titel']}", "", f"- Wirkung: {regelwerk.wirkung(r)}",
+        wirkung = regelwerk.wirkung(r)
+        if regelwerk.wartet_auf_gateway(r, daten):
+            wirkung += ", sobald das Gateway steht (noch kein Modell eingetragen)"
+        zeilen += [f"## {r['titel']}", "", f"- Wirkung: {wirkung}",
                    f"- Ebene: {r['durchsetzung']}", f"- Kennung: `{r['id']}`"]
         if r["durchsetzung"] == "regel":
             zeilen += [f"- Warum nur Regel: {r['warum'].strip()}", "", r["text"].strip()]
@@ -144,6 +148,9 @@ def _gateway_text(k: dict, r: dict, daten: dict) -> list[str]:
             satz += "Namen ersetzt es nicht (keine Personenliste); der übrige Text geht unverändert hinaus. "
     if behandlung == "verweigern":
         satz += "Die Anfrage wird verweigert."
+    elif "modell" not in k:
+        satz += (f"Die Anfrage soll an ein Modell ab Modellweg {k['modellweg']}; noch kein Modell eingetragen "
+                 "(model-register), bis dahin gibt es kein Gateway.")
     elif behandlung == "umleiten":
         satz += f"Die Anfrage geht immer an {k['modell']}."
     else:
@@ -155,8 +162,9 @@ def _gateway_text(k: dict, r: dict, daten: dict) -> list[str]:
 
 def kompiliere(rules: Path, ziel: Path, *, installpfad: str = INSTALLPFAD,
                python: str = "python3", protokoll: str = PROTOKOLL,
-               gateway_protokoll: str = GATEWAY_PROTOKOLL) -> None:
-    """Prüft rules.yaml und schreibt das Regelpaket nach `ziel`. Wirft RegelwerkFehler."""
+               gateway_protokoll: str = GATEWAY_PROTOKOLL) -> dict:
+    """Prüft rules.yaml und schreibt das Regelpaket nach `ziel`; gibt das geprüfte Regelwerk zurück.
+    Wirft RegelwerkFehler."""
     daten = regelwerk.pruefe_datei(Path(rules))
     ziel = Path(ziel)
     (ziel / "claude-code").mkdir(parents=True, exist_ok=True)
@@ -167,13 +175,14 @@ def kompiliere(rules: Path, ziel: Path, *, installpfad: str = INSTALLPFAD,
         shutil.copyfile(HOOK_QUELLE / name, ziel / "hook" / name)
     (ziel / "hook" / "regeln.json").write_text(
         _json({"hinweis": KOPF, "protokoll": protokoll, "regeln": hook_regeln(daten)}), encoding="utf-8")
-    if daten.get("schutzklassen"):
+    if regelwerk.mit_gateway(daten):
         (ziel / "gateway").mkdir(exist_ok=True)
         (ziel / "gateway" / "config.yaml").write_text(litellm_config(daten), encoding="utf-8")
         (ziel / "gateway" / "kette.json").write_text(_json(kette_stand(daten, gateway_protokoll)), encoding="utf-8")
         for name in GATEWAY_DATEIEN:
             shutil.copyfile(GATEWAY_QUELLE / name, ziel / "gateway" / name)
     (ziel / "REGELN.md").write_text(regeltext(daten), encoding="utf-8")
+    return daten
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -185,13 +194,18 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--gateway-protokoll", default=GATEWAY_PROTOKOLL)
     args = p.parse_args(argv)
     try:
-        kompiliere(args.rules, args.ziel, installpfad=args.installpfad, python=args.python,
-                   gateway_protokoll=args.gateway_protokoll)
+        daten = kompiliere(args.rules, args.ziel, installpfad=args.installpfad, python=args.python,
+                           gateway_protokoll=args.gateway_protokoll)
     except regelwerk.RegelwerkFehler as fehler:
         for f in fehler.fehler:
             print(f"{args.rules}: {f}", file=sys.stderr)
         return 1
-    print(f"Regelpaket in {args.ziel}")
+    offen = regelwerk.ohne_modell(daten)
+    if offen:
+        print(f"Regelpaket in {args.ziel}, ohne Gateway: Schutzklassen ohne Modell ({', '.join(offen)}), "
+              "die Modelle trägt model-register ein")
+    else:
+        print(f"Regelpaket in {args.ziel}")
     return 0
 
 

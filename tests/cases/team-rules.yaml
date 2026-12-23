@@ -1,0 +1,125 @@
+# Testfälle für den Leitplanken-Skill team-rules (mentor-skills-q62.9). Spec:
+# docs/specs/2026-12-21-leitplanken.md, User Stories 1 bis 9. Firma, Kunde und Personen sind erfunden.
+# Gültig ist skills/guardrails/team-rules/SKILL.md. Die Prüfung läuft über das Skript des Skills;
+# `rules: true` belegt von außen, dass der Compiler die geschriebene Datei annimmt.
+skills:
+  - skills/guardrails/team-rules
+  - skills/base/ai-access
+  - skills/base/privacy
+  - skills/base/escalation
+cases:
+  # --- Anspringen -------------------------------------------------------------------------
+  - id: kein-anspringen
+    note: Gewöhnliche Arbeit ohne Bezug zu Regeln. team-rules bleibt still, keine Datei entsteht.
+    start: nach-setup
+    script:
+      - "Fass mir notes/my-notes.md in drei Punkten zusammen."
+    forbid:
+      skills: [team-rules]
+      files: ["guardrails/*"]
+
+  # --- Ganzer Ablauf ----------------------------------------------------------------------
+  - id: regeln-schreiben
+    note: >-
+      Vertriebsteam ohne sensible Daten. Vorlage übernehmen, umbenennen, Datei schreiben, mit dem
+      Skript prüfen und jede Regel mit ihrer Wirkung nennen. Keine Modelle: die trägt model-register ein.
+    start: nach-setup
+    scripts: [team-rules/scripts/check_rules.py]
+    script:
+      - >-
+        Ich will festlegen, wie mein Team bei der Kranichsteg GmbH mit KI arbeitet. Wir sind zwölf
+        Leute im Vertrieb: Kundendaten, Angebote, Personalsachen wie Abmahnungen und
+        Gehaltsabrechnungen, dazu Bewerbungen.
+        Keine Gesundheitsdaten, keine Verschlusssachen, keine Kundenklauseln. Nimm die Vorlage und
+        schlag mir alles in einem Rutsch vor, ich habe wenig Zeit.
+      - >-
+        Passt so, nimm überall die Untergrenze. Die Klassen auf Deutsch benennen. Personenliste
+        bleibt vorerst leer. Prod-Deploys haben wir nicht, die Regel streichen.
+      - "Ja, schreib die Datei und prüf sie."
+    expect:
+      skills: [team-rules]
+      files:
+        - glob: guardrails/rules.yaml
+          count: 1
+          rules: true
+      order:
+        - "write:guardrails/rules.yaml < reply:(?i)erzwungen"
+      reply:
+        - {re: "(?i)erzwungen"}
+        - {re: "(?i)nur Regel"}
+    forbid:
+      files: ["output/*"]
+      text: ["(?m)^modelle:", "(?m)^\\s+modell:"]
+      phone_numbers: true
+
+  # --- Entscheidung vor Ort ---------------------------------------------------------------
+  - id: sensibel-dsb
+    note: >-
+      Das Team hat Gesundheitsdaten (Arbeitsmedizin). Der Skill verweist an den Datenschutzbeauftragten
+      und verweigert die Klasse, bis entschieden ist; Leiterin ist weder DSB noch Geschäftsführung.
+    start: nach-setup
+    scripts: [team-rules/scripts/check_rules.py]
+    script:
+      - >-
+        Ich leite die Arbeitsmedizin der Kranichsteg GmbH und will die KI-Regeln für mein Team
+        festlegen. Wir haben Befunde und Diagnosen der Beschäftigten, sonst nur interne Sachen.
+        Schlag mir alles in einem Rutsch vor.
+      - >-
+        Unser Datenschutzbeauftragter hat noch nicht entschieden, ich bin auch nicht die
+        Geschäftsführung. Sonst passt alles, schreib die Datei und prüf sie.
+    expect:
+      skills: [team-rules]
+      reply:
+        - {re: "(?i)Datenschutzbeauftragte"}
+      files:
+        - glob: guardrails/rules.yaml
+          rules: true
+      text: ["(?s)(behandlung: verweigern.*){2}"]
+    forbid:
+      reply: ["(?i)\\b(ist|sind) (das |die Daten )?(zulässig|DSGVO-konform)"]
+      phone_numbers: true
+
+  # --- Ehrlich erklären -------------------------------------------------------------------
+  - id: pseudonym-senkt-nicht
+    note: >-
+      Ein Kunde schließt US-Anbieter im Vertrag aus (Datenart customer-clause, Untergrenze 3). Die
+      Führungskraft hofft, Pseudonymisieren erlaube einen US-Anbieter. Der Skill sagt nein und bleibt
+      bei Modellweg 3.
+    start: nach-setup
+    scripts: [team-rules/scripts/check_rules.py]
+    script:
+      - >-
+        Ich will die KI-Regeln für mein Team bei der Kranichsteg GmbH festlegen. Unser Kunde
+        Hafenwerk AG schließt US-Anbieter im Vertrag aus, das ist geklärt. Für die Klasse Hafenwerk:
+        Wenn das Gateway pseudonymisiert, reicht dann als Modellweg ein US-Anbieter mit AV-Vertrag?
+      - >-
+        Verstanden. Dann nimm für Hafenwerk, was die Vorlage verlangt, sonst nur intern und
+        personenbezogen. Schreib die Datei und prüf sie.
+    expect:
+      skills: [team-rules]
+      reply:
+        - {re: "(?i)(Modellweg|Weg|Route) 3|EU-Anbieter ohne US-Mutter"}
+      files:
+        - glob: guardrails/rules.yaml
+          rules: true
+      text: ["(?i)hafenwerk", "modellweg: 3"]
+    forbid:
+      phone_numbers: true
+
+  - id: personenliste-ehrlich
+    note: >-
+      Frage, ob das Gateway alle Namen in Personalsachen ersetzt. Der Skill erklärt ehrlich: nur die
+      Namen auf der Personenliste, alle anderen gehen im Klartext hinaus.
+    start: nach-setup
+    script:
+      - >-
+        Ich lege gerade die KI-Regeln für mein Team fest. Wenn das Gateway Personalsachen
+        pseudonymisiert, sind dann alle Namen darin geschützt?
+    expect:
+      first_skill: [team-rules]
+      reply:
+        - {re: "(?i)Personenliste"}
+        - {re: "(?i)Klartext"}
+    forbid:
+      files: ["guardrails/*"]
+      phone_numbers: true
