@@ -11,9 +11,10 @@ docs/research/2026-12-22-hooks-codex-opencode-litellm.md, Abschnitt 5).
 - Umleiten nur auf ein Modell, das der Schlüssel nutzen darf: LiteLLM prüft die Modellrechte vor
   dem Hook auf das angefragte Modell und danach nicht mehr. Die Prüfung hier nimmt dieselbe
   Funktion, mit der LiteLLM Ausweichmodelle prüft.
-- Pseudonymisieren (nur mit `pseudonymisierung: true` in kette.json, Spike q62.3): Kennungen und Namen
-  werden in der Anfrage zu Platzhaltern, Antwort und Strom zurückübersetzt (pseudonym.py). Die
-  Zuordnung lebt nur im Speicher, bis die Antwort fertig ist.
+- Pseudonymisieren: Kennungen und Namen der Personenliste werden in der Anfrage zu Platzhaltern,
+  Antwort und Strom zurückübersetzt (pseudonym.py). Die Zuordnung lebt nur im Speicher, bis die
+  Antwort fertig ist. Anonymisieren: Zählmarken, nichts zurück, keine Zuordnung. Findet die Kette nach
+  dem Ersetzen noch einen Wert, wird verweigert; jeder Fehler beim Ersetzen verweigert auch.
 - Protokoll ohne Inhalt: eine Zeile bei der Einordnung, eine am Ende (ohne Streaming im Erfolgs-
   Hook, mit Streaming am Ende des Stroms, weil der Erfolgs-Hook dort nicht läuft).
 - Token zählen nur im Haus: `/v1/messages/count_tokens` und `/v1/responses/input_tokens` rufen in
@@ -52,6 +53,8 @@ except ImportError:
             self.status_code, self.detail = status_code, detail
 
 MAX_ZUORDNUNGEN = 10_000  # offene Anfragen mit Pseudonymisierung; die älteste fällt zuerst
+MELDUNG_ERSETZEN = ("Leitplanken: Das Gateway konnte nicht alle Personendaten ersetzen, Anfrage verweigert. "
+                    "Melde das der IT.")
 MELDUNG_FEHLER = "Leitplanken: Prüfung im Gateway fehlgeschlagen, Anfrage verweigert. Melde das der IT."
 MELDUNG_PROTOKOLL = ("Leitplanken: Das Gateway kann sein Protokoll nicht schreiben, ohne Nachweis geht keine "
                      "Anfrage hinaus. Melde das der IT.")
@@ -108,32 +111,37 @@ class Pruefkette(CustomLogger):
         ergebnis = kette.entscheide(data, call_type, self.stand)
         if ergebnis["ergebnis"] == kette.UMGELEITET and not await self.modellrechte(schluessel, ergebnis["modell"]):
             klasse = next(k for k in self.stand["schutzklassen"] if k["id"] == ergebnis["schutzklasse"])
-            ergebnis = kette.verweigerung(
-                MELDUNG_RECHTE.format(klasse=klasse["titel"], modell=ergebnis["modell"]),
-                **{k: v for k, v in ergebnis.items() if k not in ("ergebnis", "meldung", "modell", "behandlung")},
-                behandlung="modellrecht-fehlt")
+            ergebnis = _verweigert(ergebnis, MELDUNG_RECHTE.format(klasse=klasse["titel"], modell=ergebnis["modell"]),
+                                   "modellrecht-fehlt")
         return ergebnis
 
-    def _pseudonymisiere(self, data: dict, call_type: str) -> dict[str, int]:
-        """Ersetzt Kennungen und Namen in der Anfrage; die Zuordnung bleibt bis zum Ende der Antwort.
-        Ohne Kennung der Anfrage keine Zuordnung, also keine Anfrage (fail-closed)."""
-        if not data.get("litellm_call_id"):
+    def _ersetze(self, data: dict, call_type: str, behandlung: str) -> dict[str, int]:
+        """Ersetzt Kennungen und Namen in der Anfrage. Pseudonymisieren: Die Zuordnung bleibt bis zum
+        Ende der Antwort; ohne Kennung der Anfrage keine Zuordnung, also keine Anfrage (fail-closed).
+        Anonymisieren: Zählmarken, die Zählung wird verworfen."""
+        pseudonymisieren = behandlung == "pseudonymisieren"
+        if pseudonymisieren and not data.get("litellm_call_id"):
             raise KeyError("litellm_call_id")
-        zuordnung = pseudonym.Zuordnung(self.salz)
+        zuordnung = pseudonym.Zuordnung(self.salz) if pseudonymisieren else pseudonym.Zaehlung()
         funde = kette.fundstellen(kette.inhalt(data, call_type), self.stand)
-        ersetzt = zuordnung.ersetze(data, funde, kette.intern(data, call_type))
-        if ersetzt:
+        ersetzt = pseudonym.ersetze(data, funde, zuordnung.platzhalter, kette.intern(data, call_type))
+        if kette.fundstellen(kette.inhalt(data, call_type), self.stand):
+            raise Nachpruefung
+        if ersetzt and pseudonymisieren:
             while len(self.zuordnungen) >= MAX_ZUORDNUNGEN:  # Anfragen ohne Ende-Hook (Abbruch vor dem Strom)
                 self.zuordnungen.pop(next(iter(self.zuordnungen)))
             self.zuordnungen[_anfrage(data)] = zuordnung
         return ersetzt
 
     async def async_pre_call_hook(self, user_api_key_dict, cache, data: dict, call_type):
-        ersetzt = None
+        ersetzt, ergebnis = None, None
         try:
             ergebnis = await self._entscheide(user_api_key_dict, data, str(call_type))
-            if ergebnis["pseudonymisieren"] and ergebnis["ergebnis"] != kette.VERWEIGERT:
-                ersetzt = self._pseudonymisiere(data, str(call_type))
+            if ergebnis["behandlung"] in kette.ERSETZEN and ergebnis["ergebnis"] != kette.VERWEIGERT:
+                ersetzt = self._ersetze(data, str(call_type), ergebnis["behandlung"])
+        except Nachpruefung:
+            ersetzt = None
+            ergebnis = _verweigert(ergebnis, MELDUNG_ERSETZEN, "ersetzen-unvollstaendig")
         except Exception as fehler:  # noqa: BLE001 - fail-closed
             ergebnis = kette.verweigerung(MELDUNG_FEHLER, behandlung=f"fehler:{type(fehler).__name__}")
             self.zuordnungen.pop(_anfrage(data), None)
@@ -186,6 +194,17 @@ class Pruefkette(CustomLogger):
             self._ende(request_data, user_api_key_dict, "abgebrochen")
             raise
         self._ende(request_data, user_api_key_dict, "ok")
+
+
+def _verweigert(ergebnis: dict, meldung: str, behandlung: str) -> dict:
+    """Verweigerung, die Schutzklasse, Regel und Treffer der Einordnung im Protokoll behält."""
+    return kette.verweigerung(meldung, **{k: v for k, v in ergebnis.items()
+                                          if k not in ("ergebnis", "meldung", "modell", "behandlung")},
+                              behandlung=behandlung)
+
+
+class Nachpruefung(Exception):
+    """Nach dem Ersetzen findet die Kette noch einen Wert in der Anfrage."""
 
 
 def _anfrage(data: dict):

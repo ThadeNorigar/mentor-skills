@@ -5,6 +5,14 @@
   "ausnahmen": [
     "noreply@anthropic.com"
   ],
+  "personen": [
+    "Mara Lindqvist",
+    "Mara",
+    "Lindqvist",
+    "Ole Hansen",
+    "Ole",
+    "Hansen"
+  ],
   "modelle": {
     "claude-eu": 2,
     "mistral-large": 3
@@ -35,11 +43,12 @@
       "id": "beschaeftigtendaten",
       "titel": "Beschäftigtendaten",
       "behandlung": "pseudonymisieren",
-      "ersatz": "verweigern",
       "modellweg": 3,
+      "modell": "mistral-large",
       "erkenner": [
         "steuer-id",
-        "sozialversicherungsnummer"
+        "sozialversicherungsnummer",
+        "person"
       ],
       "stichworte": [
         "Krankmeldung",
@@ -48,7 +57,7 @@
       ],
       "regel": "beschaeftigtendaten-pseudonym",
       "aktion": "sperren",
-      "meldung": "Beschäftigtendaten gehen nur pseudonymisiert an ein Modell, und das kann das Gateway noch nicht (Regel beschaeftigtendaten-pseudonym); entferne Kennungen und Personalvorgänge."
+      "meldung": "Beschäftigtendaten gehen nur pseudonymisiert an Modelle ab Modellweg 3 (Regel beschaeftigtendaten-pseudonym)."
     },
     {
       "id": "nie",

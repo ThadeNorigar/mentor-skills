@@ -112,13 +112,34 @@ def test_klasse_nie_verweigert_mit_dem_satz_der_regel(paket, tmp_path):
     assert eintrag["treffer"] == {"nie": {"stichwort": 1}}
 
 
-def test_pseudonymisieren_wird_bis_q62_7_verweigert(paket, tmp_path):
+def test_pseudonymisieren_ersetzt_und_waehlt_das_modell_wie_durchlassen(paket, tmp_path):
+    """Untergrenze der Klasse (Entscheidung 23.12.2026): Die Liste schützt nur ihre Personen."""
     _, kette = lade_kette(paket)
-    assert "beschaeftigtendaten-pseudonym" in verweigert(kette, anthropic("Die Krankmeldung von Kai"))
+    data = vor(kette, anthropic("Die Krankmeldung von Jana Schmid"))
+    assert data["model"] == "modell-lokal" and "Schmid" not in json.dumps(data, ensure_ascii=False)
+    assert vor(kette, anthropic("Die Krankmeldung", model="modell-lokal"))["model"] == "modell-lokal"
     assert protokoll(tmp_path)[0]["behandlung"] == "pseudonymisieren"
 
 
-def test_anonymisieren_mit_ersatz_umleiten_geht_an_das_modell_der_klasse(paket):
+def test_ein_name_der_liste_allein_loest_die_schutzklasse_aus(paket, tmp_path):
+    _, kette = lade_kette(paket)
+    for text in ("frag jana nach dem Stand", "Herr Brandt ist im Urlaub", "Jana Schmid und Tom"):
+        assert vor(kette, anthropic(text))["model"] == "modell-lokal", text
+    assert vor(kette, anthropic("Die Schmiede liefert, der Oleander blüht"))["model"] == "modell-us"
+    assert protokoll(tmp_path)[2]["treffer"] == {"beschaeftigtendaten": {"person": 2}}
+
+
+def test_gebeugter_name_wird_erkannt_und_ersetzt(paket):
+    """Befund aus dem Review: „Schmids Abmahnung“ ging im Klartext hinaus."""
+    _, kette = lade_kette(paket)
+    data = vor(kette, anthropic("Schmids Abmahnung und Janas Plan, dazu Tom’s Notiz"))
+    gesendet = json.dumps(data, ensure_ascii=False)
+    assert data["model"] == "modell-lokal"
+    for wert in ("Schmid", "Jana", "Tom"):
+        assert wert not in gesendet, wert
+
+
+def test_anonymisieren_geht_an_ein_modell_ab_der_untergrenze_der_klasse(paket):
     _, kette = lade_kette(paket)
     data = vor(kette, anthropic("Karte 4111 1111 1111 1111", model="modell-eu"))
     assert data["model"] == "modell-lokal"
@@ -126,7 +147,8 @@ def test_anonymisieren_mit_ersatz_umleiten_geht_an_das_modell_der_klasse(paket):
 
 def test_bei_mehreren_klassen_gilt_die_strengste(paket, tmp_path):
     _, kette = lade_kette(paket)
-    verweigert(kette, anthropic(f"Krankmeldung von {GEHEIM}"))
+    assert vor(kette, anthropic(f"Krankmeldung von {GEHEIM}"))["model"] == "modell-lokal"
+    assert "keine-emotionserkennung" in verweigert(kette, anthropic("Emotionserkennung für Jana Schmid"))
     eintrag = protokoll(tmp_path)[0]
     assert eintrag["schutzklasse"] == "beschaeftigtendaten"
     assert set(eintrag["treffer"]) == {"personenbezogen", "beschaeftigtendaten"}
@@ -264,7 +286,7 @@ def test_protokoll_enthaelt_keinen_inhalt(paket, tmp_path):
     roh = (tmp_path / "gateway.jsonl").read_text(encoding="utf-8")
     for geheim in GEHEIMNISSE:
         assert geheim not in roh
-    erlaubt = {"zeit", "ereignis", "anfrage", "weg", "schluessel", "team", "nutzer", *kette_felder()}
+    erlaubt = {"zeit", "ereignis", "anfrage", "weg", "schluessel", "team", "nutzer", "ersetzt", *kette_felder()}
     for zeile in protokoll(tmp_path):
         assert set(zeile) <= erlaubt
         assert zeile["schluessel"].startswith("sha256:")
@@ -306,7 +328,10 @@ def test_protokollieren_ordnet_ein_ohne_zu_behandeln(tmp_path):
     ("    modellweg: 2\n    behandlung: durchlassen\n    modell: modell-eu",
      "    modellweg: 2\n    behandlung: durchlassen\n    modell: modell-us", "verlangt mindestens 2"),
     ("erkenner: [email, iban]", "erkenner: [email, name]", "erkenner unbekannt"),
-    ("    ersatz: verweigern\n", "", "braucht ersatz"),
+    ("    behandlung: anonymisieren\n", "    behandlung: anonymisieren\n    ersatz: umleiten\n", "ersatz gibt es nicht mehr"),
+    ("  - {vorname: Tom, nachname: Brandt}", "  - {vorname: Tom}", "braucht vorname und nachname"),
+    ("  - {vorname: Jana, nachname: Schmid}\n  - {vorname: Tom, nachname: Brandt}\n", "  []\n",
+     "erkenner person braucht personen"),
     ("    modell: modell-lokal\n  - id: nie", "    modell: modell-gibt-es-nicht\n  - id: nie", "nicht unter modelle"),
     ("    schutzklasse: nie\n", "    schutzklasse: personenbezogen\n", "braucht genau eine Regel"),
     ("    erkenner: [kreditkarte]\n", "", "genau eine Grundklasse"),
@@ -413,7 +438,8 @@ def test_zahlen_und_schluesselnamen_werden_gelesen(paket):
     data = anthropic("Lege an")
     data["messages"].append({"role": "assistant", "content": [
         {"type": "tool_use", "id": "t1", "name": "hr", "input": {"steuer_id": 86095742719}}]})
-    assert "beschaeftigtendaten-pseudonym" in verweigert(kette, data)
+    # Eine Zahl kann die Kette nicht durch einen Platzhalter ersetzen: Die Nachprüfung verweigert.
+    assert "nicht alle Personendaten" in verweigert(kette, data)
     data = anthropic("Lege an")
     data["messages"].append({"role": "assistant", "content": [
         {"type": "tool_use", "id": "t1", "name": "crm", "input": {GEHEIM: True}}]})

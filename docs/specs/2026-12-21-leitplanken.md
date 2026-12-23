@@ -113,16 +113,19 @@ die Datenart die rechtliche Untergrenze darunter.
   sperren oder durchlassen mit Begründung in einem Satz. Fehler sperren (fail-closed). Dünne
   Adapter je Agent: Claude Code `PreToolUse`, OpenCode Plugin `tool.execute.before`, Codex nach
   Recherche (Ticket 2). Wo ein Agent keine Hooks hat, trägt das Gateway die Last.
-- **Gateway-Kette** (LiteLLM-Callback): Datenart erkennen (Presidio plus eigene Erkenner für
-  deutsche Kennungen), Schutzklasse bestimmen, Modell der Klasse setzen, pseudonymisieren oder
+- **Gateway-Kette** (LiteLLM-Callback): Datenart erkennen (eigene Erkenner für deutsche Kennungen
+  mit Prüfziffer, Namen über die Personenliste `personen` in rules.yaml statt Presidio, Beleg
+  `docs/research/2026-12-23-pseudonymisierung-spike.md`), Schutzklasse bestimmen, Modell der Klasse setzen, pseudonymisieren oder
   anonymisieren, verweigern, Antwort zurückübersetzen, Protokoll schreiben. LiteLLM nur mit fest
   gepinntem Abbild-Tag. Protokoll mit `turn_off_message_logging`: Schlüssel, Team, Modell,
   Regel, Treffer je Datenart, kein Inhalt.
 - **Pseudonymisierung mit Rückübersetzung:** Die eingebaute Funktion von LiteLLM ist für den Weg
   von Claude Code (`/v1/messages`, Streaming, Tool-Argumente) Stand 21.12.2026 nicht verlässlich
   (Issues #46087, #31950, #49638; Teilfix #30028). Ein Spike (Ticket 3) belegt eine eigene
-  Lösung mit Tests. Bis er grün ist, wird eine Klasse mit Pseudonymisierung verweigert oder
-  umgeleitet, nie ohne Schutz durchgelassen.
+  Lösung mit Tests (grün seit q62.3, eingebaut mit q62.7). Pseudonymisieren und anonymisieren
+  wählen das Modell wie durchlassen (Untergrenze der Klasse), weil die Personenliste nur ihre
+  Personen schützt. Anonymisieren setzt Zählmarken und übersetzt nichts zurück. Bleibt nach dem
+  Ersetzen ein Wert stehen oder scheitert das Ersetzen, wird verweigert, nie ohne Schutz durchgelassen.
 - **Matrix** aus Anbieter, Modellweg und Datenart mit Spalten für pseudonymisiert und anonymisiert:
   eine Datei in `skills/base`, gelesen von `ai-access` und den Leitplanken. Quelle der Fakten:
   `docs/research/2026-12-13-mail-skillset-firma.md` (Abschnitt 3),

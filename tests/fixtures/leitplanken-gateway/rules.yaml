@@ -1,4 +1,4 @@
-# Regelwerk für die Tests der Gateway-Kette (q62.6). Erfundene Firma, alle Modelle zeigen auf die
+# Regelwerk für die Tests der Gateway-Kette (q62.6, Pseudonymisierung q62.7). Erfundene Firma, alle Modelle zeigen auf die
 # Attrappe (tests/gateway_attrappe.py), kein echter Anbieter.
 version: 1
 firma: Probe GmbH
@@ -16,6 +16,11 @@ modelle:
 
 ausnahmen: ["noreply@anthropic.com"]
 
+# Erfundene Personen. Das Gateway erkennt den ganzen Namen und Vor- und Nachnamen einzeln.
+personen:
+  - {vorname: Jana, nachname: Schmid}
+  - {vorname: Tom, nachname: Brandt}
+
 schutzklassen:
   - id: intern
     titel: Intern
@@ -30,17 +35,16 @@ schutzklassen:
     modell: modell-eu
   - id: beschaeftigtendaten
     titel: Beschäftigtendaten
-    erkenner: [steuer-id, sozialversicherungsnummer]
+    erkenner: [steuer-id, sozialversicherungsnummer, person]
     stichworte: [Krankmeldung, Abmahnung]
     modellweg: 3
     behandlung: pseudonymisieren
-    ersatz: verweigern
+    modell: modell-lokal
   - id: nur-anonym
     titel: Nur anonym
     erkenner: [kreditkarte]
     modellweg: 4
     behandlung: anonymisieren
-    ersatz: umleiten
     modell: modell-lokal
   - id: nie
     titel: Nie
@@ -66,16 +70,19 @@ regeln:
     durchsetzung: gateway
     schutzklasse: beschaeftigtendaten
     meldung: >-
-      Beschäftigtendaten gehen nur pseudonymisiert an ein Modell, und das kann das Gateway noch
-      nicht (Regel beschaeftigtendaten-pseudonym); entferne Kennungen und Personalvorgänge.
+      Beschäftigtendaten gehen nur pseudonymisiert an Modelle ab Modellweg 3 (Regel
+      beschaeftigtendaten-pseudonym).
     beispiele:
       gesperrt:
         - {text: "Steuer-ID 86095742719 eintragen"}
         - {text: "Die Krankmeldung von gestern"}
         - {text: "SV-Nummer 65170839J003"}
+        - {text: "frag jana nach dem Stand"}
+        - {text: "Herr Brandt ist im Urlaub"}
       erlaubt:
         - {text: "Steuer-ID 86095742710 ist falsch"}
         - {text: "Wie läuft der Urlaubsantrag?"}
+        - {text: "Die Schmiede liefert am Montag"}
   - id: kartendaten-lokal
     titel: Kartendaten nur lokal
     durchsetzung: gateway

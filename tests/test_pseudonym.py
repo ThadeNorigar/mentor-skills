@@ -1,4 +1,4 @@
-"""Pseudonymisierung mit Rückübersetzung in der Gateway-Kette (Spike mentor-skills-q62.3), ohne Docker.
+"""Pseudonymisierung mit Rückübersetzung und Anonymisierung in der Gateway-Kette (q62.3, q62.7), ohne Docker.
 
 Naht: der Callback `gateway/leitplanken.py` aus dem Regelpaket, aufgerufen wie von LiteLLM. Geprüft wird,
 was außen sichtbar ist: die Anfrage, die zum Anbieter geht (nach `async_pre_call_hook`), die Antwort
@@ -19,19 +19,14 @@ import pytest
 from test_gateway import lade_kette, paket, protokoll, schluessel  # noqa: F401 - Fixture paket
 
 STEUER_ID = "86095742719"
-PERSON = "Kai Muster"
+PERSON = "Jana Schmid"  # erfunden, steht in der Personenliste von tests/fixtures/leitplanken-gateway/rules.yaml
 PLATZ = re.compile(r"\[\[[A-Z_]+_[0-9a-f]{8}\]\]")
 
 
 @pytest.fixture
 def kette(paket):  # noqa: F811
-    """Kette mit eingeschalteter Pseudonymisierung (der Spike; den Compiler stellt q62.7 um)."""
+    """Kette, wie der Compiler sie aus rules.yaml baut: Personenliste und Behandlungen von dort."""
     _, k = lade_kette(paket)
-    k.stand["pseudonymisierung"] = True
-    k.stand["personen"] = [PERSON, "Jana Schmid"]
-    for klasse in k.stand["schutzklassen"]:
-        if klasse["id"] == "beschaeftigtendaten":
-            klasse["modell"] = "modell-lokal"
     return k
 
 
@@ -90,19 +85,27 @@ def test_gleicher_wert_gleicher_platzhalter_auch_in_der_naechsten_anfrage(kette)
     """Claude Code schickt den Verlauf jedes Mal neu; Denkblöcke tragen die Platzhalter der letzten Runde
     mit Signatur. Darum ist der Platzhalter je Wert fest, solange das Gateway läuft."""
     erste = vor(kette, anfrage(f"Krankmeldung von {PERSON}", call_id="a"))
-    zweite = vor(kette, anfrage(f"Krankmeldung: {PERSON} und Jana Schmid", call_id="b"))
+    zweite = vor(kette, anfrage(f"Krankmeldung: {PERSON} und Tom Brandt", call_id="b"))
     assert platzhalter(erste)[0] in platzhalter(zweite) and len(platzhalter(zweite)) == 2
 
 
-def test_ohne_pseudonymisierung_bleibt_die_anfrage_wie_sie_ist(kette):
-    data = vor(kette, anfrage("Fasse den Projektplan zusammen, Jana Schmid hat ihn geschrieben."))
-    assert "Jana Schmid" in json.dumps(data, ensure_ascii=False) and platzhalter(data) == []
+def test_in_der_grundklasse_bleibt_die_anfrage_wie_sie_ist(kette):
+    data = vor(kette, anfrage("Fasse den Projektplan zusammen, Kai Muster hat ihn geschrieben."))
+    assert "Kai Muster" in json.dumps(data, ensure_ascii=False) and platzhalter(data) == []
+
+
+def test_name_allein_wird_ersetzt_auch_klein_und_als_teil(kette):
+    data = vor(kette, anfrage(f"schreib an jana, cc {PERSON} und Herrn Brandt"))
+    gesendet = json.dumps(data, ensure_ascii=False)
+    for wert in ("jana", "Schmid", "Brandt"):
+        assert wert not in gesendet
+    assert len(platzhalter(data)) == 3 and data["model"] == "modell-lokal"
 
 
 def test_protokoll_ohne_wert_und_ohne_platzhalter(kette, tmp_path):
     data = vor(kette, anfrage(f"Krankmeldung von {PERSON}, Steuer-ID {STEUER_ID}"))
     roh = (tmp_path / "gateway.jsonl").read_text(encoding="utf-8")
-    assert PERSON not in roh and STEUER_ID not in roh and "Muster" not in roh
+    assert PERSON not in roh and STEUER_ID not in roh and "Schmid" not in roh
     for p in platzhalter(data):
         assert p not in roh and p[2:-2].split("_")[-1] not in roh
     eintrag = protokoll(tmp_path)[-1]
@@ -331,3 +334,80 @@ def test_ohne_kennung_der_anfrage_wird_nicht_pseudonymisiert_sondern_verweigert(
         vor(kette, data)
     assert PERSON in json.dumps(data, ensure_ascii=False) or not platzhalter(data)
     assert protokoll(tmp_path)[-1]["behandlung"] == "fehler:KeyError" and kette.zuordnungen == {}
+
+
+# --- Fallback: verweigern statt ungeschützt hinaus ------------------------------
+
+
+def test_fehler_beim_ersetzen_verweigert(kette, tmp_path, monkeypatch):
+    modul = __import__("pseudonym")
+
+    def kaputt(*args, **kwargs):
+        raise RuntimeError(PERSON)
+
+    monkeypatch.setattr(modul, "ersetze", kaputt)
+    with pytest.raises(Exception) as fehler:
+        vor(kette, anfrage(f"Krankmeldung von {PERSON}"))
+    assert fehler.value.status_code == 400 and kette.zuordnungen == {}
+    assert protokoll(tmp_path)[-1]["behandlung"] == "fehler:RuntimeError"
+    assert PERSON not in (tmp_path / "gateway.jsonl").read_text(encoding="utf-8")
+
+
+def test_bleibt_nach_dem_ersetzen_ein_wert_stehen_wird_verweigert(kette, tmp_path):
+    """Eine Kennung als Zahl (nicht als Text) kann kein Platzhalter ersetzen; die Nachprüfung findet sie."""
+    data = anfrage("Trag das ein")
+    data["messages"].append({"role": "assistant", "content": [
+        {"type": "tool_use", "id": "t1", "name": "hr", "input": {"steuer_id": int(STEUER_ID), "name": PERSON}}]})
+    with pytest.raises(Exception) as fehler:
+        vor(kette, data)
+    assert "nicht alle Personendaten" in fehler.value.detail["error"] and kette.zuordnungen == {}
+    assert protokoll(tmp_path)[-1]["behandlung"] == "ersetzen-unvollstaendig"
+
+
+def test_teil_eines_anderen_worts_bleibt_stehen(kette):
+    data = vor(kette, anfrage("Tom gießt das Tomatenbeet, Krankmeldung", stream=False))
+    gesendet = json.dumps(data, ensure_ascii=False)
+    assert "Tomatenbeet" in gesendet and len(platzhalter(data)) == 1
+
+
+def test_nachpruefung_protokolliert_klasse_und_treffer(kette, tmp_path):
+    data = anfrage("Trag das ein")
+    data["messages"].append({"role": "assistant", "content": [
+        {"type": "tool_use", "id": "t1", "name": "hr", "input": {"steuer_id": int(STEUER_ID)}}]})
+    with pytest.raises(Exception):
+        vor(kette, data)
+    eintrag = protokoll(tmp_path)[-1]
+    assert (eintrag["schutzklasse"], eintrag["regel"], eintrag["behandlung"]) == (
+        "beschaeftigtendaten", "beschaeftigtendaten-pseudonym", "ersetzen-unvollstaendig")
+    assert eintrag["treffer"] == {"beschaeftigtendaten": {"steuer-id": 1}}
+
+
+# --- Anonymisieren: Zählmarken, nichts zurück -------------------------------------
+
+KARTE = "4111 1111 1111 1111"
+ZAEHLMARKE = re.compile(r"\[\[[A-Z_]+_\d+\]\]")
+
+
+def test_anonymisieren_ersetzt_durch_zaehlmarken(kette, tmp_path):
+    data = vor(kette, anfrage(f"Karte {KARTE} von {PERSON}, Kopie an jana und Tom Brandt"))
+    gesendet = json.dumps(data, ensure_ascii=False)
+    assert KARTE not in gesendet and "Schmid" not in gesendet and "jana" not in gesendet
+    assert ZAEHLMARKE.findall(gesendet) == ["[[KREDITKARTE_1]]", "[[PERSON_1]]", "[[PERSON_2]]", "[[PERSON_3]]"]
+    assert data["model"] == "modell-lokal" and kette.zuordnungen == {}
+    eintrag = protokoll(tmp_path)[-1]
+    assert (eintrag["behandlung"], eintrag["ersetzt"]) == ("anonymisieren", {"kreditkarte": 1, "person": 3})
+
+
+def test_gleicher_wert_gleiche_zaehlmarke(kette):
+    data = vor(kette, anfrage(f"Karte {KARTE}: {PERSON} hat sie, {PERSON.lower()} auch"))
+    assert ZAEHLMARKE.findall(json.dumps(data))[1:] == ["[[PERSON_1]]", "[[PERSON_1]]"]
+
+
+def test_anonymisieren_uebersetzt_nichts_zurueck(kette):
+    data = vor(kette, anfrage(f"Karte {KARTE} von {PERSON}", stream=False))
+    antwort = {"content": [{"type": "text", "text": "[[PERSON_1]] zahlt mit [[KREDITKARTE_1]]."}]}
+    zurueck = asyncio.run(kette.async_post_call_success_hook(data, schluessel(), antwort))
+    assert zurueck["content"][0]["text"] == "[[PERSON_1]] zahlt mit [[KREDITKARTE_1]]."
+    data = vor(kette, anfrage(f"Karte {KARTE} von {PERSON}"))
+    brocken = [sse({"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "[[PERSON_1]]"}})]
+    assert strom(kette, brocken, data) == brocken

@@ -73,14 +73,14 @@ def kette_stand(daten: dict, protokoll: str) -> dict:
     regeln = {r["schutzklasse"]: r for r in daten["regeln"] if r["durchsetzung"] == "gateway"}
     klassen = []
     for k in daten["schutzklassen"]:
-        klasse = {f: k[f] for f in ("id", "titel", "behandlung", "ersatz", "modellweg", "modell",
+        klasse = {f: k[f] for f in ("id", "titel", "behandlung", "modellweg", "modell",
                                      "erkenner", "stichworte") if f in k}
         if k["id"] in regeln:
             r = regeln[k["id"]]
             klasse.update(regel=r["id"], aktion=r.get("aktion", "sperren"), meldung=r["meldung"].strip())
         klassen.append(klasse)
     return {"hinweis": KOPF, "protokoll": protokoll, "grundklasse": regelwerk.grundklasse(daten),
-            "ausnahmen": daten.get("ausnahmen", []),
+            "ausnahmen": daten.get("ausnahmen", []), "personen": regelwerk.namensformen(daten),
             "modelle": {m["name"]: m["modellweg"] for m in daten["modelle"]}, "schutzklassen": klassen}
 
 
@@ -107,7 +107,7 @@ def regeltext(daten: dict) -> str:
             zeilen += ["", r["meldung"].strip()]
         elif r["durchsetzung"] == "gateway":
             k = next(k for k in daten["schutzklassen"] if k["id"] == r["schutzklasse"])
-            zeilen += [f"- Schutzklasse: {k['titel']} (`{k['id']}`)", ""] + _gateway_text(k, r)
+            zeilen += [f"- Schutzklasse: {k['titel']} (`{k['id']}`)", ""] + _gateway_text(k, r, daten)
         elif r["durchsetzung"] == "sperre":
             muster = ", ".join(f"`{m}`" for m in r["sperre"]["muster"])
             zeilen += ["", f"Gesperrt für das Werkzeug {r['sperre']['werkzeug']}: {muster}. Shell-Befehle "
@@ -116,12 +116,32 @@ def regeltext(daten: dict) -> str:
     return "\n".join(zeilen)
 
 
-def _gateway_text(k: dict, r: dict) -> list[str]:
-    merkmale = [*k.get("erkenner", []), *(f"„{w}“" for w in k.get("stichworte", []))]
+def _personen(daten: dict) -> str:
+    anzahl = len(daten.get("personen") or [])
+    return f"{anzahl} Person{'' if anzahl == 1 else 'en'} der Personenliste"
+
+
+ERSETZEN_TEXT = {
+    "pseudonymisieren": "Platzhalter und übersetzt die Antwort zurück. ",
+    "anonymisieren": ("Zählmarken und übersetzt nichts zurück; ob das Ergebnis rechtlich anonym ist, hängt "
+                      "vom übrigen Text ab. "),
+}
+
+
+def _gateway_text(k: dict, r: dict, daten: dict) -> list[str]:
+    merkmale = [_personen(daten) if e == kette.PERSON else e for e in k.get("erkenner", [])]
+    merkmale += [f"„{w}“" for w in k.get("stichworte", [])]
     satz = f"Das Gateway erkennt: {', '.join(merkmale)}. "
-    behandlung = kette.ausfuehrung(k)
-    if behandlung != k["behandlung"]:
-        satz += f"Vorgesehen ist {k['behandlung']}; bis das Gateway es kann, gilt {behandlung}. "
+    behandlung = k["behandlung"]
+    if behandlung in ERSETZEN_TEXT:
+        if daten.get("personen"):
+            satz += f"Das Gateway ersetzt jede erkannte Kennung und die Namen der {_personen(daten)} durch "
+            satz += ERSETZEN_TEXT[behandlung]
+            satz += ("Es schützt nur Namen, die auf der Liste stehen; andere Namen und der übrige Text gehen "
+                     "unverändert hinaus. ")
+        else:
+            satz += "Das Gateway ersetzt jede erkannte Kennung durch " + ERSETZEN_TEXT[behandlung]
+            satz += "Namen ersetzt es nicht (keine Personenliste); der übrige Text geht unverändert hinaus. "
     if behandlung == "verweigern":
         satz += "Die Anfrage wird verweigert."
     elif behandlung == "umleiten":

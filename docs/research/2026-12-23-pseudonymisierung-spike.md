@@ -58,8 +58,8 @@ Strom) und `output_item.done` (Responses mit Strom) pseudonym; Regressionstest
   Protokoll: `ersetzt` als Zahl; kein Wert, kein Platzhalter (geprüft in Protokoll, Container-Log und
   `LiteLLM_SpendLogs`).
 
-Eingeschaltet wird das über `pseudonymisierung: true` in kette.json; der Compiler setzt es noch nicht
-(q62.7). Bis dahin gilt weiter das `ersatz` der Klasse.
+Eingeschaltet wurde das im Spike über `pseudonymisierung: true` in kette.json. Nachtrag q62.7: Schalter
+und `ersatz` sind abgebaut, die `behandlung` der Schutzklasse wählt, die Personenliste steht in rules.yaml.
 
 ## Namen: Presidio oder Liste
 
@@ -121,5 +121,11 @@ Mit Testfällen aus `tests/test_pseudonym.py`. Einreichen wäre ein Beitrag, kei
   bleiben stehen, kein Wert geht hinaus); LiteLLM v1.108.33 schickt beides nicht.
 - **Ein Name allein löst keine Schutzklasse aus:** `person` ist noch kein Erkenner in `kette.ERKENNER`;
   Namen werden nur ersetzt, wenn eine Kennung oder ein Stichwort die Klasse schon ausgelöst hat. Gehört
-  zu q62.7 (Erkenner `person`, den eine Schutzklasse nennen kann).
-- Spec (Zeile „Gateway-Kette“) nennt noch „Presidio plus eigene Erkenner“; nachziehen mit q62.7.
+  zu q62.7 (Erkenner `person`, den eine Schutzklasse nennen kann). Erledigt mit q62.7.
+- Nachtrag q62.7, Zählmarken beim Anonymisieren: Verschiedene Formen derselben Person („Jana Schmid“,
+  „jana“) tragen verschiedene Nummern, und die Nummer hängt an der Reihenfolge der Funde je Anfrage. Ein
+  `[[PERSON_1]]` aus einer früheren Antwort im Verlauf kann in der nächsten Runde eine andere Person
+  meinen, wenn neue Namen weiter vorn stehen. Kein Leck, aber unscharf.
+- Nachtrag q62.7: Gebeugte Namen erkennt die Liste nur im Genitiv mit „s“ („Schmids“, „Tom’s“), keine
+  anderen Endungen.
+- Spec (Zeile „Gateway-Kette“) nennt noch „Presidio plus eigene Erkenner“; nachziehen mit q62.7. Erledigt mit q62.7.

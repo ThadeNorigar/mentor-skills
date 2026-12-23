@@ -4,20 +4,19 @@ Nur Standardbibliothek, wie der Hook-Kern: Die Datei liegt im Regelpaket neben `
 LiteLLM-Callback `leitplanken.py`, der sie lädt. Hier steht nichts, was LiteLLM braucht; die
 Prüfung der Modellrechte des Schlüssels und das Verweigern macht der Callback.
 
-Einordnen: Jede Schutzklasse außer der Grundklasse nennt Erkenner (Kennungen mit Prüfziffer) und
-Stichworte. Treffen mehrere Klassen, gilt die strengste: Verweigern vor allem anderen, sonst der
+Einordnen: Jede Schutzklasse außer der Grundklasse nennt Erkenner (Kennungen mit Prüfziffer, dazu
+`person` für die Namen der Personenliste) und Stichworte. Treffen mehrere Klassen, gilt die strengste: Verweigern vor allem anderen, sonst der
 höhere Modellweg, bei Gleichstand die spätere in rules.yaml. Trifft keine, gilt die Grundklasse.
 
 Behandeln:
 - `durchlassen`: Das angefragte Modell bleibt, wenn sein Modellweg die Untergrenze der Klasse
   erreicht; sonst geht die Anfrage an das Modell der Klasse.
 - `umleiten`: immer an das Modell der Klasse.
-- `pseudonymisieren`: Steht in kette.json `pseudonymisierung: true` (Spike q62.3, der Compiler setzt es
-  ab q62.7), ersetzt der Callback jede Kennung der Erkenner und jeden Namen aus `personen` durch einen
-  Platzhalter (pseudonym.py) und übersetzt die Antwort zurück; das Modell wählt die Kette wie bei
-  `durchlassen`. Sonst gilt das `ersatz` der Klasse.
-- `anonymisieren`: bis q62.7 das `ersatz` der Klasse, `verweigern` oder `umleiten`. Nie ohne Schutz
-  durchgelassen.
+- `pseudonymisieren`: Der Callback ersetzt jede Kennung der Erkenner und jeden Namen aus `personen`
+  durch einen Platzhalter (pseudonym.py) und übersetzt die Antwort zurück. Das Modell wählt die Kette
+  wie bei `durchlassen`: Die Liste schützt nur ihre Personen, der übrige Text geht im Klartext hinaus.
+- `anonymisieren`: wie `pseudonymisieren`, aber mit Zählmarken (`[[PERSON_1]]`) ohne Rückübersetzung;
+  das Gateway behält keine Zuordnung.
 - `verweigern`: mit dem Satz der Regel.
 
 Das Protokoll enthält nie Inhalt: keine Texte, keine Treffer im Wortlaut, nur Zählungen je Erkenner.
@@ -107,6 +106,7 @@ def _luhn(wert: str) -> bool:
     return summe % 10 == 0
 
 
+PERSON = "person"  # Erkenner für die Namen der Personenliste (`personen` in kette.json)
 ERKENNER = {
     "email": (EMAIL, lambda w: True),
     "iban": (IBAN, _iban_gueltig),
@@ -116,14 +116,33 @@ ERKENNER = {
 }
 
 
-def zaehle(text: str, erkenner: list[str], stichworte: list[str], ausnahmen=()) -> dict[str, int]:
+ERKENNER_NAMEN = (*ERKENNER, PERSON)
+
+
+def namen(personen) -> re.Pattern | None:
+    """Ein Muster für alle Namensformen der Liste: ganzes Wort, auch im Genitiv („Schmids“, „Tom’s“),
+    ohne Rücksicht auf Groß- und Kleinschreibung, die längste Form zuerst („Jana Schmid“ vor „Jana“)."""
+    formen = sorted({p for p in personen if p.strip()}, key=lambda p: (-len(p), p))
+    if not formen:
+        return None
+    return re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, formen)) + r")(?:['’]?s)?(?!\w)", re.IGNORECASE)
+
+
+def _funde(name: str, text: str, personen=()):
+    if name == PERSON:
+        muster = namen(personen)
+        return [m.group(0) for m in muster.finditer(text)] if muster else []
+    muster, gueltig = ERKENNER[name]
+    return [m.group(0) for m in muster.finditer(text) if gueltig(m.group(0))]
+
+
+def zaehle(text: str, erkenner: list[str], stichworte: list[str], ausnahmen=(), personen=()) -> dict[str, int]:
     """Treffer je Erkenner im Text, Stichworte zusammen unter `stichwort`. Nur Zahlen, kein Wortlaut."""
     for ausnahme in ausnahmen:
         text = text.replace(ausnahme, " ")
     treffer = {}
     for name in erkenner:
-        muster, gueltig = ERKENNER[name]
-        anzahl = sum(1 for m in muster.finditer(text) if gueltig(m.group(0)))
+        anzahl = len(_funde(name, text, personen))
         if anzahl:
             treffer[name] = anzahl
     anzahl = sum(len(re.findall(r"(?<!\w)" + re.escape(w), text, re.IGNORECASE)) for w in stichworte)
@@ -174,13 +193,7 @@ def inhalt(data: dict, call_type: str) -> str:
     return "\n".join(texte(teile))
 
 
-def ausfuehrung(klasse: dict, stand: dict | None = None) -> str:
-    """Was das Gateway mit der Klasse heute tut: anonymisieren gilt bis q62.7 als ihr `ersatz`
-    (verweigern oder umleiten), pseudonymisieren auch, außer der Stand schaltet es ein."""
-    behandlung = klasse["behandlung"]
-    if behandlung == "pseudonymisieren" and (stand or {}).get("pseudonymisierung"):
-        return behandlung
-    return klasse.get("ersatz") if behandlung in ("pseudonymisieren", "anonymisieren") else behandlung
+ERSETZEN = ("pseudonymisieren", "anonymisieren")  # Behandlungen, die Werte in der Anfrage ersetzen
 
 
 def fundstellen(text: str, stand: dict) -> list[tuple[str, str]]:
@@ -190,21 +203,17 @@ def fundstellen(text: str, stand: dict) -> list[tuple[str, str]]:
     for ausnahme in stand.get("ausnahmen", ()):
         text = text.replace(ausnahme, " ")
     werte = {}
-    for name, (muster, gueltig) in ERKENNER.items():
-        for m in muster.finditer(text):
-            if gueltig(m.group(0)):
-                werte.setdefault(m.group(0), name)
-    for person in stand.get("personen", ()):
-        for m in re.finditer(r"(?<!\w)" + re.escape(person) + r"(?!\w)", text, re.IGNORECASE):
-            werte.setdefault(m.group(0), "person")
+    for name in ERKENNER_NAMEN:
+        for wert in _funde(name, text, stand.get("personen", ())):
+            werte.setdefault(wert, name)
     return [(art, wert) for wert, art in werte.items()]
 
 
 # --- Entscheidung -----------------------------------------------------------
 
 
-def _strenge(klasse: dict, stand: dict) -> tuple:
-    return (ausfuehrung(klasse, stand) == "verweigern", klasse.get("modellweg", 0))
+def _strenge(klasse: dict) -> tuple:
+    return (klasse["behandlung"] == "verweigern", klasse.get("modellweg", 0))
 
 
 def verweigerung(meldung: str, **werte) -> dict:
@@ -214,7 +223,7 @@ def verweigerung(meldung: str, **werte) -> dict:
 
 def _ergebnis(**werte) -> dict:
     basis = {"ergebnis": VERWEIGERT, "schutzklasse": None, "regel": None, "behandlung": None,
-             "modell_angefragt": None, "modell": None, "treffer": {}, "meldung": None, "pseudonymisieren": False}
+             "modell_angefragt": None, "modell": None, "treffer": {}, "meldung": None}
     basis.update(werte)
     return basis
 
@@ -242,23 +251,23 @@ def entscheide(data: dict, call_type: str, stand: dict) -> dict:
     for nr, klasse in enumerate(klassen):
         if klasse["id"] == stand["grundklasse"]:
             continue
-        gefunden = zaehle(text, klasse.get("erkenner", []), klasse.get("stichworte", []), stand.get("ausnahmen", ()))
+        gefunden = zaehle(text, klasse.get("erkenner", []), klasse.get("stichworte", []),
+                          stand.get("ausnahmen", ()), stand.get("personen", ()))
         if gefunden:
             treffer[klasse["id"]] = gefunden
             if klasse.get("aktion") != "protokollieren":
-                wirksam.append((_strenge(klasse, stand), nr, klasse))
+                wirksam.append((_strenge(klasse), nr, klasse))
     if wirksam:
         klasse = max(wirksam, key=lambda w: w[:2])[2]
     else:
         klasse = next(k for k in klassen if k["id"] == stand["grundklasse"])
 
-    behandlung = ausfuehrung(klasse, stand)
-    werte = {"schutzklasse": klasse["id"], "regel": klasse.get("regel"), "behandlung": klasse["behandlung"],
-             "modell_angefragt": angefragt, "treffer": treffer,
-             "pseudonymisieren": behandlung == "pseudonymisieren"}
+    behandlung = klasse["behandlung"]
+    werte = {"schutzklasse": klasse["id"], "regel": klasse.get("regel"), "behandlung": behandlung,
+             "modell_angefragt": angefragt, "treffer": treffer}
     if behandlung == "verweigern":
         return verweigerung(klasse["meldung"], **werte)
-    if behandlung in ("durchlassen", "pseudonymisieren") and modelle[angefragt] >= klasse["modellweg"]:
+    if behandlung in ("durchlassen", *ERSETZEN) and modelle[angefragt] >= klasse["modellweg"]:
         ziel = angefragt
     else:
         ziel = klasse["modell"]

@@ -1,4 +1,4 @@
-"""Pseudonymisierung mit Rückübersetzung für die Gateway-Kette (Spike mentor-skills-q62.3).
+"""Pseudonymisierung mit Rückübersetzung und Anonymisierung für die Gateway-Kette (q62.3, q62.7).
 
 Nur Standardbibliothek, wie kette.py. Der Callback leitplanken.py ersetzt in `async_pre_call_hook`
 jeden Fund (kette.fundstellen) durch einen Platzhalter und übersetzt Antwort und Strom zurück.
@@ -15,6 +15,9 @@ jeden Fund (kette.fundstellen) durch einen Platzhalter und übersetzt Antwort un
 - In Feldern mit JSON als Zeichenkette (`partial_json`, `arguments`) wird der Wert JSON-maskiert
   eingesetzt.
 
+Anonymisieren (`Zaehlung`): Zählmarken `[[ART_1]]` je Art in der Reihenfolge der Funde, nichts wird
+zurückübersetzt, der Callback behält die Zählung nicht.
+
 Die Zuordnung Platzhalter zu Wert lebt nur im Speicher dieser Anfrage, nie im Protokoll.
 """
 
@@ -24,9 +27,46 @@ import copy
 import hashlib
 import hmac
 import json
+import re
 
 JSON_FELDER = {"partial_json", "arguments"}
 DENKEN = {"thinking", "redacted_thinking", "thinking_delta", "signature_delta"}
+
+
+def _marke(art: str, kennung) -> str:
+    return f"[[{art.upper().replace('-', '_')}_{kennung}]]"
+
+
+def ersetze(data: dict, funde: list[tuple[str, str]], platzhalter, ausgenommen=()) -> dict[str, int]:
+    """Ersetzt jeden Fund (Art, Wert) in allen Feldern außer `ausgenommen` durch `platzhalter(art, wert)`.
+    Namen nur als ganzes Wort („Tom“, nicht in „Tomate“), Kennungen überall. Gibt die Zahl der Werte
+    je Art zurück (für das Protokoll, ohne Wert)."""
+    ziel = {wert: platzhalter(art, wert) for art, wert in funde}
+    if ziel:
+        teile = [re.escape(w) if a != "person" else r"(?<!\w)" + re.escape(w) + r"(?!\w)"
+                 for a, w in sorted(funde, key=lambda f: -len(f[1]))]
+        muster = re.compile("|".join(teile))
+        for schluessel in list(data):
+            if schluessel not in ausgenommen:
+                data[schluessel] = _ersetze_in(data[schluessel], muster, ziel)
+    je_art: dict[str, int] = {}
+    for art, _ in funde:
+        je_art[art] = je_art.get(art, 0) + 1
+    return je_art
+
+
+class Zaehlung:
+    """Anonymisieren: Zählmarken `[[ART_1]]` statt Platzhaltern mit Hash. Derselbe Wert (ohne Rücksicht
+    auf Groß- und Kleinschreibung) trägt in der Anfrage dieselbe Nummer. Nichts wird zurückübersetzt."""
+
+    def __init__(self):
+        self.nummern: dict[tuple[str, str], str] = {}
+
+    def platzhalter(self, art: str, wert: str) -> str:
+        schluessel = (art, wert.casefold())
+        if schluessel not in self.nummern:
+            self.nummern[schluessel] = _marke(art, sum(1 for a, _ in self.nummern if a == art) + 1)
+        return self.nummern[schluessel]
 
 
 class Zuordnung:
@@ -37,24 +77,9 @@ class Zuordnung:
         self.werte: dict[str, str] = {}  # Platzhalter -> Wert
 
     def platzhalter(self, art: str, wert: str) -> str:
-        kennung = hmac.new(self.salz, wert.casefold().encode(), hashlib.sha256).hexdigest()[:8]
-        platz = f"[[{art.upper().replace('-', '_')}_{kennung}]]"
+        platz = _marke(art, hmac.new(self.salz, wert.casefold().encode(), hashlib.sha256).hexdigest()[:8])
         self.werte.setdefault(platz, wert)
         return platz
-
-    # --- Anfrage ---------------------------------------------------------
-
-    def ersetze(self, data: dict, funde: list[tuple[str, str]], ausgenommen=()) -> dict[str, int]:
-        """Ersetzt jeden Fund in allen Feldern außer `ausgenommen`. Gibt die Zahl der Werte je Art zurück
-        (für das Protokoll, ohne Wert)."""
-        paare = sorted(((wert, self.platzhalter(art, wert)) for art, wert in funde), key=lambda p: -len(p[0]))
-        for schluessel in list(data):
-            if paare and schluessel not in ausgenommen:
-                data[schluessel] = _ersetze_in(data[schluessel], paare)
-        je_art: dict[str, int] = {}
-        for art, _ in funde:
-            je_art[art] = je_art.get(art, 0) + 1
-        return je_art
 
     # --- Antwort -----------------------------------------------------------
 
@@ -106,15 +131,14 @@ class Zuordnung:
         return Strom(self)
 
 
-def _ersetze_in(wert, paare):
+def _ersetze_in(wert, muster, ziel):
     if isinstance(wert, str):
-        for alt, neu in paare:
-            wert = wert.replace(alt, neu)
-        return wert
+        return muster.sub(lambda m: ziel[m.group(0)], wert)
     if isinstance(wert, dict):
-        return {_ersetze_in(k, paare) if isinstance(k, str) else k: _ersetze_in(v, paare) for k, v in wert.items()}
+        return {_ersetze_in(k, muster, ziel) if isinstance(k, str) else k: _ersetze_in(v, muster, ziel)
+                for k, v in wert.items()}
     if isinstance(wert, list | tuple):
-        return [_ersetze_in(v, paare) for v in wert]
+        return [_ersetze_in(v, muster, ziel) for v in wert]
     return wert
 
 

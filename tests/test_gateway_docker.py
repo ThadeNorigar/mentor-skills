@@ -11,7 +11,8 @@ Argumente als input_json_delta), /v1/chat/completions und /v1/responses; Token z
 Verweigern mit HTTP 400
 vor dem Anbieter; die Umleitung umgeht die Modellrechte des Schlüssels in LiteLLM selbst, die Kette
 fängt das ab; Pseudonymisierung mit Rückübersetzung auf allen drei Wegen, mit und ohne Strom, und mit
-Claude Code (Spike q62.3; kette.json schaltet sie für Beschäftigtendaten ein); Protokoll ohne Inhalt (eigenes Protokoll, Container-Log, Datenbank); Claude Code mit
+Claude Code (q62.3, eingebaut q62.7: Personenliste und Behandlung aus rules.yaml, ein Name allein löst
+Beschäftigtendaten aus); Anonymisierung mit Zählmarken ohne Rückübersetzung; Protokoll ohne Inhalt (eigenes Protokoll, Container-Log, Datenbank); Claude Code mit
 `allowedProviders` in verwalteten Einstellungen.
 """
 
@@ -43,8 +44,10 @@ PROBE = ROOT / "tests" / "fixtures" / "leitplanken-gateway" / "rules.yaml"
 MASTER = "sk-probe-master-nur-fuer-den-test"
 PROTOKOLL = "/tmp/leitplanken/gateway.jsonl"
 GEHEIM = "kai.muster@probe-gmbh.de"
-# Pseudonymisierung (Spike q62.3): Beschäftigtendaten gehen pseudonymisiert an modell-lokal.
-PERSON = "Kai Muster"
+# Pseudonymisierung (q62.7): Beschäftigtendaten gehen pseudonymisiert an modell-lokal. Erfundene Person
+# aus der Personenliste von rules.yaml.
+PERSON = "Jana Schmid"
+KARTE = "4111 1111 1111 1111"
 STEUER_ID = "86095742719"
 PLATZ = r"\[\[[A-Z_]+_[0-9a-f]{8}\]\]"
 
@@ -85,10 +88,6 @@ class Gateway:
         config["litellm_settings"]["callbacks"].insert(0, "umleiter.umleiter")
         (paket / "gateway" / "config-probe.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
         (paket / "gateway" / "umleiter.py").write_text(UMLEITER, encoding="utf-8")
-        stand = json.loads((paket / "gateway" / "kette.json").read_text(encoding="utf-8"))
-        stand.update(pseudonymisierung=True, personen=[PERSON])  # schaltet q62.7 im Compiler ein
-        next(k for k in stand["schutzklassen"] if k["id"] == "beschaeftigtendaten")["modell"] = "modell-lokal"
-        (paket / "gateway" / "kette.json").write_text(json.dumps(stand, ensure_ascii=False), encoding="utf-8")
         self.paket = paket
 
         docker("network", "create", self.netz)
@@ -320,7 +319,7 @@ def anbieter_pseudonym(gw) -> str:
     angekommen = gw.beim_anbieter()
     assert [a["modell"] for a in angekommen] == ["upstream-lokal"], angekommen
     text = angekommen[0]["text"]
-    assert PERSON not in text and STEUER_ID not in text and "Muster" not in text
+    assert PERSON not in text and STEUER_ID not in text and "Schmid" not in text
     platz = re.findall(PLATZ, text)
     assert len(set(platz)) == 2, text
     return text
@@ -387,6 +386,28 @@ def test_responses_pseudonymisiert_und_uebersetzt_zurueck(gw, stream):
     assert nachricht == f"Antwort an {PERSON}." and json.loads(aufruf) == {"ort": PERSON}
     if stream:
         assert antwort == nachricht and json.loads(argumente) == {"ort": PERSON}
+
+
+def test_name_allein_geht_pseudonymisiert_an_die_untergrenze_der_klasse(gw):
+    status, text = gw.anfrage("/v1/messages", messages("frag jana nach dem Stand", stream=False), gw.alle)
+    assert status == 200, text
+    [angekommen] = gw.beim_anbieter()
+    assert angekommen["modell"] == "upstream-lokal" and "jana" not in angekommen["text"].lower()
+    assert re.search(PLATZ, angekommen["text"]), angekommen
+    assert letzte_einordnung(gw)["treffer"] == {"beschaeftigtendaten": {"person": 1}}
+
+
+@pytest.mark.parametrize("stream", [True, False])
+def test_anonymisieren_schickt_zaehlmarken_und_uebersetzt_nichts_zurueck(gw, stream):
+    status, text = gw.anfrage("/v1/messages", messages(f"Karte {KARTE} von {PERSON}", stream=stream), gw.alle)
+    assert status == 200, text
+    [angekommen] = gw.beim_anbieter()
+    assert angekommen["modell"] == "upstream-lokal"
+    assert KARTE not in angekommen["text"] and "Schmid" not in angekommen["text"]
+    assert "[[KREDITKARTE_1]]" in angekommen["text"] and "[[PERSON_1]]" in angekommen["text"]
+    assert PERSON not in text and KARTE not in text  # nichts zurückübersetzt: Die Zuordnung gibt es nicht
+    eintrag = letzte_einordnung(gw)
+    assert (eintrag["behandlung"], eintrag["ersetzt"]) == ("anonymisieren", {"kreditkarte": 1, "person": 1})
 
 
 # --- Claude Code mit verwalteten Einstellungen ----------------------------
@@ -473,15 +494,15 @@ def test_kein_inhalt_im_protokoll_im_container_log_und_in_der_datenbank(gateway)
     roh = docker("exec", gateway.namen["gateway"], "cat", PROTOKOLL).stdout
     assert GEHEIM not in roh and "Emotionserkennung" not in roh
     assert GEHEIM not in gateway.log()
-    for wert in (PERSON, "Muster", STEUER_ID):  # Pseudonymisierung: weder Wert noch Platzhalter
+    for wert in (PERSON, "Schmid", STEUER_ID, KARTE, "[[PERSON_1]]"):  # Pseudonymisierung: weder Wert noch Platzhalter
         assert wert not in roh and wert not in gateway.log()
     assert not re.search(PLATZ, roh)
     for wert in (gateway.alle, gateway.nur_us, MASTER):
         assert wert not in roh
     abfrage = ("SELECT count(*), count(*) FILTER (WHERE messages::text LIKE '%probe-gmbh%' "
                "OR response::text LIKE '%probe-gmbh%' OR proxy_server_request::text LIKE '%probe-gmbh%' "
-               "OR messages::text LIKE '%Muster%' OR response::text LIKE '%Muster%' "
-               "OR proxy_server_request::text LIKE '%Muster%' OR proxy_server_request::text LIKE '%86095742719%') "
+               "OR messages::text LIKE '%Schmid%' OR response::text LIKE '%Schmid%' "
+               "OR proxy_server_request::text LIKE '%Schmid%' OR proxy_server_request::text LIKE '%86095742719%') "
                "FROM \"LiteLLM_SpendLogs\"")
     ergebnis = docker("exec", gateway.namen["db"], "psql", "-U", "litellm", "-d", "litellm", "-tAc", abfrage,
                       check=False)

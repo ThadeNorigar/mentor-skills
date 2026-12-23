@@ -11,6 +11,10 @@ Jede Regel hat `id`, `titel` und das Pflichtfeld `durchsetzung`:
   erreicht also das Modell der Grundklasse nicht unverändert, `erlaubt` trifft sie nicht.
 - `regel`: `text` und `warum` (warum keine stärkere Ebene greift).
 
+Gateway-Abschnitte: `modelle`, `ausnahmen`, `schutzklassen` und `personen` (Personenliste, je Person
+`vorname` und `nachname`). Der Erkenner `person` findet den ganzen Namen und Vor- und Nachnamen
+einzeln; er schützt nur, wer auf der Liste steht.
+
 Die **Wirkung** schreibt niemand von Hand, sie folgt aus den Feldern: sperren auf hook, sperre
 oder gateway heißt erzwungen und verlangt `beispiele` mit `gesperrt` und `erlaubt`, die der Compiler
 ausführt (hält eines nicht, lehnt er ab); protokollieren
@@ -35,7 +39,6 @@ SPERR_WERKZEUGE = ("Read", "Edit", "Write")
 MUSTER = re.compile(r"^\*\*/[^/]+$")
 ID = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 BEHANDLUNG = ("durchlassen", "umleiten", "pseudonymisieren", "anonymisieren", "verweigern")
-ERSATZ = ("verweigern", "umleiten")  # bis zur Pseudonymisierung in der Kette (q62.7)
 MODELLWEGE = (0, 1, 2, 3, 4)
 
 
@@ -106,8 +109,27 @@ def grundklasse(daten: dict) -> str | None:
     return ohne[0] if len(ohne) == 1 else None
 
 
+def namensformen(daten: dict) -> list[str]:
+    """Was der Erkenner `person` sucht: je Person der ganze Name, Vor- und Nachname einzeln."""
+    formen = []
+    for person in daten.get("personen") or []:
+        teile = [person.get("vorname"), person.get("nachname")] if isinstance(person, dict) else []
+        if all(isinstance(t, str) and t.strip() for t in teile):
+            vorname, nachname = (t.strip() for t in teile)
+            formen += [f"{vorname} {nachname}", vorname, nachname]
+    return list(dict.fromkeys(formen))
+
+
+def _pruefe_personen(daten: dict) -> list[str]:
+    personen = daten.get("personen", [])
+    if not isinstance(personen, list):
+        return ["personen: Liste mit vorname und nachname je Person"]
+    return [f"personen: Eintrag {nr} braucht vorname und nachname" for nr, p in enumerate(personen, 1)
+            if not isinstance(p, dict) or _leer(p.get("vorname")) or _leer(p.get("nachname"))]
+
+
 def pruefe_gateway(daten: dict) -> list[str]:
-    """Abschnitte `modelle`, `ausnahmen` und `schutzklassen`. Ohne `schutzklassen` kein Gateway."""
+    """Abschnitte `modelle`, `ausnahmen`, `personen` und `schutzklassen`. Ohne `schutzklassen` kein Gateway."""
     modelle, klassen = daten.get("modelle"), daten.get("schutzklassen")
     if modelle is None and klassen is None:
         return []
@@ -130,6 +152,7 @@ def pruefe_gateway(daten: dict) -> list[str]:
     ausnahmen = daten.get("ausnahmen", [])
     if not isinstance(ausnahmen, list) or any(_leer(a) for a in ausnahmen):
         fehler.append("ausnahmen: Liste von Zeichenketten")
+    fehler += _pruefe_personen(daten)
     if not isinstance(klassen, list) or not klassen:
         return fehler + ["schutzklassen: keine Schutzklassen"]
     gesehen = set()
@@ -140,7 +163,7 @@ def pruefe_gateway(daten: dict) -> list[str]:
             fehler.append(f"{wo}: id fehlt, doppelt oder nicht klein-mit-bindestrich")
             continue
         gesehen.add(kid)
-        fehler += [f"{wo}: {f}" for f in _pruefe_klasse(klasse, wege)]
+        fehler += [f"{wo}: {f}" for f in _pruefe_klasse(klasse, wege, bool(namensformen(daten)))]
     if grundklasse(daten) is None:
         fehler.append("schutzklassen: genau eine Grundklasse ohne erkenner und stichworte nötig")
     return fehler
@@ -150,24 +173,23 @@ def _modellweg(wert) -> bool:
     return isinstance(wert, int) and not isinstance(wert, bool) and wert in MODELLWEGE
 
 
-def _pruefe_klasse(klasse: dict, wege: dict) -> list[str]:
+def _pruefe_klasse(klasse: dict, wege: dict, mit_personen: bool) -> list[str]:
     fehler = []
     if _leer(klasse.get("titel")):
         fehler.append("titel fehlt")
-    unbekannt = [e for e in klasse.get("erkenner", []) if e not in kette.ERKENNER]
+    unbekannt = [e for e in klasse.get("erkenner", []) if e not in kette.ERKENNER_NAMEN]
     if unbekannt:
-        fehler.append(f"erkenner unbekannt: {', '.join(map(str, unbekannt))} (bekannt: {', '.join(kette.ERKENNER)})")
+        fehler.append(f"erkenner unbekannt: {', '.join(map(str, unbekannt))} (bekannt: {', '.join(kette.ERKENNER_NAMEN)})")
+    if kette.PERSON in klasse.get("erkenner", []) and not mit_personen:
+        fehler.append("erkenner person braucht personen (Liste mit vorname und nachname)")
     if any(_leer(w) for w in klasse.get("stichworte", [])):
         fehler.append("stichworte: Liste von Zeichenketten")
     behandlung = klasse.get("behandlung")
     if behandlung not in BEHANDLUNG:
         return fehler + [f"behandlung fehlt oder unbekannt (erlaubt: {', '.join(BEHANDLUNG)})"]
-    if behandlung in ("pseudonymisieren", "anonymisieren"):
-        if klasse.get("ersatz") not in ERSATZ:
-            fehler.append(f"{behandlung} braucht ersatz ({' oder '.join(ERSATZ)}), bis die Kette es kann (q62.7)")
-    elif "ersatz" in klasse:
-        return fehler + ["ersatz nur bei pseudonymisieren oder anonymisieren"]
-    if kette.ausfuehrung(klasse) == "verweigern":
+    if "ersatz" in klasse:  # bis q62.7 die Behandlung, solange die Kette nicht ersetzen konnte
+        fehler.append("ersatz gibt es nicht mehr: das Gateway pseudonymisiert und anonymisiert selbst")
+    if behandlung == "verweigern":
         return fehler
     if not _modellweg(klasse.get("modellweg")):
         fehler.append("modellweg fehlt oder nicht 0 bis 4")
@@ -272,7 +294,7 @@ def pruefe_datei(pfad: Path) -> dict:
 def gateway_trifft(klasse: dict, text: str, daten: dict) -> bool:
     """Trifft die Schutzklasse den Text? Dieselben Erkenner wie in der Kette."""
     return bool(kette.zaehle(text, klasse.get("erkenner", []), klasse.get("stichworte", []),
-                             daten.get("ausnahmen", [])))
+                             daten.get("ausnahmen", []), namensformen(daten)))
 
 
 def sperre_trifft(regel: dict, aufruf: dict) -> bool:

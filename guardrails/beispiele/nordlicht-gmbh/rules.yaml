@@ -15,6 +15,12 @@ modelle:
 # Werte, die kein Erkenner zählt: die Absenderzeile, die Claude Code in jeden Commit schreibt.
 ausnahmen: ["noreply@anthropic.com"]
 
+# Personenliste für den Erkenner person: Das Gateway erkennt den ganzen Namen und Vor- und Nachnamen
+# einzeln, auch kleingeschrieben. Es schützt nur, wer hier steht (Kunden und Bewerber fehlen).
+personen:
+  - {vorname: Mara, nachname: Lindqvist}
+  - {vorname: Ole, nachname: Hansen}
+
 # Treffen mehrere Klassen, gilt die strengste. Die Klasse ohne erkenner und stichworte ist die
 # Grundklasse.
 schutzklassen:
@@ -31,11 +37,11 @@ schutzklassen:
     modell: claude-eu
   - id: beschaeftigtendaten
     titel: Beschäftigtendaten
-    erkenner: [steuer-id, sozialversicherungsnummer]
+    erkenner: [steuer-id, sozialversicherungsnummer, person]
     stichworte: [Krankmeldung, Abmahnung, Gehaltsabrechnung]
     modellweg: 3
     behandlung: pseudonymisieren
-    ersatz: verweigern
+    modell: mistral-large
   - id: nie
     titel: Nie
     stichworte: [Emotionserkennung]
@@ -129,12 +135,13 @@ regeln:
     durchsetzung: gateway
     schutzklasse: beschaeftigtendaten
     meldung: >-
-      Beschäftigtendaten gehen nur pseudonymisiert an ein Modell, und das kann das Gateway noch
-      nicht (Regel beschaeftigtendaten-pseudonym); entferne Kennungen und Personalvorgänge.
+      Beschäftigtendaten gehen nur pseudonymisiert an Modelle ab Modellweg 3 (Regel
+      beschaeftigtendaten-pseudonym).
     beispiele:
       gesperrt:
         - {text: "Die Gehaltsabrechnung für März"}
         - {text: "Steuer-ID 86095742719"}
+        - {text: "frag ole, ob Mara Lindqvist zusagt"}
       erlaubt:
         - {text: "Wie beantrage ich Urlaub?"}
   - id: keine-emotionserkennung

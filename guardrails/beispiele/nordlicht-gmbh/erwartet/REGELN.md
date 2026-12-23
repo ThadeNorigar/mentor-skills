@@ -47,9 +47,9 @@ Personenbezogene Daten gehen nur an Modelle in der EU (Regel personenbezogen-in-
 - Kennung: `beschaeftigtendaten-pseudonym`
 - Schutzklasse: Beschäftigtendaten (`beschaeftigtendaten`)
 
-Das Gateway erkennt: steuer-id, sozialversicherungsnummer, „Krankmeldung“, „Abmahnung“, „Gehaltsabrechnung“. Vorgesehen ist pseudonymisieren; bis das Gateway es kann, gilt verweigern. Die Anfrage wird verweigert.
+Das Gateway erkennt: steuer-id, sozialversicherungsnummer, 2 Personen der Personenliste, „Krankmeldung“, „Abmahnung“, „Gehaltsabrechnung“. Das Gateway ersetzt jede erkannte Kennung und die Namen der 2 Personen der Personenliste durch Platzhalter und übersetzt die Antwort zurück. Es schützt nur Namen, die auf der Liste stehen; andere Namen und der übrige Text gehen unverändert hinaus. Die Anfrage geht an ein Modell ab Modellweg 3, sonst an mistral-large.
 
-Beschäftigtendaten gehen nur pseudonymisiert an ein Modell, und das kann das Gateway noch nicht (Regel beschaeftigtendaten-pseudonym); entferne Kennungen und Personalvorgänge.
+Beschäftigtendaten gehen nur pseudonymisiert an Modelle ab Modellweg 3 (Regel beschaeftigtendaten-pseudonym).
 
 ## Keine Emotionserkennung am Arbeitsplatz
 
