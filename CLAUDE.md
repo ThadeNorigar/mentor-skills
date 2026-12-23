@@ -23,7 +23,10 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   Funktion in `guardrails/hook/kern.py` (`PRUEFUNGEN`), Beispiele `gesperrt`/`erlaubt` an der Regel.
   Gateway-Kette (q62.6): `guardrails/gateway/` (`kette.py` Kern ohne LiteLLM, `leitplanken.py` als
   CustomLogger); `rules.yaml` trägt dafür `modelle`, `schutzklassen` und Regeln `durchsetzung: gateway`.
-  Neuer Erkenner: Eintrag in `kette.ERKENNER`, möglichst mit Prüfziffer.
+  Neuer Erkenner: Eintrag in `kette.ERKENNER`, möglichst mit Prüfziffer. Pseudonymisierung mit
+  Rückübersetzung: `guardrails/gateway/pseudonym.py`, eingeschaltet nur mit `pseudonymisierung: true` in
+  kette.json (Einbau q62.7); Spike-Ergebnis Namen über Personenliste statt Presidio, Beleg in
+  `docs/research/2026-12-23-pseudonymisierung-spike.md`.
 - Einstiege: nur `/setup`, `/assistant`, `/coach` und `/guardrails` (ab q62.12) ruft der Nutzer auf;
   alle anderen Skills springen von selbst an (ADR 0011)
 - `plugins/mentor-skills-assistant/`, `plugins/mentor-skills-coach/`, `plugins/mentor-skills-guardrails/`:

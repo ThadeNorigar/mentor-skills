@@ -1,7 +1,7 @@
 """LiteLLM-Callback der Leitplanken: die Gateway-Kette als eigener CustomLogger.
 
 LiteLLM lädt die Datei aus der erzeugten `config.yaml` (`callbacks: ["leitplanken.pruefkette"]`),
-neben ihr liegen `kette.py` und `kette.json`. Getestet gegen das Abbild
+neben ihr liegen `kette.py`, `pseudonym.py` und `kette.json`. Getestet gegen das Abbild
 `ghcr.io/berriai/litellm:v1.108.33` (tests/test_gateway_docker.py), nicht über die eingebaute
 Presidio-Guardrail: Die verwirft auf `/v1/messages` jede Textänderung (Recherche
 docs/research/2026-12-22-hooks-codex-opencode-litellm.md, Abschnitt 5).
@@ -11,6 +11,9 @@ docs/research/2026-12-22-hooks-codex-opencode-litellm.md, Abschnitt 5).
 - Umleiten nur auf ein Modell, das der Schlüssel nutzen darf: LiteLLM prüft die Modellrechte vor
   dem Hook auf das angefragte Modell und danach nicht mehr. Die Prüfung hier nimmt dieselbe
   Funktion, mit der LiteLLM Ausweichmodelle prüft.
+- Pseudonymisieren (nur mit `pseudonymisierung: true` in kette.json, Spike q62.3): Kennungen und Namen
+  werden in der Anfrage zu Platzhaltern, Antwort und Strom zurückübersetzt (pseudonym.py). Die
+  Zuordnung lebt nur im Speicher, bis die Antwort fertig ist.
 - Protokoll ohne Inhalt: eine Zeile bei der Einordnung, eine am Ende (ohne Streaming im Erfolgs-
   Hook, mit Streaming am Ende des Stroms, weil der Erfolgs-Hook dort nicht läuft).
 - Token zählen nur im Haus: `/v1/messages/count_tokens` und `/v1/responses/input_tokens` rufen in
@@ -24,6 +27,7 @@ Funktionen von LiteLLM. Ein neuer Tag gilt erst, wenn tests/test_gateway_docker.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -32,6 +36,7 @@ if str(HIER) not in sys.path:
     sys.path.insert(0, str(HIER))
 
 import kette  # noqa: E402
+import pseudonym  # noqa: E402
 
 try:
     from litellm.integrations.custom_logger import CustomLogger
@@ -46,6 +51,7 @@ except ImportError:
             super().__init__(detail)
             self.status_code, self.detail = status_code, detail
 
+MAX_ZUORDNUNGEN = 10_000  # offene Anfragen mit Pseudonymisierung; die älteste fällt zuerst
 MELDUNG_FEHLER = "Leitplanken: Prüfung im Gateway fehlgeschlagen, Anfrage verweigert. Melde das der IT."
 MELDUNG_PROTOKOLL = ("Leitplanken: Das Gateway kann sein Protokoll nicht schreiben, ohne Nachweis geht keine "
                      "Anfrage hinaus. Melde das der IT.")
@@ -89,6 +95,8 @@ class Pruefkette(CustomLogger):
         super().__init__()
         self.stand = stand if stand is not None else json.loads((HIER / "kette.json").read_text(encoding="utf-8"))
         self.modellrechte = modellrechte or litellm_modellrechte
+        self.salz = os.urandom(32)  # Platzhalter fest, solange das Gateway läuft; nie gespeichert
+        self.zuordnungen: dict = {}  # Anfrage -> pseudonym.Zuordnung, nur im Speicher
 
     def _schreibe(self, zeile: dict) -> bool:
         if kette.schreibe(self.stand["protokoll"], zeile):
@@ -106,16 +114,36 @@ class Pruefkette(CustomLogger):
                 behandlung="modellrecht-fehlt")
         return ergebnis
 
+    def _pseudonymisiere(self, data: dict, call_type: str) -> dict[str, int]:
+        """Ersetzt Kennungen und Namen in der Anfrage; die Zuordnung bleibt bis zum Ende der Antwort.
+        Ohne Kennung der Anfrage keine Zuordnung, also keine Anfrage (fail-closed)."""
+        if not data.get("litellm_call_id"):
+            raise KeyError("litellm_call_id")
+        zuordnung = pseudonym.Zuordnung(self.salz)
+        funde = kette.fundstellen(kette.inhalt(data, call_type), self.stand)
+        ersetzt = zuordnung.ersetze(data, funde, kette.intern(data, call_type))
+        if ersetzt:
+            while len(self.zuordnungen) >= MAX_ZUORDNUNGEN:  # Anfragen ohne Ende-Hook (Abbruch vor dem Strom)
+                self.zuordnungen.pop(next(iter(self.zuordnungen)))
+            self.zuordnungen[_anfrage(data)] = zuordnung
+        return ersetzt
+
     async def async_pre_call_hook(self, user_api_key_dict, cache, data: dict, call_type):
+        ersetzt = None
         try:
             ergebnis = await self._entscheide(user_api_key_dict, data, str(call_type))
+            if ergebnis["pseudonymisieren"] and ergebnis["ergebnis"] != kette.VERWEIGERT:
+                ersetzt = self._pseudonymisiere(data, str(call_type))
         except Exception as fehler:  # noqa: BLE001 - fail-closed
             ergebnis = kette.verweigerung(MELDUNG_FEHLER, behandlung=f"fehler:{type(fehler).__name__}")
+            self.zuordnungen.pop(_anfrage(data), None)
+        mehr = {"ersetzt": ersetzt} if ersetzt is not None else {}
         geschrieben = self._schreibe(kette.eintrag("einordnung", data.get("litellm_call_id"), str(call_type),
-                                                   user_api_key_dict, ergebnis))
+                                                   user_api_key_dict, ergebnis, **mehr))
         if not geschrieben:
             ergebnis = kette.verweigerung(MELDUNG_PROTOKOLL)
         if ergebnis["ergebnis"] == kette.VERWEIGERT:
+            self.zuordnungen.pop(_anfrage(data), None)
             sperre = HTTPException(status_code=400, detail={"error": ergebnis["meldung"]})
             sperre.leitplanken = True
             raise sperre
@@ -123,11 +151,18 @@ class Pruefkette(CustomLogger):
         return data
 
     def _ende(self, data: dict, schluessel, status: str) -> None:
+        self.zuordnungen.pop(_anfrage(data or {}), None)
         self._schreibe(kette.eintrag("ende", (data or {}).get("litellm_call_id"), None, schluessel,
                                      modell=(data or {}).get("model"), status=status))
 
     async def async_post_call_success_hook(self, data: dict, user_api_key_dict, response):
-        self._ende(data, user_api_key_dict, "ok")
+        zuordnung = self.zuordnungen.get(_anfrage(data or {}))
+        try:
+            if zuordnung is not None:
+                response = zuordnung.ganz(response)
+        finally:
+            self._ende(data, user_api_key_dict, "ok")
+        return response
 
     async def async_post_call_failure_hook(self, request_data: dict, original_exception, user_api_key_dict,
                                            traceback_str=None):
@@ -135,13 +170,26 @@ class Pruefkette(CustomLogger):
             self._ende(request_data, user_api_key_dict, "fehler")
 
     async def async_post_call_streaming_iterator_hook(self, user_api_key_dict, response, request_data: dict):
+        zuordnung = self.zuordnungen.get(_anfrage(request_data or {}))
         try:
-            async for brocken in response:
-                yield brocken
+            if zuordnung is None:
+                async for brocken in response:
+                    yield brocken
+            else:
+                rueck = zuordnung.strom()
+                async for brocken in response:
+                    for neu in rueck.brocken(brocken):
+                        yield neu
+                for neu in rueck.ende():
+                    yield neu
         except BaseException:
             self._ende(request_data, user_api_key_dict, "abgebrochen")
             raise
         self._ende(request_data, user_api_key_dict, "ok")
+
+
+def _anfrage(data: dict):
+    return data.get("litellm_call_id")
 
 
 if CustomLogger is not object:  # im Gateway: ohne diese Umstellung kein Start (fail-closed)

@@ -10,11 +10,13 @@ Belegt am echten Abbild: Einordnen und Umleiten auf /v1/messages (mit und ohne S
 Argumente als input_json_delta), /v1/chat/completions und /v1/responses; Token zählen ohne Anbieter;
 Verweigern mit HTTP 400
 vor dem Anbieter; die Umleitung umgeht die Modellrechte des Schlüssels in LiteLLM selbst, die Kette
-fängt das ab; Protokoll ohne Inhalt (eigenes Protokoll, Container-Log, Datenbank); Claude Code mit
+fängt das ab; Pseudonymisierung mit Rückübersetzung auf allen drei Wegen, mit und ohne Strom, und mit
+Claude Code (Spike q62.3; kette.json schaltet sie für Beschäftigtendaten ein); Protokoll ohne Inhalt (eigenes Protokoll, Container-Log, Datenbank); Claude Code mit
 `allowedProviders` in verwalteten Einstellungen.
 """
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -41,6 +43,10 @@ PROBE = ROOT / "tests" / "fixtures" / "leitplanken-gateway" / "rules.yaml"
 MASTER = "sk-probe-master-nur-fuer-den-test"
 PROTOKOLL = "/tmp/leitplanken/gateway.jsonl"
 GEHEIM = "kai.muster@probe-gmbh.de"
+# Pseudonymisierung (Spike q62.3): Beschäftigtendaten gehen pseudonymisiert an modell-lokal.
+PERSON = "Kai Muster"
+STEUER_ID = "86095742719"
+PLATZ = r"\[\[[A-Z_]+_[0-9a-f]{8}\]\]"
 
 # Nur für den Beleg, dass LiteLLM eine Umleitung nicht nachprüft: Dieser Callback läuft vor der
 # Kette und leitet ohne jede Prüfung von modell-us auf modell-eu um, wenn UMGEHUNG im Text steht.
@@ -79,6 +85,10 @@ class Gateway:
         config["litellm_settings"]["callbacks"].insert(0, "umleiter.umleiter")
         (paket / "gateway" / "config-probe.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
         (paket / "gateway" / "umleiter.py").write_text(UMLEITER, encoding="utf-8")
+        stand = json.loads((paket / "gateway" / "kette.json").read_text(encoding="utf-8"))
+        stand.update(pseudonymisierung=True, personen=[PERSON])  # schaltet q62.7 im Compiler ein
+        next(k for k in stand["schutzklassen"] if k["id"] == "beschaeftigtendaten")["modell"] = "modell-lokal"
+        (paket / "gateway" / "kette.json").write_text(json.dumps(stand, ensure_ascii=False), encoding="utf-8")
         self.paket = paket
 
         docker("network", "create", self.netz)
@@ -300,12 +310,91 @@ def test_responses_verweigert_verlauf_beim_anbieter(gw):
     assert gw.beim_anbieter() == []
 
 
+# --- Pseudonymisierung mit Rückübersetzung (Spike q62.3) -------------------
+
+PSEUDO = f"WERKZEUG: Krankmeldung von {PERSON}, Steuer-ID {STEUER_ID}"
+
+
+def anbieter_pseudonym(gw) -> str:
+    """Was der Anbieter gesehen hat: keine echten Werte, aber Platzhalter, und es ging an modell-lokal."""
+    angekommen = gw.beim_anbieter()
+    assert [a["modell"] for a in angekommen] == ["upstream-lokal"], angekommen
+    text = angekommen[0]["text"]
+    assert PERSON not in text and STEUER_ID not in text and "Muster" not in text
+    platz = re.findall(PLATZ, text)
+    assert len(set(platz)) == 2, text
+    return text
+
+
+def sse_ereignisse(text: str) -> list[dict]:
+    return [json.loads(z[5:]) for z in text.splitlines() if z.startswith("data:") and z[5:].strip() != "[DONE]"]
+
+
+@pytest.mark.parametrize("stream", [True, False])
+def test_messages_pseudonymisiert_und_uebersetzt_text_und_werkzeug_zurueck(gw, stream):
+    status, text = gw.anfrage("/v1/messages", messages(PSEUDO, stream=stream), gw.alle)
+    assert status == 200, text
+    anbieter_pseudonym(gw)
+    assert not re.search(PLATZ, text), text
+    if stream:
+        evs = sse_ereignisse(text)
+        antwort = "".join(e["delta"].get("text", "") for e in evs if e["type"] == "content_block_delta")
+        argumente = json.loads("".join(e["delta"].get("partial_json", "") for e in evs
+                                       if e["type"] == "content_block_delta"))
+    else:
+        inhalt = json.loads(text)["content"]
+        antwort, argumente = inhalt[0]["text"], inhalt[1]["input"]
+    assert antwort == f"Antwort an {PERSON}." and argumente == {"ort": PERSON}
+    eintrag = letzte_einordnung(gw)
+    assert (eintrag["behandlung"], eintrag["ersetzt"], eintrag["modell"]) == (
+        "pseudonymisieren", {"person": 1, "steuer-id": 1}, "modell-lokal")
+
+
+@pytest.mark.parametrize("stream", [True, False])
+def test_chat_completions_pseudonymisiert_und_uebersetzt_zurueck(gw, stream):
+    status, text = gw.anfrage("/v1/chat/completions", {"model": "modell-us", "stream": stream, "messages": [
+        {"role": "user", "content": PSEUDO}]}, gw.alle)
+    assert status == 200, text
+    anbieter_pseudonym(gw)
+    assert not re.search(PLATZ, text), text
+    if stream:
+        deltas = [c["choices"][0]["delta"] for c in sse_ereignisse(text) if c.get("choices")]
+        antwort = "".join(d.get("content") or "" for d in deltas)
+        argumente = "".join(t["function"].get("arguments") or "" for d in deltas for t in d.get("tool_calls") or [])
+    else:
+        nachricht = json.loads(text)["choices"][0]["message"]
+        antwort, argumente = nachricht["content"], nachricht["tool_calls"][0]["function"]["arguments"]
+    assert antwort == f"Antwort an {PERSON}." and json.loads(argumente) == {"ort": PERSON}
+
+
+@pytest.mark.parametrize("stream", [True, False])
+def test_responses_pseudonymisiert_und_uebersetzt_zurueck(gw, stream):
+    status, text = gw.anfrage("/v1/responses", {"model": "modell-us", "stream": stream, "input": [
+        {"type": "message", "role": "user", "content": [{"type": "input_text", "text": PSEUDO}]}]}, gw.alle)
+    assert status == 200, text
+    anbieter_pseudonym(gw)
+    assert not re.search(PLATZ, text), text
+    if stream:
+        evs = sse_ereignisse(text)
+        antwort = "".join(e["delta"] for e in evs if e["type"] == "response.output_text.delta")
+        argumente = "".join(e["delta"] for e in evs if e["type"] == "response.function_call_arguments.delta")
+        fertig = next(e for e in evs if e["type"] == "response.completed")["response"]["output"]
+    else:
+        fertig = json.loads(text)["output"]
+        antwort = argumente = None
+    nachricht = next(o for o in fertig if o["type"] == "message")["content"][0]["text"]
+    aufruf = next(o for o in fertig if o["type"] == "function_call")["arguments"]
+    assert nachricht == f"Antwort an {PERSON}." and json.loads(aufruf) == {"ort": PERSON}
+    if stream:
+        assert antwort == nachricht and json.loads(argumente) == {"ort": PERSON}
+
+
 # --- Claude Code mit verwalteten Einstellungen ----------------------------
 
 CLAUDE = Path.home() / ".local" / "bin" / "claude"
 
 
-def claude_code(gw, text: str, schluessel: str) -> subprocess.CompletedProcess:
+def claude_code(gw, text: str, schluessel: str, *mehr: str) -> subprocess.CompletedProcess:
     """Claude Code im Container mit /etc/claude-code/managed-settings.json: fester Ausgang über das
     Gateway (`allowedProviders: customEndpoint`), Schlüssel über apiKeyHelper. Der Nutzer setzt
     ANTHROPIC_BASE_URL direkt auf den Anbieter; die verwalteten Einstellungen müssen gewinnen."""
@@ -324,7 +413,7 @@ def claude_code(gw, text: str, schluessel: str) -> subprocess.CompletedProcess:
     return docker("run", "--rm", "--name", gw.namen["claude"], "--network", gw.netz,
                   "-v", f"{CLAUDE.resolve()}:/usr/local/bin/claude:ro", "-v", f"{ordner}:/etc/claude-code:ro",
                   "-e", "HOME=/tmp", "-e", "ANTHROPIC_BASE_URL=http://attrappe:8080", "-w", "/tmp",
-                  PYTHON, "claude", "-p", text, "--max-turns", "1", check=False)
+                  PYTHON, "claude", "-p", text, "--max-turns", "1", *mehr, check=False)
 
 
 @pytest.fixture
@@ -358,6 +447,23 @@ def test_claude_code_zeigt_die_verweigerung(gw, claude_da):
     assert not [a for a in gw.beim_anbieter() if "Emotionserkennung" in a["text"]]
 
 
+def test_claude_code_bekommt_echte_namen_zurueck_der_anbieter_nur_platzhalter(gw, claude_da):
+    """Echter Lauf: Claude Code schickt Personendaten, der Anbieter sieht Platzhalter, Claude Code
+    zeigt den Namen und bekommt den Werkzeugaufruf (Bash) mit dem Namen in den Argumenten."""
+    ergebnis = claude_code(gw, f"BASHPROBE: Krankmeldung von {PERSON}, Steuer-ID {STEUER_ID}", gw.alle,
+                           "--output-format", "stream-json", "--verbose")
+    ausgabe = ergebnis.stdout + ergebnis.stderr
+    zeilen = [json.loads(z) for z in ergebnis.stdout.splitlines() if z.startswith("{")]
+    bloecke = [b for z in zeilen if z.get("type") == "assistant" for b in z["message"]["content"]]
+    assert f"Antwort an {PERSON}." in [b.get("text") for b in bloecke], ausgabe
+    assert {"command": f"echo {PERSON}", "description": "Probe"} in [b.get("input") for b in bloecke], ausgabe
+    assert not re.search(PLATZ, ergebnis.stdout), ausgabe
+    hauptanfrage = [a for a in gw.beim_anbieter() if "BASHPROBE" in a["text"]]
+    assert hauptanfrage and {a["modell"] for a in hauptanfrage} == {"upstream-lokal"}
+    for a in hauptanfrage:
+        assert PERSON not in a["text"] and STEUER_ID not in a["text"] and re.search(PLATZ, a["text"])
+
+
 # --- Protokoll ohne Inhalt -------------------------------------------------
 
 
@@ -367,10 +473,15 @@ def test_kein_inhalt_im_protokoll_im_container_log_und_in_der_datenbank(gateway)
     roh = docker("exec", gateway.namen["gateway"], "cat", PROTOKOLL).stdout
     assert GEHEIM not in roh and "Emotionserkennung" not in roh
     assert GEHEIM not in gateway.log()
+    for wert in (PERSON, "Muster", STEUER_ID):  # Pseudonymisierung: weder Wert noch Platzhalter
+        assert wert not in roh and wert not in gateway.log()
+    assert not re.search(PLATZ, roh)
     for wert in (gateway.alle, gateway.nur_us, MASTER):
         assert wert not in roh
     abfrage = ("SELECT count(*), count(*) FILTER (WHERE messages::text LIKE '%probe-gmbh%' "
-               "OR response::text LIKE '%probe-gmbh%' OR proxy_server_request::text LIKE '%probe-gmbh%') "
+               "OR response::text LIKE '%probe-gmbh%' OR proxy_server_request::text LIKE '%probe-gmbh%' "
+               "OR messages::text LIKE '%Muster%' OR response::text LIKE '%Muster%' "
+               "OR proxy_server_request::text LIKE '%Muster%' OR proxy_server_request::text LIKE '%86095742719%') "
                "FROM \"LiteLLM_SpendLogs\"")
     ergebnis = docker("exec", gateway.namen["db"], "psql", "-U", "litellm", "-d", "litellm", "-tAc", abfrage,
                       check=False)

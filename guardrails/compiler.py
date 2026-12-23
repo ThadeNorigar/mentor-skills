@@ -35,7 +35,7 @@ from guardrails.hook import kern  # noqa: E402
 HOOK_QUELLE = Path(__file__).resolve().parent / "hook"
 HOOK_DATEIEN = ("kern.py", "claude_code.py")
 GATEWAY_QUELLE = Path(__file__).resolve().parent / "gateway"
-GATEWAY_DATEIEN = ("leitplanken.py", "kette.py")
+GATEWAY_DATEIEN = ("leitplanken.py", "kette.py", "pseudonym.py")
 INSTALLPFAD = "/etc/claude-code/mentor-skills-guardrails"
 PROTOKOLL = "~/.local/state/mentor-skills-guardrails/protokoll.jsonl"
 GATEWAY_PROTOKOLL = "/var/log/mentor-skills-guardrails/gateway.jsonl"

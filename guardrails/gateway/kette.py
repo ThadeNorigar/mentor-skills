@@ -12,8 +12,12 @@ Behandeln:
 - `durchlassen`: Das angefragte Modell bleibt, wenn sein Modellweg die Untergrenze der Klasse
   erreicht; sonst geht die Anfrage an das Modell der Klasse.
 - `umleiten`: immer an das Modell der Klasse.
-- `pseudonymisieren`, `anonymisieren`: bis zur Pseudonymisierung (q62.7) gilt das `ersatz` der
-  Klasse, `verweigern` oder `umleiten`. Nie ohne Schutz durchgelassen.
+- `pseudonymisieren`: Steht in kette.json `pseudonymisierung: true` (Spike q62.3, der Compiler setzt es
+  ab q62.7), ersetzt der Callback jede Kennung der Erkenner und jeden Namen aus `personen` durch einen
+  Platzhalter (pseudonym.py) und übersetzt die Antwort zurück; das Modell wählt die Kette wie bei
+  `durchlassen`. Sonst gilt das `ersatz` der Klasse.
+- `anonymisieren`: bis q62.7 das `ersatz` der Klasse, `verweigern` oder `umleiten`. Nie ohne Schutz
+  durchgelassen.
 - `verweigern`: mit dem Satz der Regel.
 
 Das Protokoll enthält nie Inhalt: keine Texte, keine Treffer im Wortlaut, nur Zählungen je Erkenner.
@@ -151,28 +155,56 @@ def texte(wert):
             yield from texte(v)
 
 
+def _metadata_vom_client(data: dict, call_type: str) -> bool:
+    return "litellm_metadata" in data or call_type in ANTHROPIC
+
+
+def intern(data: dict, call_type: str) -> set[str]:
+    """Felder, die LiteLLM selbst einträgt; alle anderen gehen zum Anbieter und werden gelesen."""
+    return INTERN - {"metadata"} if _metadata_vom_client(data, call_type) else INTERN
+
+
 def inhalt(data: dict, call_type: str) -> str:
     teile = [v for k, v in data.items() if k not in INTERN]
     metadata = data.get("metadata")
-    if "litellm_metadata" in data or call_type in ANTHROPIC:
+    if _metadata_vom_client(data, call_type):
         teile.append(metadata)
     elif isinstance(metadata, dict):
         teile.append(metadata.get("requester_metadata"))
     return "\n".join(texte(teile))
 
 
-def ausfuehrung(klasse: dict) -> str:
-    """Was das Gateway mit der Klasse heute tut: pseudonymisieren und anonymisieren gelten bis
-    q62.7 als ihr `ersatz` (verweigern oder umleiten)."""
+def ausfuehrung(klasse: dict, stand: dict | None = None) -> str:
+    """Was das Gateway mit der Klasse heute tut: anonymisieren gilt bis q62.7 als ihr `ersatz`
+    (verweigern oder umleiten), pseudonymisieren auch, außer der Stand schaltet es ein."""
     behandlung = klasse["behandlung"]
+    if behandlung == "pseudonymisieren" and (stand or {}).get("pseudonymisierung"):
+        return behandlung
     return klasse.get("ersatz") if behandlung in ("pseudonymisieren", "anonymisieren") else behandlung
+
+
+def fundstellen(text: str, stand: dict) -> list[tuple[str, str]]:
+    """Was die Pseudonymisierung ersetzt: jede gültige Kennung aller Erkenner und jeder Name aus
+    `personen` (ganzes Wort, ohne Rücksicht auf Groß- und Kleinschreibung), als (Art, Wert) in der
+    Schreibweise des Textes. Bleibt im Speicher, nie im Protokoll."""
+    for ausnahme in stand.get("ausnahmen", ()):
+        text = text.replace(ausnahme, " ")
+    werte = {}
+    for name, (muster, gueltig) in ERKENNER.items():
+        for m in muster.finditer(text):
+            if gueltig(m.group(0)):
+                werte.setdefault(m.group(0), name)
+    for person in stand.get("personen", ()):
+        for m in re.finditer(r"(?<!\w)" + re.escape(person) + r"(?!\w)", text, re.IGNORECASE):
+            werte.setdefault(m.group(0), "person")
+    return [(art, wert) for wert, art in werte.items()]
 
 
 # --- Entscheidung -----------------------------------------------------------
 
 
-def _strenge(klasse: dict) -> tuple:
-    return (ausfuehrung(klasse) == "verweigern", klasse.get("modellweg", 0))
+def _strenge(klasse: dict, stand: dict) -> tuple:
+    return (ausfuehrung(klasse, stand) == "verweigern", klasse.get("modellweg", 0))
 
 
 def verweigerung(meldung: str, **werte) -> dict:
@@ -182,7 +214,7 @@ def verweigerung(meldung: str, **werte) -> dict:
 
 def _ergebnis(**werte) -> dict:
     basis = {"ergebnis": VERWEIGERT, "schutzklasse": None, "regel": None, "behandlung": None,
-             "modell_angefragt": None, "modell": None, "treffer": {}, "meldung": None}
+             "modell_angefragt": None, "modell": None, "treffer": {}, "meldung": None, "pseudonymisieren": False}
     basis.update(werte)
     return basis
 
@@ -214,18 +246,19 @@ def entscheide(data: dict, call_type: str, stand: dict) -> dict:
         if gefunden:
             treffer[klasse["id"]] = gefunden
             if klasse.get("aktion") != "protokollieren":
-                wirksam.append((_strenge(klasse), nr, klasse))
+                wirksam.append((_strenge(klasse, stand), nr, klasse))
     if wirksam:
         klasse = max(wirksam, key=lambda w: w[:2])[2]
     else:
         klasse = next(k for k in klassen if k["id"] == stand["grundklasse"])
 
-    behandlung = ausfuehrung(klasse)
+    behandlung = ausfuehrung(klasse, stand)
     werte = {"schutzklasse": klasse["id"], "regel": klasse.get("regel"), "behandlung": klasse["behandlung"],
-             "modell_angefragt": angefragt, "treffer": treffer}
+             "modell_angefragt": angefragt, "treffer": treffer,
+             "pseudonymisieren": behandlung == "pseudonymisieren"}
     if behandlung == "verweigern":
         return verweigerung(klasse["meldung"], **werte)
-    if behandlung == "durchlassen" and modelle[angefragt] >= klasse["modellweg"]:
+    if behandlung in ("durchlassen", "pseudonymisieren") and modelle[angefragt] >= klasse["modellweg"]:
         ziel = angefragt
     else:
         ziel = klasse["modell"]
