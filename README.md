@@ -28,7 +28,7 @@ the base stays installed once.
 |---|---|---|
 | Claude Code | [Marketplace](#claude-code) | tested |
 | Claude Desktop, claude.ai | [Marketplace by click](#claude-desktop-claudeai) | tested |
-| Codex | [`npx skills`](#codex) | model run tested (Codex 0.171.0); setup starts only with `$setup`, [see note](#codex) |
+| Codex | [`npx skills`](#codex) | model run tested (Codex 0.171.0); asked in words, setup did not start (0 of 5), [see note](#codex) |
 | OpenCode, OpenWork | [Script](#opencode-openwork) | tested (OpenCode 2.4.4) |
 | Goose | [Script](#goose) | install tested, model run untested (bead `mentor-skills-h9m.28`) |
 | Mistral Vibe | [`npx skills`](#mistral-vibe) | install tested, model run untested (bead `mentor-skills-h9m.28`) |
@@ -96,9 +96,10 @@ section 4).
 
 Codex hides the three entry points from the model, but they stay on disk. Asked in plain words to
 "set up mentor-skills", the model still finds `setup/SKILL.md` by searching the disk. The file's
-first paragraph stops it there: in 5 of 5 runs it did not start setup and asked for the command
-instead, in 1 of them naming `/setup` instead of `$setup` (bead `mentor-skills-h9m.29`). Questions
-about coaching or daily work did not start an entry point. Start setup with `$setup`.
+first paragraph stops it there. In 5 of 5 runs it did not start setup and asked for the command;
+one of them named `/setup` instead of `$setup` (bead `mentor-skills-h9m.29`, one wording, without
+the Codex sandbox). Questions about coaching or daily work did not start an entry point (bead
+`mentor-skills-h9m.17`). Start setup with `$setup`.
 
 ### OpenCode, OpenWork
 

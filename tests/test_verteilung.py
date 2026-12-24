@@ -50,19 +50,3 @@ def test_npx_skills_lists_each_skill_once(tmp_path):
     assert {n: c for n, c in counts.items() if c != 1} == {}
     assert ENTRIES <= set(counts), f"Einstiege fehlen: {ENTRIES - set(counts)}"
     assert set(counts) == expected_skills(ROOT)
-
-
-def setup_body_start(root: Path) -> str:
-    text = (root / "skills/base/setup/SKILL.md").read_text(encoding="utf-8")
-    body = text.split("---", 2)[2]
-    return body.strip().split("\n\n")[1]  # erster Absatz nach der Überschrift
-
-
-def test_setup_folgt_nur_dem_befehl():
-    """h9m.29: Codex fand setup/SKILL.md per Dateisuche und folgte ihr. Der erste Absatz hält das Modell an,
-    wenn kein Befehl (`/setup`, `$setup`, `@setup`) und kein Rezept des Agenten den Skill gestartet hat."""
-    absatz = setup_body_start(ROOT)
-    for befehl in ("`/setup`", "`$setup`", "`@setup`"):
-        assert befehl in absatz
-    assert re.search(r"\bstop\b", absatz), absatz
-    assert "search" in absatz

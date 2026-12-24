@@ -439,8 +439,9 @@ ist nicht Teil von V1.
   und `plans.md` (wer prüft wie oft).
 - **Anspringen in Codex und OpenCode gemessen:** OpenCode in h9m.10, Codex in h9m.17 (0 von 3
   Selbststarts eines Einstiegs, `$setup` läuft). Der Befund aus h9m.17 (in Worten um Einrichtung
-  gebeten, fand das Modell `setup/SKILL.md` per Dateisuche und folgte ihr) ist behoben: Der erste
-  Absatz von `setup/SKILL.md` hält es an, 0 von 5 Starts (h9m.29, 24.12.2026).
+  gebeten, fand das Modell `setup/SKILL.md` per Dateisuche und folgte ihr) ist eingedämmt: Der erste
+  Absatz von `setup/SKILL.md` hält es an, 0 von 5 Starts bei einer Formulierung, ohne Codex-Sandkasten
+  (h9m.29, 24.12.2026). Die Datei bleibt lesbar.
 - **Altbestand abgebaut:** Die Beschreibungen lagen bis 26.11.2026 in `docs/entwurf/beschreibungen/`
   und wurden dann die Anhänge; seit h9m.11 gelten die gebauten `SKILL.md`.
   `docs/entwurf/skill-katalog.md` und `docs/entwurf/skill-uebersicht.html` sind gelöscht; der Katalog oben ersetzt sie. Die Git-Geschichte hält die alten Stände.

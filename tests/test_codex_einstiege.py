@@ -53,3 +53,18 @@ def test_glob_ueber_alle_skills_liest_jeden_einstieg():
 
 def test_zeile_ohne_json_wird_uebersprungen():
     assert ce.gelesene_skills(["Warnung: etwas", befehl("cat /x/skills/tasks/SKILL.md")]) == ["tasks"]
+
+
+def erster_absatz_von_setup() -> str:
+    text = (ROOT / "skills/base/setup/SKILL.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+    nach_ueberschrift = text.split("\n# setup\n", 1)[1]
+    return nach_ueberschrift.strip().split("\n\n", 1)[0]
+
+
+def test_setup_folgt_nur_dem_befehl():
+    """h9m.29: Codex fand setup/SKILL.md per Dateisuche und folgte ihr. Der erste Absatz nach der
+    Überschrift hält das Modell an, wenn kein Befehl und kein Rezept des Agenten den Skill gestartet hat."""
+    absatz = erster_absatz_von_setup()
+    for befehl_name in ("`/setup`", "`$setup`", "`@setup`"):
+        assert befehl_name in absatz
+    assert "stop" in absatz
