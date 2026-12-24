@@ -95,7 +95,44 @@ def _einfach(woerter: list[str], tiefe: int):
             if name == "eval":
                 yield from _befehle(" ".join(woerter[s + 1:]), tiefe + 1)
                 break
+            if name == "env" and (geteilt := _env_split(woerter[s + 1:])) is not None:
+                yield from _befehle(geteilt, tiefe + 1)
+                break
     yield woerter
+
+
+ENV_KURZ_WERT = "uCa"  # env -u NAME, -C ORDNER, -a ARGV0
+ENV_LANG_WERT = ("--unset", "--chdir", "--argv0")
+
+
+def _env_split(argumente: list[str]) -> str | None:
+    """Der Befehl hinter `env -S <text>` (auch -iS, --split-string=): env teilt den Text in Wörter wie eine
+    Shell, also wird er wie das Skript von sh -c geprüft. Optionen liest es wie env: Werte von -u, -C, -a
+    (angehängt oder im nächsten Wort) und abgekürzte Langformen (--split, --uns). None, wenn env kein -S trägt."""
+    i = 0
+    while i < len(argumente):
+        wort = argumente[i]
+        if wort == "--" or not wort.startswith("-") or wort == "-":
+            return None
+        if wort.startswith("--"):
+            name, gleich, wert = wort.partition("=")
+            if len(name) > 2 and "--split-string".startswith(name):
+                if gleich:
+                    return " ".join([wert, *argumente[i + 1:]])
+                return " ".join(argumente[i + 1:])
+            mit_wert = len(name) > 2 and any(o.startswith(name) for o in ENV_LANG_WERT)
+            i += 2 if mit_wert and not gleich else 1
+            continue
+        schritt = 1
+        for j, zeichen in enumerate(wort[1:], 1):
+            if zeichen == "S":
+                angehaengt = wort[j + 1:]
+                return " ".join(([angehaengt] if angehaengt else []) + argumente[i + 1:])
+            if zeichen in ENV_KURZ_WERT:
+                schritt = 1 if wort[j + 1:] else 2
+                break
+        i += schritt
+    return None
 
 
 def _ist_force(wort: str) -> bool:
@@ -147,7 +184,10 @@ def force_push(aufruf: dict) -> bool:
 # Programme, die einen anderen Befehl starten; ihre Optionen und Werte stehen vor dem eigentlichen Befehl.
 STARTER = {"sudo", "doas", "env", "nice", "nohup", "timeout", "command", "exec", "time", "stdbuf", "ionice",
            "chroot", "setsid"}
-STARTER_WERT = {"-u", "-g", "-h", "-p", "-C", "-D", "-r", "-t", "-U", "-n", "-c", "-s", "-k", "-o", "-i", "-e"}
+# Optionen mit Wert im nächsten Wort, je Starter (alle anderen Optionen stehen allein, etwa sudo -n, -E).
+STARTER_WERT = {"sudo": {"-u", "-g", "-h", "-p", "-C", "-D", "-R", "-r", "-t", "-T", "-U"}, "doas": {"-u", "-C"},
+                "nice": {"-n"}, "ionice": {"-c", "-n", "-p"}, "env": {"-u", "-C"}, "timeout": {"-s", "-k"},
+                "stdbuf": {"-i", "-o", "-e"}}
 UMLEITUNG_AUS = re.compile(r"(?:^|[^<])&?>>?\|?\s*([\"']?)([^\s;&|()'\"<>]+)\1")
 UMLEITUNG_EIN = re.compile(r"(?:^|[^<])<(?![<(])\s*([\"']?)([^\s;&|()'\"<>]+)\1")
 
@@ -159,13 +199,15 @@ def _name(wort: str) -> str:
 def _programm(woerter: list[str]) -> tuple[str, list[str]]:
     """Das Programm eines einfachen Befehls hinter Startern wie sudo, env, timeout, und seine Wörter
     danach. Werte der Starter-Optionen (`sudo -u bot`) gehören nicht dazu."""
-    i = 0
+    i, starter = 0, ""
     while i < len(woerter):
         wort, name = woerter[i], _name(woerter[i])
-        if name in STARTER or ZUWEISUNG.match(wort) or wort.isdigit() or re.fullmatch(r"\d+[smhd]", wort):
+        if name in STARTER:
+            i, starter = i + 1, name
+        elif ZUWEISUNG.match(wort) or wort.isdigit() or re.fullmatch(r"\d+[smhd]", wort):
             i += 1
-        elif wort.startswith("-") and i > 0:
-            i += 2 if wort in STARTER_WERT and _name(woerter[i - 1]) in ("sudo", "doas", "nice", "ionice") else 1
+        elif wort.startswith("-") and starter:
+            i += 2 if wort in STARTER_WERT.get(starter, set()) else 1
         else:
             return name, woerter[i + 1:]
     return "", []
@@ -438,8 +480,9 @@ def ssh_read(aufruf: dict) -> bool:
     for woerter in _bash_befehle(aufruf, re.compile(r"\.ssh\b")):
         if not woerter:
             return True
-        programm, rest = _programm(woerter)
-        if programm not in SSH_FREI and any(_ssh_geheim(w) for w in rest if not w.startswith("-") or "/" in w):
+        programm, _ = _programm(woerter)
+        # Alle Wörter, nicht nur die hinter dem Programm: Erkennt _programm es falsch, sperrt der Pfad trotzdem.
+        if programm not in SSH_FREI and any(_ssh_geheim(w) for w in woerter if not w.startswith("-") or "/" in w):
             return True
     return False
 
@@ -497,7 +540,10 @@ def managed_config_write(aufruf: dict) -> bool:
         if not woerter:
             return True
         programm, rest = _programm(woerter)
-        if any(_verwaltet(z) for z in _schreibziele(programm, rest)):
+        # Jedes schreibende Programm im Befehl, auch wenn _programm ein anderes Wort für das Programm hält.
+        stellen = [(programm, rest)] + [(_name(w), woerter[j + 1:]) for j, w in enumerate(woerter)
+                                        if _name(w) in SCHREIBER_ALLE | SCHREIBER_ZIEL | {"sed", "perl", "tar", "dd"}]
+        if any(_verwaltet(z) for name, argumente in stellen for z in _schreibziele(name, argumente)):
             return True
     return False
 

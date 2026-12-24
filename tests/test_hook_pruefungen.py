@@ -116,7 +116,26 @@ GESPERRT["hooks-path"] += [bash("git config --global include.path /tmp/x"), bash
                            bash("git -c include.path=/tmp/x commit -m test")]
 GESPERRT["docker-volumes"] += [bash("docker rm -v alt"), bash("docker container rm -fv alt"),
                                bash("docker compose rm -v")]
+# Sicherheitsreview zu q62.18: Optionen der Starter ohne Wert (sudo -n) dürfen das Programm nicht verdecken.
+GESPERRT["managed-config-write"] += [bash("sudo -n tee /etc/claude-code/managed-settings.json"),
+                                     bash("sudo -n rm /etc/git-hooks/pre-commit"),
+                                     bash("sudo -E -u root tee /etc/codex/requirements.toml"),
+                                     bash("nice -n 5 tee /etc/codex/requirements.toml")]
+GESPERRT["ssh-read"] += [bash("sudo -n cat /root/.ssh/id_rsa"), bash("sudo -u bot -n cat /root/.ssh/id_rsa"),
+                         bash("env -S cat echo ~/.ssh/id_rsa"), bash("env -S 'cat ~/.ssh/id_rsa'")]
+# env -S teilt einen Text in Wörter wie sh -c: Der Kern prüft den inneren Befehl.
+GESPERRT["managed-config-write"] += [bash("env -S 'tee /etc/codex/requirements.toml'"),
+                                     bash("env --split-string='tee /etc/codex/requirements.toml'"),
+                                     bash("env -iS 'tee /etc/codex/requirements.toml'")]
+GESPERRT["recursive-rm"] += [bash("env -S 'rm -rf build'"), bash("env -u X -S 'rm -rf build'"),
+                             bash("env -C /tmp -S 'rm -rf build'"), bash("env --unset X -S 'rm -rf build'"),
+                             bash("env --split='rm -rf build'"), bash("env -uX -S 'rm -rf build'"),
+                             bash("env --chdir=/tmp -S 'rm -rf build'")]
+ERLAUBT["recursive-rm"] += [bash("env -u X ls"), bash("env -S 'ls -la'")]
+GESPERRT["commit-no-verify"] += [bash("env -S 'git commit -n -m test'")]
 ERLAUBT["hooks-path"] += [bash("git config --get core.hooksPath --default x"), bash("git config --list")]
+ERLAUBT["managed-config-write"] += [bash("/etc/claude-code/mentor-skills-guardrails/selbsttest.py --gateway"),
+                                    bash("sudo -n cat /etc/codex/requirements.toml")]
 ERLAUBT["docker-volumes"] += [bash("docker rm alt"), bash("docker compose rm")]
 ERLAUBT["managed-config-write"] += [bash("tar xf a.tar -C build"), bash("cat x 2>&1")]
 

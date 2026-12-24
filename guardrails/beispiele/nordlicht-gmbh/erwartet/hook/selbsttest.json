@@ -28,7 +28,7 @@
     }
   },
   "hook": {
-    "kern.py": "2377f51883cda335ee6fc503f3c1ace103c16f17d5ae0d418ee724013ec1d6ca",
+    "kern.py": "4eebd8527e95843a9a23a85e8095ffbc8aaa27de21ad0ecdb69c0d21a7d3b26a",
     "claude_code.py": "b83fc34712672279aebe071d2d00136a20c12e375f320259804e4ac0ad28ed60",
     "codex.py": "40b1eff765e8a66a7f4339a1fcffc71a65f8e517c9af6bb720d208c51cb672ad",
     "opencode.py": "e3ffea65b05da57e24ea32b0046bae7081b3e43f20d3476c08817014d9a13f11",
