@@ -432,3 +432,17 @@ def test_nur_beispieladressen():
     for p in [ANLEITUNG, *_beispiele()]:
         for host in re.findall(r"https?://([\w.-]+)", p.read_text("utf-8")):
             assert host in erlaubt, f"{p.name}: {host}"
+
+
+# --- OpenCode und Codex kommen aus dem Compiler der Leitplanken (q62.8) ---
+
+
+def test_opencode_und_codex_aus_dem_regelpaket_statt_von_hand():
+    """Das Kit pflegt für OpenCode und Codex keine eigenen Dateien; die Anleitung verweist auf das
+    Regelpaket. Abbau aus q62.8: der Satz „keine verwalteten Einstellungen“ ist weg."""
+    text = ANLEITUNG.read_text("utf-8")
+    assert "keine verwalteten Einstellungen" not in text
+    assert "python -m guardrails.compiler" in text and "--gateway" in text
+    for ziel in ("/etc/opencode/opencode.json", "/etc/opencode/leitplanken/", "/etc/codex/requirements.toml"):
+        assert f"`{ziel}`" in text, ziel
+    assert not [p for p in _beispiele() if p.parts[len(KIT.parts)] in ("opencode", "codex")]

@@ -32,10 +32,7 @@ def main() -> int:
         sys.path.insert(0, str(HIER))
         import kern
 
-        stand = json.loads((HIER / "regeln.json").read_text(encoding="utf-8"))
-        aufruf = uebersetze(json.loads(sys.stdin.read()))
-        ergebnis = kern.entscheide(aufruf, stand["regeln"])
-        kern.protokolliere(stand["protokoll"], "claude-code", aufruf, ergebnis)
+        ergebnis = kern.laufe("claude-code", uebersetze(json.loads(sys.stdin.read())), HIER / "regeln.json")
     except BaseException as fehler:  # noqa: BLE001 - fail-closed
         print(f"Leitplanken: Prüfung fehlgeschlagen, Aufruf gesperrt ({type(fehler).__name__}). "
               "Melde das der IT.", file=sys.stderr)

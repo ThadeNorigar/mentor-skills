@@ -170,6 +170,15 @@ def entscheide(aufruf: dict, regeln: list[dict]) -> dict:
     }
 
 
+def laufe(agent: str, aufruf: dict, regeln_pfad: Path) -> dict:
+    """Was jeder Adapter tut, nachdem er übersetzt hat: regeln.json lesen, entscheiden, protokollieren.
+    Wirft bei jedem Fehler; der Adapter wandelt das in eine Sperre."""
+    stand = json.loads(Path(regeln_pfad).read_text(encoding="utf-8"))
+    ergebnis = entscheide(aufruf, stand["regeln"])
+    protokolliere(stand["protokoll"], agent, aufruf, ergebnis)
+    return ergebnis
+
+
 def protokolliere(pfad: str, agent: str, aufruf: dict, ergebnis: dict) -> None:
     """Schreibt je Treffer eine Zeile JSON: wer, wann, welche Regel, welches Werkzeug. Nie den
     Inhalt des Aufrufs (Befehl, Pfad). Ein Fehler beim Schreiben ändert die Entscheidung nicht."""

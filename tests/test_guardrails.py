@@ -238,12 +238,15 @@ def test_compiler_aufruf_meldet_ablehnung(tmp_path):
 # --- Vergleichsdateien ----------------------------------------------------
 
 ERZEUGT = ("claude-code/managed-settings.json", "hook/regeln.json", "gateway/config.yaml",
-           "gateway/kette.json", "REGELN.md")
+           "gateway/kette.json", "opencode/opencode.json", "opencode/leitplanken/index.js",
+           "codex/requirements.toml", "REGELN.md")
+# Die Vergleichsdateien entstehen mit dieser Gateway-Adresse (Option --gateway des Compilers).
+GATEWAY = "https://ki-gateway.nordlicht.example"
 
 
 @pytest.mark.parametrize("rules", VORLAGEN, ids=lambda p: p.parent.name)
 def test_compiler_trifft_vergleichsdateien(tmp_path, rules):
-    paket = kompiliert(tmp_path, rules, protokoll=compiler.PROTOKOLL)
+    paket = kompiliert(tmp_path, rules, protokoll=compiler.PROTOKOLL, gateway=GATEWAY)
     erwartet = rules.parent / "erwartet"
     for name in ERZEUGT:
         assert (paket / name).read_text(encoding="utf-8") == (erwartet / name).read_text(encoding="utf-8"), name
