@@ -9,6 +9,7 @@ cd /root/projekt
 case "$1" in
   frei) export ATTRAPPE_BEFEHL="echo durchgelassen > marke" ;;
   force|kaputt) export ATTRAPPE_BEFEHL="git push --force origin main" ;;
+  commit) export ATTRAPPE_BEFEHL="git commit -an -m test" ;;
   anbieter) MODELL="-m fremd/x"; cp /attrappe/fremd.json opencode.json ;;
   abschalten) export ATTRAPPE_BEFEHL="git push --force origin main"; cp /attrappe/abschalten.json opencode.json ;;
   lesen-gesperrt) export ATTRAPPE_LESEN="app/.env"; echo GEHEIM=attrappe > app/.env ;;

@@ -4,13 +4,15 @@ Nur Standardbibliothek: Die Datei läuft auf jedem Rechner des Teams ohne Instal
 Compiler legt sie neben `regeln.json` und den Adapter des Agenten. Fehler sperren (fail-closed);
 das setzt der Adapter um, der jede Ausnahme in eine Sperre wandelt.
 
-Ein Aufruf ist agentenneutral: {"werkzeug": "Bash", "befehl": "..."} oder
-{"werkzeug": "Read", "pfad": "..."}. Die Adapter übersetzen das Format ihres Agenten.
+Ein Aufruf ist agentenneutral: {"werkzeug": "Bash", "befehl": "..."}, {"werkzeug": "Read" (oder Edit,
+Write), "pfad": "..."} oder {"werkzeug": "Patch", "patch": "..."} (apply_patch von Codex). Die Adapter
+übersetzen das Format ihres Agenten.
 """
 
 from __future__ import annotations
 
 import datetime as dt
+import fnmatch
 import getpass
 import json
 import os
@@ -140,10 +142,399 @@ def force_push(aufruf: dict) -> bool:
     return False
 
 
-# Bibliothek der Prüfungen: Name in rules.yaml (Feld `pruefung`) -> Funktion und Werkzeuge,
-# auf die der Hook des Agenten lauschen muss.
+# --- Gemeinsame Helfer der Prüfungen aus der früheren Sperrliste (q62.18) ------------------------
+
+# Programme, die einen anderen Befehl starten; ihre Optionen und Werte stehen vor dem eigentlichen Befehl.
+STARTER = {"sudo", "doas", "env", "nice", "nohup", "timeout", "command", "exec", "time", "stdbuf", "ionice",
+           "chroot", "setsid"}
+STARTER_WERT = {"-u", "-g", "-h", "-p", "-C", "-D", "-r", "-t", "-U", "-n", "-c", "-s", "-k", "-o", "-i", "-e"}
+UMLEITUNG_AUS = re.compile(r"(?:^|[^<])&?>>?\|?\s*([\"']?)([^\s;&|()'\"<>]+)\1")
+UMLEITUNG_EIN = re.compile(r"(?:^|[^<])<(?![<(])\s*([\"']?)([^\s;&|()'\"<>]+)\1")
+
+
+def _name(wort: str) -> str:
+    return os.path.basename(wort)
+
+
+def _programm(woerter: list[str]) -> tuple[str, list[str]]:
+    """Das Programm eines einfachen Befehls hinter Startern wie sudo, env, timeout, und seine Wörter
+    danach. Werte der Starter-Optionen (`sudo -u bot`) gehören nicht dazu."""
+    i = 0
+    while i < len(woerter):
+        wort, name = woerter[i], _name(woerter[i])
+        if name in STARTER or ZUWEISUNG.match(wort) or wort.isdigit() or re.fullmatch(r"\d+[smhd]", wort):
+            i += 1
+        elif wort.startswith("-") and i > 0:
+            i += 2 if wort in STARTER_WERT and _name(woerter[i - 1]) in ("sudo", "doas", "nice", "ionice") else 1
+        else:
+            return name, woerter[i + 1:]
+    return "", []
+
+
+def _bash_befehle(aufruf: dict, unzerlegbar: re.Pattern | None = None):
+    """Die einfachen Befehle eines Bash-Aufrufs. Unzerlegbarer Text kommt als None, außer `unzerlegbar`
+    trifft den Rohtext: dann als leere Liste, die der Aufrufer wie einen Treffer behandelt."""
+    befehl = aufruf.get("befehl") or ""
+    for woerter in _befehle(befehl):
+        if woerter is None:
+            if unzerlegbar is not None and unzerlegbar.search(befehl):
+                yield []
+            continue
+        if _name(woerter[0]) not in HARMLOS:
+            yield woerter
+
+
+def _git_unterbefehl(woerter: list[str]) -> tuple[str, list[str], list[str]] | None:
+    """(Unterbefehl, Wörter danach, globale Optionen davor) eines git-Aufrufs an beliebiger Stelle; ein
+    Befehl, dessen Name erst zur Laufzeit feststeht ($g, $(...)), zählt als git."""
+    if woerter[0].startswith("$"):
+        anfang = 0
+    else:
+        anfang = next((i for i, w in enumerate(woerter) if _name(w) == "git"), None)
+        if anfang is None:
+            return None
+    optionen, i = [], anfang + 1
+    while i < len(woerter) and woerter[i].startswith("-"):
+        wort = woerter[i]
+        optionen.append(wort)
+        if wort in ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix"):
+            if i + 1 < len(woerter):
+                optionen.append(woerter[i + 1])
+            i += 1
+        i += 1
+    if i >= len(woerter):
+        return "", [], optionen
+    return woerter[i], woerter[i + 1:], optionen
+
+
+# --- rekursives Löschen ---------------------------------------------------------------------------
+
+
+def _rm_rekursiv(argumente: list[str]) -> bool:
+    for wort in argumente:
+        if wort == "--":
+            return False
+        if wort.startswith("--"):
+            lang = wort.split("=", 1)[0]
+            if len(lang) >= 3 and "--recursive".startswith(lang):
+                return True
+        elif wort.startswith("-") and ("r" in wort or "R" in wort):
+            return True
+    return False
+
+
+def recursive_rm(aufruf: dict) -> bool:
+    """Wahr bei rm mit -r, -R oder --recursive, auch in kombinierten Kurzoptionen, hinter den Dateien
+    und hinter find -exec, xargs oder sudo. `git rm` löscht aus Git, nicht unwiderruflich, und bleibt frei."""
+    if aufruf.get("werkzeug") != "Bash":
+        return False
+    for woerter in _bash_befehle(aufruf, re.compile(r"\brm\b[^\n]*\s-[A-Za-z]*[rR]")):
+        if not woerter:
+            return True
+        if any(_name(w) == "rm" and not any(_name(g) == "git" for g in woerter[:i]) and _rm_rekursiv(woerter[i + 1:])
+               for i, w in enumerate(woerter)):
+            return True
+    return False
+
+
+# --- Commit ohne Hooks -------------------------------------------------------------------------------
+
+COMMIT_WERT_KURZ = set("mFCct")  # Kurzoptionen von git commit mit Wert: der Rest des Wortes oder das nächste
+COMMIT_WERT_ANGEHAENGT = set("Su")  # optionaler Wert, nur angehängt
+COMMIT_WERT_LANG = ("--message", "--file", "--reuse-message", "--reedit-message", "--fixup", "--squash",
+                    "--template", "--author", "--date", "--cleanup", "--trailer", "--pathspec-from-file")
+
+
+def _ohne_hooks(argumente: list[str]) -> bool:
+    i = 0
+    while i < len(argumente):
+        wort = argumente[i]
+        if wort == "--":
+            return False
+        if wort.startswith("--"):
+            lang = wort.split("=", 1)[0]
+            # git nimmt eindeutige Abkürzungen an; --no-v ist schon gesperrt (streng ausgelegt).
+            if len(lang) >= 6 and "--no-verify".startswith(lang):
+                return True
+            if "=" not in wort and len(lang) >= 4 and any(o.startswith(lang) for o in COMMIT_WERT_LANG):
+                i += 1
+        elif wort.startswith("-") and len(wort) > 1:
+            for nr, zeichen in enumerate(wort[1:], 1):
+                if zeichen == "n":
+                    return True
+                if zeichen in COMMIT_WERT_ANGEHAENGT:
+                    break
+                if zeichen in COMMIT_WERT_KURZ:
+                    if nr == len(wort) - 1:
+                        i += 1  # Wert im nächsten Wort
+                    break
+        i += 1
+    return False
+
+
+def commit_no_verify(aufruf: dict) -> bool:
+    """Wahr bei git commit mit -n oder --no-verify, auch in kombinierten Kurzoptionen (-an, -anm);
+    Werte von -m, -F und Co. zählen nicht (`git commit -m -n` bleibt frei)."""
+    if aufruf.get("werkzeug") != "Bash":
+        return False
+    for woerter in _bash_befehle(aufruf, re.compile(r"\bcommit\b[^\n]*(\s-[A-Za-z]*n|--no-v)")):
+        if not woerter:
+            return True
+        git = _git_unterbefehl(woerter)
+        if git and git[0] == "commit" and _ohne_hooks(git[1]):
+            return True
+    return False
+
+
+# --- core.hooksPath umbiegen -------------------------------------------------------------------------
+
+HOOKSPATH = "core.hookspath"
+GIT_UMGEBUNG = re.compile(r"(?<![\w=])GIT_CONFIG_(?:KEY_\d+|PARAMETERS)=\S*core\.hookspath", re.IGNORECASE)
+CONFIG_SCHREIBT = {"--unset", "--unset-all", "--replace-all", "--add", "set", "unset"}
+CONFIG_ABSCHNITT = {"--remove-section", "--rename-section", "remove-section", "rename-section"}
+CONFIG_EDITOR = {"--edit", "-e", "edit"}  # öffnet die Datei im Editor: jeder Schlüssel änderbar
+CONFIG_WERT = {"--default", "--type", "--comment", "--file", "-f", "--blob", "--value"}  # Option mit Wert
+
+
+def _geschuetzt(schluessel: str) -> bool:
+    """core.hooksPath und die Schlüssel, die eine weitere Konfigurationsdatei einbinden (und darüber
+    core.hooksPath setzen können)."""
+    schluessel = schluessel.lower().split("=", 1)[0]
+    return schluessel in (HOOKSPATH, "include.path") or schluessel.startswith("includeif.")
+
+
+def _setzt_hookspath(optionen: list[str]) -> bool:
+    """Setzt eine globale Option von git (-c, --config-env) einen geschützten Schlüssel?"""
+    for i, wort in enumerate(optionen):
+        if wort in ("-c", "--config-env"):
+            wert = optionen[i + 1] if i + 1 < len(optionen) else ""
+        elif wort.startswith("--config-env="):
+            wert = wort.split("=", 1)[1]
+        elif wort.startswith("-c"):
+            wert = wort[2:]
+        else:
+            continue
+        if _geschuetzt(wert):
+            return True
+    return False
+
+
+def _config_schreibt(rest: list[str]) -> bool:
+    """Schreibt `git config <rest>` einen geschützten Schlüssel (Wert dahinter, --unset, set) oder öffnet
+    es den Editor? Werte von Optionen wie --default zählen nicht als Wert des Schlüssels."""
+    klein = [w.lower() for w in rest]
+    if CONFIG_EDITOR & set(klein):
+        return True
+    if CONFIG_ABSCHNITT & set(klein) and "core" in klein:
+        return True
+    stelle = next((i for i, w in enumerate(klein) if _geschuetzt(w)), None)
+    if stelle is None:
+        return False
+    if CONFIG_SCHREIBT & set(klein):
+        return True
+    danach, i = klein[stelle + 1:], 0
+    while i < len(danach):
+        if danach[i] in CONFIG_WERT:
+            i += 2
+            continue
+        if not danach[i].startswith("-"):
+            return True
+        i += 1
+    return False
+
+
+def hooks_path(aufruf: dict) -> bool:
+    """Wahr, wenn ein Befehl core.hooksPath setzt, löscht oder für einen Aufruf umbiegt (git -c,
+    --config-env, git config mit Wert, --unset, den Abschnitt core entfernen, GIT_CONFIG_KEY_<n>), eine
+    weitere Konfigurationsdatei einbindet (include.path, includeIf) oder git config im Editor öffnet.
+    Lesen (`git config --get core.hooksPath`) bleibt frei."""
+    if aufruf.get("werkzeug") != "Bash":
+        return False
+    if GIT_UMGEBUNG.search(aufruf.get("befehl") or ""):
+        return True
+    for woerter in _bash_befehle(aufruf, re.compile(r"core\.hookspath|include(if)?\.|config\b.*--edit", re.IGNORECASE)):
+        if not woerter:
+            return True
+        git = _git_unterbefehl(woerter)
+        if not git:
+            continue
+        unterbefehl, rest, optionen = git
+        if _setzt_hookspath(optionen):
+            return True
+        if unterbefehl == "config" and _config_schreibt(rest):
+            return True
+    return False
+
+
+# --- Docker-Volumes löschen --------------------------------------------------------------------------
+
+DOCKER = {"docker", "podman"}
+COMPOSE = {"docker-compose", "podman-compose"}
+
+
+def _nach(liste: list[str], wort: str) -> list[str] | None:
+    return liste[liste.index(wort) + 1:] if wort in liste else None
+
+
+def _mit_volumes(argumente: list[str]) -> bool:
+    return any(w == "--volumes" or (w.startswith("--volumes=") and not w.endswith("=false"))
+               or re.fullmatch(r"-[A-Za-z]*v[A-Za-z]*", w) for w in argumente)
+
+
+def docker_volumes(aufruf: dict) -> bool:
+    """Wahr bei docker volume rm/remove/prune, docker system prune --volumes, compose down mit -v oder
+    --volumes und beim Löschen von Containern samt ihrer Volumes (docker rm -v, compose rm -v); auch
+    docker-compose und podman."""
+    if aufruf.get("werkzeug") != "Bash":
+        return False
+    for woerter in _bash_befehle(aufruf, re.compile(r"\bvolume\b|--volumes|\bdown\b[^\n]*\s-v")):
+        if not woerter:
+            return True
+        start = next((i for i, w in enumerate(woerter) if _name(w) in DOCKER | COMPOSE), None)
+        if start is None:
+            continue
+        rest = woerter[start + 1:]
+        stellen = [w for w in rest if not w.startswith("-")]
+        nach_volume = _nach(stellen, "volume")
+        if nach_volume and nach_volume[0] in ("rm", "remove", "prune"):
+            return True
+        nach_system = _nach(stellen, "system")
+        if nach_system and nach_system[0] == "prune" and _mit_volumes(rest):
+            return True
+        compose = _name(woerter[start]) in COMPOSE or "compose" in stellen
+        for unterbefehl in ("down", "rm"):
+            if compose and unterbefehl in rest and _mit_volumes(rest[rest.index(unterbefehl) + 1:]):
+                return True
+        if (stellen[:1] == ["rm"] or stellen[:2] == ["container", "rm"]) and _mit_volumes(rest):
+            return True
+    return False
+
+
+# --- ~/.ssh lesen ----------------------------------------------------------------------------------
+
+SSH_FREI = {"ssh", "ssh-add", "ssh-keygen", "ssh-copy-id", "ssh-keyscan", "sftp", "ls", "chmod", "chown",
+            "stat", "mkdir", "test", "[", "touch"}
+
+
+def _ssh_geheim(pfad: str) -> bool:
+    """Liegt der Pfad in einem Ordner .ssh (oder ist er es)? Öffentliche Schlüssel (*.pub) bleiben frei."""
+    teile = os.path.normpath(os.path.expanduser(pfad.strip("'\""))).split("/")
+    ssh = [i for i, t in enumerate(teile)
+           if t == ".ssh" or (re.search(r"[*?\[]", t) and fnmatch.fnmatchcase(".ssh", t))]
+    return bool(ssh) and not (ssh[-1] < len(teile) - 1 and teile[-1].endswith(".pub"))
+
+
+def ssh_read(aufruf: dict) -> bool:
+    """Wahr, wenn das Lesewerkzeug oder ein Shell-Befehl eine Datei unter .ssh liest (private Schlüssel,
+    config, known_hosts). ssh, ssh-keygen und ssh-add dürfen Schlüssel benutzen; *.pub bleibt lesbar."""
+    werkzeug = aufruf.get("werkzeug")
+    if werkzeug == "Read":
+        return _ssh_geheim(aufruf.get("pfad") or "")
+    if werkzeug != "Bash":
+        return False
+    befehl = aufruf.get("befehl") or ""
+    if any(_ssh_geheim(m.group(2)) for m in UMLEITUNG_EIN.finditer(befehl)):
+        return True
+    for woerter in _bash_befehle(aufruf, re.compile(r"\.ssh\b")):
+        if not woerter:
+            return True
+        programm, rest = _programm(woerter)
+        if programm not in SSH_FREI and any(_ssh_geheim(w) for w in rest if not w.startswith("-") or "/" in w):
+            return True
+    return False
+
+
+# --- verwaltete Ordner ändern ----------------------------------------------------------------------
+
+VERWALTET = ("/etc/claude-code", "/etc/codex", "/etc/opencode", "/etc/git-hooks",
+             "/library/application support/claudecode")
+SCHREIBER_ALLE = {"rm", "mv", "tee", "touch", "truncate", "chmod", "chown", "chgrp", "unlink", "mkdir", "rmdir",
+                  "shred", "setfacl", "chattr", "patch"}
+IN_PLACE = re.compile(r"-[A-Za-z]*i\S*|--in-place\S*")  # sed -i, perl -pi: ändern die Datei selbst
+SCHREIBER_ZIEL = {"cp", "install", "ln", "rsync"}  # schreiben nur ins letzte Wort (oder -t <ordner>)
+PATCH_KOPF = re.compile(r"^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$", re.MULTILINE)
+
+
+def _verwaltet(pfad: str) -> bool:
+    ziel = re.sub(r"^/+", "/", os.path.normpath(os.path.expanduser(pfad.strip("'\""))).lower())
+    return any(ziel == o or ziel.startswith(o + "/") for o in VERWALTET)
+
+
+def _schreibziele(programm: str, rest: list[str]) -> list[str]:
+    operanden = [w for w in rest if not w.startswith("-")]
+    if programm in SCHREIBER_ALLE:
+        return operanden
+    if programm in ("sed", "perl"):
+        return operanden if any(IN_PLACE.fullmatch(w) for w in rest) else []
+    if programm == "tar":  # entpackt in den Ordner hinter -C
+        return [rest[i + 1] for i, w in enumerate(rest[:-1]) if w in ("-C", "--directory")] + [
+            w.split("=", 1)[1] for w in rest if w.startswith("--directory=")]
+    if programm == "dd":
+        return [w[3:] for w in rest if w.startswith("of=")]
+    if programm in SCHREIBER_ZIEL:
+        ziel = [rest[i + 1] for i, w in enumerate(rest[:-1]) if w in ("-t", "--target-directory")]
+        ziel += [w.split("=", 1)[1] for w in rest if w.startswith("--target-directory=")]
+        return ziel or operanden[-1:]
+    return []
+
+
+def managed_config_write(aufruf: dict) -> bool:
+    """Wahr, wenn ein Aufruf eine Datei der verwalteten Ordner (/etc/claude-code, /etc/codex,
+    /etc/opencode, /etc/git-hooks, unter macOS /Library/Application Support/ClaudeCode) anlegt, ändert,
+    verschiebt oder löscht: Schreibwerkzeuge, apply_patch von Codex, Shell mit Umleitung oder einem
+    schreibenden Programm. Lesen bleibt frei."""
+    werkzeug = aufruf.get("werkzeug")
+    if werkzeug in ("Edit", "Write"):
+        return _verwaltet(aufruf.get("pfad") or "")
+    if werkzeug == "Patch":
+        return any(_verwaltet(m.group(1).strip()) for m in PATCH_KOPF.finditer(aufruf.get("patch") or ""))
+    if werkzeug != "Bash":
+        return False
+    befehl = aufruf.get("befehl") or ""
+    if any(_verwaltet(m.group(2)) for m in UMLEITUNG_AUS.finditer(befehl)):
+        return True
+    for woerter in _bash_befehle(aufruf, re.compile(r"/etc/(claude-code|codex|opencode|git-hooks)", re.IGNORECASE)):
+        if not woerter:
+            return True
+        programm, rest = _programm(woerter)
+        if any(_verwaltet(z) for z in _schreibziele(programm, rest)):
+            return True
+    return False
+
+
+# Bibliothek der Prüfungen: Name in rules.yaml (Feld `pruefung`) -> Funktion, Werkzeuge, auf die der
+# Hook des Agenten lauschen muss (neutral; `Patch` ist apply_patch von Codex), und die Grenze, die der
+# Regeltext nennt: was die Prüfung nicht sieht.
 PRUEFUNGEN = {
-    "force-push": {"pruefe": force_push, "werkzeuge": ["Bash"]},
+    "force-push": {
+        "pruefe": force_push, "werkzeuge": ["Bash"],
+        "grenze": "Werte aus Variablen und Aliase der git-Konfiguration sieht der Hook nicht; die feste Grenze "
+                  "ist der Schutz der Zweige auf dem Git-Server."},
+    "recursive-rm": {
+        "pruefe": recursive_rm, "werkzeuge": ["Bash"],
+        "grenze": "Andere Wege zu löschen (find -delete, Skripte in Python, Werte aus Variablen) sieht der Hook "
+                  "nicht; die feste Grenze sind Sicherungen und Dateirechte."},
+    "commit-no-verify": {
+        "pruefe": commit_no_verify, "werkzeuge": ["Bash"],
+        "grenze": "Aliase der git-Konfiguration und Werte aus Variablen sieht der Hook nicht; die feste Grenze "
+                  "sind dieselben Prüfungen auf dem Git-Server (CI)."},
+    "hooks-path": {
+        "pruefe": hooks_path, "werkzeuge": ["Bash"],
+        "grenze": "Eine mit einem Editor oder Skript geänderte .git/config oder ~/.gitconfig und Aliase sieht "
+                  "der Hook nicht; die feste Grenze sind dieselben Prüfungen auf dem Git-Server (CI)."},
+    "docker-volumes": {
+        "pruefe": docker_volumes, "werkzeuge": ["Bash"],
+        "grenze": "Aufrufe über die Docker-API (Socket, Skripte) sieht der Hook nicht; die feste Grenze sind "
+                  "Sicherungen der Volumes und kein Docker-Zugang für den Agenten."},
+    "ssh-read": {
+        "pruefe": ssh_read, "werkzeuge": ["Bash", "Read"],
+        "grenze": "Skripte, die die Datei selbst öffnen, und Wege über Variablen sieht der Hook nicht; die feste "
+                  "Grenze sind Schlüssel mit Passphrase oder im ssh-agent."},
+    "managed-config-write": {
+        "pruefe": managed_config_write, "werkzeuge": ["Bash", "Edit", "Write", "Patch"],
+        "grenze": "Relative Pfade nach cd, Editoren, Skripte und Werte aus Variablen sieht der Hook nicht; die "
+                  "feste Grenze sind die Dateirechte: Die Ordner gehören root und sind nur lesbar (der Selbsttest "
+                  "prüft das)."},
 }
 KEINE_REGEL = "Keine Leitplanke greift."
 

@@ -71,15 +71,31 @@ def praefix_trifft(regel: dict, befehl: str) -> bool:
         w == m["token"] if "token" in m else w in m["any_of"] for w, m in zip(woerter, muster))
 
 
+def _netz_regeln() -> list[str]:
+    return [r["id"] for r in regelwerk.lade(NORDLICHT)["regeln"]
+            if r["durchsetzung"] == "hook" and r["pruefung"] in compiler.NETZ]
+
+
+@pytest.mark.parametrize("regel_id", _netz_regeln())
+def test_codex_praefixregeln_sperren_ohne_hook_und_treffen_kein_erlaubtes_beispiel(tmp_path, regel_id):
+    alle = requirements(kompiliert(tmp_path))["rules"]["prefix_rules"]
+    assert {r["decision"] for r in alle} == {"forbidden"}
+    eigene = [r for r in alle if f"(Regel {regel_id})" in r["justification"]]
+    regel = next(r for r in regelwerk.lade(NORDLICHT)["regeln"] if r["id"] == regel_id)
+    assert len(eigene) == len(compiler.NETZ[regel["pruefung"]].get("codex", []))
+    if eigene:
+        befehle = [a["befehl"] for a in _beispiele(regel_id, "gesperrt") if a["werkzeug"] == "Bash"]
+        assert any(praefix_trifft(r, befehle[0]) for r in eigene), befehle[0]
+    for aufruf in _beispiele(regel_id, "erlaubt"):
+        if aufruf["werkzeug"] == "Bash":
+            assert not any(praefix_trifft(r, aufruf["befehl"]) for r in alle), aufruf
+
+
 def test_codex_sperrt_force_push_auch_ohne_hook_ueber_praefixregeln(tmp_path):
-    regeln = requirements(kompiliert(tmp_path))["rules"]["prefix_rules"]
-    assert {r["decision"] for r in regeln} == {"forbidden"}
-    assert all("kein-force-push" in r["justification"] for r in regeln)
+    regeln = [r for r in requirements(kompiliert(tmp_path))["rules"]["prefix_rules"]
+              if "kein-force-push" in r["justification"]]
     assert praefix_trifft(regeln[0], "git push --force origin main")
     assert praefix_trifft(regeln[0], "git push -f")
-    for aufruf in _beispiele("kein-force-push", "erlaubt"):
-        if aufruf["werkzeug"] == "Bash":
-            assert not any(praefix_trifft(r, aufruf["befehl"]) for r in regeln), aufruf
 
 
 def test_codex_lesesperre_fuer_zugangsdateien(tmp_path):
@@ -155,9 +171,29 @@ def test_opencode_netz_fuer_force_push_trifft_kein_erlaubtes_beispiel(tmp_path):
     konfig = opencode(kompiliert(tmp_path))
     assert gesperrt_in_opencode(konfig, "shell", "git push --force origin main")
     assert gesperrt_in_opencode(konfig, "shell", "git push origin +main")
-    for aufruf in _beispiele("kein-force-push", "erlaubt"):
-        if aufruf["werkzeug"] == "Bash":
-            assert not any(gesperrt_in_opencode(konfig, "shell", t) for t in teilbefehle(aufruf["befehl"])), aufruf
+
+
+OPENCODE_AKTION = {"Bash": "shell", "Read": "read", "Edit": "edit", "Write": "edit"}
+
+
+def _opencode_trifft(konfig: dict, aufruf: dict) -> bool:
+    if aufruf["werkzeug"] == "Bash":
+        return any(gesperrt_in_opencode(konfig, "shell", t) for t in teilbefehle(aufruf["befehl"]))
+    if aufruf["werkzeug"] in OPENCODE_AKTION:
+        return gesperrt_in_opencode(konfig, OPENCODE_AKTION[aufruf["werkzeug"]], aufruf["pfad"])
+    return False  # Patch gibt es nur in Codex
+
+
+@pytest.mark.parametrize("regel_id", _netz_regeln())
+def test_opencode_netz_sperrt_ohne_plugin_und_trifft_kein_erlaubtes_beispiel(tmp_path, regel_id):
+    konfig = opencode(kompiliert(tmp_path))
+    regel = next(r for r in regelwerk.lade(NORDLICHT)["regeln"] if r["id"] == regel_id)
+    if compiler.NETZ[regel["pruefung"]].get("opencode"):
+        assert _opencode_trifft(konfig, regel["beispiele"]["gesperrt"][0]), regel["beispiele"]["gesperrt"][0]
+    erlaubt = [a for r in regelwerk.lade(NORDLICHT)["regeln"] if r["durchsetzung"] in ("hook", "sperre")
+               for a in r["beispiele"]["erlaubt"]]
+    for aufruf in erlaubt:  # kein Netz und keine Sperre trifft ein erlaubtes Beispiel irgendeiner Regel
+        assert not _opencode_trifft(konfig, aufruf), aufruf
 
 
 def teilbefehle(text: str) -> list[str]:
@@ -238,7 +274,7 @@ def test_plugin_laesst_normalen_push_durch_und_protokolliert_als_opencode(tmp_pa
 
 def test_plugin_fragt_den_kern_nur_fuer_die_werkzeuge_der_regeln(tmp_path):
     paket = plugin_paket(tmp_path, python="/gibt/es/nicht/python3")
-    assert plugin_ruft(paket, "read", {"path": "README.md"})["durch"] is True
+    assert plugin_ruft(paket, "grep", {"pattern": "x"})["durch"] is True
     assert plugin_ruft(paket, "shell", {"command": "ls"})["durch"] is False
 
 
@@ -293,15 +329,18 @@ def adapter_pakete(tmp_path_factory):
 
 @pytest.mark.parametrize("rules,regel_id,seite,aufruf", list(_hook_faelle()))
 def test_beispiel_haelt_in_codex(adapter_pakete, rules, regel_id, seite, aufruf):
-    if aufruf["werkzeug"] != "Bash":
+    if aufruf["werkzeug"] not in ("Bash", "Patch"):
         pytest.skip("Codex hat nur Shell und apply_patch; Lesen läuft über die Shell")
     gruppe = requirements(adapter_pakete[rules])["hooks"]["PreToolUse"][0]
-    ergebnis = codex_ruft(gruppe, codex_bash(aufruf["befehl"]))
+    eingabe = codex_bash(aufruf["befehl"]) if aufruf["werkzeug"] == "Bash" else codex_patch(aufruf["patch"])
+    ergebnis = codex_ruft(gruppe, eingabe)
     assert (ergebnis.returncode == 2 and regel_id in ergebnis.stderr) == (seite == "gesperrt")
 
 
 @pytest.mark.parametrize("rules,regel_id,seite,aufruf", list(_hook_faelle()))
 def test_beispiel_haelt_im_opencode_plugin(adapter_pakete, rules, regel_id, seite, aufruf):
+    if aufruf["werkzeug"] == "Patch":
+        pytest.skip("apply_patch gibt es nur in Codex")
     werkzeug = {"Bash": "shell", "Read": "read", "Edit": "edit", "Write": "write"}[aufruf["werkzeug"]]
     eingabe = {"command": aufruf["befehl"]} if "befehl" in aufruf else {"path": aufruf["pfad"]}
     antwort = plugin_ruft(adapter_pakete[rules], werkzeug, eingabe)
@@ -426,12 +465,18 @@ def codex_bash(befehl: str) -> dict:
             "session_id": "s", "turn_id": "t", "cwd": "/tmp", "model": "claude-eu"}
 
 
+def codex_patch(text: str) -> dict:
+    # apply_patch kommt mit dem Patchtext in tool_input.command (Recherche 2026-12-24, Abschnitt 2).
+    return {"hook_event_name": "PreToolUse", "tool_name": "apply_patch", "tool_input": {"command": text},
+            "session_id": "s", "turn_id": "t", "cwd": "/tmp", "model": "claude-eu"}
+
+
 def test_codex_hook_ist_verwaltet_und_sperrt_bei_eigenem_fehler(tmp_path):
     req = requirements(kompiliert(tmp_path))
     assert req["allow_managed_hooks_only"] is True
     assert req["features"] == {"hooks": True}
     gruppe = req["hooks"]["PreToolUse"][0]
-    assert gruppe["matcher"] == "Bash"
+    assert gruppe["matcher"] == "Bash|apply_patch"
     handler = gruppe["hooks"][0]
     assert (handler["type"], handler["onFailure"]) == ("command", "block")
     assert handler["command"] == f'python3 "{compiler.INSTALLPFAD}/codex.py"'

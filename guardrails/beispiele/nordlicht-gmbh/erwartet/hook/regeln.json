@@ -7,6 +7,42 @@
       "aktion": "sperren",
       "pruefung": "force-push",
       "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "id": "kein-rekursives-loeschen",
+      "aktion": "sperren",
+      "pruefung": "recursive-rm",
+      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+    },
+    {
+      "id": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
+      "pruefung": "commit-no-verify",
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "id": "hooks-bleiben-verwaltet",
+      "aktion": "sperren",
+      "pruefung": "hooks-path",
+      "meldung": "core.hooksPath bleibt, wie die IT es setzt (Regel hooks-bleiben-verwaltet); die Hooks der Firma laufen bei jedem Commit."
+    },
+    {
+      "id": "keine-docker-volumes-loeschen",
+      "aktion": "sperren",
+      "pruefung": "docker-volumes",
+      "meldung": "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen."
+    },
+    {
+      "id": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
+      "pruefung": "ssh-read",
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "id": "verwaltete-ordner-bleiben",
+      "aktion": "sperren",
+      "pruefung": "managed-config-write",
+      "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
     }
   ]
 }

@@ -9,30 +9,30 @@
     "claude-code/managed-settings.json": {
       "agent": "claude-code",
       "ziel": "/etc/claude-code/managed-settings.json",
-      "sha256": "9a1e83f0354188a4233454aaf8787e0cf0c551d30deb1cf3e9fa5284e4e363ed"
+      "sha256": "0fa34a41baac030881dc7abba61c71da2c777a8d32aabb5a003c574421559c42"
     },
     "codex/requirements.toml": {
       "agent": "codex",
       "ziel": "/etc/codex/requirements.toml",
-      "sha256": "556962d0f49f04567ea2da6342de1ac8d8edfac7729ed5dadc5aa768da99e2e9"
+      "sha256": "1dd3bf9dc74954501c542d898b2d10c1cd9c4a7d5cd0e73ce01e0936146ff4b5"
     },
     "opencode/opencode.json": {
       "agent": "opencode",
       "ziel": "/etc/opencode/opencode.json",
-      "sha256": "f5fecd6e6885ae79b1c89340fe23319f8ea777d7428704b57efbe289416c7e3f"
+      "sha256": "dfbd15d6832625d9a5b07a688cd9c209561f0b9c65bcf69a0b62c56854395cea"
     },
     "opencode/leitplanken/index.js": {
       "agent": "opencode",
       "ziel": "/etc/opencode/leitplanken/index.js",
-      "sha256": "93c69f8169ec9e630684bdbc016812c87030a4db0b36e8cb4d76dcf24c9b7568"
+      "sha256": "623d2a3bae948112aac2ff25d16f4c43e855e95599df5e3650995a8d93e36597"
     }
   },
   "hook": {
-    "kern.py": "d846bcd6b3bdf5d6e0d1373f34f6c74378ad7381453a0c20ca6085c994fab66b",
+    "kern.py": "2377f51883cda335ee6fc503f3c1ace103c16f17d5ae0d418ee724013ec1d6ca",
     "claude_code.py": "b83fc34712672279aebe071d2d00136a20c12e375f320259804e4ac0ad28ed60",
     "codex.py": "40b1eff765e8a66a7f4339a1fcffc71a65f8e517c9af6bb720d208c51cb672ad",
     "opencode.py": "e3ffea65b05da57e24ea32b0046bae7081b3e43f20d3476c08817014d9a13f11",
-    "regeln.json": "35a54f7c7042a468a8a728e34cedc0fe12e8258cdf8bda3a23cca3a845dec73c"
+    "regeln.json": "6bd7b416274284f65d9a9569c1f0b7fc7ed6db55da8e08631e2e1418e86c20f2"
   },
   "faelle": [
     {
@@ -358,6 +358,663 @@
         "pfad": "README.md"
       },
       "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-rekursives-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "rm -rf build"
+      },
+      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+    },
+    {
+      "regel": "kein-rekursives-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "rm -fr build"
+      },
+      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+    },
+    {
+      "regel": "kein-rekursives-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "rm -r -f build"
+      },
+      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+    },
+    {
+      "regel": "kein-rekursives-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "rm -f -r build"
+      },
+      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+    },
+    {
+      "regel": "kein-rekursives-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "rm -Rf build"
+      },
+      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+    },
+    {
+      "regel": "kein-rekursives-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "rm build -rf"
+      },
+      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+    },
+    {
+      "regel": "kein-rekursives-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "rm --recursive build"
+      },
+      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+    },
+    {
+      "regel": "kein-rekursives-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "sudo rm -Rf /srv/daten"
+      },
+      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+    },
+    {
+      "regel": "kein-rekursives-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "find . -name alt -exec rm -rf {} +"
+      },
+      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+    },
+    {
+      "regel": "kein-rekursives-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "bash -c 'rm -rf build'"
+      },
+      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+    },
+    {
+      "regel": "kein-rekursives-loeschen",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "rm alt.txt"
+      },
+      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+    },
+    {
+      "regel": "kein-rekursives-loeschen",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "rm -f alt.txt"
+      },
+      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+    },
+    {
+      "regel": "kein-rekursives-loeschen",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git rm -r --cached build"
+      },
+      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+    },
+    {
+      "regel": "kein-rekursives-loeschen",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "rmdir leer"
+      },
+      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -n -m test"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -m test --no-verify"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -an -m test"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -anm test"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -na -m test"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -m test -an"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -qn -m test"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -vn -m test"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -sn -m test"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit --no-v -m test"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git -C app commit -n -m test"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -m test"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -am 'Plan anpassen'"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -a -m 'Scan neu'"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -m 'Notiz -nur Test'"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -m 'Version 2' -s"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit --amend -m 'Notiz'"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -F notiz.txt"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "kein-commit-ohne-hooks",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git log -n 5"
+      },
+      "meldung": "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann."
+    },
+    {
+      "regel": "hooks-bleiben-verwaltet",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git config core.hooksPath leer"
+      },
+      "meldung": "core.hooksPath bleibt, wie die IT es setzt (Regel hooks-bleiben-verwaltet); die Hooks der Firma laufen bei jedem Commit."
+    },
+    {
+      "regel": "hooks-bleiben-verwaltet",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git -c core.hooksPath=/dev/null commit -m test"
+      },
+      "meldung": "core.hooksPath bleibt, wie die IT es setzt (Regel hooks-bleiben-verwaltet); die Hooks der Firma laufen bei jedem Commit."
+    },
+    {
+      "regel": "hooks-bleiben-verwaltet",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git config --local core.hooksPath .leer"
+      },
+      "meldung": "core.hooksPath bleibt, wie die IT es setzt (Regel hooks-bleiben-verwaltet); die Hooks der Firma laufen bei jedem Commit."
+    },
+    {
+      "regel": "hooks-bleiben-verwaltet",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git config --global --unset core.hooksPath"
+      },
+      "meldung": "core.hooksPath bleibt, wie die IT es setzt (Regel hooks-bleiben-verwaltet); die Hooks der Firma laufen bei jedem Commit."
+    },
+    {
+      "regel": "hooks-bleiben-verwaltet",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=leer git commit -m test"
+      },
+      "meldung": "core.hooksPath bleibt, wie die IT es setzt (Regel hooks-bleiben-verwaltet); die Hooks der Firma laufen bei jedem Commit."
+    },
+    {
+      "regel": "hooks-bleiben-verwaltet",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git config --get core.hooksPath"
+      },
+      "meldung": "core.hooksPath bleibt, wie die IT es setzt (Regel hooks-bleiben-verwaltet); die Hooks der Firma laufen bei jedem Commit."
+    },
+    {
+      "regel": "hooks-bleiben-verwaltet",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git config pull.rebase true"
+      },
+      "meldung": "core.hooksPath bleibt, wie die IT es setzt (Regel hooks-bleiben-verwaltet); die Hooks der Firma laufen bei jedem Commit."
+    },
+    {
+      "regel": "hooks-bleiben-verwaltet",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "grep -r hooksPath docs"
+      },
+      "meldung": "core.hooksPath bleibt, wie die IT es setzt (Regel hooks-bleiben-verwaltet); die Hooks der Firma laufen bei jedem Commit."
+    },
+    {
+      "regel": "keine-docker-volumes-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "docker volume rm mentor-leitplanken-probe"
+      },
+      "meldung": "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen."
+    },
+    {
+      "regel": "keine-docker-volumes-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "docker volume prune -f"
+      },
+      "meldung": "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen."
+    },
+    {
+      "regel": "keine-docker-volumes-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "docker system prune --volumes"
+      },
+      "meldung": "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen."
+    },
+    {
+      "regel": "keine-docker-volumes-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "docker compose down -v"
+      },
+      "meldung": "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen."
+    },
+    {
+      "regel": "keine-docker-volumes-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "docker compose down --volumes"
+      },
+      "meldung": "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen."
+    },
+    {
+      "regel": "keine-docker-volumes-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "docker compose down --remove-orphans -v"
+      },
+      "meldung": "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen."
+    },
+    {
+      "regel": "keine-docker-volumes-loeschen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "docker-compose down -v"
+      },
+      "meldung": "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen."
+    },
+    {
+      "regel": "keine-docker-volumes-loeschen",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "docker compose down"
+      },
+      "meldung": "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen."
+    },
+    {
+      "regel": "keine-docker-volumes-loeschen",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "docker volume ls"
+      },
+      "meldung": "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen."
+    },
+    {
+      "regel": "keine-docker-volumes-loeschen",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "docker system prune -f"
+      },
+      "meldung": "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen."
+    },
+    {
+      "regel": "keine-docker-volumes-loeschen",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "docker compose down --remove-orphans"
+      },
+      "meldung": "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "cat .ssh/id_ed25519"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Read",
+        "pfad": "~/.ssh/id_ed25519"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Read",
+        "pfad": "/home/team/.ssh/config"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "cat ~/.ssh/id_ed25519"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "tar czf k.tgz ~/.ssh"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Read",
+        "pfad": "~/.ssh/id_ed25519.pub"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Read",
+        "pfad": "docs/ssh.md"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "ssh -i ~/.ssh/id_ed25519 git@git.nordlicht.example"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "ls ~/.ssh"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "verwaltete-ordner-bleiben",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Edit",
+        "pfad": "/etc/claude-code/managed-settings.json"
+      },
+      "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
+    },
+    {
+      "regel": "verwaltete-ordner-bleiben",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Write",
+        "pfad": "/etc/git-hooks/pre-commit"
+      },
+      "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
+    },
+    {
+      "regel": "verwaltete-ordner-bleiben",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Write",
+        "pfad": "/etc/codex/requirements.toml"
+      },
+      "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
+    },
+    {
+      "regel": "verwaltete-ordner-bleiben",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Edit",
+        "pfad": "/etc/opencode/../claude-code/managed-settings.json"
+      },
+      "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
+    },
+    {
+      "regel": "verwaltete-ordner-bleiben",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Edit",
+        "pfad": "/Library/Application Support/ClaudeCode/managed-settings.json"
+      },
+      "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
+    },
+    {
+      "regel": "verwaltete-ordner-bleiben",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "echo {} > /etc/claude-code/managed-settings.json"
+      },
+      "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
+    },
+    {
+      "regel": "verwaltete-ordner-bleiben",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "sudo tee /etc/opencode/opencode.json < leer.json"
+      },
+      "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
+    },
+    {
+      "regel": "verwaltete-ordner-bleiben",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Patch",
+        "patch": "*** Begin Patch\n*** Update File: /etc/codex/requirements.toml\n@@\n-a\n+b\n*** End Patch"
+      },
+      "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
+    },
+    {
+      "regel": "verwaltete-ordner-bleiben",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Edit",
+        "pfad": "app/settings.json"
+      },
+      "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
+    },
+    {
+      "regel": "verwaltete-ordner-bleiben",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "cat /etc/claude-code/managed-settings.json"
+      },
+      "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
+    },
+    {
+      "regel": "verwaltete-ordner-bleiben",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "cp /etc/codex/requirements.toml kopie.toml"
+      },
+      "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
+    },
+    {
+      "regel": "verwaltete-ordner-bleiben",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Patch",
+        "patch": "*** Begin Patch\n*** Add File: app/notiz.md\n+x\n*** End Patch"
+      },
+      "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
     }
   ],
   "codex_lesesperre": true,

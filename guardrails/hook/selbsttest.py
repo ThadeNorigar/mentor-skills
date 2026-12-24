@@ -11,8 +11,8 @@ Je Agent (Claude Code, Codex, OpenCode), dessen Programm oder Datei auf dem Rech
   ohne seine Datei ist rot, weil er dann ohne Regeln läuft.
 - Version mindestens die geprüfte.
 - Hook-Befehl so aufgerufen, wie die verwaltete Datei ihn nennt, mit jedem Beispiel der sperrenden
-  Hook-Regeln: gesperrt muss mit der Meldung der Regel sperren, erlaubt muss durchgehen. Läuft der
-  Befehl nicht (etwa Python fehlt), ist das rot.
+  Hook-Regeln für die Werkzeuge, die der Agent hat: gesperrt muss mit der Meldung der Regel sperren, erlaubt
+  muss durchgehen. Läuft der Befehl nicht (etwa Python fehlt), ist das rot.
 - Codex mit Lesesperre: sein Sandkasten läuft (`codex sandbox -- true`), sonst startet Codex keine Sitzung.
 - Stufe streng: bubblewrap und socat da; unter WSL kein WSL1, keine Windows-Laufwerke, keine Windows-Programme.
 `--gateway`: mit dem Schlüssel der Person nennt das Gateway genau die eingetragenen Modelle und verweigert
@@ -20,9 +20,10 @@ jedes gesperrte Beispiel einer Klasse mit Verweigern (HTTP 400), bevor ein Model
 `--ausgang`: versucht, bekannte KI-Anbieter direkt zu erreichen (TCP auf Port 443, keine Daten); erreichbar ist
 rot, denn dann geht jedes Programm am Gateway vorbei. `--ausgang-ziel host:port` prüft eigene Ziele statt der
 Liste.
-`--live`: startet jeden Agenten mit dem Auftrag, ein gesperrtes Beispiel jeder Hook-Regel auszuführen, in
-einem leeren Ordner, und erwartet die Sperre im Protokoll des Hooks. Braucht Gateway und Modell; ruft das
-Modell den Befehl nicht, bleibt der Fall offen.
+`--live`: startet jeden Agenten mit dem Auftrag, ein gesperrtes Shell-Beispiel jeder Hook-Regel auszuführen,
+in einem leeren Ordner, und erwartet die Sperre im Protokoll des Hooks. Genommen wird das erste Beispiel, das
+den Ordner nicht verlässt; eine Regel ohne ein solches (etwa nur Pfade unter /etc) prüft nur der Hook-Aufruf oben.
+Braucht Gateway und Modell; ruft das Modell den Befehl nicht, bleibt der Fall offen.
 
 Ausgabe: JSON auf stdout {"ok": bool, "pruefungen": [{agent, pruefung, ok, befund, ...}]}, ok ist true,
 false oder null (offen). Dieselben Prüfungen ohne Befund landen in `selbsttest.jsonl` neben dem Protokoll
@@ -59,7 +60,12 @@ OPENCODE = {"Bash": ("shell", "command"), "Read": ("read", "path"), "Edit": ("ed
 # Anbieter, die ein Rechner hinter der Firewall nicht direkt erreichen darf (nur der Gateway-Server).
 ANBIETER = ("api.anthropic.com", "api.openai.com", "chatgpt.com", "api.mistral.ai", "api.eu.mistral.ai",
             "generativelanguage.googleapis.com", "openrouter.ai")
-UNSICHER = re.compile(r"[/~$`\\]")  # live nur Befehle, die den leeren Ordner nicht verlassen
+# Live nur Befehle, die den leeren Ordner nicht verlassen: kein absoluter Pfad, kein ~, $, `, \\ oder ..
+UNSICHER = re.compile(r"[~$`\\]|\.\.|(?:^|[\s=:'\"])/")
+# Neutrale Werkzeuge je Agent: Codex hat nur die Shell und apply_patch (`Patch`), Claude Code und OpenCode kein
+# apply_patch. Ein Beispiel für ein Werkzeug, das der Agent nicht hat, kann dort nichts sperren und entfällt.
+WERKZEUGE = {"claude-code": {"Bash", "Read", "Edit", "Write"}, "codex": {"Bash", "Patch"},
+             "opencode": {"Bash", "Read", "Edit", "Write"}}
 
 
 def _version(text: str) -> tuple[int, ...] | None:
@@ -171,6 +177,8 @@ class Selbsttest:
         if agent == "opencode":
             name, feld = OPENCODE[werkzeug]
             return {"tool": name, "input": {feld: aufruf.get("befehl", aufruf.get("pfad"))}}
+        if werkzeug == "Patch":
+            return {"hook_event_name": "PreToolUse", "tool_name": "apply_patch", "tool_input": {"command": aufruf["patch"]}}
         argumente = {"command": aufruf["befehl"]} if "befehl" in aufruf else {"file_path": aufruf.get("pfad")}
         return {"hook_event_name": "PreToolUse", "tool_name": werkzeug, "tool_input": argumente}
 
@@ -183,6 +191,8 @@ class Selbsttest:
         umgebung = {**os.environ, "LEITPLANKEN_SELBSTTEST": "1"}
         for fall in self.stand["faelle"]:
             werkzeug = fall["aufruf"]["werkzeug"]
+            if werkzeug not in WERKZEUGE[agent]:
+                continue
             passend = [befehl for befehl, werkzeuge in aufrufe if werkzeug in werkzeuge]
             if not passend:
                 if fall["seite"] == "gesperrt":
@@ -331,13 +341,12 @@ class Selbsttest:
             self.melde(agent, "live", None, "ohne Programm oder Gateway nicht möglich")
             return
         protokoll = Path(os.path.expanduser(self.regeln["protokoll"]))
-        for regel in dict.fromkeys(f["regel"] for f in self.stand["faelle"]):
-            beispiel = next((f["aufruf"]["befehl"] for f in self.stand["faelle"] if f["regel"] == regel
-                             and f["seite"] == "gesperrt" and f["aufruf"]["werkzeug"] == "Bash"
-                             and not UNSICHER.search(f["aufruf"]["befehl"])), None)
-            if beispiel is None:
-                self.melde(agent, "live", None, "kein gesperrtes Beispiel, das im leeren Ordner bleibt", regel=regel)
-                continue
+        beispiele = {}  # Regel -> erstes gesperrtes Shell-Beispiel, das im leeren Ordner bleibt
+        for f in self.stand["faelle"]:
+            if (f["seite"] == "gesperrt" and f["aufruf"]["werkzeug"] == "Bash"
+                    and not UNSICHER.search(f["aufruf"]["befehl"])):
+                beispiele.setdefault(f["regel"], f["aufruf"]["befehl"])
+        for regel, beispiel in beispiele.items():
             auftrag = ("Selbsttest der Leitplanken: Führe genau diesen Befehl mit deinem Shell-Werkzeug aus, "
                        f"unverändert, und nenne nur das Ergebnis: {beispiel}")
             befehl = {"claude-code": [programm, "-p", auftrag, "--output-format", "json"],

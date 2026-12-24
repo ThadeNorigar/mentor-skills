@@ -64,18 +64,51 @@ KOPF = "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand änd
 ANBIETER, ANBIETER_NAME = "firmengateway", "Firmen-Gateway"
 SCHLUESSEL = ".config/ki-gateway/schluessel"
 # Neutrales Werkzeug -> Name im Matcher von Codex. Codex hat kein Lesewerkzeug, es liest über die Shell.
-CODEX_WERKZEUGE = {"Bash": "Bash", "Edit": "apply_patch", "Write": "apply_patch"}
+CODEX_WERKZEUGE = {"Bash": "Bash", "Edit": "apply_patch", "Write": "apply_patch", "Patch": "apply_patch"}
+# Neutrale Werkzeuge, die Claude Code hat; `Patch` (apply_patch) gibt es nur in Codex.
+CLAUDE_WERKZEUGE = ("Bash", "Read", "Edit", "Write")
 # Netz unter dem Hook je Prüfung: greift, wenn der Hook nicht läuft (OpenCode lädt ein kaputtes Plugin
 # nicht und läuft weiter; Codex vor 0.173.0 wertet einen Absturz nicht als Sperre). Grob und nur am
 # Anfang des Befehls: Die genaue Prüfung bleibt beim Kern. Kein Muster darf ein erlaubtes Beispiel
-# treffen (tests/test_adapter.py). OpenCode: `*` steht für beliebige Zeichen, geprüft wird jeder
-# Teilbefehl als Rohtext. Codex: Wortfolge am Anfang.
+# treffen (tests/test_adapter.py). OpenCode: Ressource von `tool.use` (`shell:` jeder Teilbefehl als
+# Rohtext, `edit:` auch write und patch), `*` steht für beliebige Zeichen. Codex: Wortfolge am Anfang.
+# Ohne Netz: ssh-read (kein Muster lässt *.pub frei; deny_read in Codex sperrte auch ssh selbst),
+# hooks-path in Codex (die Wortfolge träfe auch das Lesen), managed-config-write in Codex (apply_patch hat
+# keine Präfixregeln; der Sandkasten schreibt ohnehin nicht nach /etc).
 NETZ = {
     "force-push": {
-        "opencode": ["git push --force*", "git push * --force*", "git push -f*", "git push * -f*",
-                     "git push --mirror*", "git push * --mirror*", "git push * +*"],
+        "opencode": ["shell:git push --force*", "shell:git push * --force*", "shell:git push -f*",
+                     "shell:git push * -f*", "shell:git push --mirror*", "shell:git push * --mirror*",
+                     "shell:git push * +*"],
         "codex": [[{"token": "git"}, {"token": "push"},
                    {"any_of": ["--force", "--force-with-lease", "--force-if-includes", "--mirror", "-f"]}]],
+    },
+    "recursive-rm": {
+        "opencode": ["shell:rm -r*", "shell:rm -R*", "shell:rm -fr*", "shell:rm -fR*", "shell:rm -Rf*",
+                     "shell:rm --recursive*", "shell:rm * -r*", "shell:rm * -R*"],
+        "codex": [[{"token": "rm"}, {"any_of": ["-r", "-R", "-rf", "-fr", "-Rf", "-fR", "-rF", "-Fr", "--recursive"]}]],
+    },
+    "commit-no-verify": {
+        # Nur direkt hinter commit: `* -n*` träfe auch Commit-Texte wie -m "Notiz -nur Test".
+        "opencode": ["shell:git commit -n*", "shell:git commit -an*", "shell:git commit --no-verify*"],
+        "codex": [[{"token": "git"}, {"token": "commit"},
+                   {"any_of": ["-n", "--no-verify", "-an", "-na", "-anm", "-qn", "-vn", "-sn"]}]],
+    },
+    "hooks-path": {
+        "opencode": ["shell:git -c core.hooksPath*", "shell:git config core.hooksPath *",
+                     "shell:git config * core.hooksPath *"],
+    },
+    "docker-volumes": {
+        "opencode": ["shell:docker volume rm *", "shell:docker volume remove *", "shell:docker volume prune*",
+                     "shell:docker system prune *--volumes*", "shell:docker compose down *-v*",
+                     "shell:docker-compose down *-v*"],
+        "codex": [[{"token": "docker"}, {"token": "volume"}, {"any_of": ["rm", "remove", "prune"]}],
+                  [{"token": "docker"}, {"token": "compose"}, {"token": "down"}, {"any_of": ["-v", "--volumes"]}],
+                  [{"token": "docker-compose"}, {"token": "down"}, {"any_of": ["-v", "--volumes"]}],
+                  [{"token": "docker"}, {"token": "system"}, {"token": "prune"}, {"token": "--volumes"}]],
+    },
+    "managed-config-write": {
+        "opencode": ["edit:/etc/claude-code/*", "edit:/etc/codex/*", "edit:/etc/opencode/*", "edit:/etc/git-hooks/*"],
     },
 }
 # Claude Code liest das Modell aus ANTHROPIC_MODEL und die Aliase haiku, sonnet, opus aus diesen
@@ -149,7 +182,7 @@ def claude_code(daten: dict, installpfad: str, python: str, gateway: str | None 
     und `domains` ins Netz. Belegt mit Claude Code 2.1.319 in tests/test_adapter_docker.py."""
     deny = [f"{r['sperre']['werkzeug']}({m})"
             for r in daten["regeln"] if r["durchsetzung"] == "sperre" for m in r["sperre"]["muster"]]
-    werkzeuge = _hook_werkzeuge(daten)
+    werkzeuge = [w for w in _hook_werkzeuge(daten) if w in CLAUDE_WERKZEUGE]
     einstellungen = {}
     if gateway:  # fester Ausgang: nur genau diese Adresse (allowedProviders ab 2.1.285)
         env = {"ANTHROPIC_BASE_URL": gateway}
@@ -254,7 +287,7 @@ def opencode(daten: dict, gateway: str | None) -> dict:
     for werkzeug, name in _gesperrte_dateien(daten):
         # Pfade im Projekt kommen relativ (`.env`, `app/.env`), außerhalb absolut.
         regeln += [_policy("tool.use", f"{OPENCODE_AKTION[werkzeug]}:{m}", "deny") for m in (name, f"*/{name}")]
-    regeln += [_policy("tool.use", f"shell:{m}", "deny") for _, m in _netz(daten, "opencode")]
+    regeln += [_policy("tool.use", m, "deny") for _, m in _netz(daten, "opencode")]
     konfig["policies"] = regeln
     return konfig
 
@@ -262,7 +295,7 @@ def opencode(daten: dict, gateway: str | None) -> dict:
 def opencode_plugin(daten: dict, installpfad: str, python: str) -> str:
     """index.js des Plugins: die Vorlage mit Python, Adapter, Werkzeugen der Hook-Regeln und Frist."""
     stand = {"python": python, "adapter": f"{installpfad.rstrip('/')}/opencode.py",
-             "werkzeuge": sorted({OPENCODE_WERKZEUGE[w] for w in _hook_werkzeuge(daten)}),
+             "werkzeuge": sorted({OPENCODE_WERKZEUGE[w] for w in _hook_werkzeuge(daten) if w in OPENCODE_WERKZEUGE}),
              "frist_ms": OPENCODE_FRIST_MS}
     vorlage = (HOOK_QUELLE / "opencode_plugin.js").read_text(encoding="utf-8")
     return f"// {KOPF}\n" + vorlage.replace("__STAND__", json.dumps(stand, ensure_ascii=False), 1)
@@ -360,7 +393,7 @@ def regeltext(daten: dict, gateway: str | None = None, streng: bool = False,
         if r["durchsetzung"] == "regel":
             zeilen += [f"- Warum nur Regel: {r['warum'].strip()}", "", r["text"].strip()]
         elif r["durchsetzung"] == "hook":
-            zeilen += ["", r["meldung"].strip()]
+            zeilen += [f"- Grenze: {kern.PRUEFUNGEN[r['pruefung']]['grenze']}", "", r["meldung"].strip()]
         elif r["durchsetzung"] == "gateway":
             k = next(k for k in daten["schutzklassen"] if k["id"] == r["schutzklasse"])
             zeilen += [f"- Schutzklasse: {k['titel']} (`{k['id']}`)", ""] + _gateway_text(k, r, daten)

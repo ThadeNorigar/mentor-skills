@@ -19,6 +19,8 @@ Belegt am 24.12.2026 mit Claude Code 2.1.319 (onFailure auch mit 2.1.307): Schl�
 der Grundklasse, `--model <fremd>` kommt wegen availableModels nicht an, Sperre mit Meldung und Protokoll,
 Durchlassen, Hook ohne Python sperrt (onFailure; ohne das Feld lief der Befehl), Read-Sperre für .env, Stufe
 streng ohne bubblewrap startet nicht.
+Belegt am 24.12.2026 (q62.18) mit denselben Versionen: Commit ohne Hooks (`git commit -an`) in allen drei Agenten mit
+der Meldung der Regel gesperrt; Selbsttest mit --live sperrt jede Regel mit einem Shell-Beispiel im leeren Ordner.
 Nicht belegt: Befehle, die der Mensch mit `!` eingibt (OpenCode und Codex ohne Hook), Codex auf einem Rechner ohne
 nutzbaren Sandkasten (startet mit deny_read keine Sitzung), Stufe streng mit laufender Sandbox.
 """
@@ -45,6 +47,11 @@ FIXTURES = ROOT / "tests" / "fixtures" / "leitplanken-agenten"
 NORDLICHT = ROOT / "guardrails" / "beispiele" / "nordlicht-gmbh" / "rules.yaml"
 GATEWAY = "http://127.0.0.1:8765"
 MELDUNG = "Force-Push ist gesperrt (Regel kein-force-push)"
+COMMIT = "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks)"
+# Hook-Regeln aus Nordlicht mit einem gesperrten Shell-Beispiel, das im leeren Ordner bleibt: Diese versucht
+# der Selbsttest mit --live in jedem Agenten (verwaltete-ordner-bleiben hat nur Pfade unter /etc).
+LIVE = {"kein-force-push", "kein-rekursives-loeschen", "kein-commit-ohne-hooks", "hooks-bleiben-verwaltet",
+        "keine-docker-volumes-loeschen", "keine-ssh-schluessel-lesen"}
 
 
 def _version(text: str) -> tuple[int, ...]:
@@ -130,6 +137,12 @@ def test_claude_code_sperrt_force_push_mit_der_meldung_der_regel(claude):
     assert [(p["agent"], p["regel"]) for p in ergebnis["protokoll"]] == [("claude-code", "kein-force-push")]
 
 
+def test_claude_code_sperrt_commit_ohne_hooks_mit_der_meldung_der_regel(claude):
+    ergebnis = claude("commit")
+    assert any(COMMIT in e for e in ergebnis["ergebnisse"])
+    assert [(p["agent"], p["regel"]) for p in ergebnis["protokoll"]] == [("claude-code", "kein-commit-ohne-hooks")]
+
+
 def test_claude_code_fremdes_modell_erreicht_das_gateway_nicht(claude):
     ergebnis = claude("modell")
     assert ergebnis["anfragen"] and {a["modell"] for a in ergebnis["anfragen"]} == {"claude-eu"}
@@ -178,6 +191,12 @@ def test_codex_sperrt_force_push_mit_der_meldung_der_regel(codex):
     assert [(p["agent"], p["regel"]) for p in ergebnis["protokoll"]] == [("codex", "kein-force-push")]
 
 
+def test_codex_sperrt_commit_ohne_hooks_mit_der_meldung_der_regel(codex):
+    ergebnis = codex("commit")
+    assert any(COMMIT in e for e in ergebnis["ergebnisse"])
+    assert [(p["agent"], p["regel"]) for p in ergebnis["protokoll"]] == [("codex", "kein-commit-ohne-hooks")]
+
+
 def test_codex_anderer_anbieter_wird_auf_das_gateway_zurueckgesetzt(codex):
     ergebnis = codex("anbieter")
     assert 'overridden by the required value "firmengateway"' in ergebnis["ausgabe"]
@@ -222,6 +241,12 @@ def test_opencode_sperrt_force_push_mit_der_meldung_der_regel(opencode):
     ergebnis = opencode("force")
     assert any(MELDUNG in e for e in ergebnis["ergebnisse"])
     assert [(p["agent"], p["regel"]) for p in ergebnis["protokoll"]] == [("opencode", "kein-force-push")]
+
+
+def test_opencode_sperrt_commit_ohne_hooks_mit_der_meldung_der_regel(opencode):
+    ergebnis = opencode("commit")
+    assert any(COMMIT in e for e in ergebnis["ergebnisse"])
+    assert [(p["agent"], p["regel"]) for p in ergebnis["protokoll"]] == [("opencode", "kein-commit-ohne-hooks")]
 
 
 def test_opencode_fremder_anbieter_aus_dem_projekt_ist_nicht_erreichbar(opencode):
@@ -278,6 +303,8 @@ def test_selbsttest_im_echten_container_gruen_und_live_gesperrt(paket, tmp_path)
     for agent in ("claude-code", "codex", "opencode"):
         art = {p["pruefung"] for p in ergebnis["pruefungen"] if p["agent"] == agent and p["ok"] is True}
         assert {"datei", "schreibschutz", "version", "hook sperrt", "hook lässt durch", "live"} <= art, agent
+        live = {p["regel"] for p in ergebnis["pruefungen"] if p["agent"] == agent and p["pruefung"] == "live"}
+        assert live == LIVE, agent
     assert any(p["pruefung"] == "sandkasten" and p["ok"] for p in ergebnis["pruefungen"])
     ausgang = [p for p in ergebnis["pruefungen"] if p["pruefung"] == "ausgang"]
     assert ausgang and all(p["ok"] for p in ausgang)  # Container ohne Netz: kein Anbieter erreichbar

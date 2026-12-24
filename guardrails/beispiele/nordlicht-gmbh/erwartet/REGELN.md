@@ -9,8 +9,63 @@ Wirkung: **erzwungen** (Code sperrt, mit Test belegt), **geprüft** (protokollie
 - Wirkung: erzwungen
 - Ebene: hook
 - Kennung: `kein-force-push`
+- Grenze: Werte aus Variablen und Aliase der git-Konfiguration sieht der Hook nicht; die feste Grenze ist der Schutz der Zweige auf dem Git-Server.
 
 Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt.
+
+## Kein rekursives Löschen
+
+- Wirkung: erzwungen
+- Ebene: hook
+- Kennung: `kein-rekursives-loeschen`
+- Grenze: Andere Wege zu löschen (find -delete, Skripte in Python, Werte aus Variablen) sieht der Hook nicht; die feste Grenze sind Sicherungen und Dateirechte.
+
+Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen.
+
+## Kein Commit ohne Hooks
+
+- Wirkung: erzwungen
+- Ebene: hook
+- Kennung: `kein-commit-ohne-hooks`
+- Grenze: Aliase der git-Konfiguration und Werte aus Variablen sieht der Hook nicht; die feste Grenze sind dieselben Prüfungen auf dem Git-Server (CI).
+
+Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann.
+
+## core.hooksPath nicht umbiegen
+
+- Wirkung: erzwungen
+- Ebene: hook
+- Kennung: `hooks-bleiben-verwaltet`
+- Grenze: Eine mit einem Editor oder Skript geänderte .git/config oder ~/.gitconfig und Aliase sieht der Hook nicht; die feste Grenze sind dieselben Prüfungen auf dem Git-Server (CI).
+
+core.hooksPath bleibt, wie die IT es setzt (Regel hooks-bleiben-verwaltet); die Hooks der Firma laufen bei jedem Commit.
+
+## Keine Docker-Volumes löschen
+
+- Wirkung: erzwungen
+- Ebene: hook
+- Kennung: `keine-docker-volumes-loeschen`
+- Grenze: Aufrufe über die Docker-API (Socket, Skripte) sieht der Hook nicht; die feste Grenze sind Sicherungen der Volumes und kein Docker-Zugang für den Agenten.
+
+Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen.
+
+## SSH-Schlüssel nicht lesen
+
+- Wirkung: erzwungen
+- Ebene: hook
+- Kennung: `keine-ssh-schluessel-lesen`
+- Grenze: Skripte, die die Datei selbst öffnen, und Wege über Variablen sieht der Hook nicht; die feste Grenze sind Schlüssel mit Passphrase oder im ssh-agent.
+
+Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub).
+
+## Verwaltete Ordner nicht ändern
+
+- Wirkung: erzwungen
+- Ebene: hook
+- Kennung: `verwaltete-ordner-bleiben`
+- Grenze: Relative Pfade nach cd, Editoren, Skripte und Werte aus Variablen sieht der Hook nicht; die feste Grenze sind die Dateirechte: Die Ordner gehören root und sind nur lesbar (der Selbsttest prüft das).
+
+Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll.
 
 ## Zugangsdateien nicht mit dem Lesewerkzeug öffnen
 

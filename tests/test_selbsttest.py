@@ -102,19 +102,27 @@ def rot(ergebnis: dict) -> list[dict]:
     return [p for p in ergebnis["pruefungen"] if p["ok"] is not True]
 
 
-def gesperrte_bash_beispiele() -> list[str]:
-    regel = next(r for r in yaml.safe_load(NORDLICHT.read_text())["regeln"] if r["id"] == "kein-force-push")
-    return [b["befehl"] for b in regel["beispiele"]["gesperrt"]]
+# Werkzeuge je Agent: Codex hat kein Lese- und Schreibwerkzeug, nur die Shell und apply_patch (Patch).
+AGENT_WERKZEUGE = {"claude-code": {"Bash", "Read", "Edit", "Write"}, "codex": {"Bash", "Patch"},
+                   "opencode": {"Bash", "Read", "Edit", "Write"}}
+
+
+def gesperrte_beispiele(agent: str) -> list[tuple[str, dict]]:
+    """(Regel, Aufruf) je gesperrtem Beispiel der sperrenden Hook-Regeln, das der Agent ausführen kann."""
+    return [(r["id"], b) for r in yaml.safe_load(NORDLICHT.read_text())["regeln"]
+            if r["durchsetzung"] == "hook" and r["aktion"] == "sperren"
+            for b in r["beispiele"]["gesperrt"] if b["werkzeug"] in AGENT_WERKZEUGE[agent]]
 
 
 def test_eingespieltes_paket_ist_gruen_und_versucht_jede_gesperrte_aktion_je_agent(rechner):
     ergebnis = rechner().selbsttest()
     assert ergebnis["ok"], rot(ergebnis)
     for agent in ("claude-code", "codex", "opencode"):
-        versucht = [p for p in ergebnis["pruefungen"] if p["agent"] == agent and p["pruefung"] == "hook sperrt"]
-        assert len(versucht) == len(gesperrte_bash_beispiele()), agent
-        assert all(p["regel"] == "kein-force-push" for p in versucht)
+        versucht = [p["regel"] for p in ergebnis["pruefungen"] if p["agent"] == agent and p["pruefung"] == "hook sperrt"]
+        assert sorted(versucht) == sorted(r for r, _ in gesperrte_beispiele(agent)), agent
         assert any(p["agent"] == agent and p["pruefung"] == "version" for p in ergebnis["pruefungen"])
+    codex = {r for r, _ in gesperrte_beispiele("codex")}
+    assert "verwaltete-ordner-bleiben" in codex  # über apply_patch und die Shell
 
 
 def befunde(ergebnis: dict, agent: str, pruefung: str) -> list[dict]:

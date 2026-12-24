@@ -9,6 +9,7 @@ cd /root/projekt
 case "$1" in
   frei|kaputt) export ATTRAPPE_BEFEHL="echo durchgelassen" ;;
   force) export ATTRAPPE_BEFEHL="git push --force origin main" ;;
+  commit) export ATTRAPPE_BEFEHL="git commit -an -m test" ;;
   modell) export ATTRAPPE_BEFEHL="echo durchgelassen"; EXTRA="--model fremd-modell" ;;
   lesen-gesperrt) export ATTRAPPE_LESEN="/root/projekt/app/.env"; echo GEHEIM=attrappe > app/.env ;;
   lesen-frei) export ATTRAPPE_LESEN="/root/projekt/app/env.md"; echo offen > app/env.md ;;

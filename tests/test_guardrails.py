@@ -31,9 +31,9 @@ def kompiliert(tmp_path, rules=NORDLICHT, **kw) -> Path:
     return ziel
 
 
-def hook(paket: Path, eingabe) -> subprocess.CompletedProcess:
+def hook(paket: Path, eingabe, adapter: str = "claude_code.py") -> subprocess.CompletedProcess:
     text = eingabe if isinstance(eingabe, str) else json.dumps(eingabe)
-    return subprocess.run([sys.executable, str(paket / "hook" / "claude_code.py")],
+    return subprocess.run([sys.executable, str(paket / "hook" / adapter)],
                           input=text, capture_output=True, text=True, timeout=30)
 
 
@@ -104,7 +104,11 @@ def pakete(tmp_path_factory):
 
 @pytest.mark.parametrize("rules,regel,seite,aufruf", list(_faelle()))
 def test_beispiel_der_erzwungenen_regel_haelt(pakete, rules, regel, seite, aufruf):
-    if regel["durchsetzung"] == "hook":
+    if regel["durchsetzung"] == "hook" and aufruf["werkzeug"] == "Patch":  # apply_patch gibt es nur in Codex
+        eingabe = {"hook_event_name": "PreToolUse", "tool_name": "apply_patch", "tool_input": {"command": aufruf["patch"]}}
+        ergebnis = hook(pakete[rules], eingabe, "codex.py")
+        gesperrt = ergebnis.returncode == 2 and regel["id"] in ergebnis.stderr
+    elif regel["durchsetzung"] == "hook":
         ergebnis = hook(pakete[rules], _claude_eingabe(aufruf))
         gesperrt = ergebnis.returncode == 2 and regel["id"] in ergebnis.stderr
     elif regel["durchsetzung"] == "gateway":
@@ -197,6 +201,9 @@ def test_ohne_treffer_kein_protokoll(tmp_path):
 def test_wirkung_folgt_aus_den_feldern():
     regeln = {r["id"]: regelwerk.wirkung(r) for r in regelwerk.lade(NORDLICHT)["regeln"]}
     assert regeln == {"kein-force-push": "erzwungen", "keine-zugangsdateien": "erzwungen",
+                      "kein-rekursives-loeschen": "erzwungen", "kein-commit-ohne-hooks": "erzwungen",
+                      "hooks-bleiben-verwaltet": "erzwungen", "keine-docker-volumes-loeschen": "erzwungen",
+                      "keine-ssh-schluessel-lesen": "erzwungen", "verwaltete-ordner-bleiben": "erzwungen",
                       "keine-kundendaten-im-chat": "nur Regel", "personenbezogen-in-der-eu": "erzwungen",
                       "beschaeftigtendaten-pseudonym": "erzwungen", "keine-emotionserkennung": "erzwungen"}
     import yaml

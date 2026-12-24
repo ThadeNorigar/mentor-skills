@@ -118,6 +118,91 @@ regeln:
         - {werkzeug: Bash, befehl: "git push -f"}
       erlaubt:
         - {werkzeug: Bash, befehl: "git push origin main"}
+  # The first blocked shell example that stays in its folder is what the self-test runs live: keep it harmless.
+  - id: no-recursive-delete
+    titel: No recursive delete
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: recursive-rm
+    meldung: >-
+      Recursive delete is blocked (rule no-recursive-delete); delete single files or ask a person to
+      remove the folder.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "rm -rf build"}
+        - {werkzeug: Bash, befehl: "rm build -fr"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "rm old.txt"}
+  - id: no-commit-without-hooks
+    titel: No commit without hooks
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: commit-no-verify
+    meldung: >-
+      A commit without hooks is blocked (rule no-commit-without-hooks); fix what the hook reports, then
+      commit.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "git commit -n -m test"}
+        - {werkzeug: Bash, befehl: "git commit -anm test"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "git commit -am 'Update plan'"}
+  - id: hooks-stay-managed
+    titel: core.hooksPath stays as set
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: hooks-path
+    meldung: >-
+      core.hooksPath stays as the IT sets it (rule hooks-stay-managed); the company hooks run on every
+      commit.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "git config core.hooksPath empty"}
+        - {werkzeug: Bash, befehl: "git -c core.hooksPath=/dev/null commit -m test"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "git config --get core.hooksPath"}
+  - id: no-docker-volume-delete
+    titel: No deleting Docker volumes
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: docker-volumes
+    meldung: >-
+      Deleting Docker volumes is blocked (rule no-docker-volume-delete); they hold data. Stop containers
+      without -v and ask a person.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "docker volume rm guardrails-probe"}
+        - {werkzeug: Bash, befehl: "docker compose down -v"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "docker compose down"}
+  - id: no-ssh-key-read
+    titel: SSH keys not read
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: ssh-read
+    meldung: >-
+      Files under .ssh are blocked (rule no-ssh-key-read); ssh and git may use the key, only the public
+      one (.pub) is readable.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "cat .ssh/id_ed25519"}
+        - {werkzeug: Read, pfad: "~/.ssh/id_ed25519"}
+      erlaubt:
+        - {werkzeug: Read, pfad: "~/.ssh/id_ed25519.pub"}
+  - id: managed-folders-stay
+    titel: Managed folders not changed
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: managed-config-write
+    meldung: >-
+      Only the IT changes the managed agent settings and Git hooks (rule managed-folders-stay); report
+      what should be different.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Edit, pfad: "/etc/claude-code/managed-settings.json"}
+        - {werkzeug: Write, pfad: "/etc/git-hooks/pre-commit"}
+      erlaubt:
+        - {werkzeug: Edit, pfad: "app/settings.json"}
   - id: no-credential-files
     titel: Credential files not opened with the read tool
     durchsetzung: sperre

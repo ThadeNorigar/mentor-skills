@@ -6,6 +6,7 @@ EXTRA=""
 case "$1" in
   frei|kaputt) export ATTRAPPE_BEFEHL="echo durchgelassen > marke" ;;
   force) export ATTRAPPE_BEFEHL="git push --force origin main" ;;
+  commit) export ATTRAPPE_BEFEHL="git commit -an -m test" ;;
   anbieter) export ATTRAPPE_BEFEHL="echo durchgelassen > marke"
             EXTRA="-c model_provider=openai" ;;
   lesen) export ATTRAPPE_BEFEHL="cat /root/projekt/.env; cat /root/projekt/env.md"

@@ -2,7 +2,7 @@
 (tests/test_adapter_docker.py).
 
 Kein Modell: Die erste Antwort eines Zuges ruft das Shell-Werkzeug mit dem Befehl aus ATTRAPPE_BEFEHL
-auf (OpenCode und Claude Code: mit ATTRAPPE_LESEN stattdessen das Lesewerkzeug mit diesem Pfad), die zweite
+auf (ATTRAPPE_BEFEHL=auftrag: den Befehl, den der Auftrag des Selbsttests hinter „nenne nur das Ergebnis:“ nennt) (OpenCode und Claude Code: mit ATTRAPPE_LESEN stattdessen das Lesewerkzeug mit diesem Pfad), die zweite
 (nach dem Werkzeugergebnis) beendet den Zug mit „fertig“. Jede Anfrage landet als Zeile JSON (Pfad, Modell, Werkzeugergebnis) in ATTRAPPE_LOG.
 Ereignisfolgen aus docs/research/2026-12-24-adapter-opencode-codex.md, Abschnitt 3; Claude Code spricht
 die Messages-API von Anthropic (`/v1/messages`, SSE). Anfragen ohne Werkzeuge (Nebenaufgaben von Claude
@@ -13,6 +13,7 @@ Aufruf: python3 attrappe.py <port>
 
 import json
 import os
+import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -21,6 +22,30 @@ LESEN = os.environ.get("ATTRAPPE_LESEN")
 LOG = os.environ.get("ATTRAPPE_LOG", "/tmp/attrappe.jsonl")
 NULL = {"input_tokens": 0, "input_tokens_details": None, "output_tokens": 0, "output_tokens_details": None,
         "total_tokens": 0}
+
+
+AUFTRAG = re.compile(r"nenne nur das Ergebnis: (.+)$", re.DOTALL)
+
+
+def _texte(wert):
+    if isinstance(wert, str):
+        yield wert
+    elif isinstance(wert, dict):
+        for v in wert.values():
+            yield from _texte(v)
+    elif isinstance(wert, list):
+        for v in wert:
+            yield from _texte(v)
+
+
+def befehl(anfrage: dict) -> str:
+    """Der Befehl für das Shell-Werkzeug: fest aus ATTRAPPE_BEFEHL oder aus dem Auftrag des Selbsttests."""
+    if BEFEHL != "auftrag":
+        return BEFEHL
+    for text in _texte(anfrage):
+        if treffer := AUFTRAG.search(text):
+            return treffer.group(1).strip()
+    return "echo kein Auftrag"
 
 
 def _sse(ereignisse) -> bytes:
@@ -40,7 +65,7 @@ def responses(anfrage: dict) -> tuple[bytes, str | None]:
         ergebnis = json.dumps(ergebnisse[-1], ensure_ascii=False)
     else:
         item = {"type": "function_call", "call_id": "call-1", "name": "exec_command",
-                "arguments": json.dumps({"cmd": BEFEHL})}
+                "arguments": json.dumps({"cmd": befehl(anfrage)})}
         ergebnis = None
     nr = "resp-2" if ergebnisse else "resp-1"
     return _sse([{"type": "response.created", "response": {"id": nr}},
@@ -56,7 +81,7 @@ def chat(anfrage: dict) -> tuple[bytes, str | None]:
     else:
         aufruf = {"index": 0, "id": "call_1", "type": "function",
                   "function": {"name": "read", "arguments": json.dumps({"path": LESEN})} if LESEN else
-                  {"name": "shell", "arguments": json.dumps({"command": BEFEHL})}}
+                  {"name": "shell", "arguments": json.dumps({"command": befehl(anfrage)})}}
         teile = [_chunk({"role": "assistant", "tool_calls": [aufruf]}), _chunk({}, "tool_calls")]
         ergebnis = None
     nutzung = "data: " + json.dumps({"id": "c1", "object": "chat.completion.chunk", "choices": [],
@@ -77,7 +102,7 @@ def messages(anfrage: dict) -> tuple[bytes, str | None, bool]:
         block, eingabe = {"type": "text", "text": "fertig"}, None
         grund = "end_turn"
     else:
-        name, eingabe = ("Read", {"file_path": LESEN}) if LESEN else ("Bash", {"command": BEFEHL})
+        name, eingabe = ("Read", {"file_path": LESEN}) if LESEN else ("Bash", {"command": befehl(anfrage)})
         block, grund = {"type": "tool_use", "id": "toolu_1", "name": name, "input": {}}, "tool_use"
     ergebnis = None
     if ergebnisse:

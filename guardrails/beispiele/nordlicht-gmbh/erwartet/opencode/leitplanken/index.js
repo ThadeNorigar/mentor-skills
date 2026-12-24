@@ -10,7 +10,7 @@
 // Aufruf scheitern und gibt dem Modell die Meldung.
 import { spawn } from "node:child_process"
 
-const STAND = {"python": "python3", "adapter": "/etc/claude-code/mentor-skills-guardrails/opencode.py", "werkzeuge": ["shell"], "frist_ms": 10000}
+const STAND = {"python": "python3", "adapter": "/etc/claude-code/mentor-skills-guardrails/opencode.py", "werkzeuge": ["edit", "read", "shell", "write"], "frist_ms": 10000}
 
 function frage(eingabe) {
   return new Promise((ok, sperre) => {

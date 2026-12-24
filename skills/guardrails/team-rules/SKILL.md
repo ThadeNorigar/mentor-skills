@@ -71,7 +71,8 @@ and confirms or corrects.
    which actions need an approval, such as a production deploy. Each rule goes onto the strongest
    layer that carries it: `gateway`, then `sperre`, then `hook` (only a check in `hook_checks` of the
    script output), last `regel` with a `warum` that says why no stronger layer reaches it. Keep the
-   template's rules for force push, credential files and chat apps unless the leader cuts one.
+   template's rules for force push, recursive delete, commit without hooks, `core.hooksPath`, Docker
+   volumes, SSH keys, managed folders, credential files and chat apps unless the leader cuts one.
    Done when every ban and approval the leader named sits on a layer, and every `regel` has its
    `warum`.
 6. **Write** `guardrails/rules.yaml` from the template with the answers. Every gateway class

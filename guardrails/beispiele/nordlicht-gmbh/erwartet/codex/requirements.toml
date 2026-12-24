@@ -22,7 +22,7 @@ model = "claude-eu"
 hooks = true
 
 [[hooks.PreToolUse]]
-matcher = "Bash"
+matcher = "Bash|apply_patch"
 
 [[hooks.PreToolUse.hooks]]
 type = "command"
@@ -34,6 +34,12 @@ onFailure = "block"
 [rules]
 prefix_rules = [
   { pattern = [{ token = "git" }, { token = "push" }, { any_of = ["--force", "--force-with-lease", "--force-if-includes", "--mirror", "-f"] }], decision = "forbidden", justification = "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt." },
+  { pattern = [{ token = "rm" }, { any_of = ["-r", "-R", "-rf", "-fr", "-Rf", "-fR", "-rF", "-Fr", "--recursive"] }], decision = "forbidden", justification = "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen." },
+  { pattern = [{ token = "git" }, { token = "commit" }, { any_of = ["-n", "--no-verify", "-an", "-na", "-anm", "-qn", "-vn", "-sn"] }], decision = "forbidden", justification = "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet, und committe dann." },
+  { pattern = [{ token = "docker" }, { token = "volume" }, { any_of = ["rm", "remove", "prune"] }], decision = "forbidden", justification = "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen." },
+  { pattern = [{ token = "docker" }, { token = "compose" }, { token = "down" }, { any_of = ["-v", "--volumes"] }], decision = "forbidden", justification = "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen." },
+  { pattern = [{ token = "docker-compose" }, { token = "down" }, { any_of = ["-v", "--volumes"] }], decision = "forbidden", justification = "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen." },
+  { pattern = [{ token = "docker" }, { token = "system" }, { token = "prune" }, { token = "--volumes" }], decision = "forbidden", justification = "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen." },
 ]
 
 [permissions.filesystem]

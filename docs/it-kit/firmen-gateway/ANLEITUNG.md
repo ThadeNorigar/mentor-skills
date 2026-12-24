@@ -168,7 +168,9 @@ Ab dann prüft gitleaks jeden Commit. Fehlt gitleaks, sperrt der Hook den Commit
 durchzulassen. Der eigene `pre-commit`-Hook eines Repos (`.git/hooks/pre-commit`) läuft danach
 weiter, auch aus einem Worktree. Andere Hooks des Repos (`commit-msg`, `pre-push`) laufen mit dem
 systemweiten Ordner nicht mehr; wer sie braucht, legt sie zusätzlich nach `/etc/git-hooks/`. Ein
-Repo kann `core.hooksPath` lokal überschreiben; das kann ein Mensch und ein Agent mit Shell.
+Repo kann `core.hooksPath` lokal überschreiben; das kann ein Mensch. Einen Agenten hält davon die
+Hook-Prüfung `hooks-path` des Regelpakets ab, den Commit ohne Hooks (`-n`, `--no-verify`) die Prüfung
+`commit-no-verify` (Vorlage in team-rules); eine von Hand geänderte `.git/config` sieht sie nicht.
 
 `git/.pre-commit-config.yaml` ist der zweite Weg, für Rechner ohne systemweiten Hook und für die
 CI (`pre-commit run --all-files`). Beide zusammen auf einem Rechner gehen nicht: `pre-commit
