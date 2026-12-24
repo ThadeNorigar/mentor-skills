@@ -122,13 +122,16 @@ def test_reply_gets_the_warning_line_but_no_nothing_line():
 # --- Sperre über privacy (mentor-skills-qnb.25, vorher eigene Kopie aus qnb.12) ----------------
 
 
+FALLBACK_LINES = re.search(r"<!-- fallback:privacy -->\n```\n(.*?)```",
+                           (ROOT / "docs/agents/fallback-rules.md").read_text(encoding="utf-8"), re.S).group(1).splitlines()
+
+
 def test_mail_has_no_own_check_of_the_data_kind():
     """Final: das Alte ist abgebaut. Die Datenart prüft nur noch privacy, kein Wort davon in /mail."""
     for f in sorted((ROOT / "skills/base/mail").rglob("*.md")):
         text = f.read_text(encoding="utf-8")
-        # gemeinsamer Block aus docs/agents/fallback-rules.md, seit qnb.29 mit der Zeile zu classified davor
-        text = re.sub(r"(?:Plan note in setup/preferences\.md with data_kind: classified, whether or not[^\n]*\n)?"
-                      r"Privacy fallback \(.*?(?=\n\n|\Z)", "", text, flags=re.S)
+        for line in FALLBACK_LINES:  # gemeinsamer Block aus docs/agents/fallback-rules.md, wörtlich
+            text = text.replace(line, "")
         for word in ("data_kind", "decision_on_site", "sensitive", "classified"):
             assert word not in text, f"{f.relative_to(ROOT)}: {word}"
 

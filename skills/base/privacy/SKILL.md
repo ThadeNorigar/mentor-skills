@@ -50,8 +50,8 @@ read (`mail` before a new mail) also calls you; for it only this check applies, 
   for the rest of the session: no file, no transcript, no mail read, no minutes, no memo, no history
   entry, no new mail, no text to copy in the reply. Say in at most two sentences that no AI access from the list is suitable for
   such data and that the user's IT decides what may be used. Then end. The same block holds at
-  `store` and `share`, and every skill carries it in its own text, so a skill with nothing to read
-  stops too. If `ai-access` changes the plan note in this session, the new note applies from then
+  `store` and `share`, and every skill that calls you carries it in its own text, so it stops even
+  with nothing to read. If `ai-access` changes the plan note in this session, the new note applies from then
   on: read it again at the next handover.
 - **`data_kind: sensitive`** (health or social data, or a professional secret) with
   `decision_on_site` not `yes`: a caller with nothing to read goes on, and you say nothing. Every

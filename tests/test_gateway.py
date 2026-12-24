@@ -517,6 +517,14 @@ VERWEISE = [
     ("aresponses", {"type": "input_file", "file_url": "https://scan.example/a.pdf"}),
     ("aresponses", {"type": "input_file", "file_id": "file-abc123"}),
     ("aresponses", {"type": "input_file", "file_data": "JVBERi0xLjQ=", "filename": "a.pdf"}),
+    # Review qnb.29: Bildschirmfoto eines Computer-Calls, gespeicherte Einträge und Ton beim Anbieter,
+    # Datei per URI, Bild in einem verschachtelten Werkzeugergebnis
+    ("aresponses", {"type": "computer_call_output", "call_id": "c1",
+                    "output": {"type": "computer_screenshot", "image_url": "https://scan.example/s.png"}}),
+    ("aresponses", {"type": "item_reference", "id": "msg_abc123"}),
+    ("acompletion", {"type": "file", "file": {"file_uri": "gs://ablage/a.pdf"}}),
+    ("anthropic_messages", {"type": "tool_result", "tool_use_id": "t1", "content": [
+        {"type": "image", "source": {"type": "url", "url": "https://scan.example/a.png"}}]}),
 ]
 
 
@@ -575,4 +583,32 @@ def test_werkzeugschema_mit_eigenschaft_file_id_geht_weiter(paket):
     data = anthropic("Hallo")
     data["tools"] = [{"name": "ablage", "description": "Legt ab", "input_schema": {
         "type": "object", "properties": {"file_id": {"type": "string"}, "file_url": {"type": "string"}}}}]
+    assert vor(kette, data)["model"] == "modell-us"
+
+
+
+@pytest.mark.parametrize("call_type,data", [
+    ("anthropic_messages", {**anthropic("Fass zusammen"), "container": "container_011abc"}),
+    ("aresponses", {"model": "modell-us", "input": "Fass zusammen",
+                    "tools": [{"type": "code_interpreter", "container": "cntr_abc123"}]}),
+    ("aresponses", {"model": "modell-us", "input": "Fass zusammen", "prompt": {"id": "pmpt_abc", "version": "2"}}),
+    ("acompletion", {"model": "modell-us", "messages": [
+        {"role": "user", "content": "Weiter"}, {"role": "assistant", "audio": {"id": "audio_abc123"}}]}),
+])
+def test_gespeicherter_inhalt_beim_anbieter_wird_verweigert(paket, call_type, data):
+    """Container, gespeicherter Prompt und Ton beim Anbieter: Die Kette sieht den Inhalt nicht."""
+    _, kette = lade_kette(paket)
+    assert "Dateien" in verweigert(kette, data, call_type=call_type)
+
+
+def test_werkzeugschema_mit_parametern_type_und_source_geht_weiter(paket):
+    """Review qnb.29: Ein Parameter `type` (Wert: Schema) warf TypeError, `source` galt als Datei."""
+    _, kette = lade_kette(paket)
+    data = anthropic("Hallo")
+    data["tools"] = [{"name": "suche", "description": "Sucht", "input_schema": {
+        "type": "object", "properties": {"type": {"type": "string"}, "source": {"type": "string"},
+                                         "image_url": {"type": "string"}, "audio": {"type": "object"}}}}]
+    data["messages"].append({"role": "assistant", "content": [
+        {"type": "tool_use", "id": "t1", "name": "suche", "input": {"source": {"type": "git", "ref": "main"},
+                                                                   "container": "nginx"}}]})
     assert vor(kette, data)["model"] == "modell-us"

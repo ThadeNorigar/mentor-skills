@@ -45,13 +45,14 @@ WEGE = {*ANTHROPIC, "completion", "acompletion", "text_completion",
 INTERN = {"litellm_call_id", "litellm_logging_obj", "litellm_metadata", "metadata", "proxy_server_request",
           "secret_fields", "model"}
 DATEI = re.compile(r"^data:[\w.+-]+/[\w.+-]+;base64,", re.IGNORECASE)
-# Dateien und Bilder, eingebettet oder als Verweis (Adresse, Datei-ID beim Anbieter): Den Inhalt
-# sieht die Kette nicht, also kann sie ihn nicht einordnen. Inhaltsteile nach Typ (Anthropic,
-# Chat Completions, Responses; `base64` ist der Typ einer eingebetteten Quelle), Felder, die auf
-# eine Datei zeigen, auch in Werkzeugen (Vektorspeicher, Container), und Quellen außer Text.
+# Dateien und Bilder, eingebettet oder als Verweis (Adresse, Datei-ID beim Anbieter), und Inhalt, den
+# der Anbieter gespeichert hält (Einträge, Container, Prompts, Ton): Den sieht die Kette nicht, also
+# kann sie ihn nicht einordnen. Inhaltsteile nach Typ (Anthropic, Chat Completions, Responses; `base64`
+# ist der Typ einer eingebetteten Quelle) und Felder, die mit einer Zeichenkette auf eine Datei zeigen,
+# auch in Werkzeugen (Vektorspeicher). Im Schema eines Werkzeugs tragen dieselben Namen ein Schema.
 DATEI_TEILE = {"base64", "image", "image_url", "input_image", "file", "input_file", "input_audio",
-               "container_upload"}
-DATEI_FELDER = {"file_id", "file_ids", "file_url", "file_data", "vector_store_ids"}
+               "container_upload", "computer_screenshot", "item_reference"}
+DATEI_FELDER = {"file_id", "file_ids", "file_url", "file_data", "file_uri", "image_url", "vector_store_ids"}
 LESBARE_QUELLEN = {"text", "content"}  # Dokument als Text oder als Textblöcke (die prüft texte weiter)
 # Verweise auf Verlauf beim Anbieter: Den sieht die Kette nicht, also kann sie ihn nicht einordnen.
 VERLAUF = ("previous_response_id", "conversation")
@@ -64,8 +65,9 @@ MELDUNG_WEG = "Dieser Weg zum Modell ist im Gateway nicht freigegeben (Leitplank
 MELDUNG_VERLAUF = ("Das Gateway braucht die ganze Unterhaltung in der Anfrage; ein Verweis auf "
                    "gespeicherten Verlauf (previous_response_id, conversation) ist gesperrt (Leitplanken).")
 MELDUNG_MODELL = "Das angefragte Modell ist im Gateway nicht eingetragen (Leitplanken); nimm ein eingetragenes."
-MELDUNG_DATEI = ("Dateien und Bilder, eingebettet oder als Verweis, kann das Gateway nicht einordnen, darum "
-                 "gehen sie nicht hinaus (Leitplanken); gib den Inhalt als Text mit.")
+MELDUNG_DATEI = ("Dateien und Bilder, eingebettet oder als Verweis, und beim Anbieter gespeicherte Inhalte kann "
+                 "das Gateway nicht einordnen, darum gehen sie nicht hinaus (Leitplanken); gib den Inhalt als "
+                 "Text mit.")
 MELDUNG_AUSWEICHEN = "Ausweichmodelle (fallbacks) in der Anfrage sind im Gateway gesperrt (Leitplanken)."
 NICHT_EINGETRAGEN = "nicht-eingetragen"  # steht im Protokoll statt des Namens, den der Client schickt
 
@@ -165,16 +167,21 @@ class Unlesbar(Exception):
 
 
 def _unlesbar(teil: dict) -> bool:
-    """Ein Inhaltsteil mit Datei oder Bild: nach seinem Typ, nach einem Feld, das auf eine Datei
-    zeigt, oder nach einer Quelle, die kein Text ist."""
-    if teil.get("type") in DATEI_TEILE:
+    """Ein Inhaltsteil mit Datei, Bild oder gespeichertem Inhalt beim Anbieter."""
+    typ = teil.get("type")
+    if not isinstance(typ, str):  # im Schema eines Werkzeugs ist `type` auch ein Parameter
+        typ = None
+    if typ in DATEI_TEILE:
         return True
-    # Ein Verweis trägt Adresse, ID oder Daten als Wert; im Schema eines Werkzeugs ist derselbe Name
-    # ein Parameter mit einem Schema als Wert.
     if any(isinstance(teil[f], str | list) for f in DATEI_FELDER & teil.keys()):
         return True
-    quelle = teil.get("source")
-    return isinstance(quelle, dict) and quelle.get("type") not in LESBARE_QUELLEN
+    if typ == "document":  # Quelle als Text oder Textblöcke lesbar, alles andere nicht
+        quelle = teil.get("source")
+        return not (isinstance(quelle, dict) and quelle.get("type") in LESBARE_QUELLEN)
+    if typ == "code_interpreter" and isinstance(teil.get("container"), str):
+        return True  # Container-ID: Dateien beim Anbieter
+    audio = teil.get("audio")
+    return isinstance(audio, dict) and "id" in audio  # Ton einer früheren Antwort, beim Anbieter
 
 
 def texte(wert):
@@ -207,6 +214,10 @@ def intern(data: dict, call_type: str) -> set[str]:
 
 
 def inhalt(data: dict, call_type: str) -> str:
+    """Der Text der Anfrage, den der Anbieter bekommt. Wirft Unlesbar bei Dateien, Bildern und Inhalt,
+    den der Anbieter gespeichert hält (auch ein Container oder Prompt oben in der Anfrage)."""
+    if isinstance(data.get("container"), str) or isinstance(data.get("prompt"), dict):
+        raise Unlesbar
     teile = [v for k, v in data.items() if k not in INTERN]
     metadata = data.get("metadata")
     if _metadata_vom_client(data, call_type):

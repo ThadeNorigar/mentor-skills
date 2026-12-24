@@ -124,7 +124,8 @@ Was die Datei festlegt:
   gelten, steht er hier; ohne den Eintrag liefe kein Hook. Fehlt der Ordner, sperrt der Hook jeden
   Shell-Befehl: Das Regelpaket gehört darum mit auf den Rechner.
 - **Sperrliste** (`permissions.deny`): rekursives Löschen, Force-Push (auch mit `+` vor dem
-  Zweig), Commit ohne Hooks (auch mit `-n` in kombinierten Kurzoptionen wie `-an`), Umbiegen des Hook-Ordners, Löschen von Docker-Volumes, Lesen von
+  Zweig), Commit ohne Hooks (auch abgekürzt `--no-v` und `-n` hinter bis zu zwei
+  Kurzoptionen ohne Wert wie `-an`, `-avn`), Umbiegen des Hook-Ordners, Löschen von Docker-Volumes, Lesen von
   `.env`-Dateien (auch `.env.example`), SSH-Schlüsseln und der Schlüsseldatei, Aufruf des
   Schlüssel-Helfers durch den Agenten, Ändern der verwalteten Dateien (Linux und macOS; für
   Windows den Pfad in der Schreibweise der Doku von Claude Code ergänzen).

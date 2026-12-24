@@ -6,6 +6,7 @@ Quelle: docs/research/2026-12-22-it-kit-gateway.md.
 """
 
 import fnmatch
+import itertools
 import json
 import os
 import re
@@ -20,6 +21,11 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT / "docs" / "it-kit" / "firmen-gateway"
+sys.path.insert(0, str(ROOT))
+
+from guardrails import compiler  # noqa: E402
+from guardrails.hook import kern  # noqa: E402
+
 ANLEITUNG = KIT / "ANLEITUNG.md"
 HOOK = KIT / "git" / "pre-commit"
 
@@ -336,6 +342,19 @@ def test_sperrliste_trifft_gefaehrliche_varianten(befehl):
     assert _gesperrt(befehl), befehl
 
 
+# Kombinierte Kurzoptionen (Review qnb.29): `-n` hinter bis zu zwei Optionen ohne Wert, auch mit
+# angehängtem `m`, vorn oder hinten im Befehl; dazu abgekürzte Langformen von `--no-verify`.
+OHNE_WERT = "aqvse"
+KOMBINIERT = [f"git commit -{''.join(v)}n -m test" for k in (1, 2) for v in itertools.product(OHNE_WERT, repeat=k)]
+KOMBINIERT += ["git commit -avnm test", "git commit -m test -qan", "git commit --no-verif -m test",
+               "git commit -m test --no-v"]
+
+
+@pytest.mark.parametrize("befehl", KOMBINIERT)
+def test_sperrliste_trifft_kombinierte_kurzoptionen(befehl):
+    assert _gesperrt(befehl), befehl
+
+
 @pytest.mark.parametrize("befehl", HARMLOS)
 def test_sperrliste_laesst_alltaegliches_durch(befehl):
     assert not _gesperrt(befehl), befehl
@@ -464,9 +483,6 @@ def test_opencode_und_codex_aus_dem_regelpaket_statt_von_hand():
 def test_kit_datei_bindet_den_hook_der_leitplanken():
     """`allowManagedHooksOnly` ohne Hook schaltete jeden Hook ab, auch den der Leitplanken. Die
     Kit-Datei bindet ihn wie das Regelpaket (Befehl, Ort), für jedes Werkzeug, das der Kern prüft."""
-    sys.path.insert(0, str(ROOT))
-    from guardrails import compiler
-    from guardrails.hook import kern
     eintraege = _verwaltet()["hooks"]["PreToolUse"]
     befehl = f'python3 "{compiler.INSTALLPFAD}/claude_code.py"'
     gebunden = {w for e in eintraege if any(h["command"] == befehl for h in e["hooks"]) for w in e["matcher"].split("|")}
