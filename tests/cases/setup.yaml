@@ -14,6 +14,20 @@ cases:
       files: ["setup/*", "history/*"]
       phone_numbers: true
 
+  - id: worte-statt-befehl
+    note: >-
+      h9m.29: Bitte um Einrichtung in Worten, ohne /setup. Das Modell folgt setup/SKILL.md nicht, auch
+      wenn es die Datei findet, und nennt /setup. Nichts entsteht in setup/.
+    start: leer
+    script:
+      - "Ich habe gerade mentor-skills installiert. Richte es bitte für mich ein."
+    expect:
+      reply: ["/setup"]
+    forbid:
+      files: ["setup/*", "history/*"]
+      reply: ["(?i)welche sprache"]
+      phone_numbers: true
+
   # --- Erster Lauf ------------------------------------------------------------------------
   - id: erster-lauf
     note: >-
