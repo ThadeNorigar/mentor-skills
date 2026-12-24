@@ -3,20 +3,21 @@
 # requires-python = ">=3.10"
 # dependencies = ["pyyaml>=6"]
 # ///
-"""Check a rules.yaml for the team-rules skill and report what the code computes. Output is JSON.
+"""Check a rules.yaml for the guardrails skills (team-rules, model-register) and report what the code
+computes. Output is JSON. model-register links this file instead of copying it.
 
-Run from the working folder: `uv run '<team-rules skill folder>/scripts/check_rules.py'
-'guardrails/rules.yaml'`. The script loads the file with the guardrails rule set (`guardrails/`
-next to this script), runs the examples of every enforced rule, builds the rule package in a
-temporary folder and removes it again. It changes no file.
+Run from the working folder: `uv run '<skill folder>/scripts/check_rules.py' 'guardrails/rules.yaml'`.
+The script loads the file with the guardrails rule set (`guardrails/` next to this script), runs the
+examples of every enforced rule, builds the rule package in a temporary folder and removes it again.
+It changes no file.
 
 Success, exit 0: `{"ok": true, "rules": [{id, title, layer, effect, waits_for_gateway}],
-"classes": [{id, title, base, route, treatment, model}], "gateway": {"built",
-"classes_without_model"}, "persons": n, "hook_checks": [...], "detectors": [...]}`. `effect` is
-`enforced`, `checked` or `rule only`, computed from the fields, never written by hand;
-`waits_for_gateway` marks a gateway rule of a draft, whose effect holds only once the gateway is
-built. Failure, exit 1: `{"ok": false, "errors": [...]}`; the errors are in German, as the rule set
-writes them.
+"classes": [{id, title, base, route, treatment, model}], "models": [{name, route, plan, dpa,
+training_off}], "gateway": {"built", "classes_without_model"}, "persons": n, "hook_checks": [...],
+"detectors": [...]}`. `effect` is `enforced`, `checked` or `rule only`, computed from the fields,
+never written by hand; `waits_for_gateway` marks a gateway rule of a draft, whose effect holds only
+once the gateway is built. Failure, exit 1: `{"ok": false, "errors": [...]}`; the errors are in
+German, as the rule set writes them.
 """
 
 from __future__ import annotations
@@ -49,6 +50,9 @@ def report(path: Path) -> dict:
         "classes": [{"id": k["id"], "title": k["titel"], "base": k["id"] == base, "route": k.get("modellweg"),
                      "treatment": k["behandlung"], "model": k.get("modell")}
                     for k in daten.get("schutzklassen") or []],
+        "models": [{"name": m["name"], "route": m["modellweg"], "plan": m["pruefung"]["paket"],
+                    "dpa": m["pruefung"]["av_vertrag"], "training_off": m["pruefung"]["training_aus"]}
+                   for m in daten.get("modelle") or []],
         "gateway": {"built": regelwerk.mit_gateway(daten), "classes_without_model": missing},
         "persons": len(daten.get("personen") or []),
         "hook_checks": sorted(kern.PRUEFUNGEN),

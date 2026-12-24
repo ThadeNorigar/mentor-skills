@@ -97,6 +97,7 @@ cases:
           fields: {type: check-in, status: done}
         - glob: "guardrails/rules.yaml"
           rules: true         # der Compiler der Leitplanken nimmt die Datei an (regelwerk.pruefe, q62.9)
+          gateway: true       # jede Schutzklasse hat ihr Modell, der Compiler baut das Gateway (q62.10)
       mail:                   # nur mit Test-Postfach: Aufrufe, die bei der Attrappe ankamen
         - {action: draft, count: 1, to: "brandt", cc: "wolff", attachment: "\\.pdf$", via: "^path$"}
         - {action: listed, mailbox: "^info@"}   # Lesen: listed (Trefferliste), read (geöffnet), qnb.7

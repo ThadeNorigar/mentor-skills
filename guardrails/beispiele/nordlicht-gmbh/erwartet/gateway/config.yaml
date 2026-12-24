@@ -7,7 +7,13 @@ model_list:
 - model_name: mistral-large
   litellm_params:
     model: mistral/mistral-large-latest
+    api_base: https://api.eu.mistral.ai/v1
     api_key: os.environ/MISTRAL_API_KEY
+- model_name: ionos-llama
+  litellm_params:
+    model: openai/meta-llama/Llama-3.3-70B-Instruct
+    api_base: https://openai.inference.de-txl.ionos.com/v1
+    api_key: os.environ/IONOS_API_KEY
 litellm_settings:
   callbacks:
   - leitplanken.pruefkette

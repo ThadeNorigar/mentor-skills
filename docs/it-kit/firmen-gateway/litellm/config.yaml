@@ -6,6 +6,8 @@ model_list:
   - model_name: mistral-large
     litellm_params:
       model: mistral/mistral-large-latest
+      # Nur die EU-Adresse hält die Rechnung in der EU; ohne sie geht die Anfrage an api.mistral.ai.
+      api_base: https://api.eu.mistral.ai/v1
       api_key: os.environ/MISTRAL_API_KEY
 
   # Claude Code spricht hinter einem Gateway nur mit Claude-Modellen. Beispiel: Claude über

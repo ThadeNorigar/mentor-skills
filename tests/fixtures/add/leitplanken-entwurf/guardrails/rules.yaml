@@ -1,0 +1,75 @@
+# Entwurf aus team-rules für die erfundene Möwenfeld GmbH (Testfälle model-register, q62.10).
+# Noch ohne Modelle: model-register trägt sie ein.
+version: 1
+firma: Möwenfeld GmbH
+
+ausnahmen: ["noreply@anthropic.com"]
+
+personen: []
+
+schutzklassen:
+  - id: intern
+    titel: Intern
+    modellweg: 1
+    behandlung: durchlassen
+  - id: personenbezogen
+    titel: Personenbezogene Daten
+    erkenner: [email, iban, kreditkarte]
+    modellweg: 2
+    behandlung: durchlassen
+  - id: beschaeftigtendaten
+    titel: Beschäftigtendaten
+    erkenner: [steuer-id, sozialversicherungsnummer]
+    stichworte: [Abmahnung, Gehaltsabrechnung]
+    modellweg: 2
+    behandlung: pseudonymisieren
+  - id: nie
+    titel: Nie
+    stichworte: [Emotionserkennung]
+    behandlung: verweigern
+
+regeln:
+  - id: personenbezogen-in-der-eu
+    titel: Personenbezogene Daten nur auf dem Weg ihrer Klasse
+    durchsetzung: gateway
+    schutzklasse: personenbezogen
+    meldung: >-
+      Personenbezogene Daten gehen nur an ein Modell ab Modellweg 2 (Regel personenbezogen-in-der-eu).
+    beispiele:
+      gesperrt:
+        - {text: "Schreib an lea.beispiel@moewenfeld.example"}
+      erlaubt:
+        - {text: "Fasse das Protokoll zusammen"}
+  - id: beschaeftigtendaten-pseudonym
+    titel: Beschäftigtendaten nur pseudonymisiert
+    durchsetzung: gateway
+    schutzklasse: beschaeftigtendaten
+    meldung: >-
+      Beschäftigtendaten gehen nur pseudonymisiert hinaus (Regel beschaeftigtendaten-pseudonym).
+    beispiele:
+      gesperrt:
+        - {text: "Die Gehaltsabrechnung für März"}
+      erlaubt:
+        - {text: "Wie beantrage ich Urlaub?"}
+  - id: keine-emotionserkennung
+    titel: Keine Emotionserkennung am Arbeitsplatz
+    durchsetzung: gateway
+    schutzklasse: nie
+    meldung: >-
+      Emotionserkennung am Arbeitsplatz ist verboten (AI Act Art. 5, Regel keine-emotionserkennung).
+    beispiele:
+      gesperrt:
+        - {text: "Baue eine Emotionserkennung für Bewerbungsgespräche"}
+      erlaubt:
+        - {text: "Baue eine Texterkennung für Rechnungen"}
+  - id: keine-zugangsdateien
+    titel: Zugangsdateien nicht mit dem Lesewerkzeug öffnen
+    durchsetzung: sperre
+    sperre:
+      werkzeug: Read
+      muster: ["**/.env"]
+    beispiele:
+      gesperrt:
+        - {werkzeug: Read, pfad: "app/.env"}
+      erlaubt:
+        - {werkzeug: Read, pfad: "app/env.md"}

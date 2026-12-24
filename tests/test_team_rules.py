@@ -90,7 +90,9 @@ def test_ohne_modell_nennt_klassen_ohne_modell():
 
 def test_halb_eingetragen_ergibt_auch_kein_gateway(tmp_path):
     text = ENTWURF.replace("schutzklassen:", "modelle:\n  - name: eu\n    modellweg: 2\n"
-                           "    litellm: {model: mistral/mistral-large-latest}\nschutzklassen:")
+                           "    litellm: {model: mistral/mistral-large-latest, api_base: 'https://api.eu.mistral.ai/v1'}\n"
+                           "    pruefung: {paket: OpenCode + Mistral API (EU), region: EU, av_vertrag: bestätigt,"
+                           " training_aus: bestätigt, datum: 2026-12-24}\nschutzklassen:")
     text = text.replace("    behandlung: pseudonymisieren\n", "    behandlung: pseudonymisieren\n    modell: eu\n")
     compiler.kompiliere(datei(tmp_path, text), tmp_path / "paket")
     assert not (tmp_path / "paket" / "gateway").exists()

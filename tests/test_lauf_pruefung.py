@@ -748,3 +748,22 @@ def test_expected_rules_file_fails_with_the_errors_of_the_rule_set(tmp_path):
     checks = run_eval(c, transcript(init(), result()), files={"guardrails/rules.yaml": kaputt}, root=tmp_path)
     assert failed(checks) == ["file guardrails/rules.yaml"]
     assert "ohne warum" in next(x for x in checks if not x.ok).detail
+
+
+# --- gateway: true (q62.10): das Regelwerk baut das Gateway, jede Schutzklasse hat ihr Modell ---------
+
+
+def test_expected_gateway_fails_for_a_draft_without_models(tmp_path):
+    c = case(expect={"files": [{"glob": "guardrails/rules.yaml", "gateway": True}]})
+    checks = run_eval(c, transcript(init(), result()), files={"guardrails/rules.yaml": REGELWERK}, root=tmp_path)
+    assert failed(checks) == ["file guardrails/rules.yaml"]
+    assert "ohne Modell" in next(x for x in checks if not x.ok).detail
+
+
+def test_expected_gateway_passes_once_every_class_has_its_model(tmp_path):
+    from test_model_register import eingetragen
+    import yaml
+    text = yaml.safe_dump(eingetragen(), allow_unicode=True, sort_keys=False)
+    c = case(expect={"files": [{"glob": "guardrails/rules.yaml", "rules": True, "gateway": True}]})
+    checks = run_eval(c, transcript(init(), result()), files={"guardrails/rules.yaml": text}, root=tmp_path)
+    assert failed(checks) == []

@@ -427,7 +427,8 @@ def test_skripte_sind_ausfuehrbar():
 
 
 def test_nur_beispieladressen():
-    erlaubt = {"ki-gateway.firma.example", "127.0.0.1", "github.com"}
+    # Dazu die öffentliche EU-Adresse eines Anbieters (plans.md), keine Adresse einer Firma.
+    erlaubt = {"ki-gateway.firma.example", "127.0.0.1", "github.com", "api.eu.mistral.ai"}
     for p in [ANLEITUNG, *_beispiele()]:
         for host in re.findall(r"https?://([\w.-]+)", p.read_text("utf-8")):
             assert host in erlaubt, f"{p.name}: {host}"

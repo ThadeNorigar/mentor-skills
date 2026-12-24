@@ -101,7 +101,7 @@ class Gateway:
         docker("run", "-d", "--rm", "--name", self.namen["gateway"], "--network", self.netz,
                "--network-alias", "gateway", "-p", "127.0.0.1::4000",
                "-v", f"{paket / 'gateway'}:/app/leitplanken:ro",
-               "-e", f"LITELLM_MASTER_KEY={MASTER}",
+               "-e", f"LITELLM_MASTER_KEY={MASTER}", "-e", "ATTRAPPE_API_KEY=attrappe",
                "-e", "DATABASE_URL=postgresql://litellm@db:5432/litellm",
                LITELLM, "--config", "/app/leitplanken/config-probe.yaml", "--port", "4000")
         self.url = f"http://{self._port('gateway', 4000)}"

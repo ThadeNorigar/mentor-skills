@@ -2,15 +2,30 @@
 version: 1
 firma: Nordlicht GmbH
 
-# Modelle im Gateway. Nur sie sind erreichbar. Modell-ID und Region vor dem Einsatz beim Anbieter
-# prüfen; Zugangsdaten nur als Verweis auf die Umgebung (os.environ/...).
+# Modelle im Gateway, eingetragen mit model-register. Nur sie sind erreichbar. Modell-ID und Region vor
+# dem Einsatz beim Anbieter prüfen; Zugangsdaten nur als Verweis auf die Umgebung (os.environ/...).
+# pruefung: Ergebnis der Prüfung wie in ai-access (Region, AV-Vertrag, Training aus).
 modelle:
   - name: claude-eu
     modellweg: 2
     litellm: {model: bedrock/eu.anthropic.claude-sonnet-4-5-20250929-v1:0, aws_region_name: eu-central-1}
+    pruefung: {paket: Claude Desktop or Claude Code + Amazon Bedrock (EU), region: "eu-central-1 (gelesen)",
+               av_vertrag: bestätigt, training_aus: entfällt, datum: 2026-12-24}
+  # Mistral zählt in der Matrix als Modellweg 2 (Rechenzentren von US-Konzernen) und rechnet nur über
+  # die EU-Adresse sicher in der EU.
   - name: mistral-large
+    modellweg: 2
+    litellm: {model: mistral/mistral-large-latest, api_base: "https://api.eu.mistral.ai/v1",
+              api_key: os.environ/MISTRAL_API_KEY}
+    pruefung: {paket: OpenCode + Mistral API (EU), region: "EU, api.eu.mistral.ai (gelesen)",
+               av_vertrag: bestätigt, training_aus: bestätigt, datum: 2026-12-24}
+  # EU-Anbieter ohne US-Mutter. Die Modell-ID unter /v1/models prüfen: IONOS kündigt ältere Modelle ab.
+  - name: ionos-llama
     modellweg: 3
-    litellm: {model: mistral/mistral-large-latest, api_key: os.environ/MISTRAL_API_KEY}
+    litellm: {model: openai/meta-llama/Llama-3.3-70B-Instruct, api_base: "https://openai.inference.de-txl.ionos.com/v1",
+              api_key: os.environ/IONOS_API_KEY}
+    pruefung: {paket: OpenCode + IONOS AI Model Hub, region: "Deutschland, IONOS-Adresse (gelesen)",
+               av_vertrag: bestätigt, training_aus: entfällt, datum: 2026-12-24}
 
 # Werte, die kein Erkenner zählt: die Absenderzeile, die Claude Code in jeden Commit schreibt.
 ausnahmen: ["noreply@anthropic.com"]
@@ -41,7 +56,7 @@ schutzklassen:
     stichworte: [Krankmeldung, Abmahnung, Gehaltsabrechnung]
     modellweg: 3
     behandlung: pseudonymisieren
-    modell: mistral-large
+    modell: ionos-llama
   - id: nie
     titel: Nie
     stichworte: [Emotionserkennung]

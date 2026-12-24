@@ -12,10 +12,14 @@ Jede Regel hat `id`, `titel` und das Pflichtfeld `durchsetzung`:
 - `regel`: `text` und `warum` (warum keine stärkere Ebene greift).
 
 Gateway-Abschnitte: `modelle`, `ausnahmen`, `schutzklassen` und `personen` (Personenliste, je Person
-`vorname` und `nachname`). Ein **Entwurf** (aus team-rules) hat Schutzklassen ohne `modell` und darf
-`modelle` weglassen; die Modelle trägt model-register ein, bis dahin baut der Compiler kein Gateway
-(`ohne_modell`). Der Erkenner `person` findet den ganzen Namen und Vor- und Nachnamen
-einzeln; er schützt nur, wer auf der Liste steht.
+`vorname` und `nachname`). Ein Modell trägt `name`, `modellweg`, `litellm` (Parameter für LiteLLM,
+Zugangsdaten nur als Verweis `os.environ/<NAME>`) und den Prüfblock `pruefung` aus model-register
+(`paket`, `region`, `av_vertrag`, `training_aus`, `datum`): Ohne AV-Vertrag und mit Training an
+kommt kein Modell ins Gateway. Für Mistral und Bedrock liest die Prüfung die Region aus `litellm`.
+Ein **Entwurf** (aus team-rules) hat Schutzklassen ohne `modell` und darf `modelle` weglassen; die
+Modelle trägt model-register ein, bis dahin baut der Compiler kein Gateway (`ohne_modell`). Der
+Erkenner `person` findet den ganzen Namen und Vor- und Nachnamen einzeln; er schützt nur, wer auf der
+Liste steht.
 
 Die **Wirkung** schreibt niemand von Hand, sie folgt aus den Feldern: sperren auf hook, sperre
 oder gateway heißt erzwungen und verlangt `beispiele` mit `gesperrt` und `erlaubt`, die der Compiler
@@ -27,7 +31,9 @@ from __future__ import annotations
 
 import fnmatch
 import re
+from datetime import date
 from pathlib import Path
+from urllib.parse import urlparse
 
 import yaml
 
@@ -43,6 +49,16 @@ ID = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 KLASSEN_FELDER = ("id", "titel", "erkenner", "stichworte", "modellweg", "behandlung", "modell")
 BEHANDLUNG = ("durchlassen", "umleiten", "pseudonymisieren", "anonymisieren", "verweigern")
 MODELLWEGE = (0, 1, 2, 3, 4)
+MODELL_FELDER = ("name", "modellweg", "litellm", "pruefung")
+PRUEF_FELDER = ("paket", "region", "av_vertrag", "training_aus", "datum")
+BESTAETIGT, ENTFAELLT = "bestätigt", "entfällt"
+MODELLWEG_LOKAL = 4
+# Parameter in litellm, deren Wert ein Zugang ist: nur als Verweis auf die Umgebung des Gateways.
+# „tokens“ (max_tokens) zählt Wörter, keinen Zugang.
+GEHEIM = re.compile(r"key|secret|token(?!s)|password|credential|authorization", re.IGNORECASE)
+VERWEIS = re.compile(r"^os\.environ/[A-Za-z_][A-Za-z0-9_]*$")
+MISTRAL_EU = "api.eu.mistral.ai"
+MISTRAL_WEG = 2  # matrix.md, Plans: Mistral rechnet in Rechenzentren von US-Konzernen
 
 
 class RegelwerkFehler(ValueError):
@@ -147,10 +163,7 @@ def pruefe_gateway(daten: dict) -> list[str]:
             continue
         if name in wege:
             fehler.append(f"{wo}: name doppelt")
-        if not _modellweg(modell.get("modellweg")):
-            fehler.append(f"{wo}: modellweg fehlt oder nicht 0 bis 4")
-        if not isinstance(modell.get("litellm"), dict) or _leer(modell["litellm"].get("model")):
-            fehler.append(f"{wo}: litellm.model fehlt")
+        fehler += [f"{wo}: {f}" for f in _pruefe_modell(modell)]
         wege[name] = modell.get("modellweg")
     ausnahmen = daten.get("ausnahmen", [])
     if not isinstance(ausnahmen, list) or any(_leer(a) for a in ausnahmen):
@@ -187,6 +200,86 @@ def ohne_modell(daten: dict) -> list[str]:
     rules.yaml ein Entwurf: Der Compiler baut alles außer dem Gateway."""
     return [k["id"] for k in daten.get("schutzklassen") or []
             if k.get("behandlung") != "verweigern" and k.get("modell") is None]
+
+
+def _pruefe_modell(modell: dict) -> list[str]:
+    fehler = [f"unbekanntes Feld {f} (bekannt: {', '.join(MODELL_FELDER)})" for f in modell if f not in MODELL_FELDER]
+    weg = modell.get("modellweg")
+    if not _modellweg(weg):
+        fehler.append("modellweg fehlt oder nicht 0 bis 4")
+    elif weg == 0:
+        fehler.append("Modellweg 0 (Verbraucher-Abo, kein AV-Vertrag) kommt nicht ins Gateway")
+    elif weg > MISTRAL_WEG and str((modell.get("litellm") or {}).get("model", "")).startswith("mistral/"):
+        fehler.append(f"Mistral zählt in matrix.md als Modellweg {MISTRAL_WEG}, nicht {weg}")
+    litellm = modell.get("litellm")
+    if not isinstance(litellm, dict) or _leer(litellm.get("model")):
+        fehler.append("litellm.model fehlt")
+    else:
+        fehler += _pruefe_zugang(litellm)
+        if _modellweg(weg) and weg >= 2:
+            fehler += _pruefe_region(litellm)
+    return fehler + _pruefe_pruefung(modell.get("pruefung"), weg)
+
+
+def _pruefe_zugang(werte: dict, pfad: str = "litellm") -> list[str]:
+    """Zugangsdaten nie im Klartext, auch nicht verschachtelt (Kopfzeilen); der Wert selbst erscheint
+    in keiner Meldung."""
+    fehler = []
+    for feld, wert in werte.items():
+        wo = f"{pfad}.{feld}"
+        if GEHEIM.search(str(feld)) and not (isinstance(wert, str) and VERWEIS.match(wert)):
+            fehler.append(f"{wo}: Zugangsdaten nur als Verweis os.environ/<NAME>, nie den Wert")
+        elif isinstance(wert, dict):
+            fehler += _pruefe_zugang(wert, wo)
+    return fehler
+
+
+def _pruefe_region(litellm: dict) -> list[str]:
+    """EU-Wege (Modellweg 2 und höher), deren Region in den Feldern steht (plans.md, „Read“)."""
+    ziel = litellm["model"]
+    if ziel.startswith("mistral/"):
+        adresse = urlparse(str(litellm.get("api_base", "")))
+        if (adresse.scheme, adresse.hostname) != ("https", MISTRAL_EU):
+            return [f"Mistral rechnet nur über api_base https://{MISTRAL_EU}/v1 sicher in der EU"]
+    if ziel.startswith("bedrock/"):
+        fehler = []
+        if not str(litellm.get("aws_region_name", "")).startswith("eu-"):
+            fehler.append("Bedrock braucht aws_region_name in der EU (etwa eu-central-1)")
+        profil = ziel.split("/")[-1].split(".")[0]
+        if profil in ("global", "us", "apac", "jp", "au", "ca", "us-gov"):
+            fehler.append(f"Bedrock-Profil {profil}. rechnet außerhalb der EU, nimm das Profil eu.")
+        return fehler
+    return []
+
+
+def _pruefe_pruefung(pruefung, weg) -> list[str]:
+    """Der Prüfblock aus model-register: Region, AV-Vertrag, Training aus wie in ai-access."""
+    if not isinstance(pruefung, dict):
+        return [f"pruefung fehlt ({', '.join(PRUEF_FELDER)}; model-register)"]
+    fehler = [f"pruefung: unbekanntes Feld {f} (bekannt: {', '.join(PRUEF_FELDER)})"
+              for f in pruefung if f not in PRUEF_FELDER]
+    for feld in ("paket", "region"):
+        if _leer(pruefung.get(feld)):
+            fehler.append(f"pruefung.{feld} fehlt")
+    av = pruefung.get("av_vertrag")
+    if av == ENTFAELLT and weg != MODELLWEG_LOKAL:
+        fehler.append("pruefung.av_vertrag: entfällt nur lokal (Modellweg 4)")
+    elif av not in (BESTAETIGT, ENTFAELLT):
+        fehler.append("pruefung.av_vertrag nicht bestätigt: ohne AV-Vertrag kein Modell im Gateway")
+    if pruefung.get("training_aus") not in (BESTAETIGT, ENTFAELLT):
+        fehler.append("pruefung.training_aus nicht bestätigt: mit Training an kein Modell im Gateway")
+    if not _datum(pruefung.get("datum")):
+        fehler.append("pruefung.datum fehlt oder ist kein Tag JJJJ-MM-TT")
+    return fehler
+
+
+def _datum(wert) -> bool:
+    if isinstance(wert, date):
+        return True
+    try:
+        return isinstance(wert, str) and len(wert) == 10 and bool(date.fromisoformat(wert))
+    except ValueError:
+        return False
 
 
 def _modellweg(wert) -> bool:

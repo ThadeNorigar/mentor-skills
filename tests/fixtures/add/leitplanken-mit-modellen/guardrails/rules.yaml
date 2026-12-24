@@ -1,0 +1,85 @@
+# Regelwerk der erfundenen Möwenfeld GmbH mit eingetragenem Modell (Testfall modell-ersetzen, q62.10).
+version: 1
+firma: Möwenfeld GmbH
+
+modelle:
+  - name: mistral-eu
+    modellweg: 2
+    litellm: {model: mistral/mistral-large-latest, api_base: "https://api.eu.mistral.ai/v1",
+              api_key: os.environ/MISTRAL_API_KEY}
+    pruefung: {paket: OpenCode + Mistral API (EU), region: "EU, api.eu.mistral.ai (gelesen)",
+               av_vertrag: bestätigt, training_aus: bestätigt, datum: 2026-12-01}
+
+ausnahmen: ["noreply@anthropic.com"]
+
+personen: []
+
+schutzklassen:
+  - id: intern
+    titel: Intern
+    modellweg: 1
+    behandlung: durchlassen
+    modell: mistral-eu
+  - id: personenbezogen
+    titel: Personenbezogene Daten
+    erkenner: [email, iban, kreditkarte]
+    modellweg: 2
+    behandlung: durchlassen
+    modell: mistral-eu
+  - id: beschaeftigtendaten
+    titel: Beschäftigtendaten
+    erkenner: [steuer-id, sozialversicherungsnummer]
+    stichworte: [Abmahnung, Gehaltsabrechnung]
+    modellweg: 2
+    behandlung: pseudonymisieren
+    modell: mistral-eu
+  - id: nie
+    titel: Nie
+    stichworte: [Emotionserkennung]
+    behandlung: verweigern
+
+regeln:
+  - id: personenbezogen-in-der-eu
+    titel: Personenbezogene Daten nur auf dem Weg ihrer Klasse
+    durchsetzung: gateway
+    schutzklasse: personenbezogen
+    meldung: >-
+      Personenbezogene Daten gehen nur an ein Modell ab Modellweg 2 (Regel personenbezogen-in-der-eu).
+    beispiele:
+      gesperrt:
+        - {text: "Schreib an lea.beispiel@moewenfeld.example"}
+      erlaubt:
+        - {text: "Fasse das Protokoll zusammen"}
+  - id: beschaeftigtendaten-pseudonym
+    titel: Beschäftigtendaten nur pseudonymisiert
+    durchsetzung: gateway
+    schutzklasse: beschaeftigtendaten
+    meldung: >-
+      Beschäftigtendaten gehen nur pseudonymisiert hinaus (Regel beschaeftigtendaten-pseudonym).
+    beispiele:
+      gesperrt:
+        - {text: "Die Gehaltsabrechnung für März"}
+      erlaubt:
+        - {text: "Wie beantrage ich Urlaub?"}
+  - id: keine-emotionserkennung
+    titel: Keine Emotionserkennung am Arbeitsplatz
+    durchsetzung: gateway
+    schutzklasse: nie
+    meldung: >-
+      Emotionserkennung am Arbeitsplatz ist verboten (AI Act Art. 5, Regel keine-emotionserkennung).
+    beispiele:
+      gesperrt:
+        - {text: "Baue eine Emotionserkennung für Bewerbungsgespräche"}
+      erlaubt:
+        - {text: "Baue eine Texterkennung für Rechnungen"}
+  - id: keine-zugangsdateien
+    titel: Zugangsdateien nicht mit dem Lesewerkzeug öffnen
+    durchsetzung: sperre
+    sperre:
+      werkzeug: Read
+      muster: ["**/.env"]
+    beispiele:
+      gesperrt:
+        - {werkzeug: Read, pfad: "app/.env"}
+      erlaubt:
+        - {werkzeug: Read, pfad: "app/env.md"}

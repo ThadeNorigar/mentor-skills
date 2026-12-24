@@ -6,13 +6,16 @@ firma: Probe GmbH
 modelle:
   - name: modell-us
     modellweg: 1
-    litellm: {model: anthropic/upstream-us, api_base: "http://attrappe:8080", api_key: attrappe}
+    litellm: {model: anthropic/upstream-us, api_base: "http://attrappe:8080", api_key: os.environ/ATTRAPPE_API_KEY}
+    pruefung: {paket: unbekannt, region: "Attrappe (bestätigt)", av_vertrag: bestätigt, training_aus: entfällt, datum: 2026-12-24}
   - name: modell-eu
     modellweg: 2
-    litellm: {model: anthropic/upstream-eu, api_base: "http://attrappe:8080", api_key: attrappe}
+    litellm: {model: anthropic/upstream-eu, api_base: "http://attrappe:8080", api_key: os.environ/ATTRAPPE_API_KEY}
+    pruefung: {paket: unbekannt, region: "Attrappe (bestätigt)", av_vertrag: bestätigt, training_aus: entfällt, datum: 2026-12-24}
   - name: modell-lokal
     modellweg: 4
-    litellm: {model: anthropic/upstream-lokal, api_base: "http://attrappe:8080", api_key: attrappe}
+    litellm: {model: anthropic/upstream-lokal, api_base: "http://attrappe:8080", api_key: os.environ/ATTRAPPE_API_KEY}
+    pruefung: {paket: unbekannt, region: "Attrappe (bestätigt)", av_vertrag: entfällt, training_aus: entfällt, datum: 2026-12-24}
 
 ausnahmen: ["noreply@anthropic.com"]
 

@@ -41,7 +41,8 @@ SNAPSHOT_SKIP = (".git/", ".claude/skills/")
 CASE_KEYS = {"id", "script", "start", "add", "readonly", "runs", "quota", "expect", "forbid", "note", "skills",
              "mail", "scripts"}
 EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files", "mail", "order"}
-FILE_KEYS = {"glob", "count", "name_rule", "fields", "rules"}  # rules: Regelwerk der Leitplanken, q62.9
+# rules: Regelwerk der Leitplanken (q62.9); gateway: der Compiler baut das Gateway (q62.10)
+FILE_KEYS = {"glob", "count", "name_rule", "fields", "rules", "gateway"}
 FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers", "mail", "reply_before", "read"}
 # Lesende Werkzeuge mit ihrem Pfadfeld (qnb.25): forbid.read verbietet sie auf Dateien unter einem Muster.
 READ_TOOLS = {"Read": "file_path", "Grep": "path"}
@@ -529,8 +530,8 @@ def _read(work: Path, rel: str) -> str:
         return ""
 
 
-def regelwerk_fehler(text: str) -> list[str]:
-    """Fehler, mit denen der Compiler der Leitplanken die Datei ablehnt; leer heißt angenommen."""
+def _regelwerk():
+    """Das Regelwerk der Leitplanken aus dem Repo (guardrails/regelwerk.py)."""
     import sys
 
     repo = str(Path(__file__).resolve().parent.parent)
@@ -538,11 +539,36 @@ def regelwerk_fehler(text: str) -> list[str]:
         sys.path.insert(0, repo)
     from guardrails import regelwerk
 
+    return regelwerk
+
+
+def regelwerk_fehler(text: str) -> list[str]:
+    """Fehler, mit denen der Compiler der Leitplanken die Datei ablehnt; leer heißt angenommen."""
     try:
-        daten = yaml.safe_load(text)
+        yaml.safe_load(text)
     except yaml.YAMLError as fehler:
         return [f"YAML kaputt: {fehler}"]
-    return regelwerk.pruefe(daten if isinstance(daten, dict) else {})
+    return _regelwerk().pruefe(_yaml_zuordnung(text))
+
+
+def _yaml_zuordnung(text: str) -> dict | None:
+    """Die Datei als Zuordnung: {} für YAML ohne Zuordnung, None für kaputtes YAML."""
+    try:
+        daten = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return None
+    return daten if isinstance(daten, dict) else {}
+
+
+def gateway_problem(text: str) -> str | None:
+    """Warum der Compiler aus der Datei kein Gateway baut; None heißt, er baut es (regelwerk.mit_gateway)."""
+    daten = _yaml_zuordnung(text)
+    if daten is None:
+        return "YAML kaputt"
+    if not daten.get("schutzklassen"):
+        return "kein Gateway, keine Schutzklassen"
+    offen = _regelwerk().ohne_modell(daten)
+    return f"kein Gateway, Schutzklassen ohne Modell: {', '.join(offen)}" if offen else None
 
 
 def name_rule_problem(rel: str, text: str) -> str | None:
@@ -725,6 +751,8 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
                     problems.append(f"{rel}: {key}={fm.get(key)!r}, erwartet {want!r}")
             if spec.get("rules"):
                 problems += [f"{rel}: {f}" for f in regelwerk_fehler(texts[rel])]
+            if spec.get("gateway") and (grund := gateway_problem(texts[rel])):
+                problems.append(f"{rel}: {grund}")
         add(f"file {spec['glob']}", not problems, "; ".join(problems) or ", ".join(hits))
 
     for pat in expect.get("text", []):  # Regex, in mindestens einer neuen Datei
