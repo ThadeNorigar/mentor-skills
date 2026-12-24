@@ -64,3 +64,13 @@ Grundsatz, wo eine Regel landet und wann sie als durchgesetzt gelten darf.
 - Der Einstieg `/guardrails` ergänzt ADR 0011. Das Plugin `mentor-skills-guardrails` kommt zu den
   zwei Plugins aus ADR 0001 hinzu; Gerüst, Marketplace und die Projekt-`CLAUDE.md` zieht
   Ticket q62.5 nach.
+
+## Nachtrag 24.12.2026 (q62.20): Regeln, die der Compiler selbst einbindet
+
+Was erst durch eine Option des Compilers entsteht, sichert der Compiler auch selbst ab. Mit `--gateway`
+legt er den Schlüssel der Person unter `~/.config/ki-gateway` als einzigen Zugang fest und bindet dazu die
+Hook-Regel `kein-gateway-schluessel-lesen` ein (`compiler.GATEWAY_REGEL`). rules.yaml bleibt die Quelle
+dessen, was die Führungskraft festlegt; diese Regel kann sie weder vergessen noch abschwächen (eine
+eigene Regel derselben Prüfung ersetzt sie nur, wenn sie ebenfalls sperrt). Sie gilt sonst wie jede
+Regel: Beispiele für Sperre und Durchlassen, Wirkung vom Compiler berechnet, im Regeltext mit Herkunft
+und Grenze, im Selbsttest versucht.

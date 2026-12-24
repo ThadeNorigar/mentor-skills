@@ -20,11 +20,13 @@ import tomllib
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from guardrails import compiler, regelwerk  # noqa: E402
+from guardrails.hook import kern  # noqa: E402
 
 NORDLICHT = ROOT / "guardrails" / "beispiele" / "nordlicht-gmbh" / "rules.yaml"
 GATEWAY = "https://ki-gateway.nordlicht.example"
@@ -36,6 +38,11 @@ def kompiliert(tmp_path, rules=NORDLICHT, **kw) -> Path:
     kw.setdefault("gateway", GATEWAY)
     compiler.kompiliere(rules, ziel, **kw)
     return ziel
+
+
+def regeln_mit_gateway(rules: Path = NORDLICHT) -> list[dict]:
+    """Die Regeln, die der Compiler mit --gateway erzeugt: rules.yaml und die Regel zum Gateway-Schlüssel."""
+    return compiler.mit_gateway_regel(regelwerk.lade(rules), GATEWAY)["regeln"]
 
 
 def requirements(paket: Path) -> dict:
@@ -55,7 +62,7 @@ def test_codex_nur_das_gateway_als_anbieter(tmp_path):
 
 
 def _beispiele(regel_id: str, seite: str) -> list[dict]:
-    regel = next(r for r in regelwerk.lade(NORDLICHT)["regeln"] if r["id"] == regel_id)
+    regel = next(r for r in regeln_mit_gateway() if r["id"] == regel_id)
     return regel["beispiele"][seite]
 
 
@@ -72,7 +79,7 @@ def praefix_trifft(regel: dict, befehl: str) -> bool:
 
 
 def _netz_regeln() -> list[str]:
-    return [r["id"] for r in regelwerk.lade(NORDLICHT)["regeln"]
+    return [r["id"] for r in regeln_mit_gateway()
             if r["durchsetzung"] == "hook" and r["pruefung"] in compiler.NETZ]
 
 
@@ -81,7 +88,7 @@ def test_codex_praefixregeln_sperren_ohne_hook_und_treffen_kein_erlaubtes_beispi
     alle = requirements(kompiliert(tmp_path))["rules"]["prefix_rules"]
     assert {r["decision"] for r in alle} == {"forbidden"}
     eigene = [r for r in alle if f"(Regel {regel_id})" in r["justification"]]
-    regel = next(r for r in regelwerk.lade(NORDLICHT)["regeln"] if r["id"] == regel_id)
+    regel = next(r for r in regeln_mit_gateway() if r["id"] == regel_id)
     assert len(eigene) == len(compiler.NETZ[regel["pruefung"]].get("codex", []))
     if eigene:
         befehle = [a["befehl"] for a in _beispiele(regel_id, "gesperrt") if a["werkzeug"] == "Bash"]
@@ -187,10 +194,10 @@ def _opencode_trifft(konfig: dict, aufruf: dict) -> bool:
 @pytest.mark.parametrize("regel_id", _netz_regeln())
 def test_opencode_netz_sperrt_ohne_plugin_und_trifft_kein_erlaubtes_beispiel(tmp_path, regel_id):
     konfig = opencode(kompiliert(tmp_path))
-    regel = next(r for r in regelwerk.lade(NORDLICHT)["regeln"] if r["id"] == regel_id)
+    regel = next(r for r in regeln_mit_gateway() if r["id"] == regel_id)
     if compiler.NETZ[regel["pruefung"]].get("opencode"):
         assert _opencode_trifft(konfig, regel["beispiele"]["gesperrt"][0]), regel["beispiele"]["gesperrt"][0]
-    erlaubt = [a for r in regelwerk.lade(NORDLICHT)["regeln"] if r["durchsetzung"] in ("hook", "sperre")
+    erlaubt = [a for r in regeln_mit_gateway() if r["durchsetzung"] in ("hook", "sperre")
                for a in r["beispiele"]["erlaubt"]]
     for aufruf in erlaubt:  # kein Netz und keine Sperre trifft ein erlaubtes Beispiel irgendeiner Regel
         assert not _opencode_trifft(konfig, aufruf), aufruf
@@ -307,7 +314,7 @@ VORLAGEN = sorted((ROOT / "guardrails" / "beispiele").glob("*/rules.yaml"))
 
 def _hook_faelle():
     for rules in VORLAGEN:
-        for regel in regelwerk.lade(rules)["regeln"]:
+        for regel in regeln_mit_gateway(rules):
             if regel["durchsetzung"] != "hook" or regelwerk.wirkung(regel) != regelwerk.ERZWUNGEN:
                 continue
             for seite in ("gesperrt", "erlaubt"):
@@ -403,6 +410,80 @@ def test_claude_code_schluessel_aus_der_datei_der_person(tmp_path):
 
 def test_claude_code_sperrt_die_schluesseldatei_fuer_den_agenten(tmp_path):
     assert "Read(~/.config/ki-gateway/**)" in claude_einstellungen(tmp_path)["permissions"]["deny"]
+
+
+# --- Regel zum Gateway-Schlüssel: der Compiler bindet sie mit --gateway selbst ein (q62.20) ---------
+
+NUR_REGEL = """version: 1
+firma: Erfundene Beispiel GmbH
+regeln:
+  - id: nur-text
+    titel: Nur Text
+    durchsetzung: regel
+    warum: Beispiel ohne Hook-Regel.
+    text: Sei freundlich.
+"""
+
+
+def _hook_regel_ids(paket: Path) -> list[str]:
+    return [r["id"] for r in json.loads((paket / "hook" / "regeln.json").read_text(encoding="utf-8"))["regeln"]]
+
+
+def test_gateway_regel_nur_mit_gateway_adresse(tmp_path):
+    regel_id = compiler.GATEWAY_REGEL["id"]
+    assert regel_id in _hook_regel_ids(kompiliert(tmp_path / "mit"))
+    assert regel_id not in _hook_regel_ids(kompiliert(tmp_path / "ohne", gateway=None))
+
+
+def test_gateway_regel_ist_erzwungen_und_ihre_beispiele_halten():
+    daten = compiler.mit_gateway_regel(regelwerk.lade(NORDLICHT), GATEWAY)
+    assert regelwerk.pruefe(daten) == []
+    assert regelwerk.wirkung(compiler.GATEWAY_REGEL) == regelwerk.ERZWUNGEN
+    assert compiler.GATEWAY_REGEL["pruefung"] == "gateway-key-read"
+
+
+def test_gateway_regel_aus_rules_yaml_wird_nicht_doppelt(tmp_path):
+    eigene = {**compiler.GATEWAY_REGEL, "id": "eigene-schluesselregel"}
+    daten = {**regelwerk.lade(NORDLICHT)}
+    daten["regeln"] = [*daten["regeln"], eigene]
+    rules = tmp_path / "rules.yaml"
+    rules.write_text(yaml.safe_dump(daten, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    ids = _hook_regel_ids(kompiliert(tmp_path, rules))
+    assert "eigene-schluesselregel" in ids and compiler.GATEWAY_REGEL["id"] not in ids
+
+
+def test_gateway_regel_laesst_sich_nicht_auf_protokollieren_abschwaechen(tmp_path):
+    eigene = {**compiler.GATEWAY_REGEL, "id": "nur-protokoll", "aktion": "protokollieren"}
+    eigene.pop("herkunft", None)
+    daten = {**regelwerk.lade(NORDLICHT)}
+    daten["regeln"] = [*daten["regeln"], eigene]
+    rules = tmp_path / "rules.yaml"
+    rules.write_text(yaml.safe_dump(daten, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    regeln = json.loads((kompiliert(tmp_path, rules) / "hook" / "regeln.json").read_text(encoding="utf-8"))["regeln"]
+    assert {(r["id"], r["aktion"]) for r in regeln if r["pruefung"] == "gateway-key-read"} == {
+        ("nur-protokoll", "protokollieren"), (compiler.GATEWAY_REGEL["id"], "sperren")}
+
+
+def test_gateway_regel_laesst_alle_drei_agenten_auf_lesen_und_shell_lauschen(tmp_path):
+    rules = tmp_path / "rules.yaml"
+    rules.write_text(NUR_REGEL, encoding="utf-8")
+    paket = kompiliert(tmp_path, rules)
+    claude = json.loads((paket / "claude-code" / "managed-settings.json").read_text(encoding="utf-8"))
+    assert claude["hooks"]["PreToolUse"][0]["matcher"] == "Bash|Read"
+    assert requirements(paket)["hooks"]["PreToolUse"][0]["matcher"] == "Bash"
+    plugin = (paket / "opencode" / "leitplanken" / "index.js").read_text(encoding="utf-8")
+    assert '"werkzeuge": ["read", "shell"]' in plugin
+    regeltext = (paket / "REGELN.md").read_text(encoding="utf-8")
+    assert compiler.GATEWAY_REGEL["titel"] in regeltext
+    assert "vom Compiler mit `--gateway` eingebunden" in regeltext
+    assert kern.PRUEFUNGEN["gateway-key-read"]["grenze"] in regeltext
+
+
+def test_opencode_netz_sperrt_das_lesewerkzeug_auf_den_schluessel(tmp_path):
+    konfig = opencode(kompiliert(tmp_path))
+    assert gesperrt_in_opencode(konfig, "read", "/root/.config/ki-gateway/schluessel")
+    assert gesperrt_in_opencode(konfig, "read", "/home/team/.config/ki-gateway/schluessel")
+    assert not gesperrt_in_opencode(konfig, "read", "/home/team/.config/git/config")
 
 
 def test_claude_code_hook_sperrt_bei_eigenem_fehler(tmp_path):

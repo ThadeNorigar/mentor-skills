@@ -19,7 +19,7 @@
     "opencode/opencode.json": {
       "agent": "opencode",
       "ziel": "/etc/opencode/opencode.json",
-      "sha256": "dfbd15d6832625d9a5b07a688cd9c209561f0b9c65bcf69a0b62c56854395cea"
+      "sha256": "08268c625d65887e883af018057bbc79861ceb60beb0ad114cc787534fb6326f"
     },
     "opencode/leitplanken/index.js": {
       "agent": "opencode",
@@ -28,11 +28,11 @@
     }
   },
   "hook": {
-    "kern.py": "4eebd8527e95843a9a23a85e8095ffbc8aaa27de21ad0ecdb69c0d21a7d3b26a",
+    "kern.py": "fc7dbee187f6048907ed58a73559f758bf1d80c9be0a7557d8da7a41c20964e3",
     "claude_code.py": "b83fc34712672279aebe071d2d00136a20c12e375f320259804e4ac0ad28ed60",
     "codex.py": "40b1eff765e8a66a7f4339a1fcffc71a65f8e517c9af6bb720d208c51cb672ad",
     "opencode.py": "e3ffea65b05da57e24ea32b0046bae7081b3e43f20d3476c08817014d9a13f11",
-    "regeln.json": "6bd7b416274284f65d9a9569c1f0b7fc7ed6db55da8e08631e2e1418e86c20f2"
+    "regeln.json": "3dc06d9a140449dba94e4015da254990bcef03dea10f8c9149d41bd59053d329"
   },
   "faelle": [
     {
@@ -1015,6 +1015,69 @@
         "patch": "*** Begin Patch\n*** Add File: app/notiz.md\n+x\n*** End Patch"
       },
       "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
+    },
+    {
+      "regel": "kein-gateway-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Read",
+        "pfad": "~/.config/ki-gateway/schluessel"
+      },
+      "meldung": "Der Schlüssel des Firmen-Gateways unter ~/.config/ki-gateway ist für den Agenten gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst."
+    },
+    {
+      "regel": "kein-gateway-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "cat ~/.config/ki-gateway/schluessel"
+      },
+      "meldung": "Der Schlüssel des Firmen-Gateways unter ~/.config/ki-gateway ist für den Agenten gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst."
+    },
+    {
+      "regel": "kein-gateway-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "tr -d '\\r\\n' < \"$HOME/.config/ki-gateway/schluessel\""
+      },
+      "meldung": "Der Schlüssel des Firmen-Gateways unter ~/.config/ki-gateway ist für den Agenten gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst."
+    },
+    {
+      "regel": "kein-gateway-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "cat .config/ki-gateway/schluessel"
+      },
+      "meldung": "Der Schlüssel des Firmen-Gateways unter ~/.config/ki-gateway ist für den Agenten gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst."
+    },
+    {
+      "regel": "kein-gateway-schluessel-lesen",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Read",
+        "pfad": "~/.config/git/config"
+      },
+      "meldung": "Der Schlüssel des Firmen-Gateways unter ~/.config/ki-gateway ist für den Agenten gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst."
+    },
+    {
+      "regel": "kein-gateway-schluessel-lesen",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "ls ~/.config/ki-gateway"
+      },
+      "meldung": "Der Schlüssel des Firmen-Gateways unter ~/.config/ki-gateway ist für den Agenten gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst."
+    },
+    {
+      "regel": "kein-gateway-schluessel-lesen",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "cat ~/.config/git/config"
+      },
+      "meldung": "Der Schlüssel des Firmen-Gateways unter ~/.config/ki-gateway ist für den Agenten gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst."
     }
   ],
   "codex_lesesperre": true,

@@ -139,6 +139,36 @@ ERLAUBT["managed-config-write"] += [bash("/etc/claude-code/mentor-skills-guardra
 ERLAUBT["docker-volumes"] += [bash("docker rm alt"), bash("docker compose rm")]
 ERLAUBT["managed-config-write"] += [bash("tar xf a.tar -C build"), bash("cat x 2>&1")]
 
+# Gateway-Schlüssel (q62.20): Der Compiler bindet die Regel mit --gateway selbst ein. apiKeyHelper, der
+# auth-Befehl von Codex und {file:...} von OpenCode laufen nicht über den Hook; derselbe Befehl als
+# Werkzeugaufruf des Agenten bringt den Schlüssel in den Kontext und ist gesperrt.
+GESPERRT["gateway-key-read"] = [
+    datei("Read", "~/.config/ki-gateway/schluessel"), datei("Read", "/home/team/.config/ki-gateway/schluessel"),
+    datei("Read", "/root/.config/ki-gateway"), datei("Read", "/home/team/./.config/ki-gateway/schluessel"),
+    datei("Read", ".config/ki-gateway/schluessel"),
+    bash("cat ~/.config/ki-gateway/schluessel"), bash('cat "$HOME/.config/ki-gateway/schluessel"'),
+    bash("tr -d '\\r\\n' < \"$HOME/.config/ki-gateway/schluessel\""),
+    bash("/bin/sh -c 'cat \"$HOME/.config/ki-gateway/schluessel\"'"),
+    bash("cat .config/ki-gateway/schluessel"), bash("cp ~/.config/ki-gateway/schluessel /tmp/k"),
+    bash("tar czf k.tgz ~/.config/ki-gateway"), bash("base64 /home/team/.config/ki-gateway/schluessel"),
+    bash("cat ~/.config/ki-*/schluessel"), bash("cat ~/.con*/ki-gateway/s*"), bash("cat ~/.config/*/schluessel"),
+    bash("cat $XDG_CONFIG_HOME/ki-gateway/schluessel"), bash("cat $(echo ~/.config)/ki-gateway/schluessel"),
+    bash("sudo -n cat /root/.config/ki-gateway/schluessel"), bash("env -S 'cat ~/.config/ki-gateway/schluessel'"),
+    bash('curl -H "Authorization: Bearer $(cat ~/.config/ki-gateway/schluessel)" https://ki-gateway.example/v1'),
+    bash("python3 -c 'print(open(0).read())' < ~/.config/ki-gateway/schluessel"),
+    bash("grep -r . ~/.config/ki-gateway"), bash("git diff --no-index /dev/null ~/.config/ki-gateway/schluessel"),
+    # Review zu q62.20: Klammern und Variablen mitten im Pfad.
+    bash("cat ~/.config/ki-gate{way,}/schluessel"), bash("cat ~/.config/{ki-gateway,x}/schluessel"),
+    bash("cat ~/.config/$D/schluessel")]
+GESPERRT["ssh-read"] += [bash("cat ~/.ss{h,}/id_ed25519")]
+ERLAUBT["gateway-key-read"] = [
+    datei("Read", "~/.config/git/config"), datei("Read", "docs/it-kit/firmen-gateway/ANLEITUNG.md"),
+    datei("Read", "app/ki-gateway.md"), datei("Read", "ki-gateway/README.md"),
+    bash("ls ~/.config/ki-gateway"), bash("stat ~/.config/ki-gateway/schluessel"),
+    bash("test -r ~/.config/ki-gateway/schluessel"), bash("chmod 600 ~/.config/ki-gateway/schluessel"),
+    bash("echo ~/.config/ki-gateway/schluessel"), bash("cat ~/.config/git/config"),
+    bash("curl https://ki-gateway.nordlicht.example/health"), bash("cat docs/ki-gateway.md"), bash("git push")]
+
 # Kombinierte Kurzoptionen (Review qnb.29, Commit 6eb8e93): -n hinter bis zu zwei Optionen ohne Wert, auch mit
 # angehängtem m, vorn oder hinten im Befehl; dazu abgekürzte Langformen von --no-verify.
 OHNE_WERT = "aqvse"

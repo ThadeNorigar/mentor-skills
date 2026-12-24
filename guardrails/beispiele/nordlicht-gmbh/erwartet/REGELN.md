@@ -117,6 +117,16 @@ Das Gateway erkennt: „Emotionserkennung“. Die Anfrage wird verweigert.
 
 Emotionserkennung am Arbeitsplatz ist verboten (AI Act Art. 5, Regel keine-emotionserkennung).
 
+## Den Schlüssel des Firmen-Gateways nicht lesen
+
+- Wirkung: erzwungen
+- Ebene: hook
+- Kennung: `kein-gateway-schluessel-lesen`
+- Herkunft: vom Compiler mit `--gateway` eingebunden, nicht aus rules.yaml
+- Grenze: Skripte, die die Datei selbst öffnen, relative Pfade nach cd, ein Pfad ganz aus einer Variable, Programme, die einen übergeordneten Ordner ganz lesen (grep -r ~, tar ~/.config), und die Suchwerkzeuge von OpenCode sieht der Hook nicht; in Codex gibt es unter dem Hook kein Netz. Die feste Grenze ist das Gateway: Der Schlüssel gilt nur dort, trägt ein Budget und lässt sich sperren.
+
+Der Schlüssel des Firmen-Gateways unter ~/.config/ki-gateway ist für den Agenten gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst.
+
 ## Agenten
 
 Claude Code, OpenCode und Codex erreichen Modelle nur über das Gateway https://ki-gateway.nordlicht.example; andere Anbieter sind gesperrt.

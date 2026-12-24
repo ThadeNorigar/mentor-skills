@@ -220,6 +220,16 @@
       "action": "tool.use",
       "resource": "edit:/etc/git-hooks/*",
       "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.config/ki-gateway/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:.config/ki-gateway/*",
+      "effect": "deny"
     }
   ]
 }

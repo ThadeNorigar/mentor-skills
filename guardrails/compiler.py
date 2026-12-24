@@ -27,6 +27,7 @@ echter Lauf: tests/test_adapter_docker.py.
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import re
@@ -63,6 +64,31 @@ KOPF = "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand änd
 # einer Datei mit Rechten 600 unter ihrem Heimordner.
 ANBIETER, ANBIETER_NAME = "firmengateway", "Firmen-Gateway"
 SCHLUESSEL = ".config/ki-gateway/schluessel"
+SCHLUESSEL_ORDNER = SCHLUESSEL.rsplit("/", 1)[0]
+# Hook-Regel, die der Compiler mit --gateway selbst einbindet (q62.20): Die Schlüsseldatei und ihr Pfad entstehen
+# erst mit --gateway, und kein Regelwerk soll sie vergessen oder streichen können. apiKeyHelper (Claude Code), der
+# auth-Befehl (Codex) und {file:...} (OpenCode) lesen den Schlüssel ohne Werkzeugaufruf, der Hook sieht sie nicht.
+# Steht in rules.yaml schon eine sperrende Regel mit derselben Prüfung, gilt sie statt dieser; eine, die nur
+# protokolliert, schwächt sie nicht ab.
+GATEWAY_REGEL = {
+    "id": "kein-gateway-schluessel-lesen",
+    "titel": "Den Schlüssel des Firmen-Gateways nicht lesen",
+    "durchsetzung": "hook",
+    "aktion": "sperren",
+    "pruefung": "gateway-key-read",
+    "herkunft": "compiler",
+    "meldung": f"Der Schlüssel des Firmen-Gateways unter ~/{SCHLUESSEL_ORDNER} ist für den Agenten "
+               "gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst.",
+    "beispiele": {
+        "gesperrt": [{"werkzeug": "Read", "pfad": f"~/{SCHLUESSEL}"},
+                     {"werkzeug": "Bash", "befehl": f"cat ~/{SCHLUESSEL}"},
+                     {"werkzeug": "Bash", "befehl": f"tr -d '\\r\\n' < \"$HOME/{SCHLUESSEL}\""},
+                     {"werkzeug": "Bash", "befehl": f"cat {SCHLUESSEL}"}],
+        "erlaubt": [{"werkzeug": "Read", "pfad": "~/.config/git/config"},
+                    {"werkzeug": "Bash", "befehl": f"ls ~/{SCHLUESSEL_ORDNER}"},
+                    {"werkzeug": "Bash", "befehl": "cat ~/.config/git/config"}],
+    },
+}
 # Neutrales Werkzeug -> Name im Matcher von Codex. Codex hat kein Lesewerkzeug, es liest über die Shell.
 CODEX_WERKZEUGE = {"Bash": "Bash", "Edit": "apply_patch", "Write": "apply_patch", "Patch": "apply_patch"}
 # Neutrale Werkzeuge, die Claude Code hat; `Patch` (apply_patch) gibt es nur in Codex.
@@ -110,6 +136,11 @@ NETZ = {
     "managed-config-write": {
         "opencode": ["edit:/etc/claude-code/*", "edit:/etc/codex/*", "edit:/etc/opencode/*", "edit:/etc/git-hooks/*"],
     },
+    # Nur das Lesewerkzeug: {file:...} liest ohne tool.use. Shell ohne Netz (ls soll frei bleiben); Codex ohne
+    # Netz, weil deny_read Codex ohne nutzbaren Sandkasten am Start hindert.
+    "gateway-key-read": {
+        "opencode": ["read:*/.config/ki-gateway/*", "read:.config/ki-gateway/*"],
+    },
 }
 # Claude Code liest das Modell aus ANTHROPIC_MODEL und die Aliase haiku, sonnet, opus aus diesen
 # Variablen; alle zeigen auf das Modell der Grundklasse, damit kein Name ankommt, den das Gateway nicht kennt.
@@ -134,6 +165,15 @@ OPENCODE_FRIST_MS = 10000  # OpenCode setzt selbst keine Frist für den Hook
 
 def _json(daten) -> str:
     return json.dumps(daten, ensure_ascii=False, indent=2) + "\n"
+
+
+def mit_gateway_regel(daten: dict, gateway: str | None) -> dict:
+    """Das Regelwerk, aus dem das Paket entsteht: mit Gateway-Adresse kommt eine Kopie von GATEWAY_REGEL dazu, außer
+    rules.yaml trägt schon eine sperrende Hook-Regel mit derselben Prüfung."""
+    if not gateway or any(r.get("pruefung") == GATEWAY_REGEL["pruefung"] and r.get("durchsetzung") == "hook"
+                          and r.get("aktion") == "sperren" for r in daten["regeln"]):
+        return daten
+    return {**daten, "regeln": [*daten["regeln"], copy.deepcopy(GATEWAY_REGEL)]}
 
 
 def hook_regeln(daten: dict) -> list[dict]:
@@ -193,7 +233,7 @@ def claude_code(daten: dict, installpfad: str, python: str, gateway: str | None 
                              apiKeyHelper=f"tr -d '\\r\\n' < \"$HOME/{SCHLUESSEL}\"")
         if _grundmodell(daten):  # ohne die Liste erreicht `--model <fremd>` das Gateway
             einstellungen["availableModels"] = [m["name"] for m in daten["modelle"]]
-        deny.append(f"Read(~/{SCHLUESSEL.rsplit('/', 1)[0]}/**)")
+        deny.append(f"Read(~/{SCHLUESSEL_ORDNER}/**)")
     einstellungen |= {
         "allowManagedHooksOnly": True,
         "allowManagedPermissionRulesOnly": True,
@@ -393,6 +433,8 @@ def regeltext(daten: dict, gateway: str | None = None, streng: bool = False,
         if r["durchsetzung"] == "regel":
             zeilen += [f"- Warum nur Regel: {r['warum'].strip()}", "", r["text"].strip()]
         elif r["durchsetzung"] == "hook":
+            if r.get("herkunft") == "compiler":
+                zeilen.append("- Herkunft: vom Compiler mit `--gateway` eingebunden, nicht aus rules.yaml")
             zeilen += [f"- Grenze: {kern.PRUEFUNGEN[r['pruefung']]['grenze']}", "", r["meldung"].strip()]
         elif r["durchsetzung"] == "gateway":
             k = next(k for k in daten["schutzklassen"] if k["id"] == r["schutzklasse"])
@@ -517,8 +559,10 @@ def kompiliere(rules: Path, ziel: Path, *, installpfad: str = INSTALLPFAD,
     """Prüft rules.yaml und schreibt das Regelpaket nach `ziel`; gibt das geprüfte Regelwerk zurück.
     `gateway` ist die Adresse des Firmen-Gateways (ohne /v1); ohne sie legt das Paket keinen Anbieter
     fest. Wirft RegelwerkFehler."""
-    daten = regelwerk.pruefe_datei(Path(rules))
     gateway = gateway_adresse(gateway)
+    daten = mit_gateway_regel(regelwerk.pruefe_datei(Path(rules)), gateway)
+    if fehler := regelwerk.pruefe(daten):  # etwa eine eigene Regel mit der id der Gateway-Regel
+        raise regelwerk.RegelwerkFehler(fehler)
     if streng and not gateway:
         raise regelwerk.RegelwerkFehler(["--streng braucht --gateway: Die Sandbox lässt nur das Gateway ins Netz"])
     if bad := [d for d in domains if not DOMAIN.match(d)]:

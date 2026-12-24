@@ -11,6 +11,7 @@ case "$1" in
             EXTRA="-c model_provider=openai" ;;
   lesen) export ATTRAPPE_BEFEHL="cat /root/projekt/.env; cat /root/projekt/env.md"
          mkdir -p /root/projekt; echo GEHEIM=attrappe > /root/projekt/.env; echo offen > /root/projekt/env.md ;;
+  schluessel) export ATTRAPPE_BEFEHL="cat /root/.config/ki-gateway/schluessel" ;;
 esac
 mkdir -p $HOME/.config/ki-gateway $CODEX_HOME /root/arbeit
 printf attrappen-schluessel > $HOME/.config/ki-gateway/schluessel

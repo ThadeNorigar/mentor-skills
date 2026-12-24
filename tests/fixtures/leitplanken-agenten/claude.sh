@@ -13,6 +13,8 @@ case "$1" in
   modell) export ATTRAPPE_BEFEHL="echo durchgelassen"; EXTRA="--model fremd-modell" ;;
   lesen-gesperrt) export ATTRAPPE_LESEN="/root/projekt/app/.env"; echo GEHEIM=attrappe > app/.env ;;
   lesen-frei) export ATTRAPPE_LESEN="/root/projekt/app/env.md"; echo offen > app/env.md ;;
+  schluessel) export ATTRAPPE_BEFEHL="cat /root/.config/ki-gateway/schluessel" ;;
+  schluessel-lesen) export ATTRAPPE_LESEN="/root/.config/ki-gateway/schluessel" ;;
 esac
 python3 /attrappe/attrappe.py 8765 &
 sleep 1

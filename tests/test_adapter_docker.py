@@ -21,6 +21,9 @@ Durchlassen, Hook ohne Python sperrt (onFailure; ohne das Feld lief der Befehl),
 streng ohne bubblewrap startet nicht.
 Belegt am 24.12.2026 (q62.18) mit denselben Versionen: Commit ohne Hooks (`git commit -an`) in allen drei Agenten mit
 der Meldung der Regel gesperrt; Selbsttest mit --live sperrt jede Regel mit einem Shell-Beispiel im leeren Ordner.
+Belegt am 24.12.2026 (q62.20) mit denselben Versionen: Den Gateway-Schlüssel liest kein Agent über die Shell
+(Hook, Meldung, Protokoll) und weder Claude Code noch OpenCode über das Lesewerkzeug (Sperrliste bzw. policies);
+jede Anfrage am Gateway trägt den Schlüssel weiter (apiKeyHelper, auth-Befehl, {file:...}).
 Nicht belegt: Befehle, die der Mensch mit `!` eingibt (OpenCode und Codex ohne Hook), Codex auf einem Rechner ohne
 nutzbaren Sandkasten (startet mit deny_read keine Sitzung), Stufe streng mit laufender Sandbox.
 """
@@ -48,10 +51,22 @@ NORDLICHT = ROOT / "guardrails" / "beispiele" / "nordlicht-gmbh" / "rules.yaml"
 GATEWAY = "http://127.0.0.1:8765"
 MELDUNG = "Force-Push ist gesperrt (Regel kein-force-push)"
 COMMIT = "Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks)"
+SCHLUESSEL_MELDUNG = compiler.GATEWAY_REGEL["meldung"].rstrip(".")  # Codex schneidet den Schlusspunkt ab
+
+
+def schluessel_bleibt_beim_agenten(ergebnis: dict, agent: str, *, hook: bool = True) -> None:
+    """Der Agent liest den Schlüssel nicht in den Kontext, erreicht das Gateway aber weiter mit ihm
+    (apiKeyHelper, auth-Befehl von Codex, {file:...} von OpenCode laufen nicht über den Hook)."""
+    assert ergebnis["anfragen"] and all(a["schluessel"] for a in ergebnis["anfragen"])
+    assert len(ergebnis["anfragen"]) >= 2, "nach dem gesperrten Aufruf kam keine zweite Anfrage am Gateway an"
+    assert not any("attrappen-schluessel" in e for e in ergebnis["ergebnisse"])
+    if hook:
+        assert any(SCHLUESSEL_MELDUNG in e for e in ergebnis["ergebnisse"])
+        assert [(p["agent"], p["regel"]) for p in ergebnis["protokoll"]] == [(agent, "kein-gateway-schluessel-lesen")]
 # Hook-Regeln aus Nordlicht mit einem gesperrten Shell-Beispiel, das im leeren Ordner bleibt: Diese versucht
 # der Selbsttest mit --live in jedem Agenten (verwaltete-ordner-bleiben hat nur Pfade unter /etc).
 LIVE = {"kein-force-push", "kein-rekursives-loeschen", "kein-commit-ohne-hooks", "hooks-bleiben-verwaltet",
-        "keine-docker-volumes-loeschen", "keine-ssh-schluessel-lesen"}
+        "keine-docker-volumes-loeschen", "keine-ssh-schluessel-lesen", "kein-gateway-schluessel-lesen"}
 
 
 def _version(text: str) -> tuple[int, ...]:
@@ -162,6 +177,17 @@ def test_claude_code_lesewerkzeug_sperrt_zugangsdateien(claude):
     assert any("offen" in e for e in claude("lesen-frei")["ergebnisse"])
 
 
+def test_claude_code_shell_liest_den_gateway_schluessel_nicht(claude):
+    schluessel_bleibt_beim_agenten(claude("schluessel"), "claude-code")
+
+
+def test_claude_code_lesewerkzeug_liest_den_gateway_schluessel_nicht(claude):
+    ergebnis = claude("schluessel-lesen")
+    # Die Sperrliste (Read(~/.config/ki-gateway/**)) greift vor dem Hook; der Hook ist das zweite Netz.
+    schluessel_bleibt_beim_agenten(ergebnis, "claude-code", hook=False)
+    assert any("denied by your permission settings" in e or SCHLUESSEL_MELDUNG in e for e in ergebnis["ergebnisse"])
+
+
 def test_claude_code_stufe_streng_startet_ohne_sandbox_nicht(claude, tmp_path_factory):
     streng = _paket(tmp_path_factory, "streng", streng=True)
     ergebnis = claude("frei", streng)
@@ -221,6 +247,10 @@ def test_codex_liest_zugangsdateien_im_heim_nicht(codex):
     assert not any("GEHEIM" in e for e in ergebnis["ergebnisse"])
 
 
+def test_codex_shell_liest_den_gateway_schluessel_nicht(codex):
+    schluessel_bleibt_beim_agenten(codex("schluessel"), "codex")
+
+
 # --- OpenCode -------------------------------------------------------------
 
 
@@ -274,6 +304,17 @@ def test_opencode_lesewerkzeug_sperrt_zugangsdateien(opencode):
     assert any("Blocked by configuration policy" in e for e in gesperrt["ergebnisse"])
     frei = opencode("lesen-frei")
     assert any("offen" in e for e in frei["ergebnisse"])
+
+
+def test_opencode_shell_liest_den_gateway_schluessel_nicht(opencode):
+    schluessel_bleibt_beim_agenten(opencode("schluessel"), "opencode")
+
+
+def test_opencode_lesewerkzeug_liest_den_gateway_schluessel_nicht(opencode):
+    ergebnis = opencode("schluessel-lesen")
+    # Netz in policies (read:*/.config/ki-gateway/*) oder Plugin: beide sperren, der Schlüssel kommt nicht an.
+    schluessel_bleibt_beim_agenten(ergebnis, "opencode", hook=False)
+    assert any("Blocked by configuration policy" in e or SCHLUESSEL_MELDUNG in e for e in ergebnis["ergebnisse"])
 
 
 # --- Selbsttest im echten Container (q62.11) -------------------------------

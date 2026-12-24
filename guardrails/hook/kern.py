@@ -452,6 +452,15 @@ def docker_volumes(aufruf: dict) -> bool:
     return False
 
 
+def _passt(teil: str, name: str) -> bool:
+    """Kann ein Pfadteil zur Laufzeit `name` sein? Gleich, als Muster (*, ?, [...]), mit Klammern ({a,b}, die
+    Shell erweitert sie) oder als Variable ($D, ${D}), deren Wert der Hook nicht kennt."""
+    if teil == name or teil.startswith("$"):
+        return True
+    muster = re.sub(r"\{[^{}]*\}", "*", teil)
+    return bool(re.search(r"[*?\[]", muster)) and fnmatch.fnmatchcase(name, muster)
+
+
 # --- ~/.ssh lesen ----------------------------------------------------------------------------------
 
 SSH_FREI = {"ssh", "ssh-add", "ssh-keygen", "ssh-copy-id", "ssh-keyscan", "sftp", "ls", "chmod", "chown",
@@ -461,30 +470,57 @@ SSH_FREI = {"ssh", "ssh-add", "ssh-keygen", "ssh-copy-id", "ssh-keyscan", "sftp"
 def _ssh_geheim(pfad: str) -> bool:
     """Liegt der Pfad in einem Ordner .ssh (oder ist er es)? Öffentliche Schlüssel (*.pub) bleiben frei."""
     teile = os.path.normpath(os.path.expanduser(pfad.strip("'\""))).split("/")
-    ssh = [i for i, t in enumerate(teile)
-           if t == ".ssh" or (re.search(r"[*?\[]", t) and fnmatch.fnmatchcase(".ssh", t))]
+    ssh = [i for i, t in enumerate(teile) if _passt(t, ".ssh")]
     return bool(ssh) and not (ssh[-1] < len(teile) - 1 and teile[-1].endswith(".pub"))
+
+
+def _liest_geheim(aufruf: dict, geheim, frei: set[str], roh: re.Pattern) -> bool:
+    """Liest das Lesewerkzeug oder ein Shell-Befehl einen Pfad, für den `geheim` wahr ist? Programme aus `frei`
+    dürfen den Pfad nennen (ssh benutzt den Schlüssel, ls und stat lesen keinen Inhalt). Unzerlegbarer Text,
+    der `roh` trifft, sperrt."""
+    werkzeug = aufruf.get("werkzeug")
+    if werkzeug == "Read":
+        return geheim(aufruf.get("pfad") or "")
+    if werkzeug != "Bash":
+        return False
+    befehl = aufruf.get("befehl") or ""
+    if any(geheim(m.group(2)) for m in UMLEITUNG_EIN.finditer(befehl)):
+        return True
+    for woerter in _bash_befehle(aufruf, roh):
+        if not woerter:
+            return True
+        programm, _ = _programm(woerter)
+        # Alle Wörter, nicht nur die hinter dem Programm: Erkennt _programm es falsch, sperrt der Pfad trotzdem.
+        if programm not in frei and any(geheim(w) for w in woerter if not w.startswith("-") or "/" in w):
+            return True
+    return False
 
 
 def ssh_read(aufruf: dict) -> bool:
     """Wahr, wenn das Lesewerkzeug oder ein Shell-Befehl eine Datei unter .ssh liest (private Schlüssel,
     config, known_hosts). ssh, ssh-keygen und ssh-add dürfen Schlüssel benutzen; *.pub bleibt lesbar."""
-    werkzeug = aufruf.get("werkzeug")
-    if werkzeug == "Read":
-        return _ssh_geheim(aufruf.get("pfad") or "")
-    if werkzeug != "Bash":
-        return False
-    befehl = aufruf.get("befehl") or ""
-    if any(_ssh_geheim(m.group(2)) for m in UMLEITUNG_EIN.finditer(befehl)):
-        return True
-    for woerter in _bash_befehle(aufruf, re.compile(r"\.ssh\b")):
-        if not woerter:
-            return True
-        programm, _ = _programm(woerter)
-        # Alle Wörter, nicht nur die hinter dem Programm: Erkennt _programm es falsch, sperrt der Pfad trotzdem.
-        if programm not in SSH_FREI and any(_ssh_geheim(w) for w in woerter if not w.startswith("-") or "/" in w):
-            return True
-    return False
+    return _liest_geheim(aufruf, _ssh_geheim, SSH_FREI, re.compile(r"\.ssh\b"))
+
+
+# --- Schlüssel des Firmen-Gateways lesen --------------------------------------------------------------
+
+# Programme, die den Ordner nennen dürfen, ohne den Inhalt zu lesen.
+GATEWAY_FREI = {"ls", "stat", "test", "[", "chmod"}
+
+
+def _gateway_geheim(pfad: str) -> bool:
+    """Liegt der Pfad im Ordner des Gateway-Schlüssels (.config/ki-gateway, auch über eine Variable wie
+    $XDG_CONFIG_HOME/ki-gateway, ein Muster wie ~/.config/ki-* oder Klammern), oder ist er es? Streng ausgelegt:
+    Jedes Muster und jede Variable, die zur Laufzeit dorthin zeigen kann, zählt."""
+    teile = os.path.normpath(os.path.expanduser(pfad.strip("'\""))).split("/")
+    return any(_passt(teil, "ki-gateway") and i > 0 and _passt(teile[i - 1], ".config") for i, teil in enumerate(teile))
+
+
+def gateway_key_read(aufruf: dict) -> bool:
+    """Wahr, wenn das Lesewerkzeug oder ein Shell-Befehl den Schlüssel des Firmen-Gateways unter
+    ~/.config/ki-gateway liest. apiKeyHelper (Claude Code), der auth-Befehl (Codex) und {file:...} (OpenCode)
+    lesen ihn ohne Werkzeugaufruf und laufen nicht über den Hook; ls, stat und chmod bleiben frei."""
+    return _liest_geheim(aufruf, _gateway_geheim, GATEWAY_FREI, re.compile(r"ki-gateway"))
 
 
 # --- verwaltete Ordner ändern ----------------------------------------------------------------------
@@ -576,6 +612,13 @@ PRUEFUNGEN = {
         "pruefe": ssh_read, "werkzeuge": ["Bash", "Read"],
         "grenze": "Skripte, die die Datei selbst öffnen, und Wege über Variablen sieht der Hook nicht; die feste "
                   "Grenze sind Schlüssel mit Passphrase oder im ssh-agent."},
+    "gateway-key-read": {
+        "pruefe": gateway_key_read, "werkzeuge": ["Bash", "Read"],
+        "grenze": "Skripte, die die Datei selbst öffnen, relative Pfade nach cd, ein Pfad ganz aus einer Variable, "
+                  "Programme, die einen übergeordneten Ordner ganz lesen (grep -r ~, tar ~/.config), und die "
+                  "Suchwerkzeuge von OpenCode sieht der Hook nicht; in Codex gibt es unter dem Hook kein Netz. Die "
+                  "feste Grenze ist das Gateway: Der "
+                  "Schlüssel gilt nur dort, trägt ein Budget und lässt sich sperren."},
     "managed-config-write": {
         "pruefe": managed_config_write, "werkzeuge": ["Bash", "Edit", "Write", "Patch"],
         "grenze": "Relative Pfade nach cd, Editoren, Skripte und Werte aus Variablen sieht der Hook nicht; die "

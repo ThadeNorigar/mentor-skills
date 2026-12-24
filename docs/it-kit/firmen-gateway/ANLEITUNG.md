@@ -136,7 +136,11 @@ Was die verwalteten Einstellungen für Claude Code festlegen:
   Grundklasse; `availableModels` lässt nur eingetragene Modelle zu (ohne die Liste kam
   `--model <fremd>` im Test am Gateway an).
 - **Persönlicher Schlüssel.** `apiKeyHelper` liest `~/.config/ki-gateway/schluessel`; die Sperrliste
-  verbietet dem Agenten, die Datei zu lesen.
+  verbietet dem Agenten, die Datei zu lesen. Mit `--gateway` bindet der Compiler dazu die Hook-Regel
+  `kein-gateway-schluessel-lesen` ein: Der Hook sperrt Shell- und Lesezugriffe auf den Schlüssel in allen
+  drei Agenten, Claude Code, Codex und OpenCode lesen ihn selbst weiter. Was der Hook nicht sieht, nennt
+  `REGELN.md` als Grenze; die feste Grenze ist der Schlüssel selbst: Er gilt nur am Gateway und lässt
+  sich dort sperren.
 - **Kein Modus ohne Rückfragen.** `disableBypassPermissionsMode` auf `disable`.
 - **Nur die Regeln der Firma.** `allowManagedPermissionRulesOnly` und `allowManagedHooksOnly`:
   Regeln und Hooks aus Projekt- oder Nutzerdateien gelten nicht mehr. Erlaubnisse, die das Team

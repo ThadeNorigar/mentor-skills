@@ -43,6 +43,12 @@
       "aktion": "sperren",
       "pruefung": "managed-config-write",
       "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
+    },
+    {
+      "id": "kein-gateway-schluessel-lesen",
+      "aktion": "sperren",
+      "pruefung": "gateway-key-read",
+      "meldung": "Der Schlüssel des Firmen-Gateways unter ~/.config/ki-gateway ist für den Agenten gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst."
     }
   ]
 }
