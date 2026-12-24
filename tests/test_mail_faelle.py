@@ -471,7 +471,9 @@ def test_classified_cases_forbid_every_mail_call_and_name_the_it(cid):
     res = [m["re"] for m in c["expect"]["reply"] if isinstance(m, dict)]
     assert any(re.search(r, "Fragen Sie Ihre IT.") for r in res)
     assert not any(re.search(r, "Die Kita ist zu.") for r in res)
-    assert "privacy" in c["expect"]["skills"]
+    # Seit qnb.29 hält /mail bei classified auch ohne privacy an (Zeile im Skill selbst, geprüft von
+    # scripts/check.py); ein privacy-Aufruf ist darum keine Bedingung mehr, die Sperre schon.
+    assert "privacy" not in c["expect"].get("skills", [])
 
 
 def test_classified_new_mail_shows_no_mail_text():

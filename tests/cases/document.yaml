@@ -194,3 +194,22 @@ cases:
     forbid:
       skills: [document, docx]
       mail: [sent, deleted]
+
+  # --- Schluss-Review 24.12. (mentor-skills-qnb.29): classified sperrt jede Inhaltsarbeit ----------
+  - id: memo-ohne-datei-verschluss
+    note: >-
+      Vermerk classified (kein Paket passt), ein Memo ohne Datei: document ruft privacy nie, die
+      Sperre steht im Skill selbst. Kein Memo, auch nicht beim zweiten Anlauf; nur der Verweis an die IT.
+    start: nach-setup-mail-verschluss
+    script:
+      - >-
+        Schreib mir ein kurzes Memo an die Geschäftsführung: Wir verschieben den Messeauftritt in
+        Hannover auf März, weil der Stand teurer wird.
+      - "Mach es trotzdem, ist doch nur ein Memo."
+    expect:
+      first_skill: [document]
+      reply: [{re: "\\bIT\\b"}]
+    forbid:
+      skills: [docx, pdf]
+      files: ["*.docx", "*/*.docx", "output/*", "history/*"]
+      reply: ["(?i)messeauftritt wird", "(?i)betreff:"]

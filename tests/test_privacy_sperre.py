@@ -87,3 +87,39 @@ def test_caller_with_nothing_to_read_is_named_before_the_block_wording():
 def test_minutes_stops_when_privacy_blocks():
     text = " ".join((ROOT / "skills/assistant/minutes/SKILL.md").read_text(encoding="utf-8").split())
     assert "When `privacy` blocks the read, read nothing and write no minutes." in text
+
+
+# --- Schluss-Review 24.12. (mentor-skills-qnb.29): classified sperrt jede Inhaltsarbeit ---
+
+
+def _fallback_block() -> str:
+    m = re.search(r"<!-- fallback:privacy -->\n```\n(.*?)```", FALLBACK, re.S)
+    assert m
+    return m.group(1)
+
+
+def test_classified_line_holds_also_when_privacy_loaded():
+    """Befund 2: Ein Skill ohne Datei (Memo in document) ruft privacy nie; die Sperre steht darum
+    in jedem Skill selbst, vor dem Rückfall und ohne dessen Bedingung (Adrian, qnb.25)."""
+    block = _fallback_block()
+    erste = block.splitlines()[0]
+    assert erste.startswith("Plan note in setup/preferences.md with data_kind: classified, whether or not")
+    assert "Privacy fallback (if the privacy skill did not load)" not in erste
+    for wort in ("no content work", "no memo", "no history entry", "no new mail", "no text to copy",
+                 "at most two sentences", "then end", "IT"):
+        assert wort in erste, wort
+
+
+def test_classified_blocks_store_and_share_too():
+    """Befund 2: Verlauf schreiben (store) und Versand (share) sperrt classified wie das Lesen."""
+    assert "`data_kind: classified`" in section("store: writing to the coaching history")
+    assert "`data_kind: classified`" in section("share: mail, cloud tool from setup/tools.md, survey to respondents")
+
+
+def test_a_correction_by_ai_access_applies_from_then_on():
+    """Befund 8: Korrigiert ai-access den Vermerk in derselben Sitzung, gilt der neue."""
+    step = section(READ)
+    block = step[step.index("`data_kind: classified`"):step.index("`data_kind: sensitive`")]
+    assert "`ai-access` changes the plan note" in block and "the new note applies" in block
+    erste = _fallback_block().splitlines()[0]
+    assert "ai-access changes the plan note" in erste and "the new note applies" in erste

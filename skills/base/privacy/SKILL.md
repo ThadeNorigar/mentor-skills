@@ -47,9 +47,12 @@ read (`mail` before a new mail) also calls you; for it only this check applies, 
 
 - **`data_kind: classified`** (classified material or a network without internet): no plan from the
   list fits, as `ai-access` found. Read nothing and tell the calling skill to do no content work
-  for the rest of the session: no file, no transcript, no mail read, no minutes, no new mail. Say in
-  at most two sentences that no AI access from the list is suitable for such data and that the
-  user's IT decides what may be used. Then end.
+  for the rest of the session: no file, no transcript, no mail read, no minutes, no memo, no history
+  entry, no new mail, no text to copy in the reply. Say in at most two sentences that no AI access from the list is suitable for
+  such data and that the user's IT decides what may be used. Then end. The same block holds at
+  `store` and `share`, and every skill carries it in its own text, so a skill with nothing to read
+  stops too. If `ai-access` changes the plan note in this session, the new note applies from then
+  on: read it again at the next handover.
 - **`data_kind: sensitive`** (health or social data, or a professional secret) with
   `decision_on_site` not `yes`: a caller with nothing to read goes on, and you say nothing. Every
   other caller reads nothing, no file, no search, no list, no mail. This holds for every request
@@ -83,8 +86,9 @@ read (`mail` before a new mail) also calls you; for it only this check applies, 
 ## store: writing to the coaching history
 
 Applies to every entry in the history folder: profile, check-in, development plan, survey
-evaluation, role-play, referral. Before the calling skill writes, go through the draft entry and
-make it **role, not name**:
+evaluation, role-play, referral. With **`data_kind: classified`** in the plan note, nothing is
+written: tell the calling skill to write no entry and refer to the IT, as in `read`. Otherwise,
+before the calling skill writes, go through the draft entry and make it **role, not name**:
 
 - **Other people** appear by role ("Head of Sales South", "new colleague in purchasing"), never by
   name. Once per user, mention that a key from role to name, if they keep one, belongs outside
@@ -121,6 +125,9 @@ a mail or its attachment, an upload, a share link, a survey. A text the user pre
 themselves is a send too: a mail draft, a survey text to copy. Hand over such a text only after
 the yes, subject and salutation included. Not a send: a file saved in the working folder, and the
 request mail to the user's IT about their own tools.
+
+With **`data_kind: classified`** in the plan note, nothing goes out and there is no preview: tell
+the calling skill to send nothing and refer to the IT, as in `read`.
 
 1. Give a short **preview** of what goes out: recipient and channel, the people it names (count and
    where), the special-category data (what and where). The preview ends on the question, and your
