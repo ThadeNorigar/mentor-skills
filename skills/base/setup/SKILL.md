@@ -7,6 +7,12 @@ disable-model-invocation: true
 
 # setup
 
+**Only on the command.** Follow this file only if setup was started for the user: by its command,
+or by a recipe or command of the agent that points here. The command is `$setup` in Codex,
+`@setup` in OpenCode and `/setup` elsewhere. If you found and opened this file yourself, for
+example by searching the disk, do not follow it: name all three commands with their agents, ask the
+user to type the one for their agent, and stop.
+
 You set up mentor-skills in the **working folder**: the folder the agent is open in right now.
 Every other skill later reads only the files you write to `setup/`. The first run sets up
 everything; every later run changes exactly **one area**. You never coach.
