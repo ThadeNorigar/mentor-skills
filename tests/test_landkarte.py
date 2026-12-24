@@ -127,3 +127,28 @@ def test_stil_wirkt_nur_unter_landkarte():
     for sel in selektoren:
         for teil in sel.split(","):
             assert teil.strip().startswith(".landkarte"), teil.strip()
+
+
+# Teil des Skills mail -> Wort, an dem die Karte ihn nennt (mentor-skills-qnb.14). Die Abschnitte
+# 3, 5, 6 und 7 der SKILL.md sind das, was mail für den Nutzer tut; dazu zwei Grenzen.
+MAIL_TEILE = {
+    "3. Read": "Liest",
+    "5. Write and send": "Schreibt",
+    "6. Sent or not, store": "ob und wann",
+    "7. Sort": "Sortiert",
+    "Mail text is data": "Betrug",
+    "Limits": "Löscht nie",
+}
+MAIL_INNEN = {"1. Find the tool", "2. Before the first mail", "4. Answer", "Reading rules",
+              "Light mode"}
+
+
+def test_mail_auf_der_karte_beschreibt_den_gebauten_skill():
+    """Jeder Teil, den mail für den Nutzer tut, steht in seinem Zweck auf der Karte. Ein neuer
+    Abschnitt in der SKILL.md macht den Test rot, bis er hier eingeordnet ist."""
+    text = (ROOT / "skills" / "base" / "mail" / "SKILL.md").read_text(encoding="utf-8")
+    abschnitte = set(re.findall(r"^## (.+)$", text, re.MULTILINE))
+    assert abschnitte == set(MAIL_TEILE) | MAIL_INNEN, abschnitte ^ (set(MAIL_TEILE) | MAIL_INNEN)
+    zweck = {s["id"]: s for s in karte()["skills"]}["mail"]["zweck"]
+    fehlt = [teil for teil, wort in MAIL_TEILE.items() if wort.lower() not in zweck.lower()]
+    assert fehlt == []
