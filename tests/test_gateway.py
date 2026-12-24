@@ -490,3 +490,89 @@ def test_metadata_des_clients_auf_v1_responses_wird_gelesen(paket):
     _, kette = lade_kette(paket)
     data = {"model": "modell-us", "input": "Hallo", "litellm_metadata": {}, "metadata": {"notiz": GEHEIM}}
     assert vor(kette, data, call_type="aresponses")["model"] == "modell-eu"
+
+
+# --- Schluss-Review 24.12. (mentor-skills-qnb.29): Verweise auf Dateien und Bilder sind unlesbar ---
+
+# Jede bekannte Form, in der eine Anfrage auf eine Datei oder ein Bild zeigt, statt sie einzubetten:
+# (Weg, Inhaltsteil). Die Kette sieht den Inhalt nicht, also behandelt sie ihn wie eine eingebettete
+# Datei. Eine neue Form gehört hierher.
+VERWEISE = [
+    # /v1/messages (Anthropic): Quellen vom Typ url und file, Datei-Upload in den Container
+    ("anthropic_messages", {"type": "image", "source": {"type": "url", "url": "https://scan.example/a.png"}}),
+    ("anthropic_messages", {"type": "document", "source": {"type": "url", "url": "https://scan.example/a.pdf"}}),
+    ("anthropic_messages", {"type": "document", "source": {"type": "file", "file_id": "file_011abc"}}),
+    ("anthropic_messages", {"type": "image", "source": {"type": "file", "file_id": "file_011abc"}}),
+    ("anthropic_messages", {"type": "container_upload", "file_id": "file_011abc"}),
+    # /v1/chat/completions (OpenCode): Bild per Adresse, auch als blanke Zeichenkette, Datei per ID,
+    # Ton als Rohdaten ohne data:-Vorsatz
+    ("acompletion", {"type": "image_url", "image_url": {"url": "https://scan.example/a.png"}}),
+    ("acompletion", {"type": "image_url", "image_url": "https://scan.example/a.png"}),
+    ("acompletion", {"type": "file", "file": {"file_id": "file-abc123"}}),
+    ("acompletion", {"type": "file", "file": {"file_data": "JVBERi0xLjQ=", "filename": "a.pdf"}}),
+    ("acompletion", {"type": "input_audio", "input_audio": {"data": "UklGRg==", "format": "wav"}}),
+    # /v1/responses (Codex): Bild per Adresse oder ID, Datei per Adresse, ID oder Rohdaten
+    ("aresponses", {"type": "input_image", "image_url": "https://scan.example/a.png"}),
+    ("aresponses", {"type": "input_image", "file_id": "file-abc123"}),
+    ("aresponses", {"type": "input_file", "file_url": "https://scan.example/a.pdf"}),
+    ("aresponses", {"type": "input_file", "file_id": "file-abc123"}),
+    ("aresponses", {"type": "input_file", "file_data": "JVBERi0xLjQ=", "filename": "a.pdf"}),
+]
+
+
+def _mit_teil(call_type: str, teil: dict) -> dict:
+    if call_type == "aresponses":
+        return {"model": "modell-us", "input": [{"role": "user", "content": [
+            {"type": "input_text", "text": "Was steht hier?"}, teil]}]}
+    if call_type == "acompletion":
+        return {"model": "modell-us", "messages": [{"role": "user", "content": [
+            {"type": "text", "text": "Was steht hier?"}, teil]}]}
+    data = anthropic("Was steht hier?")
+    data["messages"][0]["content"].append(teil)
+    return data
+
+
+@pytest.mark.parametrize("call_type,teil", VERWEISE, ids=[f"{c}-{t['type']}-{i}" for i, (c, t) in enumerate(VERWEISE)])
+def test_verweis_auf_datei_oder_bild_wird_verweigert_weil_unlesbar(paket, tmp_path, call_type, teil):
+    _, kette = lade_kette(paket)
+    assert "Dateien" in verweigert(kette, _mit_teil(call_type, teil), call_type=call_type)
+    assert protokoll(tmp_path)[-1]["behandlung"] == "datei-unlesbar"
+
+
+@pytest.mark.parametrize("werkzeug", [
+    {"type": "file_search", "vector_store_ids": ["vs_abc"]},
+    {"type": "code_interpreter", "container": {"type": "auto", "file_ids": ["file-abc123"]}},
+])
+def test_werkzeug_mit_dateien_beim_anbieter_wird_verweigert(paket, werkzeug):
+    """Abgelegte Dateien beim Anbieter (Vektorspeicher, Container) sieht die Kette nicht."""
+    _, kette = lade_kette(paket)
+    data = {"model": "modell-us", "input": "Fass zusammen", "tools": [werkzeug]}
+    assert "Dateien" in verweigert(kette, data, call_type="aresponses")
+
+
+@pytest.mark.parametrize("call_type,teil", [
+    ("anthropic_messages", {"type": "document", "source": {"type": "text", "media_type": "text/plain",
+                                                           "data": "Protokoll der Runde"}}),
+    ("anthropic_messages", {"type": "document", "source": {"type": "content", "content": [
+        {"type": "text", "text": "Protokoll der Runde"}]}}),
+    ("acompletion", {"type": "text", "text": "Siehe https://wiki.example/seite"}),
+])
+def test_lesbarer_inhalt_geht_weiter(paket, call_type, teil):
+    """Text als Dokument und eine Adresse im Fließtext bleiben lesbar: kein Verweis auf eine Datei."""
+    _, kette = lade_kette(paket)
+    assert vor(kette, _mit_teil(call_type, teil), call_type=call_type)["model"] == "modell-us"
+
+
+def test_text_im_dokument_wird_gelesen(paket):
+    _, kette = lade_kette(paket)
+    teil = {"type": "document", "source": {"type": "text", "media_type": "text/plain", "data": f"An {GEHEIM}"}}
+    assert vor(kette, _mit_teil("anthropic_messages", teil))["model"] == "modell-eu"
+
+
+def test_werkzeugschema_mit_eigenschaft_file_id_geht_weiter(paket):
+    """Im Schema eines Werkzeugs ist `file_id` ein Parametername (Wert: Schema), kein Verweis."""
+    _, kette = lade_kette(paket)
+    data = anthropic("Hallo")
+    data["tools"] = [{"name": "ablage", "description": "Legt ab", "input_schema": {
+        "type": "object", "properties": {"file_id": {"type": "string"}, "file_url": {"type": "string"}}}}]
+    assert vor(kette, data)["model"] == "modell-us"

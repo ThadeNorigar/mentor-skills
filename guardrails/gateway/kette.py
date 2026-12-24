@@ -45,6 +45,14 @@ WEGE = {*ANTHROPIC, "completion", "acompletion", "text_completion",
 INTERN = {"litellm_call_id", "litellm_logging_obj", "litellm_metadata", "metadata", "proxy_server_request",
           "secret_fields", "model"}
 DATEI = re.compile(r"^data:[\w.+-]+/[\w.+-]+;base64,", re.IGNORECASE)
+# Dateien und Bilder, eingebettet oder als Verweis (Adresse, Datei-ID beim Anbieter): Den Inhalt
+# sieht die Kette nicht, also kann sie ihn nicht einordnen. Inhaltsteile nach Typ (Anthropic,
+# Chat Completions, Responses; `base64` ist der Typ einer eingebetteten Quelle), Felder, die auf
+# eine Datei zeigen, auch in Werkzeugen (Vektorspeicher, Container), und Quellen außer Text.
+DATEI_TEILE = {"base64", "image", "image_url", "input_image", "file", "input_file", "input_audio",
+               "container_upload"}
+DATEI_FELDER = {"file_id", "file_ids", "file_url", "file_data", "vector_store_ids"}
+LESBARE_QUELLEN = {"text", "content"}  # Dokument als Text oder als Textblöcke (die prüft texte weiter)
 # Verweise auf Verlauf beim Anbieter: Den sieht die Kette nicht, also kann sie ihn nicht einordnen.
 VERLAUF = ("previous_response_id", "conversation")
 # Ausweichmodelle des Clients (fallbacks, content_policy_fallbacks, ...): LiteLLM wiche damit an der
@@ -56,8 +64,8 @@ MELDUNG_WEG = "Dieser Weg zum Modell ist im Gateway nicht freigegeben (Leitplank
 MELDUNG_VERLAUF = ("Das Gateway braucht die ganze Unterhaltung in der Anfrage; ein Verweis auf "
                    "gespeicherten Verlauf (previous_response_id, conversation) ist gesperrt (Leitplanken).")
 MELDUNG_MODELL = "Das angefragte Modell ist im Gateway nicht eingetragen (Leitplanken); nimm ein eingetragenes."
-MELDUNG_DATEI = ("Eingebettete Dateien und Bilder kann das Gateway nicht einordnen, darum gehen sie nicht "
-                 "hinaus (Leitplanken); gib den Inhalt als Text mit.")
+MELDUNG_DATEI = ("Dateien und Bilder, eingebettet oder als Verweis, kann das Gateway nicht einordnen, darum "
+                 "gehen sie nicht hinaus (Leitplanken); gib den Inhalt als Text mit.")
 MELDUNG_AUSWEICHEN = "Ausweichmodelle (fallbacks) in der Anfrage sind im Gateway gesperrt (Leitplanken)."
 NICHT_EINGETRAGEN = "nicht-eingetragen"  # steht im Protokoll statt des Namens, den der Client schickt
 
@@ -152,11 +160,26 @@ def zaehle(text: str, erkenner: list[str], stichworte: list[str], ausnahmen=(), 
 
 
 class Unlesbar(Exception):
-    """Die Anfrage trägt eine eingebettete Datei (base64), deren Inhalt die Kette nicht lesen kann."""
+    """Die Anfrage trägt eine Datei oder ein Bild, eingebettet oder als Verweis, deren Inhalt die Kette
+    nicht lesen kann."""
+
+
+def _unlesbar(teil: dict) -> bool:
+    """Ein Inhaltsteil mit Datei oder Bild: nach seinem Typ, nach einem Feld, das auf eine Datei
+    zeigt, oder nach einer Quelle, die kein Text ist."""
+    if teil.get("type") in DATEI_TEILE:
+        return True
+    # Ein Verweis trägt Adresse, ID oder Daten als Wert; im Schema eines Werkzeugs ist derselbe Name
+    # ein Parameter mit einem Schema als Wert.
+    if any(isinstance(teil[f], str | list) for f in DATEI_FELDER & teil.keys()):
+        return True
+    quelle = teil.get("source")
+    return isinstance(quelle, dict) and quelle.get("type") not in LESBARE_QUELLEN
 
 
 def texte(wert):
-    """Alle Zeichenketten, Zahlen und Schlüsselnamen, rekursiv. Eine eingebettete Datei wirft Unlesbar."""
+    """Alle Zeichenketten, Zahlen und Schlüsselnamen, rekursiv. Eine Datei oder ein Bild, eingebettet
+    oder als Verweis, wirft Unlesbar."""
     if isinstance(wert, str):
         if DATEI.match(wert):
             raise Unlesbar
@@ -164,7 +187,7 @@ def texte(wert):
     elif isinstance(wert, int | float) and not isinstance(wert, bool):
         yield str(wert)
     elif isinstance(wert, dict):
-        if wert.get("type") == "base64":
+        if _unlesbar(wert):
             raise Unlesbar
         for k, v in wert.items():
             yield str(k)
