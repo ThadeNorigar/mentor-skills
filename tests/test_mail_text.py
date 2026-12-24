@@ -126,7 +126,9 @@ def test_mail_has_no_own_check_of_the_data_kind():
     """Final: das Alte ist abgebaut. Die Datenart prüft nur noch privacy, kein Wort davon in /mail."""
     for f in sorted((ROOT / "skills/base/mail").rglob("*.md")):
         text = f.read_text(encoding="utf-8")
-        text = re.sub(r"Privacy fallback \(.*?(?=\n\n|\Z)", "", text, flags=re.S)  # gemeinsamer Rückfall-Block
+        # gemeinsamer Block aus docs/agents/fallback-rules.md, seit qnb.29 mit der Zeile zu classified davor
+        text = re.sub(r"(?:Plan note in setup/preferences\.md with data_kind: classified, whether or not[^\n]*\n)?"
+                      r"Privacy fallback \(.*?(?=\n\n|\Z)", "", text, flags=re.S)
         for word in ("data_kind", "decision_on_site", "sensitive", "classified"):
             assert word not in text, f"{f.relative_to(ROOT)}: {word}"
 
