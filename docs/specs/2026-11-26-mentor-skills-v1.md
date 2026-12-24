@@ -436,7 +436,10 @@ ist nicht Teil von V1.
   Ändern darf sie nur ein Praxistest.
 - **Offen, ohne den Bau zu blockieren:** Markenprüfung „The Responsibility Process" in EU und DE
   (entscheidet nur, ob Avery als verwandtes Modell genannt werden darf); Pflege von Katalog
-  und `plans.md` (wer prüft wie oft); Anspringen in Codex und OpenCode.
+  und `plans.md` (wer prüft wie oft).
+- **Anspringen in Codex und OpenCode gemessen:** OpenCode in h9m.10, Codex in h9m.17 (0 von 3
+  Selbststarts eines Einstiegs, `$setup` läuft). Offen bleibt nur der Befund aus h9m.17: In Worten
+  um Einrichtung gebeten, fand das Modell in Codex `setup/SKILL.md` per Dateisuche (h9m.29).
 - **Altbestand abgebaut:** Die Beschreibungen lagen bis 26.11.2026 in `docs/entwurf/beschreibungen/`
   und wurden dann die Anhänge; seit h9m.11 gelten die gebauten `SKILL.md`.
   `docs/entwurf/skill-katalog.md` und `docs/entwurf/skill-uebersicht.html` sind gelöscht; der Katalog oben ersetzt sie. Die Git-Geschichte hält die alten Stände.

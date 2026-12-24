@@ -28,7 +28,7 @@ the base stays installed once.
 |---|---|---|
 | Claude Code | [Marketplace](#claude-code) | tested |
 | Claude Desktop, claude.ai | [Marketplace by click](#claude-desktop-claudeai) | tested |
-| Codex | [`npx skills`](#codex) | tested (Codex 0.171.0), [see note](#codex) |
+| Codex | [`npx skills`](#codex) | model run tested (Codex 0.171.0); asked in words, the model once started setup by searching the disk, [see note](#codex) (bead `mentor-skills-h9m.29`) |
 | OpenCode, OpenWork | [Script](#opencode-openwork) | tested (OpenCode 2.4.4) |
 | Goose | [Script](#goose) | install tested, model run untested (bead `mentor-skills-h9m.28`) |
 | Mistral Vibe | [`npx skills`](#mistral-vibe) | install tested, model run untested (bead `mentor-skills-h9m.28`) |
