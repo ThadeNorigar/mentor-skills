@@ -115,7 +115,7 @@ def test_gateway_startet_mit_dem_paket_wie_im_docker_lauf():
     """Abbild, Ort und Aufruf wie tests/test_gateway_docker.py; das Protokoll braucht einen beschreibbaren Ordner."""
     from test_gateway_docker import LITELLM
     gateway = _compose()["services"]["gateway"]
-    assert gateway["image"] == LITELLM
+    assert gateway["image"] == LITELLM and f"`{LITELLM}`" in ANLEITUNG.read_text("utf-8")
     assert gateway["command"][:2] == ["--config", compiler.GATEWAY_ZIEL + "config.yaml"]
     einbindungen = {v.split(":")[1]: v for v in gateway["volumes"]}
     assert einbindungen[compiler.GATEWAY_ZIEL.rstrip("/")].endswith(":ro")

@@ -77,7 +77,8 @@ Modellanbieter und dort das Training mit Kundendaten aus (prüft `model-register
    es über den TLS-Proxy. Nach jedem neuen Paket wieder `docker compose up -d`, nie nur `restart`.
 
 **Feste Version, bewusst aktualisiert.** LiteLLM trägt Tag und Digest der Version, gegen die die
-Prüfkette getestet ist (`uv run pytest -m docker` im Repo mentor-skills). Tags wie `latest`, `main`,
+Prüfkette getestet ist (`uv run pytest -m docker` im Repo mentor-skills):
+`ghcr.io/berriai/litellm:v1.108.33@sha256:3cb4df70b7ef8029c6b8cbf7421b11b96e4eee9636bb8e49bdf47f4737eef35c`. Tags wie `latest`, `main`,
 `main-stable` oder `lts` wandern mit jedem Release und bringen ungeprüften Code ins Haus. Am
 24.03.2026 enthielten die LiteLLM-Versionen 1.82.7 und 1.82.8 auf PyPI etwa 40 Minuten lang Schadcode,
 der Zugangsdaten stahl; 2026 gab es außerdem mehrere kritische Lücken im Proxy. Darum:
