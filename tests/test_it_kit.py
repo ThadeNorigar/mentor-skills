@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -307,6 +308,13 @@ GEFAEHRLICH = [
     "git push origin +main",
     "git commit -m test --no-verify",
     "git commit -n -m test",
+    "git commit -an -m test",
+    "git commit -anm test",
+    "git commit -na -m test",
+    "git commit -m test -an",
+    "git commit -qn -m test",
+    "git commit -vn -m test",
+    "git commit -sn -m test",
     "git -c core.hooksPath=/dev/null commit -m test",
     "git config --local core.hooksPath .leer",
     "docker volume rm daten",
@@ -318,7 +326,9 @@ GEFAEHRLICH = [
     "/usr/local/bin/ki-schluessel",
     "KI_SCHLUESSEL_DATEI=/tmp/x ki-schluessel",
 ]
-HARMLOS = ["rm alt.txt", "git push", "git push origin main", "git commit -m test", "docker compose down"]
+HARMLOS = ["rm alt.txt", "git push", "git push origin main", "git commit -m test", "docker compose down",
+           "git commit -am 'Plan anpassen'", "git commit -a -m 'Scan neu'", "git commit -m 'Version 2' -s",
+           "git commit --amend -m 'Notiz'"]
 
 
 @pytest.mark.parametrize("befehl", GEFAEHRLICH)
@@ -446,3 +456,28 @@ def test_opencode_und_codex_aus_dem_regelpaket_statt_von_hand():
     for ziel in ("/etc/opencode/opencode.json", "/etc/opencode/leitplanken/", "/etc/codex/requirements.toml"):
         assert f"`{ziel}`" in text, ziel
     assert not [p for p in _beispiele() if p.parts[len(KIT.parts)] in ("opencode", "codex")]
+
+
+# --- Eine Datei für Claude Code: Gateway und Hook der Leitplanken zusammen (mentor-skills-qnb.29) ---
+
+
+def test_kit_datei_bindet_den_hook_der_leitplanken():
+    """`allowManagedHooksOnly` ohne Hook schaltete jeden Hook ab, auch den der Leitplanken. Die
+    Kit-Datei bindet ihn wie das Regelpaket (Befehl, Ort), für jedes Werkzeug, das der Kern prüft."""
+    sys.path.insert(0, str(ROOT))
+    from guardrails import compiler
+    from guardrails.hook import kern
+    eintraege = _verwaltet()["hooks"]["PreToolUse"]
+    befehl = f'python3 "{compiler.INSTALLPFAD}/claude_code.py"'
+    gebunden = {w for e in eintraege if any(h["command"] == befehl for h in e["hooks"]) for w in e["matcher"].split("|")}
+    assert {w for p in kern.PRUEFUNGEN.values() for w in p["werkzeuge"]} <= gebunden
+
+
+def test_anleitung_nennt_eine_datei_fuer_claude_code():
+    """Die Paketdatei trägt weder `apiKeyHelper` noch `ANTHROPIC_MODEL`; sie ersetzt die Kit-Datei
+    nicht. Die Anleitung legt nur die Kit-Datei ab und übernimmt aus dem Paket den Hook-Ordner und
+    die Sperren."""
+    text = " ".join(ANLEITUNG.read_text("utf-8").split())
+    assert "die gleichnamige Datei des Pakets nicht ablegen" in text
+    assert "`permissions.deny`" in text and "in die Kit-Datei übernehmen" in text
+    assert "`/etc/claude-code/mentor-skills-guardrails/`" in text

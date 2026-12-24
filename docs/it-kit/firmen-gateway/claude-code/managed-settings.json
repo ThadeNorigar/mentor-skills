@@ -5,7 +5,9 @@
     "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-sonnet",
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
   },
-  "allowedProviders": ["customEndpoint"],
+  "allowedProviders": [
+    "customEndpoint"
+  ],
   "apiKeyHelper": "/usr/local/bin/ki-schluessel",
   "allowManagedHooksOnly": true,
   "allowManagedPermissionRulesOnly": true,
@@ -27,6 +29,14 @@
       "Bash(git commit * --no-verify*)",
       "Bash(git commit -n*)",
       "Bash(git commit * -n*)",
+      "Bash(git commit -an*)",
+      "Bash(git commit * -an*)",
+      "Bash(git commit -qn*)",
+      "Bash(git commit * -qn*)",
+      "Bash(git commit -vn*)",
+      "Bash(git commit * -vn*)",
+      "Bash(git commit -sn*)",
+      "Bash(git commit * -sn*)",
       "Bash(git -c core.hooksPath*)",
       "Bash(git config * core.hooksPath*)",
       "Bash(docker volume rm *)",
@@ -44,6 +54,19 @@
       "Edit(//etc/claude-code/**)",
       "Edit(//Library/Application Support/ClaudeCode/**)",
       "Edit(//etc/git-hooks/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"/etc/claude-code/mentor-skills-guardrails/claude_code.py\""
+          }
+        ]
+      }
     ]
   }
 }

@@ -24,7 +24,7 @@ Auf der Seite der Person beschreibt der Skill `ai-access` das Paket „Company g
 | `litellm/docker-compose.yml` | Gateway (LiteLLM) und Datenbank für Schlüssel und Budgets, beide mit festem Abbild-Tag |
 | `litellm/config.yaml` | Modelle, Budget-Vorgabe und Obergrenze je Schlüssel, Protokoll ohne Inhalt |
 | `litellm/schluessel-anlegen.sh` | legt einen persönlichen Schlüssel mit Budget an, schreibt ihn nur in eine Datei |
-| `claude-code/managed-settings.json` | verwaltete Einstellungen für Claude Code: fester Ausgang, Sperrliste, kein Modus ohne Rückfragen |
+| `claude-code/managed-settings.json` | verwaltete Einstellungen für Claude Code: fester Ausgang, Sperrliste, Hook der Leitplanken, kein Modus ohne Rückfragen |
 | `claude-code/ki-schluessel.sh` | gibt Claude Code den persönlichen Schlüssel (`apiKeyHelper`) |
 | `git/pre-commit` | systemweiter Git-Hook mit gitleaks, sperrt Commits mit Schlüsseln |
 | `git/.pre-commit-config.yaml` | dieselbe Prüfung für Repos, die das Werkzeug pre-commit nutzen |
@@ -119,8 +119,12 @@ Was die Datei festlegt:
 - **Nur die Regeln der Firma.** `allowManagedPermissionRulesOnly` und `allowManagedHooksOnly`:
   Regeln und Hooks aus Projekt- oder Nutzerdateien gelten nicht mehr. Erlaubnisse, die das Team
   braucht, gehören deshalb ebenfalls in diese Datei.
+- **Hook der Leitplanken.** `hooks.PreToolUse` ruft vor jedem Shell-Befehl den Hook aus dem
+  Regelpaket (unten) unter `/etc/claude-code/mentor-skills-guardrails/`. Weil nur verwaltete Hooks
+  gelten, steht er hier; ohne den Eintrag liefe kein Hook. Fehlt der Ordner, sperrt der Hook jeden
+  Shell-Befehl: Das Regelpaket gehört darum mit auf den Rechner.
 - **Sperrliste** (`permissions.deny`): rekursives Löschen, Force-Push (auch mit `+` vor dem
-  Zweig), Commit ohne Hooks, Umbiegen des Hook-Ordners, Löschen von Docker-Volumes, Lesen von
+  Zweig), Commit ohne Hooks (auch mit `-n` in kombinierten Kurzoptionen wie `-an`), Umbiegen des Hook-Ordners, Löschen von Docker-Volumes, Lesen von
   `.env`-Dateien (auch `.env.example`), SSH-Schlüsseln und der Schlüsseldatei, Aufruf des
   Schlüssel-Helfers durch den Agenten, Ändern der verwalteten Dateien (Linux und macOS; für
   Windows den Pfad in der Schreibweise der Doku von Claude Code ergänzen).
@@ -138,8 +142,11 @@ uv run python -m guardrails.compiler guardrails/rules.yaml paket --gateway https
 ```
 
 Aus dem Ordner `paket` gehören der Teil für OpenCode nach `/etc/opencode/opencode.json` und
-`/etc/opencode/leitplanken/`, der Teil für Codex nach `/etc/codex/requirements.toml`, der Hook nach
-`/etc/claude-code/mentor-skills-guardrails/`. Beide Agenten sprechen dann nur mit dem Gateway und lesen
+`/etc/opencode/leitplanken/`, der Teil für Codex nach `/etc/codex/requirements.toml`, der Hook
+(`paket/hook/`) nach `/etc/claude-code/mentor-skills-guardrails/`. Für Claude Code bleibt es bei
+einer Datei, der aus diesem Kit: die gleichnamige Datei des Pakets nicht ablegen, denn ihr fehlen
+Schlüssel-Helfer und Modell. Ihre Sperren (`permissions.deny`) in die Kit-Datei
+übernehmen, soweit sie dort fehlen; den Hook bindet die Kit-Datei schon. Beide Agenten sprechen dann nur mit dem Gateway und lesen
 den Schlüssel aus derselben Datei wie Claude Code. Codex braucht mindestens Version 0.176.0; ältere
 Versionen laden die Datei, verwerfen aber still die Sperre bei einem Fehler des Hooks und die Liste
 der Anbieter. Was das Paket in jedem Agenten durchsetzt und wo es Lücken hat, steht in seiner
