@@ -485,6 +485,42 @@ def test_claude_code_bekommt_echte_namen_zurueck_der_anbieter_nur_platzhalter(gw
         assert PERSON not in a["text"] and STEUER_ID not in a["text"] and re.search(PLATZ, a["text"])
 
 
+# --- Budget und Selbsttest (q62.11) -----------------------------------------
+
+
+def test_obergrenze_des_budgets_greift_auch_fuer_den_hauptschluessel(gw):
+    status, text = gw.anfrage("/key/generate", {"key_alias": "zu-viel", "max_budget": 999})
+    assert status >= 400, text
+    status, text = gw.anfrage("/key/generate", {"key_alias": "im-rahmen", "max_budget": 30})
+    assert status == 200, text
+
+
+def test_neuer_schluessel_bekommt_budget_und_alle_modelle(gw):
+    schluessel = gw.schluessel(key_alias="vorgabe")
+    req = urllib.request.Request(f"{gw.url}/key/info?key={schluessel}", headers={"Authorization": f"Bearer {MASTER}"})
+    with urllib.request.urlopen(req, timeout=30) as antwort:
+        info = json.loads(antwort.read())["info"]
+    assert (info["max_budget"], info["budget_duration"]) == (20, "30d")
+    assert set(info["models"]) == {"modell-us", "modell-eu", "modell-lokal"}
+
+
+def test_selbsttest_prueft_das_echte_gateway_mit_dem_schluessel_der_person(gw, tmp_path):
+    paket = tmp_path / "paket"
+    compiler.kompiliere(PROBE, paket, protokoll=str(tmp_path / "hook.jsonl"), gateway=gw.url)
+    heim = tmp_path / "heim"
+    (heim / ".config" / "ki-gateway").mkdir(parents=True)
+    (heim / ".config" / "ki-gateway" / "schluessel").write_text(gw.alle + "\n")
+    (tmp_path / "wurzel").mkdir()
+    lauf = subprocess.run([sys.executable, str(paket / "hook" / "selbsttest.py"), "--gateway",
+                           "--wurzel", str(tmp_path / "wurzel")], capture_output=True, text=True, timeout=120,
+                          env={"PATH": "/usr/bin:/bin", "HOME": str(heim)})
+    ergebnis = json.loads(lauf.stdout)
+    gateway = [p for p in ergebnis["pruefungen"] if p["agent"] == "gateway"]
+    assert {p["pruefung"] for p in gateway} == {"schlüssel", "modelle", "verweigert"}
+    assert all(p["ok"] for p in gateway), gateway
+    assert gw.alle not in lauf.stdout
+
+
 # --- Protokoll ohne Inhalt -------------------------------------------------
 
 

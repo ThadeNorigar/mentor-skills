@@ -59,6 +59,8 @@ GEHEIM = re.compile(r"key|secret|token(?!s)|password|credential|authorization", 
 VERWEIS = re.compile(r"^os\.environ/[A-Za-z_][A-Za-z0-9_]*$")
 MISTRAL_EU = "api.eu.mistral.ai"
 MISTRAL_WEG = 2  # matrix.md, Plans: Mistral rechnet in Rechenzentren von US-Konzernen
+BUDGET_FELDER = ("je_schluessel", "hoechstens", "zeitraum")
+ZEITRAUM = re.compile(r"^[1-9][0-9]*(s|m|h|d|mo)$")  # Schreibweise von LiteLLM für budget_duration
 
 
 class RegelwerkFehler(ValueError):
@@ -91,7 +93,7 @@ def pruefe(daten: dict) -> list[str]:
     regeln = daten.get("regeln")
     if not isinstance(regeln, list) or not regeln:
         return ["regeln: keine Regeln"]
-    fehler, gesehen = pruefe_gateway(daten), set()
+    fehler, gesehen = pruefe_gateway(daten) + pruefe_budget(daten), set()
     klassen = {k["id"]: k for k in daten.get("schutzklassen") or [] if isinstance(k, dict) and "id" in k}
     gateway_gueltig = not fehler
     for nr, regel in enumerate(regeln, 1):
@@ -182,6 +184,30 @@ def pruefe_gateway(daten: dict) -> list[str]:
         fehler += [f"{wo}: {f}" for f in _pruefe_klasse(klasse, wege, bool(namensformen(daten)))]
     if grundklasse(daten) is None:
         fehler.append("schutzklassen: genau eine Grundklasse ohne erkenner und stichworte nötig")
+    return fehler
+
+
+def _betrag(wert) -> bool:
+    return isinstance(wert, (int, float)) and not isinstance(wert, bool) and wert > 0
+
+
+def pruefe_budget(daten: dict) -> list[str]:
+    """Abschnitt `budget`: was ein neuer Schlüssel im Gateway je Zeitraum ausgeben darf
+    (`je_schluessel`) und was kein Schlüssel überschreiten darf (`hoechstens`). Fehlt er, legt das
+    Gateway kein Budget fest."""
+    if "budget" not in daten:
+        return []
+    budget = daten["budget"]
+    if not isinstance(budget, dict):
+        return [f"budget: Zuordnung mit {', '.join(BUDGET_FELDER)}"]
+    fehler = [f"budget: unbekanntes Feld {f}" for f in budget if f not in BUDGET_FELDER]
+    for feld in ("je_schluessel", "hoechstens"):
+        if not _betrag(budget.get(feld)):
+            fehler.append(f"budget: {feld} fehlt oder ist kein Betrag über 0")
+    if not isinstance(budget.get("zeitraum"), str) or not ZEITRAUM.match(budget["zeitraum"]):
+        fehler.append("budget: zeitraum fehlt oder nicht wie 30d, 7d, 24h, 1mo")
+    if not fehler and budget["je_schluessel"] > budget["hoechstens"]:
+        fehler.append("budget: je_schluessel darf nicht über hoechstens liegen")
     return fehler
 
 

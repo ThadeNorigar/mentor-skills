@@ -188,11 +188,13 @@ def protokolliere(pfad: str, agent: str, aufruf: dict, ergebnis: dict) -> None:
         ziel = Path(os.path.expanduser(pfad))
         ziel.parent.mkdir(parents=True, exist_ok=True)
         zeit = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+        # Der Selbsttest (selbsttest.py) setzt die Marke; sie ändert nur den Eintrag, nie die Entscheidung.
+        marke = {"selbsttest": True} if os.environ.get("LEITPLANKEN_SELBSTTEST") == "1" else {}
         with ziel.open("a", encoding="utf-8") as f:
             for t in ergebnis["treffer"]:
                 f.write(json.dumps({
                     "zeit": zeit, "wer": getpass.getuser(), "agent": agent,
-                    "regel": t["regel"], "aktion": t["aktion"], "werkzeug": aufruf.get("werkzeug"),
+                    "regel": t["regel"], "aktion": t["aktion"], "werkzeug": aufruf.get("werkzeug"), **marke,
                 }, ensure_ascii=False) + "\n")
     except Exception:  # noqa: BLE001 - das Protokoll darf die Entscheidung nicht kippen
         pass

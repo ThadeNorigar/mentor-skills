@@ -27,7 +27,9 @@ echter Lauf: tests/test_adapter_docker.py.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -43,10 +45,17 @@ from guardrails.gateway import kette  # noqa: E402
 from guardrails.hook import kern  # noqa: E402
 
 HOOK_QUELLE = Path(__file__).resolve().parent / "hook"
-HOOK_DATEIEN = ("kern.py", "claude_code.py", "codex.py", "opencode.py")
+HOOK_DATEIEN = ("kern.py", "claude_code.py", "codex.py", "opencode.py", "selbsttest.py")
 GATEWAY_QUELLE = Path(__file__).resolve().parent / "gateway"
 GATEWAY_DATEIEN = ("leitplanken.py", "kette.py", "pseudonym.py")
 INSTALLPFAD = "/etc/claude-code/mentor-skills-guardrails"
+# Teil des Pakets -> Zielpfad auf jedem Rechner des Teams (Linux und WSL2); hook/ geht nach --installpfad,
+# gateway/ nach /app/leitplanken/ im Gateway. Der Selbsttest prüft genau diese Pfade.
+ZIELE = {"claude-code/managed-settings.json": "/etc/claude-code/managed-settings.json",
+         "codex/requirements.toml": "/etc/codex/requirements.toml",
+         "opencode/opencode.json": "/etc/opencode/opencode.json",
+         "opencode/leitplanken/index.js": "/etc/opencode/leitplanken/index.js"}
+GATEWAY_ZIEL = "/app/leitplanken/"
 PROTOKOLL = "~/.local/state/mentor-skills-guardrails/protokoll.jsonl"
 GATEWAY_PROTOKOLL = "/var/log/mentor-skills-guardrails/gateway.jsonl"
 KOPF = "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern."
@@ -69,7 +78,17 @@ NETZ = {
                    {"any_of": ["--force", "--force-with-lease", "--force-if-includes", "--mirror", "-f"]}]],
     },
 }
+# Claude Code liest das Modell aus ANTHROPIC_MODEL und die Aliase haiku, sonnet, opus aus diesen
+# Variablen; alle zeigen auf das Modell der Grundklasse, damit kein Name ankommt, den das Gateway nicht kennt.
+CLAUDE_MODELL_VARIABLEN = ("ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",
+                           "ANTHROPIC_DEFAULT_OPUS_MODEL")
+# Ältestes Claude Code, in dem onFailure des Hooks im echten Lauf sperrte (2.1.307 und 2.1.319 geprüft,
+# docs/research/2026-12-24-claude-code-rollout.md).
+CLAUDE_CODE_MINDESTENS = "2.1.307"
 CODEX_MINDESTENS = "0.176.0"  # docs/research/2026-12-24-adapter-opencode-codex.md, „Unterschiede“
+OPENCODE_MINDESTENS = "2.4.4"  # geprüfte Version (tests/test_adapter_docker.py)
+MINDESTENS = {"claude-code": CLAUDE_CODE_MINDESTENS, "codex": CODEX_MINDESTENS, "opencode": OPENCODE_MINDESTENS}
+DOMAIN = re.compile(r"^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
 # Ordner des Plugins (OpenCode nimmt in `plugins` nur Ordner) außerhalb von /etc/opencode/plugins/,
 # sonst lädt OpenCode es zweimal und wertet das zweite als Fehler.
 OPENCODE_PLUGIN = "/etc/opencode/leitplanken"
@@ -123,13 +142,25 @@ def gateway_adresse(adresse: str | None) -> str | None:
     return adresse.rstrip("/")
 
 
-def claude_code(daten: dict, installpfad: str, python: str, gateway: str | None = None) -> dict:
+def claude_code(daten: dict, installpfad: str, python: str, gateway: str | None = None,
+                streng: bool = False, domains: tuple[str, ...] = ()) -> dict:
+    """managed-settings.json. Mit Gateway: fester Ausgang, Schlüssel aus der Datei der Person, Modell der
+    Grundklasse und nur eingetragene Modelle; `streng` schaltet die Sandbox ein und lässt nur das Gateway
+    und `domains` ins Netz. Belegt mit Claude Code 2.1.319 in tests/test_adapter_docker.py."""
     deny = [f"{r['sperre']['werkzeug']}({m})"
             for r in daten["regeln"] if r["durchsetzung"] == "sperre" for m in r["sperre"]["muster"]]
     werkzeuge = _hook_werkzeuge(daten)
     einstellungen = {}
-    if gateway:  # fester Ausgang wie im IT-Kit: nur genau diese Adresse (allowedProviders ab 2.1.285)
-        einstellungen.update(env={"ANTHROPIC_BASE_URL": gateway}, allowedProviders=["customEndpoint"])
+    if gateway:  # fester Ausgang: nur genau diese Adresse (allowedProviders ab 2.1.285)
+        env = {"ANTHROPIC_BASE_URL": gateway}
+        if modell := _grundmodell(daten):
+            env |= {name: modell for name in CLAUDE_MODELL_VARIABLEN}
+        env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1"
+        einstellungen.update(env=env, allowedProviders=["customEndpoint"],
+                             apiKeyHelper=f"tr -d '\\r\\n' < \"$HOME/{SCHLUESSEL}\"")
+        if _grundmodell(daten):  # ohne die Liste erreicht `--model <fremd>` das Gateway
+            einstellungen["availableModels"] = [m["name"] for m in daten["modelle"]]
+        deny.append(f"Read(~/{SCHLUESSEL.rsplit('/', 1)[0]}/**)")
     einstellungen |= {
         "allowManagedHooksOnly": True,
         "allowManagedPermissionRulesOnly": True,
@@ -137,9 +168,13 @@ def claude_code(daten: dict, installpfad: str, python: str, gateway: str | None 
     }
     if werkzeuge:
         befehl = f'{python} "{installpfad.rstrip("/")}/claude_code.py"'
-        einstellungen["hooks"] = {"PreToolUse": [
-            {"matcher": "|".join(werkzeuge), "hooks": [{"type": "command", "command": befehl}]}
-        ]}
+        einstellungen["hooks"] = {"PreToolUse": [{"matcher": "|".join(werkzeuge), "hooks": [
+            {"type": "command", "command": befehl, "onFailure": "block"}]}]}
+    if streng:
+        einstellungen["sandbox"] = {
+            "enabled": True, "allowUnsandboxedCommands": False, "failIfUnavailable": True,
+            "network": {"allowManagedDomainsOnly": True,
+                        "allowedDomains": [urlparse(gateway).hostname, *domains]}}
     return einstellungen
 
 
@@ -233,6 +268,44 @@ def opencode_plugin(daten: dict, installpfad: str, python: str) -> str:
     return f"// {KOPF}\n" + vorlage.replace("__STAND__", json.dumps(stand, ensure_ascii=False), 1)
 
 
+def _agent_der_datei(teil: str) -> str:
+    return teil.split("/", 1)[0]
+
+
+def selbsttest_stand(daten: dict, ziel: Path, gateway: str | None, streng: bool) -> dict:
+    """selbsttest.json neben dem Hook: was der Selbsttest auf einem Rechner prüft. Die Fälle sind die
+    Beispiele der sperrenden Hook-Regeln, die Prüfsummen die der erzeugten Dateien."""
+    faelle = [{"regel": r["id"], "seite": seite, "aufruf": aufruf, "meldung": r["meldung"].strip()}
+              for r in sperrende_hook_regeln(daten) for seite in ("gesperrt", "erlaubt")
+              for aufruf in r["beispiele"][seite]]
+    stand = {"hinweis": KOPF,
+             "mindestens": MINDESTENS,
+             "dateien": {teil: {"agent": _agent_der_datei(teil), "ziel": ort, "sha256": _pruefsumme(ziel / teil)}
+                         for teil, ort in ZIELE.items()},
+             "hook": {name: _pruefsumme(ziel / "hook" / name) for name in (*HOOK_DATEIEN, "regeln.json")
+                      if name != "selbsttest.py"},
+             "faelle": faelle,
+             "codex_lesesperre": any(w == "Read" for w, _ in _gesperrte_dateien(daten)),
+             "streng": streng, "gateway": None}
+    if gateway and (modell := _grundmodell(daten)):
+        verweigert = [{"regel": r["id"], "text": b["text"]} for r in daten["regeln"] if r["durchsetzung"] == "gateway"
+                      and r.get("aktion", "sperren") == "sperren"
+                      and next(k for k in daten["schutzklassen"] if k["id"] == r["schutzklasse"])["behandlung"]
+                      == "verweigern" for b in r["beispiele"]["gesperrt"]]
+        stand["gateway"] = {"adresse": gateway, "modelle": [m["name"] for m in daten["modelle"]],
+                            "grundmodell": modell, "verweigert": verweigert,
+                            "live": {"codex": modell, "opencode": f"{ANBIETER}/{modell}"}}
+    return stand
+
+
+def sperrende_hook_regeln(daten: dict) -> list[dict]:
+    return [r for r in daten["regeln"] if r["durchsetzung"] == "hook" and r["aktion"] == "sperren"]
+
+
+def _pruefsumme(pfad: Path) -> str:
+    return hashlib.sha256(pfad.read_bytes()).hexdigest()
+
+
 def kette_stand(daten: dict, protokoll: str) -> dict:
     """kette.json: was der Kern zur Laufzeit braucht, je Schutzklasse mit ihrer Regel."""
     regeln = {r["schutzklasse"]: r for r in daten["regeln"] if r["durchsetzung"] == "gateway"}
@@ -249,17 +322,32 @@ def kette_stand(daten: dict, protokoll: str) -> dict:
             "modelle": {m["name"]: m["modellweg"] for m in daten["modelle"]}, "schutzklassen": klassen}
 
 
+def schluessel_vorgaben(daten: dict) -> dict:
+    """Was ein neuer Schlüssel im Gateway bekommt, wenn beim Anlegen nichts steht (alle eingetragenen
+    Modelle, das Budget aus rules.yaml), und die Obergrenze, die auch der Hauptschlüssel nicht
+    überschreitet. Ohne die Modelle der Schutzklassen im Schlüssel verweigert die Umleitung."""
+    vorgabe = {"models": [m["name"] for m in daten["modelle"]]}
+    einstellungen = {"default_key_generate_params": vorgabe}
+    if budget := daten.get("budget"):
+        vorgabe = {"max_budget": budget["je_schluessel"], "budget_duration": budget["zeitraum"], **vorgabe}
+        einstellungen = {"default_key_generate_params": vorgabe, "upperbound_key_generate_params": {
+            "max_budget": budget["hoechstens"], "budget_duration": budget["zeitraum"]}}
+    return einstellungen
+
+
 def litellm_config(daten: dict) -> str:
     config = {
         "model_list": [{"model_name": m["name"], "litellm_params": m["litellm"]} for m in daten["modelle"]],
-        "litellm_settings": {"callbacks": ["leitplanken.pruefkette"], "turn_off_message_logging": True},
+        "litellm_settings": {"callbacks": ["leitplanken.pruefkette"], "turn_off_message_logging": True,
+                             **schluessel_vorgaben(daten)},
         "general_settings": {"master_key": "os.environ/LITELLM_MASTER_KEY",
                              "database_url": "os.environ/DATABASE_URL"},
     }
     return f"# {KOPF}\n" + yaml.safe_dump(config, allow_unicode=True, sort_keys=False)
 
 
-def regeltext(daten: dict, gateway: str | None = None) -> str:
+def regeltext(daten: dict, gateway: str | None = None, streng: bool = False,
+              domains: tuple[str, ...] = ()) -> str:
     zeilen = [f"# Leitplanken: {daten.get('firma', 'Regelwerk')}", "", f"_{KOPF}_", "",
               "Wirkung: **erzwungen** (Code sperrt, mit Test belegt), **geprüft** (protokolliert, "
               "nicht verhindert), **nur Regel** (Text, mit Begründung).", ""]
@@ -281,7 +369,43 @@ def regeltext(daten: dict, gateway: str | None = None) -> str:
             zeilen += ["", f"Gesperrt für das Werkzeug {r['sperre']['werkzeug']}: {muster}. Shell-Befehle "
                        "deckt diese Sperre nicht ab."]
         zeilen.append("")
-    return "\n".join(zeilen + _agenten_text(daten, gateway))
+    zeilen += _agenten_text(daten, gateway)
+    if gateway:
+        zeilen += _ausgang_text()
+    if streng:
+        zeilen += _streng_text(gateway, domains)
+    return "\n".join(zeilen)
+
+
+def _ausgang_text() -> list[str]:
+    return ["## Ausgang", "",
+            "- Wirkung: nur Regel, bis die IT die Firewall bestätigt",
+            "",
+            "Die verwalteten Einstellungen legen den Ausgang von Claude Code, OpenCode und Codex fest. Jedes andere "
+            "Programm auf dem Rechner erreicht KI-Anbieter weiter direkt, bis die Firewall nur dem Gateway-Server "
+            "den Weg zu den Modellanbietern lässt. Dann fällt auch ein neues KI-Werkzeug auf, weil es nicht "
+            "durchkommt.", ""]
+
+
+def _streng_text(gateway: str, domains: tuple[str, ...]) -> list[str]:
+    netz = ", ".join(f"`{d}`" for d in (urlparse(gateway).hostname, *domains))
+    return ["## Stufe streng", "",
+            "- Wirkung der Sandbox: erzwungen für Bash in Claude Code, sobald sie läuft (ohne laufende Sandbox "
+            "startet Claude Code nicht)",
+            "- Wirkung der eigenen Umgebung: nur Regel, bis die IT sie einrichtet und der Selbsttest sie belegt",
+            "",
+            "Claude Code führt jeden Bash-Befehl in seiner Sandbox aus (`sandbox.enabled`), nie außerhalb "
+            "(`allowUnsandboxedCommands: false`), und startet nicht, wenn die Sandbox nicht läuft "
+            f"(`failIfUnavailable`). Ins Netz dürfen Befehle in der Sandbox nur zu {netz} "
+            "(`allowManagedDomainsOnly`). Linux braucht dafür bubblewrap und socat; AppArmor kann bubblewrap "
+            "sperren.",
+            "",
+            "Die Sandbox gilt nur für Bash (dazu PowerShell und Monitor), nicht für die Lese- und Schreibwerkzeuge, "
+            "Hooks und MCP-Server, und sie ist laut Doku von Claude Code keine Sicherheitsgrenze. Die Grenze ist "
+            "die eigene Umgebung: ein Server oder eine VM nur für die Arbeit mit dem Agenten, ersatzweise WSL2 "
+            "ohne eingebundene Windows-Laufwerke und ohne Start von Windows-Programmen (nie WSL1). Daten kommen "
+            "nur über Git und einen Austauschordner hinein und hinaus. Für OpenCode und Codex setzt diese Stufe "
+            "nichts; Codex läuft ohnehin nur in seinem Sandkasten (`read-only`, `workspace-write`).", ""]
 
 
 def _agenten_text(daten: dict, gateway: str | None) -> list[str]:
@@ -293,8 +417,10 @@ def _agenten_text(daten: dict, gateway: str | None) -> list[str]:
         ausgang = ("Ohne Gateway-Adresse im Aufruf des Compilers ist kein Anbieter festgelegt: Die Agenten "
                    "dürfen jedes Modell nutzen.")
     zeilen = ["## Agenten", "", ausgang, "",
-              "- Claude Code: verwaltete Einstellungen mit Sperrliste und Hook.",
-              "- OpenCode (ab 2.4.4): verwaltete opencode.json mit Plugin und `policies`. Lädt das Plugin nicht, "
+              f"- Claude Code ab {CLAUDE_CODE_MINDESTENS}: verwaltete Einstellungen mit Sperrliste und Hook; der Hook "
+              "sperrt auch bei eigenem Fehler (`onFailure = \"block\"`, etwa wenn Python fehlt). Mit Gateway liest "
+              f"Claude Code den Schlüssel aus `~/{SCHLUESSEL}` und nimmt nur eingetragene Modelle.",
+              f"- OpenCode (ab {OPENCODE_MINDESTENS}): verwaltete opencode.json mit Plugin und `policies`. Lädt das Plugin nicht, "
               "läuft OpenCode weiter; dann halten nur die `policies` (Anbieter, Plugin, gesperrte Dateien und ein "
               "grobes Netz für Shell-Befehle).",
               f"- Codex ab {CODEX_MINDESTENS}: verwaltete requirements.toml mit Hook (`onFailure = \"block\"`), "
@@ -353,17 +479,22 @@ def _gateway_text(k: dict, r: dict, daten: dict) -> list[str]:
 
 def kompiliere(rules: Path, ziel: Path, *, installpfad: str = INSTALLPFAD,
                python: str = "python3", protokoll: str = PROTOKOLL,
-               gateway_protokoll: str = GATEWAY_PROTOKOLL, gateway: str | None = None) -> dict:
+               gateway_protokoll: str = GATEWAY_PROTOKOLL, gateway: str | None = None,
+               streng: bool = False, domains: tuple[str, ...] = ()) -> dict:
     """Prüft rules.yaml und schreibt das Regelpaket nach `ziel`; gibt das geprüfte Regelwerk zurück.
     `gateway` ist die Adresse des Firmen-Gateways (ohne /v1); ohne sie legt das Paket keinen Anbieter
     fest. Wirft RegelwerkFehler."""
     daten = regelwerk.pruefe_datei(Path(rules))
     gateway = gateway_adresse(gateway)
+    if streng and not gateway:
+        raise regelwerk.RegelwerkFehler(["--streng braucht --gateway: Die Sandbox lässt nur das Gateway ins Netz"])
+    if bad := [d for d in domains if not DOMAIN.match(d)]:
+        raise regelwerk.RegelwerkFehler([f"--domain: {d!r} ist kein Rechnername" for d in bad])
     ziel = Path(ziel)
     (ziel / "claude-code").mkdir(parents=True, exist_ok=True)
     (ziel / "hook").mkdir(exist_ok=True)
     (ziel / "claude-code" / "managed-settings.json").write_text(
-        _json(claude_code(daten, installpfad, python, gateway)), encoding="utf-8")
+        _json(claude_code(daten, installpfad, python, gateway, streng, tuple(domains))), encoding="utf-8")
     for name in HOOK_DATEIEN:
         shutil.copyfile(HOOK_QUELLE / name, ziel / "hook" / name)
     (ziel / "hook" / "regeln.json").write_text(
@@ -380,7 +511,9 @@ def kompiliere(rules: Path, ziel: Path, *, installpfad: str = INSTALLPFAD,
         (ziel / "gateway" / "kette.json").write_text(_json(kette_stand(daten, gateway_protokoll)), encoding="utf-8")
         for name in GATEWAY_DATEIEN:
             shutil.copyfile(GATEWAY_QUELLE / name, ziel / "gateway" / name)
-    (ziel / "REGELN.md").write_text(regeltext(daten, gateway), encoding="utf-8")
+    (ziel / "hook" / "selbsttest.json").write_text(_json(selbsttest_stand(daten, ziel, gateway, streng)),
+                                                   encoding="utf-8")
+    (ziel / "REGELN.md").write_text(regeltext(daten, gateway, streng, tuple(domains)), encoding="utf-8")
     return daten
 
 
@@ -393,10 +526,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--gateway-protokoll", default=GATEWAY_PROTOKOLL)
     p.add_argument("--gateway", help="Adresse des Firmen-Gateways (https://<host>); legt in Claude Code, "
                    "OpenCode und Codex den einzigen Anbieter fest")
+    p.add_argument("--streng", action="store_true", help="Stufe streng: Sandbox von Claude Code an, ins Netz nur "
+                   "das Gateway und die Rechner aus --domain (in einer eigenen Umgebung, siehe REGELN.md)")
+    p.add_argument("--domain", action="append", default=[], help="weiterer Rechner für die Sandbox, etwa der Git-Server")
     args = p.parse_args(argv)
     try:
         daten = kompiliere(args.rules, args.ziel, installpfad=args.installpfad, python=args.python,
-                           gateway_protokoll=args.gateway_protokoll, gateway=args.gateway)
+                           gateway_protokoll=args.gateway_protokoll, gateway=args.gateway,
+                           streng=args.streng, domains=tuple(args.domain))
     except regelwerk.RegelwerkFehler as fehler:
         for f in fehler.fehler:
             print(f"{args.rules}: {f}", file=sys.stderr)

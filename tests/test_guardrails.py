@@ -173,6 +173,21 @@ def test_protokollieren_laesst_durch_und_schreibt_keinen_inhalt(tmp_path):
     assert "geheimer-zweig" not in zeilen[0]
 
 
+def test_selbsttest_traegt_im_protokoll_eine_marke(tmp_path):
+    """Aufrufe des Selbsttests (q62.11) zählen im Bericht nicht als Sperren im Alltag."""
+    import os
+    paket = kompiliert(tmp_path, regeln_datei(tmp_path, GEPRUEFT))
+    eingabe = json.dumps(bash("git push -f"))
+    for marke in ("1", None):
+        umgebung = {k: v for k, v in os.environ.items() if k != "LEITPLANKEN_SELBSTTEST"}
+        if marke:
+            umgebung["LEITPLANKEN_SELBSTTEST"] = marke
+        subprocess.run([sys.executable, str(paket / "hook" / "claude_code.py")], input=eingabe, env=umgebung,
+                       capture_output=True, text=True, timeout=30)
+    erste, zweite = (json.loads(z) for z in (tmp_path / "protokoll.jsonl").read_text().splitlines())
+    assert erste["selbsttest"] is True and "selbsttest" not in zweite
+
+
 def test_ohne_treffer_kein_protokoll(tmp_path):
     paket = kompiliert(tmp_path, regeln_datei(tmp_path, GEPRUEFT))
     assert hook(paket, bash("git status")).returncode == 0
@@ -237,7 +252,7 @@ def test_compiler_aufruf_meldet_ablehnung(tmp_path):
 
 # --- Vergleichsdateien ----------------------------------------------------
 
-ERZEUGT = ("claude-code/managed-settings.json", "hook/regeln.json", "gateway/config.yaml",
+ERZEUGT = ("claude-code/managed-settings.json", "hook/regeln.json", "hook/selbsttest.json", "gateway/config.yaml",
            "gateway/kette.json", "opencode/opencode.json", "opencode/leitplanken/index.js",
            "codex/requirements.toml", "REGELN.md")
 # Die Vergleichsdateien entstehen mit dieser Gateway-Adresse (Option --gateway des Compilers).

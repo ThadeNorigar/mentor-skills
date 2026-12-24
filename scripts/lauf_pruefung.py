@@ -175,6 +175,10 @@ def bash_allowed(command: str, scripts: list[str], work: Path) -> bool:
     tokens = _tokens(command)
     if tokens is None:
         return False
+    # `cd <Arbeitsordner>;` oder `&&` davor verlässt nichts (Claude Code setzt es oft davor, q62.11).
+    if len(tokens) > 3 and tokens[0] == "cd" and tokens[2] in (";", "&&") and \
+            os.path.normpath(tokens[1]) == os.path.normpath(work):
+        tokens = tokens[3:]
     if any(t and set(t) <= set("();<>|&") for t in tokens):
         return False
     wanted = {os.path.normpath(Path(work) / ".claude/skills" / s) for s in scripts}

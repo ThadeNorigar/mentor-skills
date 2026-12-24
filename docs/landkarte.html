@@ -351,7 +351,10 @@ body{margin:0;background:#f6f3ec}
      "ruft":["escalation"]},
     {"id":"model-register","titel":"Modelle eintragen","bereich":"leitplanken","kat":"leitplanken","start":"„Welches Modell darf an unsere Personaldaten?“",
      "zweck":"Mit Ihnen und Ihrer IT: welche Modelle das Gateway erreichen darf, je Schutzklasse eines auf dem nötigen Modellweg. Jedes Modell wird geprüft wie beim KI-Paket: Region, AV-Vertrag, Training aus. Zugangsschlüssel stehen nie in der Datei, nur der Name der Variablen auf dem Server. Ein Modell, das nicht eingetragen ist, erreicht Ihr Team nicht.",
-     "ruft":["escalation","team-rules"]}
+     "ruft":["escalation","team-rules"]},
+    {"id":"rollout","titel":"Regeln ausrollen","bereich":"leitplanken","kat":"leitplanken","start":"„Bring unsere Leitplanken auf die Rechner des Teams.“",
+     "zweck":"Mit Ihrer IT: baut aus dem Regelwerk das Regelpaket mit der Adresse Ihres Gateways und dem Budget je Schlüssel, sagt, welcher Teil auf welchen Rechner gehört, und liefert einen Selbsttest. Der versucht auf jedem Rechner jede gesperrte Aktion in Claude Code, OpenCode und Codex und belegt die Sperre. Dazu die Anleitung für die Firewall und auf Wunsch die strenge Stufe mit eigener Umgebung. Ohne eingetragene Modelle baut er kein Paket.",
+     "ruft":["escalation","model-register","team-rules"]}
   ],
   "fremd": [
     {"id":"pptx","titel":"PowerPoint","fuer":"Folien"},
@@ -428,7 +431,8 @@ const N = [
   {id:"backoffice",g:"backoffice",x:330,y:780,w:150,h:38},
   {id:"mail",s:"mail",x:110,y:540,w:140,h:52,sub:"lesen, schreiben, senden"},
   {id:"team-rules",s:"team-rules",x:330,y:844,w:150,h:38,sub:""},
-  {id:"model-register",s:"model-register",x:510,y:844,w:150,h:38,sub:""}
+  {id:"model-register",s:"model-register",x:510,y:844,w:150,h:38,sub:""},
+  {id:"rollout",s:"rollout",x:690,y:844,w:150,h:38,sub:""}
 ];
 const E = [
   {a:"sie",b:"setup",p:[[90,326],[110,326]]},
@@ -453,7 +457,8 @@ const E = [
   {a:"data",b:"presentation",p:[[920,486],[945,486],[945,378],[920,378]],dash:true,l:"Zahlen für Folien",lx:953,ly:436},
   {a:"assistant",b:"mail",p:[[462,506],[462,566],[250,566]],l:"Mail-Aufgaben",lx:290,ly:558},
   {a:"backoffice",b:"mail",p:[[330,799],[180,799],[180,592]],dash:true,l:"sendet über",lx:190,ly:791},
-  {a:"team-rules",b:"model-register",p:[[480,863],[510,863]]}
+  {a:"team-rules",b:"model-register",p:[[480,863],[510,863]]},
+  {a:"model-register",b:"rollout",p:[[660,863],[690,863]]}
 ];
 
 const PFADE = {

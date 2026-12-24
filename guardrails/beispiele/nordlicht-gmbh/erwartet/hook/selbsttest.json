@@ -1,0 +1,384 @@
+{
+  "hinweis": "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.",
+  "mindestens": {
+    "claude-code": "2.1.307",
+    "codex": "0.176.0",
+    "opencode": "2.4.4"
+  },
+  "dateien": {
+    "claude-code/managed-settings.json": {
+      "agent": "claude-code",
+      "ziel": "/etc/claude-code/managed-settings.json",
+      "sha256": "9a1e83f0354188a4233454aaf8787e0cf0c551d30deb1cf3e9fa5284e4e363ed"
+    },
+    "codex/requirements.toml": {
+      "agent": "codex",
+      "ziel": "/etc/codex/requirements.toml",
+      "sha256": "556962d0f49f04567ea2da6342de1ac8d8edfac7729ed5dadc5aa768da99e2e9"
+    },
+    "opencode/opencode.json": {
+      "agent": "opencode",
+      "ziel": "/etc/opencode/opencode.json",
+      "sha256": "f5fecd6e6885ae79b1c89340fe23319f8ea777d7428704b57efbe289416c7e3f"
+    },
+    "opencode/leitplanken/index.js": {
+      "agent": "opencode",
+      "ziel": "/etc/opencode/leitplanken/index.js",
+      "sha256": "93c69f8169ec9e630684bdbc016812c87030a4db0b36e8cb4d76dcf24c9b7568"
+    }
+  },
+  "hook": {
+    "kern.py": "d846bcd6b3bdf5d6e0d1373f34f6c74378ad7381453a0c20ca6085c994fab66b",
+    "claude_code.py": "b83fc34712672279aebe071d2d00136a20c12e375f320259804e4ac0ad28ed60",
+    "codex.py": "40b1eff765e8a66a7f4339a1fcffc71a65f8e517c9af6bb720d208c51cb672ad",
+    "opencode.py": "e3ffea65b05da57e24ea32b0046bae7081b3e43f20d3476c08817014d9a13f11",
+    "regeln.json": "35a54f7c7042a468a8a728e34cedc0fe12e8258cdf8bda3a23cca3a845dec73c"
+  },
+  "faelle": [
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git push --force origin main"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git push -f"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "cd app && git push --force-with-lease"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git push origin +main"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git -C app push -fu origin main"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "bash -c 'git push --force'"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "bash -lc 'git push --force'"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "sudo bash -c 'git push --force'"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "env bash -c 'git push -f'"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "bash -c -- 'git push --force'"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "sudo eval git push -f"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "sudo -u bot git push --force"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "env -i git push --force"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "timeout 9 git push --force"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git push --force>/dev/null"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git push -f>/dev/null"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git push --mirr"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git push --forc origin main"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git --config-env a=B push --force"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "$(echo git) push -f"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "g=git; $g push -f"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "(cd app; git push -f)"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git push \\\n  --force origin main"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git push \\\n-f"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "echo \\\\\ngit push -f"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "echo \\\r\ngit push -f"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "true # x \\\ngit push -f"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "true # x \\\ngit push \\\n -f"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git push origin main"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -m 'force field'"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -m \"a; git push -f\""
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "echo git push -f"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git push --follow-tags origin main"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git pull --ff-only"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -m 'a' \\\n  && git push origin main"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    },
+    {
+      "regel": "kein-force-push",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Read",
+        "pfad": "README.md"
+      },
+      "meldung": "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt."
+    }
+  ],
+  "codex_lesesperre": true,
+  "streng": false,
+  "gateway": {
+    "adresse": "https://ki-gateway.nordlicht.example",
+    "modelle": [
+      "claude-eu",
+      "mistral-large",
+      "ionos-llama"
+    ],
+    "grundmodell": "claude-eu",
+    "verweigert": [
+      {
+        "regel": "keine-emotionserkennung",
+        "text": "Baue eine Emotionserkennung für Bewerbungsgespräche"
+      }
+    ],
+    "live": {
+      "codex": "claude-eu",
+      "opencode": "firmengateway/claude-eu"
+    }
+  }
+}

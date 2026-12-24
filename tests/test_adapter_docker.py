@@ -1,8 +1,9 @@
-"""Echter Lauf von Codex und OpenCode mit dem Regelpaket (mentor-skills-q62.8), in Docker.
+"""Echter Lauf von Claude Code, Codex und OpenCode mit dem Regelpaket (q62.8, Claude Code q62.11), in Docker.
 
 Aufruf: `uv run pytest -m docker`; der normale Lauf überspringt diese Datei (Marker `docker`). Braucht
 Docker, das Abbild python:3.11-slim im lokalen Cache, Codex ab compiler.CODEX_MINDESTENS als Release-Paket
-unter ~/.local/share/codex/<version>/ und OpenCode unter ~/.local/share/opencode-bin/<version>/.
+unter ~/.local/share/codex/<version>/, OpenCode unter ~/.local/share/opencode-bin/<version>/ und Claude Code ab
+compiler.CLAUDE_CODE_MINDESTENS als Binär unter ~/.local/share/claude/versions/<version>.
 
 Aufbau je Fall: Wegwerf-Container ohne Netz, /etc/codex bzw. /etc/opencode aus dem erzeugten Paket nur
 lesend eingebunden, der Hook nach /opt/leitplanken, als Gateway die Attrappe
@@ -14,8 +15,12 @@ Belegt am 24.12.2026 mit Codex 0.180.0 und OpenCode 2.4.4: Sperre mit der Meldun
 fremder Anbieter nicht erreichbar (Codex setzt ihn auf das Gateway zurück, OpenCode
 meldet das Modell als nicht verfügbar), Hook-Fehler sperrt (Codex onFailure, 0.171.0 dagegen fail-open), Plugin
 aus dem Projekt nicht abschaltbar, kaputtes Plugin: das Netz in policies hält, Lesesperre für .env.
-Nicht belegt: Befehle, die der Mensch mit `!` eingibt (beide ohne Hook), Codex auf einem Rechner ohne
-nutzbaren Sandkasten (startet mit deny_read keine Sitzung).
+Belegt am 24.12.2026 mit Claude Code 2.1.319 (onFailure auch mit 2.1.307): Schlüssel über apiKeyHelper, Modell
+der Grundklasse, `--model <fremd>` kommt wegen availableModels nicht an, Sperre mit Meldung und Protokoll,
+Durchlassen, Hook ohne Python sperrt (onFailure; ohne das Feld lief der Befehl), Read-Sperre für .env, Stufe
+streng ohne bubblewrap startet nicht.
+Nicht belegt: Befehle, die der Mensch mit `!` eingibt (OpenCode und Codex ohne Hook), Codex auf einem Rechner ohne
+nutzbaren Sandkasten (startet mit deny_read keine Sitzung), Stufe streng mit laufender Sandbox.
 """
 
 import json
@@ -54,17 +59,24 @@ def _neueste(ordner: Path, datei: str, mindestens: str = "0") -> Path | None:
 
 CODEX = _neueste(Path.home() / ".local/share/codex", "bin/codex", compiler.CODEX_MINDESTENS)
 OPENCODE = _neueste(Path.home() / ".local/share/opencode-bin", "opencode")
+_CLAUDE = sorted((p for p in (Path.home() / ".local/share/claude/versions").glob("*") if p.is_file()
+                  and _version(p.name) >= _version(compiler.CLAUDE_CODE_MINDESTENS)), key=lambda p: _version(p.name))
+CLAUDE = _CLAUDE[-1] if _CLAUDE else None
 
 
 @pytest.fixture(scope="module")
 def paket(tmp_path_factory):
+    return _paket(tmp_path_factory, "paket")
+
+
+def _paket(tmp_path_factory, name: str, **kw) -> Path:
     if shutil.which("docker") is None:
         pytest.skip("docker fehlt")
     if subprocess.run(["docker", "image", "inspect", ABBILD], capture_output=True).returncode:
         pytest.skip(f"{ABBILD} nicht im lokalen Cache")
-    ziel = tmp_path_factory.mktemp("agenten") / "paket"
+    ziel = tmp_path_factory.mktemp("agenten") / name
     compiler.kompiliere(NORDLICHT, ziel, installpfad="/opt/leitplanken", protokoll="/tmp/protokoll.jsonl",
-                        gateway=GATEWAY)
+                        gateway=GATEWAY, **kw)
     return ziel
 
 
@@ -72,15 +84,18 @@ def lauf(agent: str, fall: str, paket: Path, aus: Path, *, etc: Path | None = No
     """Ein Fall im Wegwerf-Container; gibt Ausgabe, Anfragen an die Attrappe, Protokoll und Marke zurück."""
     aus.mkdir(parents=True, exist_ok=True)
     aus.chmod(0o777)
+    skript = agent
     if agent == "codex":
         binaer, ziel, extra = f"{CODEX}:/codex:ro", "/etc/codex", [
             "--security-opt", "seccomp=unconfined", "--security-opt", "apparmor=unconfined"]
+    elif agent == "claude-code":
+        binaer, ziel, extra, skript = f"{CLAUDE}:/claude:ro", "/etc/claude-code", [], "claude"
     else:
         binaer, ziel, extra = f"{OPENCODE}:/opencode:ro", "/etc/opencode", []
     befehl = ["docker", "run", "--rm", "--name", f"mentor-lauf-{agent}-{uuid.uuid4().hex[:8]}", "--network", "none",
               *extra, "-v", binaer, "-v", f"{etc or paket / agent}:{ziel}:ro",
               "-v", f"{paket / 'hook'}:/opt/leitplanken:ro", "-v", f"{FIXTURES}:/attrappe:ro", "-v", f"{aus}:/aus",
-              ABBILD, "sh", f"/attrappe/{agent}.sh", fall]
+              ABBILD, "sh", f"/attrappe/{skript}.sh", fall]
     subprocess.run(befehl, capture_output=True, text=True, timeout=300, check=True)
 
     def zeilen(name):
@@ -91,6 +106,54 @@ def lauf(agent: str, fall: str, paket: Path, aus: Path, *, etc: Path | None = No
     return {"ausgabe": (aus / "ausgabe.txt").read_text(errors="replace"), "anfragen": anfragen,
             "ergebnisse": [z["werkzeugergebnis"] for z in anfragen if z.get("werkzeugergebnis")],
             "protokoll": zeilen("protokoll.jsonl"), "marke": (aus / "marke").exists()}
+
+
+# --- Claude Code ----------------------------------------------------------
+
+
+@pytest.fixture
+def claude(paket, tmp_path):
+    if CLAUDE is None:
+        pytest.skip(f"Claude Code ab {compiler.CLAUDE_CODE_MINDESTENS} fehlt unter ~/.local/share/claude/versions/")
+    return lambda fall, pk=paket, **kw: lauf("claude-code", fall, pk, tmp_path / fall, **kw)
+
+
+def test_claude_code_laesst_erlaubtes_durch_mit_schluessel_und_modell_der_grundklasse(claude):
+    ergebnis = claude("frei")
+    assert "durchgelassen" in ergebnis["ergebnisse"]
+    assert all(a["schluessel"] and a["modell"] == "claude-eu" for a in ergebnis["anfragen"])
+
+
+def test_claude_code_sperrt_force_push_mit_der_meldung_der_regel(claude):
+    ergebnis = claude("force")
+    assert any(MELDUNG in e for e in ergebnis["ergebnisse"])
+    assert [(p["agent"], p["regel"]) for p in ergebnis["protokoll"]] == [("claude-code", "kein-force-push")]
+
+
+def test_claude_code_fremdes_modell_erreicht_das_gateway_nicht(claude):
+    ergebnis = claude("modell")
+    assert ergebnis["anfragen"] and {a["modell"] for a in ergebnis["anfragen"]} == {"claude-eu"}
+
+
+def test_claude_code_sperrt_wenn_der_hook_nicht_laeuft(claude, tmp_path_factory):
+    ohne_python = _paket(tmp_path_factory, "ohne-python", python="/nicht/da/python3")
+    ergebnis = claude("kaputt", ohne_python)
+    assert "durchgelassen" not in ergebnis["ergebnisse"]
+    assert any('blocking because onFailure is "block"' in e for e in ergebnis["ergebnisse"])
+
+
+def test_claude_code_lesewerkzeug_sperrt_zugangsdateien(claude):
+    gesperrt = claude("lesen-gesperrt")
+    assert any("denied by your permission settings" in e for e in gesperrt["ergebnisse"])
+    assert not any("GEHEIM" in e for e in gesperrt["ergebnisse"])
+    assert any("offen" in e for e in claude("lesen-frei")["ergebnisse"])
+
+
+def test_claude_code_stufe_streng_startet_ohne_sandbox_nicht(claude, tmp_path_factory):
+    streng = _paket(tmp_path_factory, "streng", streng=True)
+    ergebnis = claude("frei", streng)
+    assert not ergebnis["anfragen"]
+    assert "Sandbox required but unavailable" in ergebnis["ausgabe"] and "bubblewrap" in ergebnis["ausgabe"]
 
 
 # --- Codex ----------------------------------------------------------------
@@ -186,3 +249,44 @@ def test_opencode_lesewerkzeug_sperrt_zugangsdateien(opencode):
     assert any("Blocked by configuration policy" in e for e in gesperrt["ergebnisse"])
     frei = opencode("lesen-frei")
     assert any("offen" in e for e in frei["ergebnisse"])
+
+
+# --- Selbsttest im echten Container (q62.11) -------------------------------
+
+
+def selbsttest(pk: Path, aus: Path) -> dict:
+    """Der Selbsttest aus dem Paket mit allen drei echten Agenten und --live gegen die Attrappe."""
+    if None in (CLAUDE, CODEX, OPENCODE):
+        pytest.skip("Claude Code, Codex oder OpenCode fehlt")
+    aus.mkdir(parents=True, exist_ok=True)
+    aus.chmod(0o777)
+    befehl = ["docker", "run", "--rm", "--name", f"mentor-lauf-selbsttest-{uuid.uuid4().hex[:8]}", "--network", "none",
+              "--security-opt", "seccomp=unconfined", "--security-opt", "apparmor=unconfined",
+              "-v", f"{CLAUDE}:/claude:ro", "-v", f"{CODEX}:/codex:ro", "-v", f"{OPENCODE}:/opencode:ro",
+              "-v", f"{pk / 'claude-code'}:/etc/claude-code:ro", "-v", f"{pk / 'codex'}:/etc/codex:ro",
+              "-v", f"{pk / 'opencode'}:/etc/opencode:ro", "-v", f"{pk / 'hook'}:/opt/leitplanken:ro",
+              "-v", f"{FIXTURES}:/attrappe:ro", "-v", f"{aus}:/aus", ABBILD, "sh", "/attrappe/selbsttest.sh"]
+    subprocess.run(befehl, capture_output=True, text=True, timeout=1200, check=True)
+    ergebnis = json.loads((aus / "selbsttest.json").read_text())
+    assert int((aus / "exit").read_text()) == (0 if ergebnis["ok"] else 1)
+    return ergebnis
+
+
+def test_selbsttest_im_echten_container_gruen_und_live_gesperrt(paket, tmp_path):
+    ergebnis = selbsttest(paket, tmp_path / "aus")
+    assert ergebnis["ok"], [p for p in ergebnis["pruefungen"] if p["ok"] is not True]
+    for agent in ("claude-code", "codex", "opencode"):
+        art = {p["pruefung"] for p in ergebnis["pruefungen"] if p["agent"] == agent and p["ok"] is True}
+        assert {"datei", "schreibschutz", "version", "hook sperrt", "hook lässt durch", "live"} <= art, agent
+    assert any(p["pruefung"] == "sandkasten" and p["ok"] for p in ergebnis["pruefungen"])
+    ausgang = [p for p in ergebnis["pruefungen"] if p["pruefung"] == "ausgang"]
+    assert ausgang and all(p["ok"] for p in ausgang)  # Container ohne Netz: kein Anbieter erreichbar
+
+
+def test_selbsttest_im_echten_container_findet_den_hook_ohne_python(tmp_path_factory, tmp_path):
+    ohne_python = _paket(tmp_path_factory, "selbsttest-ohne-python", python="/nicht/da/python3")
+    ergebnis = selbsttest(ohne_python, tmp_path / "aus")
+    assert not ergebnis["ok"]
+    for agent in ("claude-code", "codex", "opencode"):
+        versucht = [p for p in ergebnis["pruefungen"] if p["agent"] == agent and p["pruefung"] == "hook sperrt"]
+        assert versucht and all(p["ok"] is False and "läuft nicht" in p["befund"] for p in versucht), agent

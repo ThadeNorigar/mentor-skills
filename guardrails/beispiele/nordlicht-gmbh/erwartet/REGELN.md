@@ -66,8 +66,14 @@ Emotionserkennung am Arbeitsplatz ist verboten (AI Act Art. 5, Regel keine-emoti
 
 Claude Code, OpenCode und Codex erreichen Modelle nur über das Gateway https://ki-gateway.nordlicht.example; andere Anbieter sind gesperrt.
 
-- Claude Code: verwaltete Einstellungen mit Sperrliste und Hook.
+- Claude Code ab 2.1.307: verwaltete Einstellungen mit Sperrliste und Hook; der Hook sperrt auch bei eigenem Fehler (`onFailure = "block"`, etwa wenn Python fehlt). Mit Gateway liest Claude Code den Schlüssel aus `~/.config/ki-gateway/schluessel` und nimmt nur eingetragene Modelle.
 - OpenCode (ab 2.4.4): verwaltete opencode.json mit Plugin und `policies`. Lädt das Plugin nicht, läuft OpenCode weiter; dann halten nur die `policies` (Anbieter, Plugin, gesperrte Dateien und ein grobes Netz für Shell-Befehle).
 - Codex ab 0.176.0: verwaltete requirements.toml mit Hook (`onFailure = "block"`), Anbieter und Präfixregeln. Ältere Versionen laden die Datei, verwerfen aber still den Schutz bei einem Fehler des Hooks und die Liste der Anbieter. Das Modell der Grundklasse ist nur die Vorgabe der Oberfläche; `codex exec` schickt ohne `-m <modell>` den eigenen Standardnamen, den das Gateway nicht kennt.
 - Codex hat kein Lesewerkzeug: Gesperrte Dateien schützt dort nur `deny_read`, nur unter dem Heimordner und nur mit laufendem Sandkasten von Codex. Ohne nutzbaren Sandkasten startet Codex mit dieser Sperre keine Sitzung.
 - Grenze in OpenCode und Codex: Befehle, die der Mensch selbst mit `!` eingibt, sieht kein Hook.
+
+## Ausgang
+
+- Wirkung: nur Regel, bis die IT die Firewall bestätigt
+
+Die verwalteten Einstellungen legen den Ausgang von Claude Code, OpenCode und Codex fest. Jedes andere Programm auf dem Rechner erreicht KI-Anbieter weiter direkt, bis die Firewall nur dem Gateway-Server den Weg zu den Modellanbietern lässt. Dann fällt auch ein neues KI-Werkzeug auf, weil es nicht durchkommt.

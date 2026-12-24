@@ -26,6 +26,11 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   `compiler.NETZ`. Gateway-Adresse nur über `--gateway`. Echter Lauf beider Agenten: `uv run pytest
   -m docker tests/test_adapter_docker.py` (Codex ab `compiler.CODEX_MINDESTENS` unter
   `~/.local/share/codex/<version>/`).
+  Rollout (q62.11): Skill `rollout` baut das Paket nur mit `--gateway`, Modellen und `budget`
+  (`scripts/build_package.py`); Zielpfade in `compiler.ZIELE`. Selbsttest `guardrails/hook/selbsttest.py`
+  liegt im Paket neben dem Hook und liest `hook/selbsttest.json`; Mindestversionen in `compiler.*_MINDESTENS`.
+  Echter Lauf mit Claude Code: Binär unter `~/.local/share/claude/versions/<version>`. Ändert sich ein Hook-
+  oder Gateway-Quelltext, die Vergleichsdateien neu erzeugen (Prüfsummen in `selbsttest.json`).
   Gateway-Kette (q62.6): `guardrails/gateway/` (`kette.py` Kern ohne LiteLLM, `leitplanken.py` als
   CustomLogger); `rules.yaml` trägt dafür `modelle`, `schutzklassen` und Regeln `durchsetzung: gateway`.
   Neuer Erkenner: Eintrag in `kette.ERKENNER`, möglichst mit Prüfziffer. Pseudonymisierung mit
@@ -50,9 +55,9 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   (`git submodule update --remote vendor/mentor-skills`, Commit, Deploy; mentor-av3).
 - `.claude-plugin/marketplace.json`: alle drei Plugins, `source` je Plugin-Ordner
 - `docs/research/`: Recherchen mit Quellen, `docs/adr/`: Entscheidungen, `GLOSSARY.md`: Begriffe
-- `docs/it-kit/firmen-gateway/`: Kit für die IT einer Firma (Gateway, Budget je Schlüssel, verwaltete
-  Einstellungen, Secret-Prüfung), von Hand geschrieben bis zum Compiler der Leitplanken (q62).
-  Feste Tags und Pflichtteile prüft `tests/test_it_kit.py`; neue Datei dort in `ANLEITUNG.md` nennen.
+- `docs/it-kit/firmen-gateway/`: Kit für die IT einer Firma: nur, was kein Compiler erzeugt (Compose,
+  Schlüssel-Skript, Secret-Prüfung). Verwaltete Einstellungen, Gateway-Konfiguration und Budget kommen aus
+  dem Regelpaket (q62.11); `tests/test_it_kit.py` verbietet Hand-Dateien dafür. Neue Datei in `ANLEITUNG.md` nennen.
 
 ## Prüfen
 

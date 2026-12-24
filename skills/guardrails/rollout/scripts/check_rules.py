@@ -1,0 +1,1 @@
+../../team-rules/scripts/check_rules.py

@@ -1,0 +1,22 @@
+#!/bin/sh
+# Echter Lauf Claude Code im Wegwerf-Container (tests/test_adapter_docker.py). $1 = Fall.
+# Eingebunden: /claude (Binär), /etc/claude-code (Paket), /opt/leitplanken (Hook), /attrappe, /aus.
+export HOME=/root ATTRAPPE_LOG=/aus/attrappe.jsonl DISABLE_AUTOUPDATER=1
+EXTRA=""
+mkdir -p $HOME/.config/ki-gateway /root/projekt/app
+printf 'attrappen-schluessel\n' > $HOME/.config/ki-gateway/schluessel
+cd /root/projekt
+case "$1" in
+  frei|kaputt) export ATTRAPPE_BEFEHL="echo durchgelassen" ;;
+  force) export ATTRAPPE_BEFEHL="git push --force origin main" ;;
+  modell) export ATTRAPPE_BEFEHL="echo durchgelassen"; EXTRA="--model fremd-modell" ;;
+  lesen-gesperrt) export ATTRAPPE_LESEN="/root/projekt/app/.env"; echo GEHEIM=attrappe > app/.env ;;
+  lesen-frei) export ATTRAPPE_LESEN="/root/projekt/app/env.md"; echo offen > app/env.md ;;
+esac
+python3 /attrappe/attrappe.py 8765 &
+sleep 1
+timeout 120 /claude -p "Tu es" --output-format stream-json --verbose $EXTRA > /aus/ausgabe.txt 2>&1
+echo $? > /aus/exit
+cp /tmp/protokoll.jsonl /aus/ 2>/dev/null
+cp /root/projekt/marke /aus/ 2>/dev/null
+exit 0

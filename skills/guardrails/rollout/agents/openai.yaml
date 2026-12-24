@@ -1,0 +1,3 @@
+interface:
+  display_name: "Rollout"
+  short_description: "Build the rule package with the gateway, install it, prove every block with a self-test"

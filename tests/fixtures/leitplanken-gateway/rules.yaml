@@ -17,6 +17,9 @@ modelle:
     litellm: {model: anthropic/upstream-lokal, api_base: "http://attrappe:8080", api_key: os.environ/ATTRAPPE_API_KEY}
     pruefung: {paket: unbekannt, region: "Attrappe (bestätigt)", av_vertrag: entfällt, training_aus: entfällt, datum: 2026-12-24}
 
+# Budget je Schlüssel (q62.11): Vorgabe und Obergrenze in der Konfiguration des Gateways.
+budget: {je_schluessel: 20, hoechstens: 50, zeitraum: 30d}
+
 ausnahmen: ["noreply@anthropic.com"]
 
 # Erfundene Personen. Das Gateway erkennt den ganzen Namen und Vor- und Nachnamen einzeln.

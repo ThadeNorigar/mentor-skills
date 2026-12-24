@@ -1,0 +1,69 @@
+# Installing the rule package
+
+Reference for step 4 of rollout. The package folder holds the parts; `parts` in the output of
+`build_package.py` names each target. Paths are for Linux and WSL2, the only systems the package is tested on.
+
+## Gateway server
+
+LiteLLM in Docker with the part `gateway/` mounted read-only at `/app/leitplanken/`, started with
+`--config /app/leitplanken/config.yaml`, and a writable folder for the protocol at
+`/var/log/mentor-skills-guardrails/`: without it the chain refuses every request. Use the image the
+package was tested with, pinned by tag and digest:
+`ghcr.io/berriai/litellm:v1.108.33@sha256:3cb4df70b7ef8029c6b8cbf7421b11b96e4eee9636bb8e49bdf47f4737eef35c`.
+The IT kit of mentor-skills has a compose file for it (`docs/it-kit/firmen-gateway/`). Every access the
+models name as `os.environ/<NAME>` goes into the server's `.env`, set by the IT, never into a chat.
+After each new package: `docker compose up -d`.
+
+Personal keys: one per person, created with the master key on the server; the budget from rules.yaml
+applies when the key names none, and the cap holds always. The key file goes to
+`~/.config/ki-gateway/schluessel` on the person's machine, mode 600. Claude Code, OpenCode and Codex
+read it there.
+
+Check once on the server: a key with a budget above the cap is refused.
+
+## Every machine
+
+As root, each part to its target, readable for the person, writable for nobody else:
+
+```sh
+install -D -m 644 package/claude-code/managed-settings.json /etc/claude-code/managed-settings.json
+install -D -m 644 package/codex/requirements.toml /etc/codex/requirements.toml
+install -D -m 644 package/opencode/opencode.json /etc/opencode/opencode.json
+install -D -m 644 package/opencode/leitplanken/index.js /etc/opencode/leitplanken/index.js
+install -d -m 755 /etc/claude-code/mentor-skills-guardrails
+install -m 644 package/hook/* /etc/claude-code/mentor-skills-guardrails/
+```
+
+The hook needs `python3` on the machine; without it every checked call is blocked in Claude Code and
+Codex (the self-test shows it red). Codex with the read block needs its sandbox
+(`codex sandbox -- true` must succeed); where AppArmor blocks unprivileged namespaces, Codex starts no
+session until the IT allows them. Teams using `codex exec` set the model in `~/.codex/config.toml` or
+pass `-m <model>`. On the Git server, turn on branch protection for the main branches: the hook is no
+hard boundary.
+
+## Firewall
+
+The managed settings bind only the three agents to the gateway; any other program on the machine still
+reaches AI providers directly. The firewall lets only the gateway server reach the model providers: from
+the team's machines allow HTTPS to the gateway and block the AI providers (at least `api.anthropic.com`,
+`api.openai.com`, `chatgpt.com`, `api.mistral.ai`, `api.eu.mistral.ai`,
+`generativelanguage.googleapis.com`, `openrouter.ai`), or allow only what the work needs. Log blocked
+connections: a new AI tool shows up because it does not get through. A proxy variable alone is no block.
+The effect stays rule only until the self-test with `--ausgang` is green on a machine of the team.
+
+## Strict level
+
+Built with `--strict`: Claude Code runs every Bash command in its sandbox, never outside it, refuses to
+start without a working sandbox, and lets commands reach only the gateway and the hosts from `--domain`.
+
+- **Own environment**: a server or VM only for the work with the agent. This environment is the
+  boundary, not the sandbox. Data come in and go out only through Git and an exchange folder.
+- **WSL2 as a fallback**, never WSL1. In `/etc/wsl.conf`: `[automount] enabled = false` and
+  `[interop] enabled = false`, `appendWindowsPath = false`; then `wsl --shutdown`.
+- **Linux needs** bubblewrap and socat (`apt install bubblewrap socat`); AppArmor on Ubuntu 24.04 and
+  later can block bubblewrap until the IT allows it.
+
+Honest effect: the sandbox covers Bash only (and PowerShell, Monitor), not the read and write tools,
+hooks or MCP servers, and the Claude Code docs say it is no security boundary. OpenCode and Codex get
+nothing from this level. The own environment stays rule only until the IT has set it up and the
+self-test is green on it.

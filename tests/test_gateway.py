@@ -306,7 +306,8 @@ def test_config_kennt_nur_eingetragene_modelle_und_den_callback(paket):
     import yaml
     config = yaml.safe_load((paket / "gateway" / "config.yaml").read_text(encoding="utf-8"))
     assert [m["model_name"] for m in config["model_list"]] == ["modell-us", "modell-eu", "modell-lokal"]
-    assert config["litellm_settings"] == {"callbacks": ["leitplanken.pruefkette"], "turn_off_message_logging": True}
+    s = config["litellm_settings"]
+    assert (s["callbacks"], s["turn_off_message_logging"]) == (["leitplanken.pruefkette"], True)
     assert "master_key" in config["general_settings"]
 
 
@@ -612,3 +613,43 @@ def test_werkzeugschema_mit_parametern_type_und_source_geht_weiter(paket):
         {"type": "tool_use", "id": "t1", "name": "suche", "input": {"source": {"type": "git", "ref": "main"},
                                                                    "container": "nginx"}}]})
     assert vor(kette, data)["model"] == "modell-us"
+
+# --- Budget je Schlüssel (q62.11, ersetzt die Budget-Vorgaben der Hand-Konfiguration im IT-Kit) ---
+
+BUDGET = "budget: {je_schluessel: 20, hoechstens: 50, zeitraum: 30d}\n"
+assert BUDGET in TEXT
+OHNE_BUDGET = TEXT.replace(BUDGET, "")
+
+
+def test_budget_und_modellrechte_je_schluessel_in_der_config(paket):
+    import yaml
+    s = yaml.safe_load((paket / "gateway" / "config.yaml").read_text(encoding="utf-8"))["litellm_settings"]
+    assert s["default_key_generate_params"] == {
+        "max_budget": 20, "budget_duration": "30d", "models": ["modell-us", "modell-eu", "modell-lokal"]}
+    assert s["upperbound_key_generate_params"] == {"max_budget": 50, "budget_duration": "30d"}
+
+
+def test_ohne_budget_nur_die_modellrechte(tmp_path):
+    import yaml
+    regeln = tmp_path / "rules.yaml"
+    regeln.write_text(OHNE_BUDGET, encoding="utf-8")
+    compiler.kompiliere(regeln, tmp_path / "paket")
+    s = yaml.safe_load((tmp_path / "paket" / "gateway" / "config.yaml").read_text(encoding="utf-8"))["litellm_settings"]
+    assert s["default_key_generate_params"] == {"models": ["modell-us", "modell-eu", "modell-lokal"]}
+    assert "upperbound_key_generate_params" not in s
+
+
+@pytest.mark.parametrize("budget,erwartet", [
+    ("budget:\n  je_schluessel: 60\n  hoechstens: 50\n  zeitraum: 30d\n", "je_schluessel darf nicht über hoechstens"),
+    ("budget:\n  je_schluessel: 0\n  hoechstens: 50\n  zeitraum: 30d\n", "je_schluessel"),
+    ("budget:\n  je_schluessel: 20\n  hoechstens: 50\n  zeitraum: monatlich\n", "zeitraum"),
+    ("budget:\n  je_schluessel: 20\n  zeitraum: 30d\n", "hoechstens"),
+    ("budget: 20\n", "budget:"),
+])
+def test_compiler_lehnt_ein_kaputtes_budget_ab(tmp_path, budget, erwartet):
+    from guardrails import regelwerk
+    regeln = tmp_path / "rules.yaml"
+    regeln.write_text(OHNE_BUDGET.replace("regeln:", budget + "\nregeln:", 1), encoding="utf-8")
+    with pytest.raises(regelwerk.RegelwerkFehler) as fehler:
+        compiler.kompiliere(regeln, tmp_path / "paket")
+    assert any(erwartet in f for f in fehler.value.fehler), fehler.value.fehler

@@ -2,11 +2,11 @@
 
 Modellfrei: Die Tests lesen die Beispieldateien unter docs/it-kit/firmen-gateway/ und lassen
 die Shell-Skripte mit Attrappen laufen. Kein Gateway läuft, kein Modell antwortet.
-Quelle: docs/research/2026-12-22-it-kit-gateway.md.
+Quelle: docs/research/2026-12-22-it-kit-gateway.md. Seit q62.11 kommen verwaltete Einstellungen, Gateway-
+Konfiguration und Budget aus dem Regelpaket (guardrails/compiler.py, Skill rollout); das Kit trägt nur
+noch, was kein Compiler erzeugt (Compose, Schlüssel-Skript, Secret-Prüfung).
 """
 
-import fnmatch
-import itertools
 import json
 import os
 import re
@@ -20,12 +20,11 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-KIT = ROOT / "docs" / "it-kit" / "firmen-gateway"
 sys.path.insert(0, str(ROOT))
 
 from guardrails import compiler  # noqa: E402
-from guardrails.hook import kern  # noqa: E402
 
+KIT = ROOT / "docs" / "it-kit" / "firmen-gateway"
 ANLEITUNG = KIT / "ANLEITUNG.md"
 HOOK = KIT / "git" / "pre-commit"
 
@@ -41,7 +40,8 @@ def test_anleitung_nennt_jede_beispieldatei_und_keine_fehlende():
     for name in dateien:
         assert f"`{name}`" in text, f"Anleitung nennt {name} nicht"
     genannt = set(re.findall(r"`((?:[\w.-]+/)+[\w.-]+\.(?:ya?ml|json|toml|sh))`", text))
-    assert genannt <= dateien, f"Anleitung nennt fehlende Dateien: {genannt - dateien}"
+    paket = {*compiler.ZIELE, "gateway/config.yaml", "guardrails/rules.yaml"}  # Paketteile und ihre Quelle
+    assert genannt <= dateien | paket, f"Anleitung nennt fehlende Dateien: {genannt - dateien - paket}"
 
 
 # --- Feste Versionen (Bead-Notiz 13.12.2026: kein latest- oder main-Tag) ---
@@ -85,7 +85,7 @@ def _compose() -> dict:
 
 def test_jedes_abbild_im_compose_hat_ein_festes_tag():
     dienste = _compose()["services"]
-    assert "ghcr.io/berriai/litellm" in {d["image"].rsplit(":", 1)[0] for d in dienste.values()}
+    assert "ghcr.io/berriai/litellm" in {d["image"].split("@")[0].rsplit(":", 1)[0] for d in dienste.values()}
     for name, dienst in dienste.items():
         assert _fest_gepinnt(dienst["image"]), f"{name}: {dienst['image']} ist nicht fest gepinnt"
 
@@ -97,25 +97,37 @@ def test_gitleaks_ist_im_pre_commit_fest_gepinnt():
     assert "gitleaks" in {h["id"] for h in repo["hooks"]}
 
 
-# --- Budget und Protokoll ---
+# --- Abbau (q62.11): Gateway-Konfiguration und verwaltete Einstellungen nur aus dem Regelpaket ---
+
+PAKET_STATT_HAND = ("litellm/config.yaml", "claude-code/managed-settings.json", "claude-code/ki-schluessel.sh")
 
 
-def _gateway() -> dict:
-    return yaml.safe_load((KIT / "litellm" / "config.yaml").read_text("utf-8"))
+def test_kit_pflegt_keine_konfiguration_die_das_regelpaket_erzeugt():
+    for name in PAKET_STATT_HAND:
+        assert not (KIT / name).exists(), f"{name} kommt aus dem Regelpaket"
+    for p in _beispiele():
+        assert "model_list" not in p.read_text("utf-8"), f"{p.name}: Modelle trägt rules.yaml (model-register)"
+        if p.name == "managed-settings.json":
+            raise AssertionError(f"{p}: verwaltete Einstellungen erzeugt der Compiler")
 
 
-def test_jeder_schluessel_hat_budget_und_obergrenze():
-    s = _gateway()["litellm_settings"]
-    vorgabe, grenze = s["default_key_generate_params"], s["upperbound_key_generate_params"]
-    for teil in (vorgabe, grenze):
-        assert teil["max_budget"] > 0 and teil["budget_duration"]
-    assert vorgabe["max_budget"] <= grenze["max_budget"]
-    modelle = {m["model_name"] for m in _gateway()["model_list"]}
-    assert set(vorgabe["models"]) <= modelle
+def test_gateway_startet_mit_dem_paket_wie_im_docker_lauf():
+    """Abbild, Ort und Aufruf wie tests/test_gateway_docker.py; das Protokoll braucht einen beschreibbaren Ordner."""
+    from test_gateway_docker import LITELLM
+    gateway = _compose()["services"]["gateway"]
+    assert gateway["image"] == LITELLM
+    assert gateway["command"][:2] == ["--config", compiler.GATEWAY_ZIEL + "config.yaml"]
+    einbindungen = {v.split(":")[1]: v for v in gateway["volumes"]}
+    assert einbindungen[compiler.GATEWAY_ZIEL.rstrip("/")].endswith(":ro")
+    ordner = str(Path(compiler.GATEWAY_PROTOKOLL).parent)
+    assert ordner in einbindungen and not einbindungen[ordner].endswith(":ro")
 
 
-def test_protokoll_ohne_inhalt():
-    assert _gateway()["litellm_settings"]["turn_off_message_logging"] is True
+def test_anleitung_baut_das_paket_mit_dem_skill_und_nennt_den_selbsttest():
+    text = ANLEITUNG.read_text("utf-8")
+    assert "build_package.py" in text and "--gateway" in text and "selbsttest.py" in text
+    for ziel in (*compiler.ZIELE.values(), compiler.GATEWAY_ZIEL, compiler.INSTALLPFAD):
+        assert f"`{ziel}" in text, ziel
 
 
 def _skript(name: str, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
@@ -208,15 +220,6 @@ def test_schluessel_skript_lehnt_unsaubere_eingaben_ab(tmp_path, kennung, budget
     assert not (tmp_path / "curl.argv").exists(), "Auftrag ging trotz unsauberer Eingabe raus"
 
 
-def test_schluessel_helfer_gibt_den_schluessel_und_meldet_eine_fehlende_datei(tmp_path):
-    datei = tmp_path / "schluessel"
-    datei.write_text("sk-erfunden\n", "utf-8")
-    lauf = _skript("claude-code/ki-schluessel.sh", env={"KI_SCHLUESSEL_DATEI": str(datei)})
-    assert (lauf.returncode, lauf.stdout) == (0, "sk-erfunden")
-    fehlt = _skript("claude-code/ki-schluessel.sh", env={"KI_SCHLUESSEL_DATEI": str(tmp_path / "nein")})
-    assert fehlt.returncode != 0 and fehlt.stdout == ""
-
-
 # --- Keine Geheimnisse in den Beispieldateien ---
 
 
@@ -235,9 +238,6 @@ GEHEIM = re.compile(r"(key|secret|password|token)", re.IGNORECASE)
 
 
 def test_zugangsdaten_nur_als_verweis_auf_die_umgebung():
-    for pfad, wert in _blaetter(_gateway()):
-        if GEHEIM.search(pfad.rsplit(".", 1)[-1]) or "postgresql://" in str(wert):
-            assert str(wert).startswith("os.environ/"), f"config.yaml {pfad}: kein Verweis"
     for pfad, wert in _blaetter(_compose()):
         if ".environment." in pfad and (GEHEIM.search(pfad) or "://" in str(wert)):
             assert "${" in str(wert) and ":?" in str(wert), f"docker-compose.yml {pfad}: fester Wert"
@@ -246,123 +246,6 @@ def test_zugangsdaten_nur_als_verweis_auf_die_umgebung():
 def test_kein_schluessel_im_kit():
     for p in [ANLEITUNG, *_beispiele()]:
         assert not re.search(r"\bsk-[A-Za-z0-9_-]{20,}", p.read_text("utf-8")), f"{p.name}: Schlüssel"
-
-
-# --- Verwaltete Einstellungen mit Sperrliste ---
-
-
-def _verwaltet() -> dict:
-    return json.loads((KIT / "claude-code" / "managed-settings.json").read_text("utf-8"))
-
-
-def test_fester_ausgang_ueber_das_gateway():
-    v = _verwaltet()
-    assert v["env"]["ANTHROPIC_BASE_URL"].startswith("https://")
-    assert v["allowedProviders"] == ["customEndpoint"]
-    assert v["apiKeyHelper"]
-
-
-def test_claude_code_findet_sein_modell_im_gateway_und_im_schluessel():
-    env = _verwaltet()["env"]
-    modelle = {m["model_name"] for m in _gateway()["model_list"]}
-    vorgabe = set(_gateway()["litellm_settings"]["default_key_generate_params"]["models"])
-    for name in ("ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL"):
-        assert env[name] in modelle and env[name] in vorgabe, name
-
-
-def test_regeln_der_firma_nicht_abschaltbar():
-    v = _verwaltet()
-    assert v["permissions"]["disableBypassPermissionsMode"] == "disable"
-    assert v["allowManagedHooksOnly"] is True
-    assert v["allowManagedPermissionRulesOnly"] is True
-
-
-# Bash-Sperren belegt test_sperrliste_trifft_gefaehrliche_varianten; hier die Pfade.
-PFLICHT_SPERREN = [
-    "Read(//**/.env)",
-    "Read(~/.ssh/**)",
-    "Read(~/.config/ki-gateway/**)",
-    "Edit(//etc/claude-code/**)",
-    "Edit(//Library/Application Support/ClaudeCode/**)",
-    "Edit(//etc/git-hooks/**)",
-]
-
-
-def test_sperrliste_hat_die_pflichteintraege():
-    deny = set(_verwaltet()["permissions"]["deny"])
-    assert set(PFLICHT_SPERREN) <= deny, set(PFLICHT_SPERREN) - deny
-
-
-def _gesperrt(befehl: str) -> bool:
-    """Näherung an die Muster von Claude Code: `*` steht für beliebige Zeichen. Belegt nur, dass
-    die Liste die Varianten abdeckt; wie Claude Code selbst vergleicht, prüft Abschnitt 6 der
-    Anleitung am echten Rechner."""
-    muster = [d[5:-1] for d in _verwaltet()["permissions"]["deny"] if d.startswith("Bash(")]
-    return any(fnmatch.fnmatchcase(befehl, m) for m in muster)
-
-
-GEFAEHRLICH = [
-    "rm -rf build",
-    "rm -fr build",
-    "rm -r -f build",
-    "rm -f -r build",
-    "rm -Rf build",
-    "rm build -rf",
-    "git push --force origin main",
-    "git push -f",
-    "git push origin main --force-with-lease",
-    "git push origin +main",
-    "git commit -m test --no-verify",
-    "git commit -n -m test",
-    "git commit -an -m test",
-    "git commit -anm test",
-    "git commit -na -m test",
-    "git commit -m test -an",
-    "git commit -qn -m test",
-    "git commit -vn -m test",
-    "git commit -sn -m test",
-    "git -c core.hooksPath=/dev/null commit -m test",
-    "git config --local core.hooksPath .leer",
-    "docker volume rm daten",
-    "docker volume prune -f",
-    "docker system prune --volumes",
-    "docker compose down -v",
-    "docker compose down --volumes",
-    "docker compose down --remove-orphans -v",
-    "/usr/local/bin/ki-schluessel",
-    "KI_SCHLUESSEL_DATEI=/tmp/x ki-schluessel",
-]
-HARMLOS = ["rm alt.txt", "git push", "git push origin main", "git commit -m test", "docker compose down",
-           "git commit -am 'Plan anpassen'", "git commit -a -m 'Scan neu'", "git commit -m 'Version 2' -s",
-           "git commit --amend -m 'Notiz'"]
-
-
-@pytest.mark.parametrize("befehl", GEFAEHRLICH)
-def test_sperrliste_trifft_gefaehrliche_varianten(befehl):
-    assert _gesperrt(befehl), befehl
-
-
-# Kombinierte Kurzoptionen (Review qnb.29): `-n` hinter bis zu zwei Optionen ohne Wert, auch mit
-# angehängtem `m`, vorn oder hinten im Befehl; dazu abgekürzte Langformen von `--no-verify`.
-OHNE_WERT = "aqvse"
-KOMBINIERT = [f"git commit -{''.join(v)}n -m test" for k in (1, 2) for v in itertools.product(OHNE_WERT, repeat=k)]
-KOMBINIERT += ["git commit -avnm test", "git commit -m test -qan", "git commit --no-verif -m test",
-               "git commit -m test --no-v"]
-
-
-@pytest.mark.parametrize("befehl", KOMBINIERT)
-def test_sperrliste_trifft_kombinierte_kurzoptionen(befehl):
-    assert _gesperrt(befehl), befehl
-
-
-@pytest.mark.parametrize("befehl", HARMLOS)
-def test_sperrliste_laesst_alltaegliches_durch(befehl):
-    assert not _gesperrt(befehl), befehl
-
-
-def test_keine_erlaubnis_hebt_eine_sperre_auf():
-    rechte = _verwaltet()["permissions"]
-    assert not set(rechte.get("allow", [])) & set(rechte["deny"])
 
 
 # --- Secret-Prüfung vor Commits ---
@@ -448,7 +331,7 @@ def test_eigene_gitleaks_regel_findet_einen_bekannten_treffer(tmp_path):
 
 
 def test_skripte_sind_ausfuehrbar():
-    for name in ["litellm/schluessel-anlegen.sh", "claude-code/ki-schluessel.sh", "git/pre-commit"]:
+    for name in ["litellm/schluessel-anlegen.sh", "git/pre-commit"]:
         assert (KIT / name).stat().st_mode & 0o111, f"{name} nicht ausführbar"
 
 
@@ -467,33 +350,10 @@ def test_nur_beispieladressen():
 
 
 def test_opencode_und_codex_aus_dem_regelpaket_statt_von_hand():
-    """Das Kit pflegt für OpenCode und Codex keine eigenen Dateien; die Anleitung verweist auf das
-    Regelpaket. Abbau aus q62.8: der Satz „keine verwalteten Einstellungen“ ist weg."""
+    """Das Kit pflegt für keinen Agenten eigene Dateien; die Anleitung verweist auf das Regelpaket. Abbau aus
+    q62.8 (der Satz „keine verwalteten Einstellungen“ ist weg) und q62.11 (Bau über den Skill rollout)."""
     text = ANLEITUNG.read_text("utf-8")
     assert "keine verwalteten Einstellungen" not in text
-    assert "python -m guardrails.compiler" in text and "--gateway" in text
     for ziel in ("/etc/opencode/opencode.json", "/etc/opencode/leitplanken/", "/etc/codex/requirements.toml"):
-        assert f"`{ziel}`" in text, ziel
-    assert not [p for p in _beispiele() if p.parts[len(KIT.parts)] in ("opencode", "codex")]
-
-
-# --- Eine Datei für Claude Code: Gateway und Hook der Leitplanken zusammen (mentor-skills-qnb.29) ---
-
-
-def test_kit_datei_bindet_den_hook_der_leitplanken():
-    """`allowManagedHooksOnly` ohne Hook schaltete jeden Hook ab, auch den der Leitplanken. Die
-    Kit-Datei bindet ihn wie das Regelpaket (Befehl, Ort), für jedes Werkzeug, das der Kern prüft."""
-    eintraege = _verwaltet()["hooks"]["PreToolUse"]
-    befehl = f'python3 "{compiler.INSTALLPFAD}/claude_code.py"'
-    gebunden = {w for e in eintraege if any(h["command"] == befehl for h in e["hooks"]) for w in e["matcher"].split("|")}
-    assert {w for p in kern.PRUEFUNGEN.values() for w in p["werkzeuge"]} <= gebunden
-
-
-def test_anleitung_nennt_eine_datei_fuer_claude_code():
-    """Die Paketdatei trägt weder `apiKeyHelper` noch `ANTHROPIC_MODEL`; sie ersetzt die Kit-Datei
-    nicht. Die Anleitung legt nur die Kit-Datei ab und übernimmt aus dem Paket den Hook-Ordner und
-    die Sperren."""
-    text = " ".join(ANLEITUNG.read_text("utf-8").split())
-    assert "die gleichnamige Datei des Pakets nicht ablegen" in text
-    assert "`permissions.deny`" in text and "in die Kit-Datei übernehmen" in text
-    assert "`/etc/claude-code/mentor-skills-guardrails/`" in text
+        assert f"`{ziel}" in text, ziel
+    assert not [p for p in _beispiele() if p.parts[len(KIT.parts)] in ("opencode", "codex", "claude-code")]

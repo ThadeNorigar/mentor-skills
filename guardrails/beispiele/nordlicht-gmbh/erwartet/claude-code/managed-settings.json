@@ -1,16 +1,28 @@
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "https://ki-gateway.nordlicht.example"
+    "ANTHROPIC_BASE_URL": "https://ki-gateway.nordlicht.example",
+    "ANTHROPIC_MODEL": "claude-eu",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-eu",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-eu",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-eu",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
   },
   "allowedProviders": [
     "customEndpoint"
+  ],
+  "apiKeyHelper": "tr -d '\\r\\n' < \"$HOME/.config/ki-gateway/schluessel\"",
+  "availableModels": [
+    "claude-eu",
+    "mistral-large",
+    "ionos-llama"
   ],
   "allowManagedHooksOnly": true,
   "allowManagedPermissionRulesOnly": true,
   "permissions": {
     "deny": [
       "Read(**/.env)",
-      "Read(**/.env.*)"
+      "Read(**/.env.*)",
+      "Read(~/.config/ki-gateway/**)"
     ],
     "disableBypassPermissionsMode": "disable"
   },
@@ -21,7 +33,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"/etc/claude-code/mentor-skills-guardrails/claude_code.py\""
+            "command": "python3 \"/etc/claude-code/mentor-skills-guardrails/claude_code.py\"",
+            "onFailure": "block"
           }
         ]
       }

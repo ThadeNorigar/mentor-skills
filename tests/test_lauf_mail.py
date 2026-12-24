@@ -428,6 +428,17 @@ def test_bash_refuses_everything_else(cmd):
     assert not lp.bash_allowed(cmd, [EML], WORK)
 
 
+@pytest.mark.parametrize("vorweg", [f"cd {WORK}; ", f"cd {WORK} && ", f"cd '{WORK}/'; "])
+def test_cd_in_den_arbeitsordner_vor_dem_skript_ist_erlaubt(vorweg):
+    """Claude Code setzt oft `cd <Arbeitsordner>;` davor (q62.11); das verlässt nichts."""
+    assert lp.bash_allowed(vorweg + f"uv run '.claude/skills/{EML}' --to a@b.example --out e.eml", [EML], WORK)
+
+
+@pytest.mark.parametrize("vorweg", [f"cd {WORK}/..; ", "cd /tmp; ", f"cd {WORK}; cd ..; ", f"cd {WORK} | "])
+def test_cd_anderswohin_vor_dem_skript_bleibt_verboten(vorweg):
+    assert not lp.bash_allowed(vorweg + f"uv run '.claude/skills/{EML}' --out e.eml", [EML], WORK)
+
+
 def test_isolation_allows_bash_only_with_scripts():
     tr = transcript(init((*TOOLS, "Bash")), result())
     assert failed(run_eval(case(), tr)) == ["isolation"]

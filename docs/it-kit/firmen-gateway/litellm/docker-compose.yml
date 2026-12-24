@@ -1,15 +1,21 @@
-# Firmen-Gateway: LiteLLM mit Postgres für Schlüssel und Budgets.
-# Jedes Abbild hat ein festes Tag. Nie latest, main, main-stable oder lts:
-# Ein Update ist eine bewusste Entscheidung der IT (siehe ANLEITUNG.md, Abschnitt 1).
+# Firmen-Gateway: LiteLLM mit der Prüfkette der Leitplanken und Postgres für Schlüssel und Budgets.
+# Die Konfiguration kommt aus dem Regelpaket (Ordner paket/gateway/, gebaut mit dem Skill rollout aus
+# rules.yaml); hier steht nur, wie der Dienst läuft. Jedes Abbild hat ein festes Tag, LiteLLM dazu den
+# Digest der geprüften Version. Nie latest, main, main-stable oder lts: Ein Update ist eine bewusste
+# Entscheidung der IT (siehe ANLEITUNG.md, Abschnitt 1).
 services:
   gateway:
-    image: ghcr.io/berriai/litellm:v1.108.28
-    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    image: ghcr.io/berriai/litellm:v1.108.33@sha256:3cb4df70b7ef8029c6b8cbf7421b11b96e4eee9636bb8e49bdf47f4737eef35c
+    command: ["--config", "/app/leitplanken/config.yaml", "--port", "4000"]
     volumes:
-      - ./config.yaml:/app/config.yaml:ro
+      # Teil gateway/ des Regelpakets: nur lesbar.
+      - ./paket/gateway:/app/leitplanken:ro
+      # Protokoll der Prüfkette ohne Inhalt; ohne beschreibbaren Ordner verweigert die Kette jede Anfrage.
+      - ./protokoll:/var/log/mentor-skills-guardrails
+    # Zugänge der Modellanbieter, wie rules.yaml sie nennt (os.environ/<NAME>), etwa MISTRAL_API_KEY.
+    env_file: .env
     environment:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?in .env setzen}
-      MISTRAL_API_KEY: ${MISTRAL_API_KEY:?in .env setzen}
       DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD:?in .env setzen}@db:5432/litellm
     ports:
       # Nur lokal; nach außen geht es über den TLS-Proxy der Firma.

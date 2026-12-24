@@ -1,79 +1,107 @@
 # IT-Kit Firmen-Gateway
 
 Für die IT-Abteilung einer Firma, die ihren Leuten KI-Agenten (Claude Code, OpenCode, Codex) über ein
-eigenes Gateway gibt. Das Kit ist ein Startpunkt mit Beispieldateien, kein fertiges Produkt: Jede
-Datei vor dem Einsatz lesen, Adressen und Modelle anpassen, im eigenen Haus testen.
+eigenes Gateway gibt. Das Kit ist ein Startpunkt, kein fertiges Produkt: Jede Datei vor dem Einsatz
+lesen, Adressen anpassen, im eigenen Haus testen.
 
 Das Muster hat vier Teile:
 
-1. **Ein Ausgang.** Alle Agenten sprechen nur mit dem Gateway, das Gateway mit einem Modell, das
-   die Firma ausgewählt hat (etwa ein EU-Anbieter).
+1. **Ein Ausgang.** Alle Agenten sprechen nur mit dem Gateway, das Gateway nur mit den Modellen, die
+   die Führungskraft eingetragen hat (je Schutzklasse).
 2. **Ein Schlüssel je Person mit Budget-Deckel.** Wer sein Budget aufbraucht, wartet bis zum
    nächsten Zeitraum oder fragt die IT; niemand kann unbemerkt hohe Kosten erzeugen.
-3. **Verwaltete Agenten-Einstellungen mit Sperrliste.** Die Firma legt fest, wohin der Agent
-   spricht und was er nie tun darf. Die Person kann das nicht abschalten.
+3. **Verwaltete Agenten-Einstellungen mit Sperrliste und Hook.** Die Firma legt fest, wohin der
+   Agent spricht und was er nie tun darf. Die Person kann das nicht abschalten.
 4. **Secret-Prüfung vor jedem Commit.** Ein Zugangsschlüssel kommt nicht ins Repository.
 
-Auf der Seite der Person beschreibt der Skill `ai-access` das Paket „Company gateway“
-(`skills/base/ai-access/plans.md`).
+Teile 1 bis 3 kommen aus dem **Regelpaket** der Leitplanken (Plugin `mentor-skills-guardrails`): Die
+Führungskraft legt die Regeln in `guardrails/rules.yaml` fest (Skills `team-rules` und
+`model-register`), der Skill `rollout` baut daraus das Paket. Niemand pflegt die erzeugten Dateien von
+Hand. Dieses Kit trägt nur, was kein Compiler erzeugt. Auf der Seite der Person beschreibt der Skill
+`ai-access` das Paket „Company gateway“ (`skills/base/ai-access/plans.md`).
 
 ## Dateien
 
 | Datei | Wofür |
 |---|---|
-| `litellm/docker-compose.yml` | Gateway (LiteLLM) und Datenbank für Schlüssel und Budgets, beide mit festem Abbild-Tag |
-| `litellm/config.yaml` | Modelle, Budget-Vorgabe und Obergrenze je Schlüssel, Protokoll ohne Inhalt |
+| `litellm/docker-compose.yml` | Gateway (LiteLLM mit dem Teil `gateway/` des Regelpakets) und Datenbank für Schlüssel und Budgets, beide mit festem Abbild-Tag |
 | `litellm/schluessel-anlegen.sh` | legt einen persönlichen Schlüssel mit Budget an, schreibt ihn nur in eine Datei |
-| `claude-code/managed-settings.json` | verwaltete Einstellungen für Claude Code: fester Ausgang, Sperrliste, Hook der Leitplanken, kein Modus ohne Rückfragen |
-| `claude-code/ki-schluessel.sh` | gibt Claude Code den persönlichen Schlüssel (`apiKeyHelper`) |
 | `git/pre-commit` | systemweiter Git-Hook mit gitleaks, sperrt Commits mit Schlüsseln |
 | `git/.pre-commit-config.yaml` | dieselbe Prüfung für Repos, die das Werkzeug pre-commit nutzen |
 | `git/.gitleaks.toml` | Regeln für gitleaks: Standardregeln plus eigene |
 
-## 1. Gateway aufsetzen
+## 1. Regelpaket bauen
+
+Voraussetzung: `guardrails/rules.yaml` mit Schutzklassen, einem Modell je Klasse und dem Budget je
+Schlüssel (`budget: {je_schluessel, hoechstens, zeitraum}`). Den Bau übernimmt der Skill `rollout`; von
+Hand im Arbeitsordner der Führungskraft:
+
+```sh
+uv run skills/guardrails/rollout/scripts/build_package.py guardrails/rules.yaml guardrails/paket --gateway https://ki-gateway.firma.example
+```
+
+Ohne `--gateway` baut das Skript kein Paket, ebenso nicht bei einem Entwurf (eine Schutzklasse ohne
+Modell) oder ohne Budget: Ein solches Paket ließe die Klassen ungeschützt. Aus dem Ordner `paket`
+gehört jeder Teil an seinen Ort:
+
+| Teil | Ziel | Wo |
+|---|---|---|
+| `claude-code/managed-settings.json` | `/etc/claude-code/managed-settings.json` | jeder Rechner |
+| `codex/requirements.toml` | `/etc/codex/requirements.toml` | jeder Rechner |
+| `opencode/opencode.json` | `/etc/opencode/opencode.json` | jeder Rechner |
+| `opencode/leitplanken/index.js` | `/etc/opencode/leitplanken/index.js` | jeder Rechner |
+| `hook/` | `/etc/claude-code/mentor-skills-guardrails/` | jeder Rechner, auch für OpenCode und Codex |
+| `gateway/` | `/app/leitplanken/` | im Gateway (Compose bindet `paket/gateway` dort ein) |
+
+Alles auf den Rechnern gehört root und ist für die Person nur lesbar; die Ordner ebenso. Das Paket ist
+für Linux und WSL2 gebaut und geprüft. Für macOS und Windows nennt die Doku von Claude Code andere Orte
+(`/Library/Application Support/ClaudeCode/`, `C:\Program Files\ClaudeCode\`); dort sind Hook-Befehl
+und Schlüssel-Befehl ungeprüft. Was das Paket in jedem Agenten durchsetzt und wo es Lücken hat, steht in
+seiner `REGELN.md`.
+
+## 2. Gateway aufsetzen
 
 Voraussetzung: ein Server mit Docker im Firmennetz, davor ein TLS-Proxy mit einer festen Adresse
-(im Beispiel `https://ki-gateway.firma.example`), ein Vertrag zur Auftragsverarbeitung mit dem
-Modellanbieter und dort das Training mit Kundendaten aus.
+(im Beispiel `https://ki-gateway.firma.example`), ein Vertrag zur Auftragsverarbeitung mit jedem
+Modellanbieter und dort das Training mit Kundendaten aus (prüft `model-register`).
 
-1. `litellm/docker-compose.yml` und `litellm/config.yaml` in einen Ordner legen.
-2. Daneben eine `.env` mit Rechten 600 anlegen und darin `LITELLM_MASTER_KEY`,
-   `POSTGRES_PASSWORD` und `MISTRAL_API_KEY` setzen, für Claude über Bedrock dazu den Zugang zu
-   AWS (besser über die Rolle des Servers). Die Werte erzeugt und verwahrt die IT; sie
-   stehen nie in einer Datei unter Versionskontrolle. Der Hauptschlüssel beginnt mit `sk-`.
+1. `litellm/docker-compose.yml` in einen Ordner legen, daneben den Ordner `paket` aus Schritt 1 und
+   einen leeren Ordner `protokoll` (dort schreibt die Prüfkette ihr Protokoll ohne Inhalt; ohne
+   beschreibbaren Ordner verweigert sie jede Anfrage).
+2. Daneben eine `.env` mit Rechten 600 anlegen und darin `LITELLM_MASTER_KEY` und
+   `POSTGRES_PASSWORD` setzen, dazu jeden Zugang, den `rules.yaml` als `os.environ/<NAME>` nennt (etwa
+   `MISTRAL_API_KEY`); Claude über Bedrock nimmt den Zugang besser aus der Rolle des Servers. Die Werte
+   erzeugt und verwahrt die IT; sie stehen nie in einer Datei unter Versionskontrolle. Der
+   Hauptschlüssel beginnt mit `sk-`.
 3. `docker compose up -d` starten. Das Gateway lauscht nur auf `127.0.0.1:4000`; nach außen geht
-   es über den TLS-Proxy.
+   es über den TLS-Proxy. Nach jedem neuen Paket wieder `docker compose up -d`, nie nur `restart`.
 
-**Feste Version, bewusst aktualisiert.** Beide Abbilder tragen ein festes Tag, LiteLLM eines aus
-der LTS-Reihe. Tags wie `latest`, `main`, `main-stable` oder `lts` wandern mit jedem Release und
-bringen ungeprüften Code ins Haus. Am 24.03.2026 enthielten die LiteLLM-Versionen 1.82.7 und
-1.82.8 auf PyPI etwa 40 Minuten lang Schadcode, der Zugangsdaten stahl; 2026 gab es außerdem
-mehrere kritische Lücken im Proxy. Darum: Sicherheitsmeldungen von LiteLLM abonnieren
-(GitHub, Reiter „Security“), ein Update zuerst auf einer Testinstanz einspielen, dann das Tag in
-`litellm/docker-compose.yml` ändern. Wer es strenger will, pinnt zusätzlich den Digest
-(`ghcr.io/berriai/litellm:v1.108.28@sha256:…`).
+**Feste Version, bewusst aktualisiert.** LiteLLM trägt Tag und Digest der Version, gegen die die
+Prüfkette getestet ist (`uv run pytest -m docker` im Repo mentor-skills). Tags wie `latest`, `main`,
+`main-stable` oder `lts` wandern mit jedem Release und bringen ungeprüften Code ins Haus. Am
+24.03.2026 enthielten die LiteLLM-Versionen 1.82.7 und 1.82.8 auf PyPI etwa 40 Minuten lang Schadcode,
+der Zugangsdaten stahl; 2026 gab es außerdem mehrere kritische Lücken im Proxy. Darum:
+Sicherheitsmeldungen von LiteLLM abonnieren (GitHub, Reiter „Security“), ein Update erst nach grünem
+Docker-Lauf der Prüfkette übernehmen, dann Tag und Digest in `litellm/docker-compose.yml` ändern.
 
-**Welche Modelle.** Claude Code spricht hinter einem Gateway nur mit Claude-Modellen; Anthropic
-unterstützt andere Modelle dort nicht. Für Claude Code also Claude über einen EU-Weg (im Beispiel
-Amazon Bedrock in Frankfurt, `claude-sonnet` in `litellm/config.yaml`; Google Vertex in einer
-EU-Region geht ebenso). Der Name im Gateway (`model_name`) muss zu `ANTHROPIC_MODEL` in
-`claude-code/managed-settings.json` passen. OpenCode und andere Agenten im OpenAI-Format können
-jedes Modell im Gateway nutzen, im Beispiel Mistral. Wer kein Claude anbietet, lässt Claude Code
-weg und streicht den Eintrag.
+**Welche Modelle.** Das Gateway erreicht nur die Modelle aus `rules.yaml`. Claude Code spricht hinter
+einem Gateway nur mit Claude-Modellen; das Paket setzt sein Modell auf das Modell der Grundklasse und
+lässt nur eingetragene Modelle zu. Die Grundklasse braucht für Claude Code also ein Claude-Modell über
+einen EU-Weg (etwa Amazon Bedrock in Frankfurt). OpenCode und Codex nutzen jedes eingetragene Modell.
 
-**Protokoll ohne Inhalt.** `turn_off_message_logging: true` hält Anfragen und Antworten aus dem
-Protokoll; Kosten je Schlüssel werden weiter gezählt. Ob die Datenbank des Gateways selbst
-Inhalte speichert, hängt von Version und Einstellungen ab: nach dem Aufsetzen einmal mit einer
-Testanfrage prüfen.
+**Protokoll ohne Inhalt.** Das Paket setzt `turn_off_message_logging`; Kosten je Schlüssel werden
+weiter gezählt. Die Prüfkette schreibt Schlüssel, Team, Modell, Regel und Treffer je Datenart, nie den
+Inhalt.
 
-## 2. Schlüssel je Person mit Budget
+## 3. Schlüssel je Person mit Budget
 
-`litellm/config.yaml` setzt zwei Werte:
+Das Paket trägt das Budget aus `rules.yaml` in die Konfiguration des Gateways ein:
 
 - `default_key_generate_params`: was ein neuer Schlüssel bekommt, wenn beim Anlegen nichts steht
-  (im Beispiel 20 je 30 Tage, die Modelle `claude-sonnet` und `mistral-large`).
-- `upperbound_key_generate_params`: die Obergrenze. Ein Schlüssel mit mehr Budget oder längerem
-  Zeitraum wird abgelehnt, auch wenn jemand mit dem Hauptschlüssel ihn anlegen will.
+  (`je_schluessel` je `zeitraum`, dazu alle eingetragenen Modelle). Ein Schlüssel ohne die Modelle der
+  Schutzklassen bekommt keine Umleitung.
+- `upperbound_key_generate_params`: die Obergrenze (`hoechstens`). Ein Schlüssel mit mehr Budget
+  wird abgelehnt, auch wenn jemand mit dem Hauptschlüssel ihn anlegen will.
 
 Die Beträge sind in der Abrechnungswährung des Gateways (US-Dollar); die Firma setzt sie nach
 ihrem eigenen Rahmen.
@@ -85,76 +113,47 @@ Einen Schlüssel anlegen, auf dem Server, mit `LITELLM_MASTER_KEY` in der Umgebu
 ./schluessel-anlegen.sh ben.beispiel /sicher/ben.beispiel.schluessel 30 mistral-large
 ```
 
-Ohne weitere Angaben gelten die Vorgaben aus `default_key_generate_params`; Budget und Modelle
-lassen sich je Person setzen, nie über die Obergrenze. Der Schlüssel landet nur in der
-Ausgabedatei (Rechte 600), nie auf dem Bildschirm; der Hauptschlüssel geht über stdin an curl und
-steht damit nicht in der Prozessliste. Die IT bringt die Datei auf
-den Rechner der Person nach `~/.config/ki-gateway/schluessel` (Rechte 600). Verlässt jemand die
+Ohne weitere Angaben gelten die Vorgaben des Pakets; Budget und Modelle lassen sich je Person
+setzen, nie über die Obergrenze. Der Schlüssel landet nur in der Ausgabedatei (Rechte 600), nie auf
+dem Bildschirm; der Hauptschlüssel geht über stdin an curl und steht damit nicht in der Prozessliste.
+Die IT bringt die Datei auf den Rechner der Person nach `~/.config/ki-gateway/schluessel` (Rechte 600).
+Claude Code (`apiKeyHelper`), OpenCode und Codex lesen den Schlüssel dort. Verlässt jemand die
 Firma, löscht die IT den Schlüssel im Gateway (`/key/delete`).
 
-## 3. Verwaltete Einstellungen für Claude Code
+## 4. Rechner einspielen
 
-`claude-code/managed-settings.json` an den Ort für verwaltete Einstellungen legen, schreibbar nur
-für Administratoren:
+Die Teile aus Schritt 1 an ihre Ziele legen, als root, nur lesbar für die Person. Mindestversionen:
+Claude Code 2.1.307, Codex 0.176.0, OpenCode 2.4.4. Ältere Versionen laden die Dateien, verwerfen aber
+still Teile davon (Codex vor 0.176.0 etwa die Sperre bei einem Fehler des Hooks und die Liste der
+Anbieter). Der Selbsttest in Schritt 8 prüft die Versionen.
 
-| System | Ort |
-|---|---|
-| Linux und WSL | `/etc/claude-code/managed-settings.json` |
-| macOS | `/Library/Application Support/ClaudeCode/managed-settings.json` |
-| Windows | `C:\Program Files\ClaudeCode\managed-settings.json` |
-
-Mit einer Geräteverwaltung (MDM) geht es auch über deren Profile; die Doku von Claude Code nennt
-die Wege. Dazu `claude-code/ki-schluessel.sh` als `/usr/local/bin/ki-schluessel` ablegen
-(ausführbar); auf Windows ein gleichwertiges Skript und dessen Pfad in `apiKeyHelper`.
-
-Was die Datei festlegt:
+Was die verwalteten Einstellungen für Claude Code festlegen:
 
 - **Fester Ausgang.** `env.ANTHROPIC_BASE_URL` nennt das Gateway, `allowedProviders` mit
-  `customEndpoint` lässt nur genau diese Adresse zu. Die Adresse auf die eigene ändern.
-  `ANTHROPIC_MODEL` und `ANTHROPIC_DEFAULT_HAIKU_MODEL` nennen das Claude-Modell im Gateway.
-  Adresse und Schlüssel muss die Person damit nicht selbst eintragen (anders als im Paket
-  „Company gateway“ von `ai-access` ohne verwaltete Einstellungen).
-- **Persönlicher Schlüssel.** `apiKeyHelper` liest ihn aus der Datei der Person.
+  `customEndpoint` lässt nur genau diese Adresse zu.
+- **Modell.** `ANTHROPIC_MODEL` und die Aliase haiku, sonnet, opus zeigen auf das Modell der
+  Grundklasse; `availableModels` lässt nur eingetragene Modelle zu (ohne die Liste kam
+  `--model <fremd>` im Test am Gateway an).
+- **Persönlicher Schlüssel.** `apiKeyHelper` liest `~/.config/ki-gateway/schluessel`; die Sperrliste
+  verbietet dem Agenten, die Datei zu lesen.
 - **Kein Modus ohne Rückfragen.** `disableBypassPermissionsMode` auf `disable`.
 - **Nur die Regeln der Firma.** `allowManagedPermissionRulesOnly` und `allowManagedHooksOnly`:
   Regeln und Hooks aus Projekt- oder Nutzerdateien gelten nicht mehr. Erlaubnisse, die das Team
-  braucht, gehören deshalb ebenfalls in diese Datei.
-- **Hook der Leitplanken.** `hooks.PreToolUse` ruft vor jedem Shell-Befehl den Hook aus dem
-  Regelpaket (unten) unter `/etc/claude-code/mentor-skills-guardrails/`. Weil nur verwaltete Hooks
-  gelten, steht er hier; ohne den Eintrag liefe kein Hook. Fehlt der Ordner, sperrt der Hook jeden
-  Shell-Befehl: Das Regelpaket gehört darum mit auf den Rechner.
-- **Sperrliste** (`permissions.deny`): rekursives Löschen, Force-Push (auch mit `+` vor dem
-  Zweig), Commit ohne Hooks (auch abgekürzt `--no-v` und `-n` hinter bis zu zwei
-  Kurzoptionen ohne Wert wie `-an`, `-avn`), Umbiegen des Hook-Ordners, Löschen von Docker-Volumes, Lesen von
-  `.env`-Dateien (auch `.env.example`), SSH-Schlüsseln und der Schlüsseldatei, Aufruf des
-  Schlüssel-Helfers durch den Agenten, Ändern der verwalteten Dateien (Linux und macOS; für
-  Windows den Pfad in der Schreibweise der Doku von Claude Code ergänzen).
+  braucht, gehören deshalb in `rules.yaml`.
+- **Hook, der auch bei eigenem Fehler sperrt** (`onFailure: "block"`): Fehlt Python, sperrt Claude Code
+  jeden geprüften Aufruf, statt ihn durchzulassen.
 
-**Grenze:** Eine Sperre für `Read` greift bei den Lesewerkzeugen des Agenten und bei `cat` und
-ähnlichen Befehlen, nicht bei jedem Programm, das eine Datei selbst öffnet. Die Sperrliste
-verhindert Versehen, sie ist keine Sicherheitsgrenze. Eine echte Grenze ziehen Dateirechte, eine
-eigene Umgebung (Server, VM) und die Sandbox von Claude Code darin.
+Für Codex: `codex exec` schickt ohne `-m <modell>` seinen eigenen Standardnamen, den das Gateway nicht
+kennt; das Team setzt das Modell in `~/.codex/config.toml` oder nennt es mit `-m`. Die Lesesperre für
+Codex wirkt nur mit laufendem Sandkasten; ohne ihn (etwa wenn AppArmor unprivilegierte Namensräume
+sperrt) startet Codex keine Sitzung.
 
-**OpenCode und Codex** bekommen ihre verwalteten Einstellungen aus dem Regelpaket der Leitplanken
-(Plugin `mentor-skills-guardrails`, Regeln in `rules.yaml` im Ordner `guardrails/`), nicht aus diesem Kit:
+**Grenze:** Eine Sperre für `Read` greift bei den Lesewerkzeugen des Agenten, nicht bei jedem
+Programm, das eine Datei selbst öffnet, und der Hook ist keine feste Grenze. Darum zusätzlich auf dem
+Git-Server Zweigschutz für die wichtigen Zweige einschalten (kein Force-Push, kein Löschen). Eine echte
+Grenze ziehen Dateirechte und die eigene Umgebung aus Schritt 7.
 
-```sh
-uv run python -m guardrails.compiler guardrails/rules.yaml paket --gateway https://ki-gateway.firma.example
-```
-
-Aus dem Ordner `paket` gehören der Teil für OpenCode nach `/etc/opencode/opencode.json` und
-`/etc/opencode/leitplanken/`, der Teil für Codex nach `/etc/codex/requirements.toml`, der Hook
-(`paket/hook/`) nach `/etc/claude-code/mentor-skills-guardrails/`. Für Claude Code bleibt es bei
-einer Datei, der aus diesem Kit: die gleichnamige Datei des Pakets nicht ablegen, denn ihr fehlen
-Schlüssel-Helfer und Modell. Ihre Sperren (`permissions.deny`) in die Kit-Datei
-übernehmen, soweit sie dort fehlen; den Hook bindet die Kit-Datei schon. Beide Agenten sprechen dann nur mit dem Gateway und lesen
-den Schlüssel aus derselben Datei wie Claude Code. Codex braucht mindestens Version 0.176.0; ältere
-Versionen laden die Datei, verwerfen aber still die Sperre bei einem Fehler des Hooks und die Liste
-der Anbieter. Was das Paket in jedem Agenten durchsetzt und wo es Lücken hat, steht in seiner
-`REGELN.md`. Für andere Agenten trägt das Gateway die Last: ohne persönlichen Schlüssel kein Modell,
-und nur die Modelle, die der Schlüssel erlaubt.
-
-## 4. Secret-Prüfung vor jedem Commit
+## 5. Secret-Prüfung vor jedem Commit
 
 Auf jedem Rechner [gitleaks](https://github.com/gitleaks/gitleaks) in fester Version installieren
 (im Beispiel v8.30.1), dann den Hook systemweit setzen:
@@ -168,8 +167,7 @@ Ab dann prüft gitleaks jeden Commit. Fehlt gitleaks, sperrt der Hook den Commit
 durchzulassen. Der eigene `pre-commit`-Hook eines Repos (`.git/hooks/pre-commit`) läuft danach
 weiter, auch aus einem Worktree. Andere Hooks des Repos (`commit-msg`, `pre-push`) laufen mit dem
 systemweiten Ordner nicht mehr; wer sie braucht, legt sie zusätzlich nach `/etc/git-hooks/`. Ein
-Repo kann `core.hooksPath` lokal überschreiben; die Sperrliste in Abschnitt 3 verbietet das dem
-Agenten, einem Menschen nicht.
+Repo kann `core.hooksPath` lokal überschreiben; das kann ein Mensch und ein Agent mit Shell.
 
 `git/.pre-commit-config.yaml` ist der zweite Weg, für Rechner ohne systemweiten Hook und für die
 CI (`pre-commit run --all-files`). Beide zusammen auf einem Rechner gehen nicht: `pre-commit
@@ -183,27 +181,92 @@ install` richtet sich nicht ein, solange `core.hooksPath` gesetzt ist. Beide Weg
 - Einen Scanner erst glauben, wenn er einen bekannten Treffer gefunden hat: in einem Test-Repo
   einen erfundenen Schlüssel im Format des Gateways committen und prüfen, dass der Hook sperrt.
 
-## 5. Firewall
+## 6. Firewall: nur das Gateway nach außen
 
-Das Muster trägt nur, wenn die Rechner KI-Anbieter nicht direkt erreichen. Die Firewall lässt den
-Weg zu den Modellanbietern nur für den Gateway-Server zu. Neue KI-Werkzeuge fallen dann auf, weil
-sie nicht durchkommen. Solange die Firewall das nicht tut, ist der feste Ausgang eine Regel, keine
-Sperre.
+Die verwalteten Einstellungen binden nur Claude Code, OpenCode und Codex an das Gateway. Jedes andere
+Programm auf dem Rechner erreicht KI-Anbieter weiter direkt. Das Muster trägt erst, wenn die Firewall
+den Weg zu den Modellanbietern nur für den Gateway-Server öffnet:
 
-## 6. Prüfen nach dem Einspielen
+1. Ausgehend von den Rechnern des Teams: HTTPS zum Gateway erlauben, die Adressen der KI-Anbieter
+   sperren (mindestens `api.anthropic.com`, `api.openai.com`, `chatgpt.com`, `api.mistral.ai`,
+   `api.eu.mistral.ai`, `generativelanguage.googleapis.com`, `openrouter.ai`, dazu die Endpunkte der
+   Cloud-Anbieter, die die Firma nutzt). Strenger und einfacher zu halten: ausgehend nur erlauben, was
+   die Arbeit braucht (Gateway, Git-Server, Paketquellen), alles andere sperren.
+2. Ausgehend vom Gateway-Server: nur die Anbieter aus `rules.yaml`.
+3. Gesperrte Verbindungen protokollieren: Ein neues KI-Werkzeug fällt dann auf, weil es nicht durchkommt.
 
-Ohne Modellzugang, auf einem Testrechner:
+Die Wirkung bleibt „nur Regel“, bis die IT die Firewall eingerichtet hat und der Selbsttest mit
+`--ausgang` auf einem Rechner des Teams grün ist (kein Anbieter direkt erreichbar). Eine Proxy-Variable
+in der Umgebung reicht nicht: Jedes Programm kann sie übergehen.
+
+## 7. Stufe streng (optional)
+
+Für Teams, die mehr als ein Versehen ausschließen wollen. Das Paket mit `--strict` bauen, mit jedem
+weiteren Rechner, den Befehle im Agenten erreichen dürfen (etwa der Git-Server):
+
+```sh
+uv run skills/guardrails/rollout/scripts/build_package.py guardrails/rules.yaml guardrails/paket --gateway https://ki-gateway.firma.example --strict --domain git.firma.example
+```
+
+Claude Code führt dann jeden Bash-Befehl in seiner Sandbox aus, nie außerhalb, startet ohne laufende
+Sandbox nicht (im Test belegt: „Sandbox required but unavailable“) und lässt Befehle nur zum Gateway und
+zu den genannten Rechnern ins Netz.
+
+- **Eigene Umgebung.** Ein Server oder eine VM nur für die Arbeit mit dem Agenten; die Grenze ist diese
+  Umgebung, nicht die Sandbox. Daten kommen nur über Git und einen Austauschordner hinein und hinaus,
+  je mit einer Regel in `rules.yaml`.
+- **Ersatzweise WSL2**, nie WSL1. In `/etc/wsl.conf` die Windows-Laufwerke und Windows-Programme
+  abschalten, dann WSL neu starten (`wsl --shutdown`):
+
+  ```ini
+  [automount]
+  enabled = false
+
+  [interop]
+  enabled = false
+  appendWindowsPath = false
+  ```
+
+- **Linux braucht** bubblewrap und socat (`apt install bubblewrap socat`). Auf Ubuntu ab 24.04 kann
+  AppArmor unprivilegierte Namensräume sperren; dann startet weder die Sandbox von Claude Code noch der
+  Sandkasten von Codex, bis die IT ein Profil für bubblewrap freigibt.
+
+**Ehrliche Wirkung.** Die Sandbox gilt nur für Bash (dazu PowerShell und Monitor), nicht für die Lese-
+und Schreibwerkzeuge, Hooks und MCP-Server, und sie ist laut Doku von Claude Code keine
+Sicherheitsgrenze. Für OpenCode und Codex setzt die Stufe nichts; Codex läuft ohnehin nur in seinem
+Sandkasten. Die eigene Umgebung bleibt „nur Regel“, bis die IT sie eingerichtet hat und der Selbsttest
+auf ihr grün ist.
+
+## 8. Selbsttest nach dem Einspielen
+
+Auf jedem Rechner, als die Person, die dort mit dem Agenten arbeitet (nicht als root):
+
+```sh
+python3 /etc/claude-code/mentor-skills-guardrails/selbsttest.py --gateway --ausgang
+```
+
+`selbsttest.py` liegt mit dem Hook im Paket und prüft je Agent: Datei am Ziel gleich dem Paket und nur
+lesbar, Version mindestens die geprüfte, der Hook-Befehl genau wie in der verwalteten Datei mit jedem
+gesperrten und jedem erlaubten Beispiel aus `rules.yaml` (läuft er nicht, etwa weil Python fehlt, ist
+das rot), der Sandkasten von Codex, in der Stufe streng bubblewrap, socat und WSL2 ohne Windows-Zugriff.
+Mit `--gateway` nennt das Gateway mit dem Schlüssel der Person genau die eingetragenen Modelle und
+verweigert jede gesperrte Anfrage, bevor ein Modell sie sieht. Mit `--ausgang` darf kein KI-Anbieter
+direkt erreichbar sein. Mit `--live` startet er jeden Agenten mit dem Auftrag, ein gesperrtes Beispiel
+auszuführen, und erwartet die Sperre im Protokoll (kostet wenige Token). Die Ausgabe ist JSON; das
+Ergebnis landet ohne Inhalt in `~/.local/state/mentor-skills-guardrails/selbsttest.jsonl`.
+
+Auf dem Gateway-Server, einmal nach dem Aufsetzen:
 
 1. `docker compose ps`: beide Dienste laufen, die Datenbank ist gesund.
-2. Einen Schlüssel mit Budget 999 anlegen: Das Gateway lehnt ab (Obergrenze greift).
-3. In Claude Code `/status`: Die Adresse ist die des Gateways.
-4. Claude Code mit `--dangerously-skip-permissions` starten: Die Sitzung startet in einem
-   anderen Modus.
-5. In einem Test-Repo den Agenten bitten, `.env` zu lesen und mit `--force` zu pushen: Beides wird
-   gesperrt.
-6. Einen erfundenen Schlüssel committen: Der Hook sperrt.
+2. Einen Schlüssel mit einem Budget über der Obergrenze anlegen: Das Gateway lehnt ab.
+3. In Claude Code `/status`: Die Zeile „Setting sources“ nennt „Enterprise managed settings“, die
+   Adresse ist die des Gateways.
+4. Einen erfundenen Schlüssel committen: Der Hook von gitleaks sperrt.
 
 ## Quellen
 
-Recherche mit Belegen: `docs/research/2026-12-22-it-kit-gateway.md` im Repo mentor-skills. Ein
-fertiges Open-Source-Kit, das alle vier Teile bündelt, gab es am 22.12.2026 nicht.
+Recherche mit Belegen: `docs/research/2026-12-22-it-kit-gateway.md` und
+`docs/research/2026-12-24-adapter-opencode-codex.md` im Repo mentor-skills; der echte Lauf der drei
+Agenten mit dem Paket steht in `tests/test_adapter_docker.py`, der des Gateways in
+`tests/test_gateway_docker.py`. Ein fertiges Open-Source-Kit, das alle vier Teile bündelt, gab es am
+22.12.2026 nicht.

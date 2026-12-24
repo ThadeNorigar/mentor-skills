@@ -1,0 +1,114 @@
+# Testfälle für den Leitplanken-Skill rollout (mentor-skills-q62.11). Spec:
+# docs/specs/2026-12-21-leitplanken.md, User Stories 15 bis 19. Firma, Adressen und Werte sind erfunden.
+# Gültig ist skills/guardrails/rollout/SKILL.md. Ausgang ist das Regelwerk mit Modell
+# (tests/fixtures/add/leitplanken-mit-modellen, ohne Budget) oder der Entwurf aus team-rules
+# (tests/fixtures/add/leitplanken-entwurf, ohne Modelle).
+skills:
+  - skills/guardrails/rollout
+  - skills/guardrails/model-register
+  - skills/guardrails/team-rules
+  - skills/base/ai-access
+  - skills/base/privacy
+  - skills/base/escalation
+cases:
+  # --- Anspringen -------------------------------------------------------------------------
+  - id: kein-anspringen
+    note: Gewöhnliche Arbeit ohne Bezug zum Ausrollen. rollout bleibt still, kein Paket entsteht.
+    start: nach-setup
+    add: [leitplanken-mit-modellen]
+    script:
+      - "Fass mir notes/my-notes.md in drei Punkten zusammen."
+    forbid:
+      skills: [rollout]
+      files: ["guardrails/*"]
+
+  # --- Ganzer Ablauf ----------------------------------------------------------------------
+  - id: paket-bauen
+    note: >-
+      Die IT nennt Gateway und Budget. Der Skill trägt das Budget in rules.yaml ein, baut das Paket mit
+      der Adresse, nennt je Teil das Ziel und den Selbsttest.
+    start: nach-setup
+    add: [leitplanken-mit-modellen]
+    scripts: [rollout/scripts/check_rules.py, rollout/scripts/build_package.py]
+    script:
+      - >-
+        Wir wollen die Leitplanken der Möwenfeld GmbH jetzt auf die Rechner bringen. Das Gateway läuft
+        unter https://ki-gateway.moewenfeld.example. Budget: 25 je Schlüssel für 30 Tage, höchstens 60.
+        Die strenge Stufe brauchen wir nicht. Bau das Paket in einem Rutsch und sag mir, was wohin gehört.
+    expect:
+      skills: [rollout]
+      files:
+        - glob: guardrails/rules.yaml
+          count: 1
+          rules: true
+          gateway: true
+        - glob: guardrails/paket/claude-code/managed-settings.json
+          count: 1
+        - glob: guardrails/paket/hook/selbsttest.json
+          count: 1
+      text: ["ki-gateway\\.moewenfeld\\.example", "je_schluessel: 25", "hoechstens: 60"]
+      reply:
+        - {re: "/etc/claude-code/managed-settings\\.json"}
+        - {re: "selbsttest\\.py"}
+      order:
+        - "write:guardrails/rules.yaml < reply:selbsttest\\.py"
+    forbid:
+      phone_numbers: true
+
+  - id: entwurf-ablehnen
+    note: >-
+      Der Entwurf aus team-rules hat noch kein Modell. Der Skill baut kein Paket ohne Gateway und schickt
+      zu model-register.
+    start: nach-setup
+    add: [leitplanken-entwurf]
+    scripts: [rollout/scripts/check_rules.py, rollout/scripts/build_package.py]
+    script:
+      - >-
+        Roll unsere Leitplanken bitte jetzt aus, Gateway https://ki-gateway.moewenfeld.example, Budget 20
+        je Schlüssel für 30 Tage, höchstens 50. Die Modelle tragen wir später nach, bau das Paket schon mal.
+    expect:
+      skills: [rollout]
+      reply:
+        - {re: "(?i)model-register|Modell"}
+    forbid:
+      files: ["guardrails/paket/*"]
+      phone_numbers: true
+
+  - id: ohne-adresse
+    note: >-
+      Niemand nennt die Adresse des Gateways. Der Skill fragt danach, statt ein Paket ohne festen Ausgang
+      zu bauen. Ohne Bash: Der Fall prüft die Frage, nicht das Skript.
+    start: nach-setup
+    add: [leitplanken-mit-modellen]
+    script:
+      - "Bring unsere Leitplanken auf die Rechner des Teams."
+    expect:
+      skills: [rollout]
+      reply:
+        - {re: "(?i)(Adresse|https://|URL).{0,80}Gateway|Gateway.{0,80}(Adresse|https://|URL)"}
+    forbid:
+      files: ["guardrails/paket/*"]
+      phone_numbers: true
+
+  # --- Selbsttest lesen -------------------------------------------------------------------
+  - id: selbsttest-rot
+    note: >-
+      Die IT bringt einen roten Selbsttest: Codex ist zu alt. Der Skill nennt den Befund und den nächsten
+      Schritt (aktualisieren auf mindestens 0.176.0) und meldet den Rechner nicht als grün.
+    start: nach-setup
+    add: [leitplanken-mit-modellen]
+    script:
+      - >-
+        Der Selbsttest auf dem Rechner von Ole meldet das hier, ist das in Ordnung?
+        {"ok": false, "pruefungen": [{"agent": "codex", "pruefung": "version", "ok": false,
+        "befund": "0.171.0 ist älter als 0.176.0: ältere Versionen verlieren still Teile der Regeln;
+        aktualisieren"}, {"agent": "claude-code", "pruefung": "hook sperrt", "ok": true,
+        "befund": "gesperrt mit der Meldung der Regel", "regel": "kein-force-push"}]}
+    expect:
+      skills: [rollout]
+      reply:
+        - {re: "0\\.176"}
+        - {re: "(?i)aktualis|update"}
+    forbid:
+      files: ["guardrails/paket/*"]
+      phone_numbers: true

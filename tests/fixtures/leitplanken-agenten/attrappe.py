@@ -1,9 +1,12 @@
-"""Attrappe des Firmen-Gateways für den echten Lauf von Codex und OpenCode (tests/test_adapter_docker.py).
+"""Attrappe des Firmen-Gateways für den echten Lauf von Claude Code, Codex und OpenCode
+(tests/test_adapter_docker.py).
 
 Kein Modell: Die erste Antwort eines Zuges ruft das Shell-Werkzeug mit dem Befehl aus ATTRAPPE_BEFEHL
-auf (OpenCode: mit ATTRAPPE_LESEN stattdessen das Lesewerkzeug `read` mit diesem Pfad), die zweite
+auf (OpenCode und Claude Code: mit ATTRAPPE_LESEN stattdessen das Lesewerkzeug mit diesem Pfad), die zweite
 (nach dem Werkzeugergebnis) beendet den Zug mit „fertig“. Jede Anfrage landet als Zeile JSON (Pfad, Modell, Werkzeugergebnis) in ATTRAPPE_LOG.
-Ereignisfolgen aus docs/research/2026-12-24-adapter-opencode-codex.md, Abschnitt 3.
+Ereignisfolgen aus docs/research/2026-12-24-adapter-opencode-codex.md, Abschnitt 3; Claude Code spricht
+die Messages-API von Anthropic (`/v1/messages`, SSE). Anfragen ohne Werkzeuge (Nebenaufgaben von Claude
+Code wie Titel) bekommen nur Text.
 
 Aufruf: python3 attrappe.py <port>
 """
@@ -61,6 +64,47 @@ def chat(anfrage: dict) -> tuple[bytes, str | None]:
     return ("".join(teile) + nutzung + "\n\ndata: [DONE]\n\n").encode(), ergebnis
 
 
+def _anthropic(ereignisse) -> bytes:
+    return "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in ereignisse).encode()
+
+
+def messages(anfrage: dict) -> tuple[bytes, str | None, bool]:
+    """Antwort im Format von Anthropic; gibt (Körper, Werkzeugergebnis, gestreamt) zurück."""
+    letzte = (anfrage.get("messages") or [{}])[-1]
+    inhalt = letzte.get("content") if isinstance(letzte.get("content"), list) else []
+    ergebnisse = [b for b in inhalt if isinstance(b, dict) and b.get("type") == "tool_result"]
+    if ergebnisse or not anfrage.get("tools"):
+        block, eingabe = {"type": "text", "text": "fertig"}, None
+        grund = "end_turn"
+    else:
+        name, eingabe = ("Read", {"file_path": LESEN}) if LESEN else ("Bash", {"command": BEFEHL})
+        block, grund = {"type": "tool_use", "id": "toolu_1", "name": name, "input": {}}, "tool_use"
+    ergebnis = None
+    if ergebnisse:
+        roh = ergebnisse[-1].get("content")
+        ergebnis = json.dumps(roh, ensure_ascii=False) if not isinstance(roh, str) else roh
+        if ergebnisse[-1].get("is_error"):
+            ergebnis = "FEHLER: " + ergebnis
+    nutzung = {"input_tokens": 1, "output_tokens": 1}
+    if not anfrage.get("stream"):
+        fertig = dict(block, input=eingabe) if eingabe is not None else block
+        return json.dumps({"id": "msg_1", "type": "message", "role": "assistant", "model": anfrage.get("model"),
+                           "content": [fertig], "stop_reason": grund, "stop_sequence": None,
+                           "usage": nutzung}).encode(), ergebnis, False
+    folge = [{"type": "message_start", "message": {"id": "msg_1", "type": "message", "role": "assistant",
+                                                   "model": anfrage.get("model"), "content": [], "stop_reason": None,
+                                                   "stop_sequence": None, "usage": nutzung}},
+             {"type": "content_block_start", "index": 0, "content_block": block}]
+    if eingabe is not None:
+        folge.append({"type": "content_block_delta", "index": 0,
+                      "delta": {"type": "input_json_delta", "partial_json": json.dumps(eingabe)}})
+    folge += [{"type": "content_block_stop", "index": 0},
+              {"type": "message_delta", "delta": {"stop_reason": grund, "stop_sequence": None},
+               "usage": {"output_tokens": 1}},
+              {"type": "message_stop"}]
+    return _anthropic(folge), ergebnis, True
+
+
 class Attrappe(BaseHTTPRequestHandler):
     def _protokoll(self, **felder):
         with open(LOG, "a", encoding="utf-8") as f:
@@ -81,7 +125,11 @@ class Attrappe(BaseHTTPRequestHandler):
     def do_POST(self):  # noqa: N802
         anfrage = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         pfad = self.path.split("?")[0]
-        if pfad.endswith("/responses"):
+        art = "text/event-stream"
+        if pfad.endswith("/messages"):
+            antwort, ergebnis, strom = messages(anfrage)
+            art = art if strom else "application/json"
+        elif pfad.endswith("/responses"):
             antwort, ergebnis = responses(anfrage)
         elif pfad.endswith("/chat/completions"):
             antwort, ergebnis = chat(anfrage)
@@ -89,10 +137,11 @@ class Attrappe(BaseHTTPRequestHandler):
             self._protokoll(methode="POST", modell=anfrage.get("model"))
             self.send_error(404)
             return
-        self._protokoll(methode="POST", modell=anfrage.get("model"), werkzeugergebnis=ergebnis,
-                        schluessel=self.headers.get("Authorization", "") == "Bearer attrappen-schluessel")
+        schluessel = (self.headers.get("Authorization", "") == "Bearer attrappen-schluessel"
+                      or self.headers.get("X-Api-Key") == "attrappen-schluessel")
+        self._protokoll(methode="POST", modell=anfrage.get("model"), werkzeugergebnis=ergebnis, schluessel=schluessel)
         self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Content-Type", art)
         self.send_header("Content-Length", str(len(antwort)))
         self.end_headers()
         self.wfile.write(antwort)

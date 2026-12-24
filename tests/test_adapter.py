@@ -328,15 +328,74 @@ def test_regeltext_ohne_gateway_adresse_sagt_es(tmp_path):
 # --- Claude Code: fester Ausgang aus derselben Option ----------------------
 
 
+def claude_einstellungen(tmp_path, **kw) -> dict:
+    return json.loads((kompiliert(tmp_path, **kw) / "claude-code" / "managed-settings.json").read_text())
+
+
 def test_claude_code_nur_ueber_das_gateway(tmp_path):
-    einstellungen = json.loads((kompiliert(tmp_path) / "claude-code" / "managed-settings.json").read_text())
-    assert einstellungen["env"] == {"ANTHROPIC_BASE_URL": GATEWAY}
+    einstellungen = claude_einstellungen(tmp_path)
+    assert einstellungen["env"]["ANTHROPIC_BASE_URL"] == GATEWAY
     assert einstellungen["allowedProviders"] == ["customEndpoint"]
 
 
+def test_claude_code_nimmt_das_modell_der_grundklasse_und_nur_eingetragene(tmp_path):
+    """Echter Lauf (tests/test_adapter_docker.py): ohne availableModels kommt `--model <fremd>` am Gateway an."""
+    einstellungen = claude_einstellungen(tmp_path)
+    env = einstellungen["env"]
+    for name in ("ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",
+                 "ANTHROPIC_DEFAULT_OPUS_MODEL"):
+        assert env[name] == "claude-eu", name
+    assert env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] == "1"
+    assert einstellungen["availableModels"] == ["claude-eu", "mistral-large", "ionos-llama"]
+
+
+def test_claude_code_schluessel_aus_der_datei_der_person(tmp_path):
+    helfer = claude_einstellungen(tmp_path)["apiKeyHelper"]
+    heim = tmp_path / "heim"
+    (heim / ".config" / "ki-gateway").mkdir(parents=True)
+    (heim / ".config" / "ki-gateway" / "schluessel").write_text("sk-erfunden\r\n", encoding="utf-8")
+    lauf = subprocess.run(["/bin/sh", "-c", helfer], env={"HOME": str(heim), "PATH": "/usr/bin:/bin"},
+                          capture_output=True, text=True, timeout=10)
+    assert (lauf.returncode, lauf.stdout) == (0, "sk-erfunden")
+    fehlt = subprocess.run(["/bin/sh", "-c", helfer], env={"HOME": str(tmp_path / "leer"), "PATH": "/usr/bin:/bin"},
+                           capture_output=True, text=True, timeout=10)
+    assert fehlt.returncode != 0 and fehlt.stdout == ""
+
+
+def test_claude_code_sperrt_die_schluesseldatei_fuer_den_agenten(tmp_path):
+    assert "Read(~/.config/ki-gateway/**)" in claude_einstellungen(tmp_path)["permissions"]["deny"]
+
+
+def test_claude_code_hook_sperrt_bei_eigenem_fehler(tmp_path):
+    """Echter Lauf: ohne onFailure führt Claude Code den Befehl bei fehlendem Python aus (Exit 127)."""
+    [gruppe] = claude_einstellungen(tmp_path)["hooks"]["PreToolUse"]
+    assert [h["onFailure"] for h in gruppe["hooks"]] == ["block"]
+
+
+def test_entwurf_ohne_modell_setzt_kein_modell(tmp_path):
+    entwurf = ROOT / "tests" / "fixtures" / "add" / "leitplanken-entwurf" / "guardrails" / "rules.yaml"
+    einstellungen = claude_einstellungen(tmp_path, rules=entwurf)
+    assert "ANTHROPIC_MODEL" not in einstellungen["env"] and "availableModels" not in einstellungen
+    assert einstellungen["apiKeyHelper"]
+
+
+def test_stufe_streng_schaltet_die_sandbox_ein_und_nur_das_gateway_ins_netz(tmp_path):
+    sandbox = claude_einstellungen(tmp_path, streng=True, domains=["git.nordlicht.example"])["sandbox"]
+    assert sandbox == {"enabled": True, "allowUnsandboxedCommands": False, "failIfUnavailable": True,
+                       "network": {"allowManagedDomainsOnly": True,
+                                   "allowedDomains": ["ki-gateway.nordlicht.example", "git.nordlicht.example"]}}
+    assert "sandbox" not in claude_einstellungen(tmp_path / "normal")
+
+
+def test_stufe_streng_braucht_das_gateway(tmp_path):
+    with pytest.raises(regelwerk.RegelwerkFehler, match="streng"):
+        kompiliert(tmp_path, gateway=None, streng=True)
+
+
 def test_claude_code_ohne_gateway_adresse_wie_bisher(tmp_path):
-    einstellungen = json.loads((kompiliert(tmp_path, gateway=None) / "claude-code" / "managed-settings.json").read_text())
-    assert "env" not in einstellungen and "allowedProviders" not in einstellungen
+    einstellungen = claude_einstellungen(tmp_path, gateway=None)
+    for feld in ("env", "allowedProviders", "apiKeyHelper", "availableModels"):
+        assert feld not in einstellungen, feld
 
 
 @pytest.mark.parametrize("adresse", ["ki-gateway.example", "ftp://ki-gateway.example", "https://", "https://a b"])
@@ -404,3 +463,30 @@ def test_codex_hook_sperrt_ohne_regeln_json(tmp_path):
     paket, gruppe = codex_hook(tmp_path)
     (paket / "hook" / "regeln.json").unlink()
     assert codex_ruft(gruppe, codex_bash("ls")).returncode == 2
+
+
+def test_regeltext_nennt_mindestversion_und_schluessel_von_claude_code(tmp_path):
+    abschnitt = (kompiliert(tmp_path) / "REGELN.md").read_text(encoding="utf-8").split("## Agenten", 1)[1]
+    zeile = next(z for z in abschnitt.splitlines() if z.startswith("- Claude Code"))
+    assert compiler.CLAUDE_CODE_MINDESTENS in zeile and "onFailure" in zeile and "~/.config/ki-gateway/schluessel" in zeile
+
+
+def test_regeltext_der_stufe_streng_sagt_ehrlich_was_die_sandbox_nicht_kann(tmp_path):
+    text = (kompiliert(tmp_path, streng=True) / "REGELN.md").read_text(encoding="utf-8")
+    abschnitt = text.split("## Stufe streng", 1)[1]
+    for satz in ("keine Sicherheitsgrenze", "nur für Bash", "eigene Umgebung", "WSL2", "bubblewrap",
+                 "ki-gateway.nordlicht.example"):
+        assert satz in abschnitt, satz
+    assert "## Stufe streng" not in (kompiliert(tmp_path / "normal") / "REGELN.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("domain", ["https://git.example", "git example", "", "localhost"])
+def test_compiler_lehnt_einen_kaputten_rechnernamen_ab(tmp_path, domain):
+    with pytest.raises(regelwerk.RegelwerkFehler, match="--domain"):
+        kompiliert(tmp_path, streng=True, domains=(domain,))
+
+
+def test_regeltext_nennt_den_ausgang_als_nur_regel_bis_zur_firewall(tmp_path):
+    abschnitt = (kompiliert(tmp_path) / "REGELN.md").read_text(encoding="utf-8").split("## Ausgang", 1)[1]
+    assert "nur Regel" in abschnitt and "Firewall" in abschnitt
+    assert "## Ausgang" not in (kompiliert(tmp_path / "ohne", gateway=None) / "REGELN.md").read_text(encoding="utf-8")

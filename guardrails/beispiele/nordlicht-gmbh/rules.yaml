@@ -27,6 +27,10 @@ modelle:
     pruefung: {paket: OpenCode + IONOS AI Model Hub, region: "Deutschland, IONOS-Adresse (gelesen)",
                av_vertrag: bestätigt, training_aus: entfällt, datum: 2026-12-24}
 
+# Budget je persönlichem Schlüssel im Gateway (Abrechnungswährung des Gateways, US-Dollar), eingetragen
+# mit rollout: je_schluessel bekommt ein neuer Schlüssel je zeitraum, hoechstens überschreitet keiner.
+budget: {je_schluessel: 20, hoechstens: 50, zeitraum: 30d}
+
 # Werte, die kein Erkenner zählt: die Absenderzeile, die Claude Code in jeden Commit schreibt.
 ausnahmen: ["noreply@anthropic.com"]
 
