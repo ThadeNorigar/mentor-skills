@@ -1,4 +1,10 @@
 {
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://ki-gateway.nordlicht.example"
+  },
+  "allowedProviders": [
+    "customEndpoint"
+  ],
   "allowManagedHooksOnly": true,
   "allowManagedPermissionRulesOnly": true,
   "permissions": {

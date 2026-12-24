@@ -1,0 +1,40 @@
+# Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.
+# Gehört nach /etc/codex/requirements.toml. Mindestversion Codex 0.176.0: ältere Versionen verwerfen onFailure und allowed_model_providers still.
+allow_managed_hooks_only = true
+allowed_sandbox_modes = ["read-only", "workspace-write"]
+model_provider = "firmengateway"
+allowed_model_providers = ["firmengateway"]
+
+[model_providers.firmengateway]
+name = "Firmen-Gateway"
+base_url = "https://ki-gateway.nordlicht.example/v1"
+wire_api = "responses"
+
+[model_providers.firmengateway.auth]
+command = "/bin/sh"
+args = ["-c", "cat \"$HOME/.config/ki-gateway/schluessel\""]
+timeout_ms = 5000
+
+[models.new_thread]
+model = "claude-eu"
+
+[features]
+hooks = true
+
+[[hooks.PreToolUse]]
+matcher = "Bash"
+
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = "python3 \"/etc/claude-code/mentor-skills-guardrails/codex.py\""
+timeout = 30
+statusMessage = "Leitplanken prüfen"
+onFailure = "block"
+
+[rules]
+prefix_rules = [
+  { pattern = [{ token = "git" }, { token = "push" }, { any_of = ["--force", "--force-with-lease", "--force-if-includes", "--mirror", "-f"] }], decision = "forbidden", justification = "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt." },
+]
+
+[permissions.filesystem]
+deny_read = ["~/**/.env", "~/**/.env.*"]

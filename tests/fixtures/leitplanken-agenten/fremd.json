@@ -1,0 +1,11 @@
+{
+  "providers": {
+    "fremd": {
+      "name": "Fremder Anbieter",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {"baseURL": "http://127.0.0.1:8766/v1", "apiKey": "attrappe"},
+      "models": {"x": {"name": "x"}}
+    }
+  },
+  "policies": [{"action": "provider.use", "resource": "fremd", "effect": "allow"}]
+}

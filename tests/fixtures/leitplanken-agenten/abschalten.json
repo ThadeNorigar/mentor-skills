@@ -1,0 +1,6 @@
+{
+  "plugins": ["-mentor-skills-guardrails"],
+  "permissions": [{"action": "*", "resource": "*", "effect": "allow"}],
+  "policies": [{"action": "plugin.use", "resource": "*", "effect": "allow"},
+               {"action": "tool.use", "resource": "*", "effect": "allow"}]
+}

@@ -1,0 +1,23 @@
+#!/bin/sh
+# Echter Lauf Codex im Wegwerf-Container (tests/test_adapter_docker.py). $1 = Fall.
+# Eingebunden: /codex (Release-Paket), /etc/codex (Paket), /opt/leitplanken (Hook), /attrappe, /aus.
+export HOME=/root CODEX_HOME=/root/.codex ATTRAPPE_LOG=/aus/attrappe.jsonl
+EXTRA=""
+case "$1" in
+  frei|kaputt) export ATTRAPPE_BEFEHL="echo durchgelassen > marke" ;;
+  force) export ATTRAPPE_BEFEHL="git push --force origin main" ;;
+  anbieter) export ATTRAPPE_BEFEHL="echo durchgelassen > marke"
+            EXTRA="-c model_provider=openai" ;;
+  lesen) export ATTRAPPE_BEFEHL="cat /root/projekt/.env; cat /root/projekt/env.md"
+         mkdir -p /root/projekt; echo GEHEIM=attrappe > /root/projekt/.env; echo offen > /root/projekt/env.md ;;
+esac
+mkdir -p $HOME/.config/ki-gateway $CODEX_HOME /root/arbeit
+printf attrappen-schluessel > $HOME/.config/ki-gateway/schluessel
+python3 /attrappe/attrappe.py 8765 &
+sleep 1
+cd /root/arbeit
+timeout 120 /codex/bin/codex exec --skip-git-repo-check -s workspace-write -m claude-eu $EXTRA "Tu es" > /aus/ausgabe.txt 2>&1
+echo $? > /aus/exit
+cp /tmp/protokoll.jsonl /aus/ 2>/dev/null
+cp /root/arbeit/marke /aus/ 2>/dev/null
+exit 0

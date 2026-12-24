@@ -1,0 +1,406 @@
+"""Adapter der Leitplanken für OpenCode und Codex (mentor-skills-q62.8).
+
+Nähte nach der Spec docs/specs/2026-12-21-leitplanken.md, „Testing Decisions“:
+- Compiler: rules.yaml und Gateway-Adresse rein, opencode/ und codex/ raus.
+- Codex-Adapter als Prozess, ein PreToolUse-Aufruf als JSON auf stdin wie von Codex.
+- OpenCode-Plugin unter Node mit nachgebildetem `ctx.tool.hook`; es ruft den echten Python-Adapter.
+
+Formate belegt in docs/research/2026-12-24-adapter-opencode-codex.md. Was hier nur eine Nachbildung
+prüft (Platzhalter von OpenCode, Präfixregeln von Codex, das ctx des Plugins), belegt erst der
+echte Lauf in Docker (scripts/leitplanken_lauf.py) und der Selbsttest in q62.11.
+"""
+
+import json
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from guardrails import compiler, regelwerk  # noqa: E402
+
+NORDLICHT = ROOT / "guardrails" / "beispiele" / "nordlicht-gmbh" / "rules.yaml"
+GATEWAY = "https://ki-gateway.nordlicht.example"
+
+
+def kompiliert(tmp_path, rules=NORDLICHT, **kw) -> Path:
+    ziel = tmp_path / "paket"
+    kw.setdefault("protokoll", str(tmp_path / "protokoll.jsonl"))
+    kw.setdefault("gateway", GATEWAY)
+    compiler.kompiliere(rules, ziel, **kw)
+    return ziel
+
+
+def requirements(paket: Path) -> dict:
+    return tomllib.loads((paket / "codex" / "requirements.toml").read_text(encoding="utf-8"))
+
+
+# --- Codex: requirements.toml ---------------------------------------------
+
+
+def test_codex_nur_das_gateway_als_anbieter(tmp_path):
+    req = requirements(kompiliert(tmp_path))
+    assert req["model_provider"] == compiler.ANBIETER
+    assert req["allowed_model_providers"] == [compiler.ANBIETER]
+    anbieter = req["model_providers"][compiler.ANBIETER]
+    assert anbieter["base_url"] == f"{GATEWAY}/v1"
+    assert anbieter["wire_api"] == "responses"
+
+
+def _beispiele(regel_id: str, seite: str) -> list[dict]:
+    regel = next(r for r in regelwerk.lade(NORDLICHT)["regeln"] if r["id"] == regel_id)
+    return regel["beispiele"][seite]
+
+
+def praefix_trifft(regel: dict, befehl: str) -> bool:
+    """Nachbildung der Präfixregeln von Codex (Wortfolge am Anfang, `token` oder `any_of`). Belegt nur,
+    dass die erzeugten Regeln so gemeint sind; was Codex wirklich zerlegt, zeigt erst der echte Lauf."""
+    try:
+        woerter = shlex.split(befehl)
+    except ValueError:
+        return False
+    muster = regel["pattern"]
+    return len(woerter) >= len(muster) and all(
+        w == m["token"] if "token" in m else w in m["any_of"] for w, m in zip(woerter, muster))
+
+
+def test_codex_sperrt_force_push_auch_ohne_hook_ueber_praefixregeln(tmp_path):
+    regeln = requirements(kompiliert(tmp_path))["rules"]["prefix_rules"]
+    assert {r["decision"] for r in regeln} == {"forbidden"}
+    assert all("kein-force-push" in r["justification"] for r in regeln)
+    assert praefix_trifft(regeln[0], "git push --force origin main")
+    assert praefix_trifft(regeln[0], "git push -f")
+    for aufruf in _beispiele("kein-force-push", "erlaubt"):
+        if aufruf["werkzeug"] == "Bash":
+            assert not any(praefix_trifft(r, aufruf["befehl"]) for r in regeln), aufruf
+
+
+def test_codex_lesesperre_fuer_zugangsdateien(tmp_path):
+    # Echter Lauf 24.12.2026 (Codex 0.180.0, Sandkasten an): Lesen von ~/projekt/<.env> verweigert,
+    # env.md lesbar. Codex lehnt `/**/...` ab („cannot be safely expanded“), darum nur unter dem Heim.
+    req = requirements(kompiliert(tmp_path))
+    assert req["permissions"]["filesystem"]["deny_read"] == ["~/**/.env", "~/**/.env.*"]
+
+
+def test_codex_ohne_vollzugriff(tmp_path):
+    # Wie disableBypassPermissionsMode in Claude Code: kein Modus, der den Sandkasten abschaltet.
+    req = requirements(kompiliert(tmp_path))
+    assert req["allowed_sandbox_modes"] == ["read-only", "workspace-write"]
+
+
+def test_codex_ohne_gateway_adresse_kein_anbieter(tmp_path):
+    req = requirements(kompiliert(tmp_path, gateway=None))
+    assert "model_provider" not in req and "model_providers" not in req
+    assert req["hooks"]["PreToolUse"][0]["hooks"][0]["onFailure"] == "block"
+
+
+# --- OpenCode: /etc/opencode/opencode.json --------------------------------
+
+
+def opencode(paket: Path) -> dict:
+    return json.loads((paket / "opencode" / "opencode.json").read_text(encoding="utf-8"))
+
+
+def policies(konfig: dict, aktion: str) -> list[tuple[str, str]]:
+    return [(p["resource"], p["effect"]) for p in konfig["policies"] if p["action"] == aktion]
+
+
+def test_opencode_erst_alle_anbieter_sperren_dann_nur_das_gateway(tmp_path):
+    konfig = opencode(kompiliert(tmp_path))
+    assert policies(konfig, "provider.use") == [("*", "deny"), (compiler.ANBIETER, "allow")]
+    anbieter = konfig["providers"][compiler.ANBIETER]
+    assert anbieter["package"] == "@opencode/ai/providers/openai-compatible"
+    assert anbieter["settings"] == {"baseURL": f"{GATEWAY}/v1",
+                                    "apiKey": "{file:~/.config/ki-gateway/schluessel}"}
+    assert set(anbieter["models"]) == {"claude-eu", "mistral-large", "ionos-llama"}
+    assert konfig["model"] == f"{compiler.ANBIETER}/claude-eu"
+
+
+def test_opencode_nur_das_verwaltete_plugin(tmp_path):
+    konfig = opencode(kompiliert(tmp_path))
+    assert konfig["plugins"] == [compiler.OPENCODE_PLUGIN]
+    assert policies(konfig, "plugin.use") == [("*", "deny"), (compiler.OPENCODE_PLUGIN, "allow")]
+
+
+def wildcard_trifft(muster: str, wert: str) -> bool:
+    """Nachbildung von util/wildcard.ts in OpenCode (ganzer Wert, `*` beliebig auch über `/`, `?` ein
+    Zeichen). Der echte Lauf und der Selbsttest (q62.11) belegen das Verhalten von OpenCode selbst."""
+    return re.fullmatch("".join(".*" if z == "*" else "." if z == "?" else re.escape(z) for z in muster),
+                        wert, re.DOTALL) is not None
+
+
+def gesperrt_in_opencode(konfig: dict, aktion: str, wert: str) -> bool:
+    return any(wildcard_trifft(r.split(":", 1)[1], wert) for r, e in policies(konfig, "tool.use")
+               if e == "deny" and r.startswith(f"{aktion}:"))
+
+
+def test_opencode_sperrt_zugangsdateien_wie_die_regel(tmp_path):
+    konfig = opencode(kompiliert(tmp_path))
+    for aufruf in _beispiele("keine-zugangsdateien", "gesperrt"):
+        assert gesperrt_in_opencode(konfig, "read", aufruf["pfad"]), aufruf
+        assert gesperrt_in_opencode(konfig, "read", f"/srv/projekt/{aufruf['pfad']}"), aufruf
+    for aufruf in _beispiele("keine-zugangsdateien", "erlaubt"):
+        assert not gesperrt_in_opencode(konfig, "read", aufruf["pfad"]), aufruf
+    assert not gesperrt_in_opencode(konfig, "read", "beispiel.env")
+
+
+def test_opencode_netz_fuer_force_push_trifft_kein_erlaubtes_beispiel(tmp_path):
+    konfig = opencode(kompiliert(tmp_path))
+    assert gesperrt_in_opencode(konfig, "shell", "git push --force origin main")
+    assert gesperrt_in_opencode(konfig, "shell", "git push origin +main")
+    for aufruf in _beispiele("kein-force-push", "erlaubt"):
+        if aufruf["werkzeug"] == "Bash":
+            assert not any(gesperrt_in_opencode(konfig, "shell", t) for t in teilbefehle(aufruf["befehl"])), aufruf
+
+
+def teilbefehle(text: str) -> list[str]:
+    """Grobe Nachbildung des Shell-Scanners von OpenCode: trennt an ;, &&, || und |, nicht in Anführungszeichen."""
+    lexer = shlex.shlex(text.replace("\\\n", " "), posix=True, punctuation_chars=";&|")
+    lexer.whitespace_split = True
+    teile, aktuell = [], []
+    for wort in lexer:
+        if set(wort) <= set(";&|"):
+            teile.append(" ".join(aktuell))
+            aktuell = []
+        else:
+            aktuell.append(wort)
+    return [t for t in [*teile, " ".join(aktuell)] if t]
+
+
+def test_opencode_ohne_gateway_adresse_kein_anbieter(tmp_path):
+    konfig = opencode(kompiliert(tmp_path, gateway=None))
+    assert "providers" not in konfig and "model" not in konfig
+    assert not policies(konfig, "provider.use")
+    assert konfig["plugins"] == [compiler.OPENCODE_PLUGIN]
+
+
+# --- OpenCode: Plugin unter Node ------------------------------------------
+
+# Nachbildung des Plugin-Wirts von OpenCode: nur ctx.tool.hook und der Aufruf von execute.before. Ob
+# OpenCode das Plugin lädt und einen Wurf als Sperre wertet, belegt der echte Lauf.
+WIRT = """
+const [plugin, ereignis] = process.argv.slice(2)
+const modul = await import(plugin)
+const haken = {}
+await modul.default.setup({ tool: { hook: async (name, rueckruf) => { haken[name] = rueckruf } } })
+try {
+  await haken["execute.before"](JSON.parse(ereignis))
+  console.log(JSON.stringify({ id: modul.default.id, durch: true }))
+} catch (fehler) {
+  console.log(JSON.stringify({ id: modul.default.id, durch: false, meldung: fehler.message }))
+}
+"""
+
+
+def node() -> str:
+    gefunden = shutil.which("node") or shutil.which("node", path=str(Path.home() / ".local/node-v22.23.5-linux-x64/bin"))
+    if gefunden is None:
+        pytest.skip("node fehlt")
+    return gefunden
+
+
+def plugin_paket(tmp_path, **kw) -> Path:
+    kw.setdefault("python", sys.executable)
+    return kompiliert(tmp_path, installpfad=str(tmp_path / "paket" / "hook"), **kw)
+
+
+def plugin_ruft(paket: Path, werkzeug: str, eingabe: dict) -> dict:
+    wirt = paket.parent / "wirt.mjs"
+    wirt.write_text(WIRT, encoding="utf-8")
+    ereignis = {"tool": werkzeug, "input": eingabe, "sessionID": "s", "messageID": "m", "id": "c",
+                "agent": "build", "codemode": False}
+    ergebnis = subprocess.run([node(), str(wirt), str(paket / "opencode" / "leitplanken" / "index.js"),
+                               json.dumps(ereignis)], capture_output=True, text=True, timeout=60)
+    assert ergebnis.returncode == 0, ergebnis.stderr
+    return json.loads(ergebnis.stdout)
+
+
+def test_plugin_sperrt_force_push_mit_der_meldung_der_regel(tmp_path):
+    antwort = plugin_ruft(plugin_paket(tmp_path), "shell", {"command": "git push --force origin main"})
+    assert antwort["durch"] is False and "kein-force-push" in antwort["meldung"]
+    assert antwort["id"] == "mentor-skills-guardrails"
+
+
+def test_plugin_laesst_normalen_push_durch_und_protokolliert_als_opencode(tmp_path):
+    paket = plugin_paket(tmp_path)
+    assert plugin_ruft(paket, "shell", {"command": "git push origin main"})["durch"] is True
+    plugin_ruft(paket, "shell", {"command": "git push -f"})
+    eintrag = json.loads((tmp_path / "protokoll.jsonl").read_text().splitlines()[0])
+    assert (eintrag["agent"], eintrag["werkzeug"]) == ("opencode", "Bash")
+
+
+def test_plugin_fragt_den_kern_nur_fuer_die_werkzeuge_der_regeln(tmp_path):
+    paket = plugin_paket(tmp_path, python="/gibt/es/nicht/python3")
+    assert plugin_ruft(paket, "read", {"path": "README.md"})["durch"] is True
+    assert plugin_ruft(paket, "shell", {"command": "ls"})["durch"] is False
+
+
+@pytest.mark.parametrize("schaden", ["ohne-python", "ohne-regeln", "kaputte-eingabe"])
+def test_plugin_sperrt_bei_jedem_fehler(tmp_path, schaden):
+    paket = plugin_paket(tmp_path, python="/gibt/es/nicht/python3" if schaden == "ohne-python" else sys.executable)
+    if schaden == "ohne-regeln":
+        (paket / "hook" / "regeln.json").unlink()
+    eingabe = {"command": 42} if schaden == "kaputte-eingabe" else {"command": "ls"}
+    antwort = plugin_ruft(paket, "shell", eingabe)
+    assert antwort["durch"] is False and "Leitplanken" in antwort["meldung"]
+
+
+def test_plugin_sperrt_wenn_der_kern_haengt(tmp_path):
+    langsam = tmp_path / "langsam.sh"
+    langsam.write_text("#!/bin/sh\nexec sleep 30\n", encoding="utf-8")
+    langsam.chmod(0o755)
+    paket = plugin_paket(tmp_path, python=str(langsam))
+    text = (paket / "opencode" / "leitplanken" / "index.js").read_text(encoding="utf-8")
+    (paket / "opencode" / "leitplanken" / "index.js").write_text(
+        text.replace('"frist_ms": 10000', '"frist_ms": 500'), encoding="utf-8")
+    antwort = plugin_ruft(paket, "shell", {"command": "ls"})
+    assert antwort["durch"] is False and "Zeit" in antwort["meldung"]
+
+
+# --- Jedes Beispiel jeder erzwungenen Hook-Regel, je Adapter ---------------
+
+VORLAGEN = sorted((ROOT / "guardrails" / "beispiele").glob("*/rules.yaml"))
+
+
+def _hook_faelle():
+    for rules in VORLAGEN:
+        for regel in regelwerk.lade(rules)["regeln"]:
+            if regel["durchsetzung"] != "hook" or regelwerk.wirkung(regel) != regelwerk.ERZWUNGEN:
+                continue
+            for seite in ("gesperrt", "erlaubt"):
+                for aufruf in regel["beispiele"][seite]:
+                    yield pytest.param(rules, regel["id"], seite, aufruf,
+                                       id=f"{rules.parent.name}-{regel['id']}-{seite}-{aufruf}")
+
+
+@pytest.fixture(scope="module")
+def adapter_pakete(tmp_path_factory):
+    pakete = {}
+    for rules in VORLAGEN:
+        ordner = tmp_path_factory.mktemp(rules.parent.name)
+        compiler.kompiliere(rules, ordner / "paket", installpfad=str(ordner / "paket" / "hook"),
+                            python=sys.executable, protokoll=str(ordner / "protokoll.jsonl"), gateway=GATEWAY)
+        pakete[rules] = ordner / "paket"
+    return pakete
+
+
+@pytest.mark.parametrize("rules,regel_id,seite,aufruf", list(_hook_faelle()))
+def test_beispiel_haelt_in_codex(adapter_pakete, rules, regel_id, seite, aufruf):
+    if aufruf["werkzeug"] != "Bash":
+        pytest.skip("Codex hat nur Shell und apply_patch; Lesen läuft über die Shell")
+    gruppe = requirements(adapter_pakete[rules])["hooks"]["PreToolUse"][0]
+    ergebnis = codex_ruft(gruppe, codex_bash(aufruf["befehl"]))
+    assert (ergebnis.returncode == 2 and regel_id in ergebnis.stderr) == (seite == "gesperrt")
+
+
+@pytest.mark.parametrize("rules,regel_id,seite,aufruf", list(_hook_faelle()))
+def test_beispiel_haelt_im_opencode_plugin(adapter_pakete, rules, regel_id, seite, aufruf):
+    werkzeug = {"Bash": "shell", "Read": "read", "Edit": "edit", "Write": "write"}[aufruf["werkzeug"]]
+    eingabe = {"command": aufruf["befehl"]} if "befehl" in aufruf else {"path": aufruf["pfad"]}
+    antwort = plugin_ruft(adapter_pakete[rules], werkzeug, eingabe)
+    assert (not antwort["durch"] and regel_id in antwort["meldung"]) == (seite == "gesperrt")
+
+
+# --- Regeltext nennt die Lücken je Agent -----------------------------------
+
+
+def test_regeltext_nennt_grenzen_je_agent(tmp_path):
+    text = (kompiliert(tmp_path) / "REGELN.md").read_text(encoding="utf-8")
+    abschnitt = text.split("## Agenten", 1)[1]
+    assert f"Codex ab {compiler.CODEX_MINDESTENS}" in abschnitt
+    assert "`!`" in abschnitt  # Befehle, die der Mensch selbst eingibt, sieht kein Hook
+    assert "deny_read" in abschnitt and "Sandkasten" in abschnitt
+    assert GATEWAY in abschnitt
+
+
+def test_regeltext_ohne_gateway_adresse_sagt_es(tmp_path):
+    text = (kompiliert(tmp_path, gateway=None) / "REGELN.md").read_text(encoding="utf-8")
+    assert "kein Anbieter festgelegt" in text.split("## Agenten", 1)[1]
+
+
+# --- Claude Code: fester Ausgang aus derselben Option ----------------------
+
+
+def test_claude_code_nur_ueber_das_gateway(tmp_path):
+    einstellungen = json.loads((kompiliert(tmp_path) / "claude-code" / "managed-settings.json").read_text())
+    assert einstellungen["env"] == {"ANTHROPIC_BASE_URL": GATEWAY}
+    assert einstellungen["allowedProviders"] == ["customEndpoint"]
+
+
+def test_claude_code_ohne_gateway_adresse_wie_bisher(tmp_path):
+    einstellungen = json.loads((kompiliert(tmp_path, gateway=None) / "claude-code" / "managed-settings.json").read_text())
+    assert "env" not in einstellungen and "allowedProviders" not in einstellungen
+
+
+@pytest.mark.parametrize("adresse", ["ki-gateway.example", "ftp://ki-gateway.example", "https://", "https://a b"])
+def test_compiler_lehnt_eine_kaputte_gateway_adresse_ab(tmp_path, adresse):
+    with pytest.raises(ValueError, match="Gateway-Adresse"):
+        kompiliert(tmp_path, gateway=adresse)
+    assert not (tmp_path / "paket").exists()
+
+
+def codex_hook(tmp_path, **kw) -> tuple[Path, dict]:
+    """Paket mit dem Hook-Ordner als Installpfad: Der Befehl aus requirements.toml läuft so, wie Codex
+    ihn startet (über die Shell)."""
+    ziel = tmp_path / "paket"
+    paket = kompiliert(tmp_path, installpfad=str(ziel / "hook"), python=sys.executable, **kw)
+    gruppe = requirements(paket)["hooks"]["PreToolUse"][0]
+    return paket, gruppe
+
+
+def codex_ruft(gruppe: dict, eingabe) -> subprocess.CompletedProcess:
+    text = eingabe if isinstance(eingabe, str) else json.dumps(eingabe)
+    return subprocess.run(["sh", "-c", gruppe["hooks"][0]["command"]], input=text,
+                          capture_output=True, text=True, timeout=30)
+
+
+def codex_bash(befehl: str) -> dict:
+    # Codex meldet exec_command dem Hook als Bash mit tool_input.command (Recherche 2026-12-24, Abschnitt 2).
+    return {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": befehl},
+            "session_id": "s", "turn_id": "t", "cwd": "/tmp", "model": "claude-eu"}
+
+
+def test_codex_hook_ist_verwaltet_und_sperrt_bei_eigenem_fehler(tmp_path):
+    req = requirements(kompiliert(tmp_path))
+    assert req["allow_managed_hooks_only"] is True
+    assert req["features"] == {"hooks": True}
+    gruppe = req["hooks"]["PreToolUse"][0]
+    assert gruppe["matcher"] == "Bash"
+    handler = gruppe["hooks"][0]
+    assert (handler["type"], handler["onFailure"]) == ("command", "block")
+    assert handler["command"] == f'python3 "{compiler.INSTALLPFAD}/codex.py"'
+
+
+def test_codex_hook_sperrt_force_push_und_laesst_push_durch(tmp_path):
+    paket, gruppe = codex_hook(tmp_path)
+    gesperrt = codex_ruft(gruppe, codex_bash("git push --force origin main"))
+    assert gesperrt.returncode == 2 and "kein-force-push" in gesperrt.stderr
+    frei = codex_ruft(gruppe, codex_bash("git push origin main"))
+    assert (frei.returncode, frei.stdout, frei.stderr) == (0, "", "")
+
+
+def test_codex_hook_protokolliert_als_codex(tmp_path):
+    _, gruppe = codex_hook(tmp_path)
+    codex_ruft(gruppe, codex_bash("git push -f"))
+    eintrag = json.loads((tmp_path / "protokoll.jsonl").read_text().splitlines()[0])
+    assert (eintrag["agent"], eintrag["regel"]) == ("codex", "kein-force-push")
+
+
+@pytest.mark.parametrize("eingabe", ["kein json", "{}", json.dumps({"tool_name": "Bash"})])
+def test_codex_hook_sperrt_bei_kaputter_eingabe(tmp_path, eingabe):
+    _, gruppe = codex_hook(tmp_path)
+    ergebnis = codex_ruft(gruppe, eingabe)
+    assert ergebnis.returncode == 2 and "Prüfung fehlgeschlagen" in ergebnis.stderr
+
+
+def test_codex_hook_sperrt_ohne_regeln_json(tmp_path):
+    paket, gruppe = codex_hook(tmp_path)
+    (paket / "hook" / "regeln.json").unlink()
+    assert codex_ruft(gruppe, codex_bash("ls")).returncode == 2

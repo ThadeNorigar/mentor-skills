@@ -21,6 +21,11 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   Standardbibliothek, weil er auf jedem Rechner des Teams ohne Installation läuft. Die Wirkung
   (erzwungen, geprüft, nur Regel) berechnet `guardrails/regelwerk.py`, nie von Hand. Neue Prüfung:
   Funktion in `guardrails/hook/kern.py` (`PRUEFUNGEN`), Beispiele `gesperrt`/`erlaubt` an der Regel.
+  Adapter je Agent (q62.8) in `guardrails/hook/` (`claude_code.py`, `codex.py`, `opencode.py` plus
+  Plugin-Vorlage `opencode_plugin.js`), alle über `kern.laufe`; Netz unter dem Hook je Prüfung in
+  `compiler.NETZ`. Gateway-Adresse nur über `--gateway`. Echter Lauf beider Agenten: `uv run pytest
+  -m docker tests/test_adapter_docker.py` (Codex ab `compiler.CODEX_MINDESTENS` unter
+  `~/.local/share/codex/<version>/`).
   Gateway-Kette (q62.6): `guardrails/gateway/` (`kette.py` Kern ohne LiteLLM, `leitplanken.py` als
   CustomLogger); `rules.yaml` trägt dafür `modelle`, `schutzklassen` und Regeln `durchsetzung: gateway`.
   Neuer Erkenner: Eintrag in `kette.ERKENNER`, möglichst mit Prüfziffer. Pseudonymisierung mit

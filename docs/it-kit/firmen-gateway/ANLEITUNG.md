@@ -1,6 +1,6 @@
 # IT-Kit Firmen-Gateway
 
-Für die IT-Abteilung einer Firma, die ihren Leuten KI-Agenten (Claude Code, OpenCode) über ein
+Für die IT-Abteilung einer Firma, die ihren Leuten KI-Agenten (Claude Code, OpenCode, Codex) über ein
 eigenes Gateway gibt. Das Kit ist ein Startpunkt mit Beispieldateien, kein fertiges Produkt: Jede
 Datei vor dem Einsatz lesen, Adressen und Modelle anpassen, im eigenen Haus testen.
 
@@ -130,10 +130,21 @@ Was die Datei festlegt:
 verhindert Versehen, sie ist keine Sicherheitsgrenze. Eine echte Grenze ziehen Dateirechte, eine
 eigene Umgebung (Server, VM) und die Sandbox von Claude Code darin.
 
-**OpenCode** und andere Agenten: Das Kit bringt dafür keine verwalteten Einstellungen mit. Dort
-trägt das Gateway die Last: ohne persönlichen Schlüssel kein Modell, und nur die Modelle, die der
-Schlüssel erlaubt. Die Leitplanken (`docs/specs/2026-12-21-leitplanken.md` im Repo) sollen später
-auch Regeln für OpenCode und Codex erzeugen.
+**OpenCode und Codex** bekommen ihre verwalteten Einstellungen aus dem Regelpaket der Leitplanken
+(Plugin `mentor-skills-guardrails`, Regeln in `rules.yaml` im Ordner `guardrails/`), nicht aus diesem Kit:
+
+```sh
+uv run python -m guardrails.compiler guardrails/rules.yaml paket --gateway https://ki-gateway.firma.example
+```
+
+Aus dem Ordner `paket` gehören der Teil für OpenCode nach `/etc/opencode/opencode.json` und
+`/etc/opencode/leitplanken/`, der Teil für Codex nach `/etc/codex/requirements.toml`, der Hook nach
+`/etc/claude-code/mentor-skills-guardrails/`. Beide Agenten sprechen dann nur mit dem Gateway und lesen
+den Schlüssel aus derselben Datei wie Claude Code. Codex braucht mindestens Version 0.176.0; ältere
+Versionen laden die Datei, verwerfen aber still die Sperre bei einem Fehler des Hooks und die Liste
+der Anbieter. Was das Paket in jedem Agenten durchsetzt und wo es Lücken hat, steht in seiner
+`REGELN.md`. Für andere Agenten trägt das Gateway die Last: ohne persönlichen Schlüssel kein Modell,
+und nur die Modelle, die der Schlüssel erlaubt.
 
 ## 4. Secret-Prüfung vor jedem Commit
 

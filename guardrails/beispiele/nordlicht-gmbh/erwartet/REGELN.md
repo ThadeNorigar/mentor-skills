@@ -61,3 +61,13 @@ Beschäftigtendaten gehen nur pseudonymisiert an Modelle ab Modellweg 3 (Regel b
 Das Gateway erkennt: „Emotionserkennung“. Die Anfrage wird verweigert.
 
 Emotionserkennung am Arbeitsplatz ist verboten (AI Act Art. 5, Regel keine-emotionserkennung).
+
+## Agenten
+
+Claude Code, OpenCode und Codex erreichen Modelle nur über das Gateway https://ki-gateway.nordlicht.example; andere Anbieter sind gesperrt.
+
+- Claude Code: verwaltete Einstellungen mit Sperrliste und Hook.
+- OpenCode (ab 2.4.4): verwaltete opencode.json mit Plugin und `policies`. Lädt das Plugin nicht, läuft OpenCode weiter; dann halten nur die `policies` (Anbieter, Plugin, gesperrte Dateien und ein grobes Netz für Shell-Befehle).
+- Codex ab 0.176.0: verwaltete requirements.toml mit Hook (`onFailure = "block"`), Anbieter und Präfixregeln. Ältere Versionen laden die Datei, verwerfen aber still den Schutz bei einem Fehler des Hooks und die Liste der Anbieter. Das Modell der Grundklasse ist nur die Vorgabe der Oberfläche; `codex exec` schickt ohne `-m <modell>` den eigenen Standardnamen, den das Gateway nicht kennt.
+- Codex hat kein Lesewerkzeug: Gesperrte Dateien schützt dort nur `deny_read`, nur unter dem Heimordner und nur mit laufendem Sandkasten von Codex. Ohne nutzbaren Sandkasten startet Codex mit dieser Sperre keine Sitzung.
+- Grenze in OpenCode und Codex: Befehle, die der Mensch selbst mit `!` eingibt, sieht kein Hook.
