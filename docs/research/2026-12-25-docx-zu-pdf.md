@@ -1,7 +1,7 @@
 # Recherche: Von der Word-Vorlage zum PDF, je Agent und Rechner
 
 Stand 25.12.2026. Ticket `mentor-skills-83b.3`, Epic `mentor-skills-83b` (Backoffice,
-Spec `docs/specs/2026-12-16-backoffice.md`, Abschnitt Vorlagen). Gesamt-Confidence 80 %.
+Spec `docs/specs/2026-12-16-backoffice.md`, Abschnitt Dokumente). Gesamt-Confidence 80 %.
 Quellen: Herstellerdoku, Repos (per `gh api`), dazu ein eigener Probelauf auf Linux.
 
 ## Entscheidung
@@ -11,24 +11,31 @@ Quellen: Herstellerdoku, Repos (per `gh api`), dazu ein eigener Probelauf auf Li
 - Ein Skript des Backoffice-Plugins füllt die Word-Vorlage (Jinja-Platzhalter in Word) mit
   `docxtpl` und ruft danach `soffice --headless --convert-to pdf`, je Lauf mit eigenem Profil
   (`-env:UserInstallation=file:///<tmp>`).
+- Derselbe Weg gilt für alle Word-Vorlagen der Spec: Angebot und Vertrag für freie
+  Mitarbeitende.
 - LibreOffice kommt ohne Admin-Rechte auf den Rechner: Windows über LibreOffice Portable,
-  macOS als `.app` nach `~/Applications`, Linux über das Paket der Distribution, Flatpak
-  `--user` oder das AppImage.
+  macOS als `.app` nach `~/Applications`, Linux über das AppImage (oder Flatpak `--user`,
+  wenn Flatpak schon da ist). Ein schon installiertes LibreOffice wird genommen.
 - Der `docx`-Skill aus `anthropics/skills` bleibt eingebunden (ADR 0006) für das, was er
   kann: Vorlage anlegen und ändern, Ergebnis als Bild prüfen. Platzhalter füllt er nicht.
+  **Abstand zu ADR 0006, offen benannt:** Das Backoffice-Skript ruft für Füllen und PDF nicht
+  den Skill, sondern `docxtpl` und `soffice` selbst. Das bleibt im Sinn der ADR („Eigenbau nur,
+  wo es nichts gibt“): `docxtpl` ist eine fertige Bibliothek, und der Skill hat keinen
+  Füll-Weg. Adrian bestätigt das bei der Umsetzung (`mentor-skills-83b.9`).
 - **Nicht** gebaut werden: Word als zweiter Weg, Gotenberg, pandoc. Gründe unten.
 
 ### Prüfung gegen die Kriterien vom Bead (Adrian, 25.12.2026)
 
 | Kriterium | LibreOffice + docxtpl | Beleg |
 |---|---|---|
-| Open Source oder gut gepflegt | beides: MPL 2.0, Release 26.8.4, Commits am 25.12.2026; docxtpl LGPL-2.1, 0.20.2 (11/2025), Repo aktiv bis 07/2026 | [L1], [L2], [T1] |
-| Keine Admin-Rechte nötig | Windows Portable, macOS `.app`, Linux AppImage/Flatpak `--user`; auf Linux selbst geprüft | [L3], [L4], [L5], Probelauf |
+| Open Source oder gut gepflegt | beides: MPL 2.0, Release 26.8.4, letzter Push auf den Spiegel `LibreOffice/core` am 25.12.2026; docxtpl LGPL-2.1, 0.20.2 (11/2025), letzter Push 07.07.2026 | [L1], [L2], [L11], [T1], [T3] |
+| Keine Admin-Rechte nötig | Windows Portable, macOS `.app`, Linux AppImage; AppImage auf Linux ohne Root geprüft (Server, fehlende Desktop-Bibliotheken ohne Root nachgeholt) | [L3], [L5], Probelauf |
 | Kein US-Clouddienst als Pflicht (ADR 0010) | läuft vollständig lokal, kein Konto, kein Netz | Probelauf |
 | Windows, macOS, Linux | alle drei; macOS und Windows nicht selbst geprüft | [L3], [L5] |
 
-Word über COM fällt beim ersten und dritten Kriterium nicht durch, aber beim vierten
-(kein Linux) und es setzt eine gekaufte Word-Lizenz voraus. Als zweiter Weg verdoppelt es die
+Word über COM besteht das dritte Kriterium und das erste nur, wenn man Word selbst als gut
+gepflegt zählt (proprietär; der Python-Wrapper docx2pdf hat seit 12/2021 kein Release). Es
+fällt beim vierten durch (kein Linux) und setzt eine gekaufte Word-Lizenz voraus. Als zweiter Weg verdoppelt es die
 Fehlerfälle, ohne einen Rechner zu erschließen, den LibreOffice nicht schon erreicht.
 Confidence für die Entscheidung: 85 %.
 
@@ -54,13 +61,18 @@ Auf Asgard (Ubuntu 26.04, ohne Desktop) als normaler Benutzer, ohne `sudo`:
 **Befund:** Das AppImage braucht Systembibliotheken, die jeder Linux-Desktop hat, ein Server
 ohne Desktop aber nicht (hier fehlten `libcairo`, `libcups`, `libXinerama` u. a.). Nachgeholt
 ohne Root per `apt download` und `LD_LIBRARY_PATH`. Für das Backoffice zählt der Rechner der
-Beraterin mit Desktop; auf einem Server ist das Paket der Distribution der Weg. Confidence 85 %.
+Beraterin mit Desktop; auf einem Server ist das Paket der Distribution der Weg (dort mit Root).
+Den Desktop-Fall selbst habe ich nicht geprüft; dass die fehlenden Bibliotheken dort zur
+Grundausstattung gehören, ist eine Einschätzung. Confidence 85 %.
+
+Versionen: Das AppImage „fresh“ lag am Probetag noch bei 26.2, LibreOffice Portable zuletzt
+gemeldet bei 26.2.4, das Release und Flathub bei 26.8.4.
 
 ## Die Wege im Vergleich
 
 | Weg | Lizenz | Pflege | Windows ohne Admin | macOS ohne Admin | Linux ohne Admin | Cloud nötig | Layout-Treue |
 |---|---|---|---|---|---|---|---|
-| **docxtpl + LibreOffice headless** | LGPL-2.1 / MPL 2.0 | aktiv | ja, Portable | ja (75 %), `.app` | ja, geprüft | nein | hoch, Schriften beachten |
+| **docxtpl + LibreOffice headless** | LGPL-2.1 / MPL 2.0 | aktiv | ja, Portable | ja (75 %), `.app` | ja, AppImage (Probelauf auf Server) | nein | hoch, Schriften beachten |
 | Word über COM / JXA (docx2pdf) | MIT, Word proprietär | docx2pdf zuletzt 12/2021 | nur mit Word | nur mit Word | nein | nein | am höchsten |
 | Gotenberg (Docker) | MIT | sehr aktiv | Docker Desktop je Benutzer, WSL2 offen | Docker Desktop | nein, Podman braucht einmal Root | nein | wie LibreOffice |
 | pandoc + PDF-Engine | GPL-2.0 | aktiv | ja | ja | ja | nein | niedrig |
@@ -105,10 +117,11 @@ Beraterin mit Desktop; auf einem Server ist das Paket der Distribution der Weg. 
 | Windows | `msiexec /a <msi> TARGETDIR=...` (administrative Installation in einen Benutzerordner) | `<TARGETDIR>\program\soffice.exe` | nur Bugtracker, teils widersprüchlich [L7] | 50 %, nicht empfehlen |
 | Windows | normale Installation, falls schon vorhanden | `%ProgramFiles%\LibreOffice\program\soffice.exe` | [L8] | 85 % |
 | macOS | DMG öffnen, `LibreOffice.app` nach `~/Applications` ziehen; die DMG ist seit 6.3 notarisiert | `~/Applications/LibreOffice.app/Contents/MacOS/soffice` oder `/Applications/...` | [L9]; ohne Admin nicht offiziell belegt | 75 % |
-| Linux | Paket der Distribution, falls vorhanden; sonst Flatpak `flatpak install --user flathub org.libreoffice.LibreOffice` (26.8.4.1, TDF verifiziert) | `soffice` im `PATH`; Flatpak: `flatpak run --command=soffice org.libreoffice.LibreOffice` | [L4] | 85 % (Dateizugriff aus dem Flatpak heraus nicht geprüft, 70 %) |
-| Linux | AppImage (LibreItalia, Basic/Standard/Full) | Pfad zur `.AppImage`-Datei | [L5], Probelauf | 90 % |
+| Linux | **AppImage** (LibreItalia, Basic/Standard/Full), Datei herunterladen, ausführbar machen | Pfad zur `.AppImage`-Datei | [L5], Probelauf | 85 % (Desktop vorausgesetzt, siehe Probelauf) |
+| Linux | Flatpak `flatpak install --user flathub org.libreoffice.LibreOffice` (26.8.4.1, TDF verifiziert), nur wenn Flatpak schon installiert ist (unter Ubuntu nicht Standard; Flatpak selbst nachzuinstallieren braucht Root) | `flatpak run --command=soffice org.libreoffice.LibreOffice` | [L4] | 75 % (Dateizugriff aus dem Flatpak heraus nicht geprüft) |
+| Linux | Paket der Distribution, **nur wenn schon installiert** (Installieren braucht Root) | `soffice` im `PATH` | – | 90 % |
 
-Das Skript sucht in dieser Reihenfolge: Pfad aus der Konfiguration des Nutzers, `soffice`
+Vorschlag für `mentor-skills-83b.9`, nicht beschlossen: Das Skript sucht in dieser Reihenfolge: Pfad aus der Konfiguration des Nutzers, `soffice`
 bzw. `libreoffice` im `PATH`, die festen Orte aus der Tabelle. Findet es nichts, sagt es,
 wie man LibreOffice ohne Admin-Rechte holt, und erzeugt nur die `.docx`.
 
@@ -122,24 +135,26 @@ wie man LibreOffice ohne Admin-Rechte holt, und erzeugt nur die `.docx`.
    gleichen Carlito (OFL) und Caladea (Apache 2.0) mit, auch auf Windows und macOS (80 %) [L10];
    im Probelauf eingebettet. Eine Hausschrift der Vorlage muss auf dem Rechner installiert sein,
    sonst ersetzt LibreOffice sie und Umbrüche verschieben sich. Das Skript prüft die
-   eingebetteten Schriften des PDFs (pypdf) und warnt bei Ersatz.
+   eingebetteten Schriften des PDFs (pypdf) und warnt bei Ersatz (Vorschlag).
 3. **Platzhalter in einem Run.** Word zerteilt Text beim Tippen in mehrere Runs; ein
    zerschnittener `{{ platzhalter }}` wird nicht ersetzt [T2]. Vorlagen der Beispielfirma
    werden mit Prüfung ausgeliefert (jeder Platzhalter gefunden); für eigene Vorlagen meldet das
    Skript nicht ersetzte `{{`.
 4. **Zeitbedarf.** Erster Start mit neuem Profil im Probelauf 1,0 s; bei einem Angebot pro
    Vorgang unkritisch.
-5. **Linux ohne Desktop** (Server): AppImage braucht Desktop-Bibliotheken (siehe Probelauf);
-   dort das Paket der Distribution.
+5. **Linux ohne Desktop:** siehe Befund im Probelauf.
 
 ## Je Agent
 
-Das Backoffice arbeitet auf dem Vorgangsordner auf dem Rechner (Spec, Abschnitt Ablage).
+Das Backoffice arbeitet auf dem Vorgangsordner auf dem Rechner (Spec, Abschnitt „Vorgang als
+Ordner im Arbeitsordner“).
 Das Skript läuft dort, wo der Agent Skripte ausführt:
 
 | Agent | Wo läuft das Skript | Was nötig ist | Confidence |
 |---|---|---|---|
-| Claude Code, Codex CLI, OpenCode, Goose, Mistral Vibe CLI | auf dem Rechner des Nutzers | Python mit `docxtpl`, LibreOffice nach der Tabelle oben | 90 % (Skriptausführung je Agent: `2026-11-19-agenten-matrix.md`) |
+| Claude Code, Codex CLI, OpenCode | auf dem Rechner des Nutzers | Python mit `docxtpl`, LibreOffice nach der Tabelle oben | 90 % (Skriptausführung belegt in `2026-11-19-agenten-matrix.md`) |
+| Goose | auf dem Rechner des Nutzers | wie oben | 75 % (in der Agenten-Matrix nicht geführt; `2026-11-21-werkzeuge-setup.md` belegt nur Skills und MCP) |
+| Mistral Vibe CLI | auf dem Rechner des Nutzers | wie oben | 70 % (Skriptausführung aus Skills nicht beschrieben, aber `bash`-Tool vorhanden, Agenten-Matrix) |
 | Claude Desktop/Cowork | Cowork in einer VM mit freigegebenem Ordner | ob LibreOffice in der VM liegt, ist nicht geprüft; das Sandbox-Shim in `soffice.py` [S2] spricht dafür, dass Anthropic es in Sandboxen betreibt | 55 % |
 | Chat-Oberflächen (claude.ai, Vibe Work) | Sandbox ohne Zugriff auf den Vorgangsordner | für das Backoffice nicht vorgesehen | 85 % |
 
@@ -159,7 +174,10 @@ Gelesen: `anthropics/skills` Commit `719bc4d` (22.12.2026) [S1].
   C-Compiler; das Backoffice ruft `soffice` deshalb selbst und übernimmt nur die zwei
   einfachen Regeln (eigenes Profil, kein Nachladen externer Verweise).
 - Abhängigkeiten laut Skill: docx-js (npm), pandoc, LibreOffice, Poppler. Platzhalter füllen
-  kennt er nicht, nur Suchen/Ersetzen im XML mit `merge_runs.py` [S1].
+  kennt er nicht, nur Suchen/Ersetzen im XML mit `merge_runs.py` [S1]. Der Weg Vorlage → PDF
+  im Backoffice braucht davon nur LibreOffice; docx-js, pandoc und Poppler braucht nur, wer
+  Vorlagen mit dem Skill anlegt. Ob sie auf Windows und macOS ohne Admin laufen, ist hier
+  nicht geprüft.
 - Der Skill `pdf` macht kein PDF aus docx [S3].
 
 Lizenz: alle Office-Skills Apache 2.0 (`2026-11-18-lizenzen-office-skills.md`). `docxtpl`
@@ -173,6 +191,9 @@ rein (ADR 0008). Confidence 85 %.
   (`mentor-skills-83b.9`), mit einem echten Rechner ohne Admin.
 - Ob LibreOffice Portable schon als 26.8 erschienen ist (PortableApps.com antwortete mit 403).
 - Dateizugriff aus dem Flatpak auf den Vorgangsordner.
+- Ob LibreOffice in der VM von Claude Cowork liegt (55 %).
+- Den docx-Skill nur für Vorlagen, Füllen und PDF selbst (Abstand zu ADR 0006, siehe
+  Entscheidung): von Adrian zu bestätigen.
 
 ## Quellen
 
@@ -188,9 +209,11 @@ rein (ADR 0008). Confidence 85 %.
 - [L7] https://www.libreoffice.org/bugzilla/show_bug.cgi?id=155408, https://www.libreoffice.org/bugzilla/show_bug.cgi?id=103817
 - [L8] https://help.libreoffice.org/latest/en-US/text/shared/guide/start_parameters.html
 - [L9] https://bugs.libreoffice.org/show_bug.cgi?id=126409
+- [L11] https://github.com/LibreOffice/core (`gh api`: `pushed_at` 2026-12-25)
 - [L10] https://bugs.launchpad.net/ubuntu/+source/fonts-crosextra-carlito/+bug/1276252, https://fonts.google.com/specimen/Carlito/about
 - [T1] https://pypi.org/project/docxtpl/
 - [T2] https://docxtpl.readthedocs.io/en/latest/
+- [T3] https://github.com/elapouya/python-docx-template (`gh api`: `pushed_at` 2026-07-07)
 - [W1] https://learn.microsoft.com/en-us/office/vba/api/word.saveas2, https://learn.microsoft.com/en-us/office/vba/api/word.wdsaveformat
 - [W2] https://github.com/AlJohri/docx2pdf, https://pypi.org/project/docx2pdf/
 - [G1] https://github.com/gotenberg/gotenberg
