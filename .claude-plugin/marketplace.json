@@ -1,7 +1,7 @@
 {
   "name": "mentor-skills",
   "owner": { "name": "Adrian Philipp" },
-  "description": "Self-coaching, personal assistant, guardrails and back office skills, in four plugins with a shared base.",
+  "description": "Self-coaching, personal assistant, guardrails and backoffice skills, in four plugins with a shared base.",
   "plugins": [
     {
       "name": "mentor-skills-assistant",
@@ -27,7 +27,7 @@
     {
       "name": "mentor-skills-backoffice",
       "source": "./plugins/mentor-skills-backoffice",
-      "description": "Back office for small consultancies, with the shared base.",
+      "description": "Backoffice for small consultancies, with the shared base.",
       "version": "0.1.0",
       "license": "MIT"
     }
