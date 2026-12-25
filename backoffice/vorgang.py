@@ -21,6 +21,8 @@ head; the model writes the body. Commands:
   date is one period after it.
 - `due [--datum]`: sent quotes whose date has come: `follow_up` (with its number) or, one period
   after the last follow-up, `schliessen` (suggest closing). Broken cases land in `fehler`.
+- `stand [--datum]`: the overview for `/backoffice`: open cases per group (`GRUPPEN`) plus `due`'s
+  `follow_up` and `schliessen`, as names (`vorgaenge`) and counts (`zahlen`). Ended cases are left out.
 
 `--frist-tage` sets the follow-up period; without it, `follow_up_tage` from the settings
 (`backoffice/einstellungen/einstellungen.md`, written by einrichtung.py), else 28; dates are ISO (YYYY-MM-DD), default today.
@@ -283,6 +285,27 @@ def due(root: Path, a: argparse.Namespace) -> dict:
     return {"stichtag": heute, "follow_up": nachfassen, "schliessen": schliessen, "fehler": fehler}
 
 
+# Groups of the overview (mentor-skills-83b.7): open statuses only; follow_up and schliessen come from `due`.
+GRUPPEN = {
+    "anfragen": ("anfrage", "klaerung"),
+    "entwuerfe": ("angebot-entwurf",),
+    "versendet": ("angebot-versendet",),
+    "beauftragt": ("beauftragt", "vertrag-versendet"),
+}
+
+
+def stand(root: Path, a: argparse.Namespace) -> dict:
+    """Overview for the entry /backoffice: names and counts, so no number comes from the model."""
+    faellig = due(root, a)
+    gut, _ = alle(root)
+    vorgaenge = {g: [v["vorgang"] for v in gut if v["kopfdaten"]["status"] in s] for g, s in GRUPPEN.items()}
+    vorgaenge["follow_up"] = [v["vorgang"] for v in faellig["follow_up"]]
+    vorgaenge["schliessen"] = [v["vorgang"] for v in faellig["schliessen"]]
+    zahlen = {g: len(n) for g, n in vorgaenge.items()}
+    zahlen["fehler"] = len(faellig["fehler"])
+    return {"stichtag": faellig["stichtag"], "zahlen": zahlen, "vorgaenge": vorgaenge, "fehler": faellig["fehler"]}
+
+
 class Parser(argparse.ArgumentParser):
     """Usage errors as JSON, not argparse's text on stderr; options only spelled out."""
 
@@ -313,13 +336,15 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("list")
     p = sub.add_parser("due")
     p.add_argument("--datum")
+    p = sub.add_parser("stand")
+    p.add_argument("--datum")
     for p in (sub.choices["status"], sub.choices["follow-up"]):
         p.add_argument("--frist-tage", type=int, default=None, dest="frist_tage")
     try:
         a = parser.parse_args(argv)
         root = Path(a.root).resolve()
         result = {"create": create, "read": read, "status": status,
-                  "follow-up": follow_up, "list": list_, "due": due}[a.cmd](root, a)
+                  "follow-up": follow_up, "list": list_, "due": due, "stand": stand}[a.cmd](root, a)
     except Fail as e:
         print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
         return 1
