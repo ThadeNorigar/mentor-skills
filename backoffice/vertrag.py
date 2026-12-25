@@ -27,7 +27,7 @@ Amounts are net, in euros. `projekt` defaults to the one in the case's `zeiterfa
   and prints `docx`, `pdf`, `person`, `an` (the person's mail), `cc` (rule `cc_vertrag`), `angaben` (the lines to
   show), `status` and `hinweise`.
 
-Filling, PDF and the checks of the result are those of angebot.py next to this script (docxtpl with
+Filling, PDF and the checks of the result are `angebot.fuellen_und_pdf` next to this script (docxtpl with
 `autoescape=True`, LibreOffice headless with a profile of its own per run).
 """
 
@@ -125,9 +125,6 @@ def stamm_waehlen(path: Path, person: str, tag) -> str:
 
 
 def erstellen(root: Path, a: argparse.Namespace) -> dict:
-    from docxtpl import DocxTemplate
-    from jinja2.sandbox import SandboxedEnvironment
-
     werte = angebot.einstellungen(root)
     path = vorgang.ordner(root, a.vorgang)
     kopf, _ = vorgang.lesen(path)
@@ -160,38 +157,18 @@ def erstellen(root: Path, a: argparse.Namespace) -> dict:
 
     stamm = stamm_waehlen(path, ein["person"]["name"], tag)
     docx, pdf = path / f"{stamm}.docx", path / f"{stamm}.pdf"
-    doc = DocxTemplate(str(vorlage))
-    try:
-        doc.render(kontext, jinja_env=SandboxedEnvironment(autoescape=True), autoescape=True)
-    except Exception as e:  # a broken tag in the owner's template
-        raise Fail(f"{einrichtung.VORLAGEN['vertrag']}: {e}") from None
-    doc.save(str(docx))
-    hinweise = angebot.rest_hinweise(docx)
+    ergebnis = angebot.fuellen_und_pdf(root, "vertrag", kontext, docx, pdf, werte)
     beispiel = einrichtung.BEISPIEL / einrichtung.VORLAGEN["vertrag"]
     if beispiel.is_file() and beispiel.read_bytes() == vorlage.read_bytes():
-        hinweise.append("the contract template is still the example company's: an example, no legal advice; "
-                        "have your own version checked")
-
-    soffice, gesucht = angebot.soffice_finden(werte.get("libreoffice", ""))
-    hinweise += gesucht
-    fehlt, pdf_fehler = None, None
-    if soffice is None:
-        fehlt = angebot.installieren()
-    else:
-        pdf_fehler = angebot.pdf_machen(soffice, docx, pdf)
-        if pdf_fehler is None:
-            try:
-                hinweise += angebot.schrift_hinweise(docx, pdf)
-            except Exception as e:  # noqa: BLE001 - a check of the result, never a reason to lose it
-                hinweise.append(f"fonts of the PDF not checked: {type(e).__name__}")
+        ergebnis["hinweise"].append("the contract template is still the example company's: an example, no legal "
+                                    "advice; have your own version checked")
 
     def rel(p: Path) -> str:
         return str(p.relative_to(root))
 
     return {"vorgang": path.name, "person": ein["person"]["name"], "docx": rel(docx),
             "pdf": rel(pdf) if pdf.is_file() else None, "an": ein["person"]["mail"], "cc": werte["cc"]["vertrag"],
-            "angaben": angaben, "status": kopf["status"], "hinweise": hinweise,
-            "libreoffice": str(soffice) if soffice else None, "libreoffice_fehlt": fehlt, "pdf_fehler": pdf_fehler}
+            "angaben": angaben, "status": kopf["status"], **ergebnis}
 
 
 def main(argv: list[str] | None = None) -> int:

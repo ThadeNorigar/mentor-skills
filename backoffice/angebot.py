@@ -422,10 +422,37 @@ def einstellungen(root: Path) -> dict:
     return werte
 
 
-def erstellen(root: Path, a: argparse.Namespace) -> dict:
+def fuellen_und_pdf(root: Path, art: str, kontext: dict, docx: Path, pdf: Path, werte: dict) -> dict:
+    """Fill the template `art` of the settings into `docx` and make `pdf`; also for vertrag.py. Returns `hinweise`
+    and how the PDF went (`libreoffice`, `libreoffice_fehlt`, `pdf_fehler`); without LibreOffice only the Word file."""
     from docxtpl import DocxTemplate
     from jinja2.sandbox import SandboxedEnvironment
 
+    doc = DocxTemplate(str(root / einrichtung.ORDNER / einrichtung.VORLAGEN[art]))
+    try:
+        doc.render(kontext, jinja_env=SandboxedEnvironment(autoescape=True), autoescape=True)
+    except Exception as e:  # a broken tag in the owner's template
+        raise Fail(f"{einrichtung.VORLAGEN[art]}: {e}") from None
+    doc.save(str(docx))
+    hinweise = rest_hinweise(docx)
+
+    soffice, gesucht = soffice_finden(werte.get("libreoffice", ""))
+    hinweise += gesucht
+    fehlt, pdf_fehler = None, None
+    if soffice is None:
+        fehlt = installieren()
+    else:
+        pdf_fehler = pdf_machen(soffice, docx, pdf)
+        if pdf_fehler is None:
+            try:
+                hinweise += schrift_hinweise(docx, pdf)
+            except Exception as e:  # noqa: BLE001 - a check of the result, never a reason to lose it
+                hinweise.append(f"fonts of the PDF not checked: {type(e).__name__}")
+    return {"hinweise": hinweise, "libreoffice": str(soffice) if soffice else None, "libreoffice_fehlt": fehlt,
+            "pdf_fehler": pdf_fehler}
+
+
+def erstellen(root: Path, a: argparse.Namespace) -> dict:
     werte = einstellungen(root)
     path = vorgang.ordner(root, a.vorgang)
     kopf, _ = vorgang.lesen(path)
@@ -461,26 +488,7 @@ def erstellen(root: Path, a: argparse.Namespace) -> dict:
 
     stamm = stamm_waehlen(path, tag)
     docx, pdf = path / f"{stamm}.docx", path / f"{stamm}.pdf"
-    doc = DocxTemplate(str(vorlage))
-    try:
-        doc.render(kontext, jinja_env=SandboxedEnvironment(autoescape=True), autoescape=True)
-    except Exception as e:  # a broken tag in the owner's template
-        raise Fail(f"{einrichtung.VORLAGEN['angebot']}: {e}") from None
-    doc.save(str(docx))
-    hinweise = rest_hinweise(docx)
-
-    soffice, gesucht = soffice_finden(werte.get("libreoffice", ""))
-    hinweise += gesucht
-    fehlt, pdf_fehler = None, None
-    if soffice is None:
-        fehlt = installieren()
-    else:
-        pdf_fehler = pdf_machen(soffice, docx, pdf)
-        if pdf_fehler is None:
-            try:
-                hinweise += schrift_hinweise(docx, pdf)
-            except Exception as e:  # noqa: BLE001 - a check of the result, never a reason to lose it
-                hinweise.append(f"fonts of the PDF not checked: {type(e).__name__}")
+    ergebnis = fuellen_und_pdf(root, "angebot", kontext, docx, pdf, werte)
     (path / f"{stamm}.json").write_text(json.dumps({
         "nummer": nr, "datum": tag.isoformat(), "kunde": kunde, "einleitung": ein["einleitung"],
         "posten": [{**q, "herleitung": p.herleitung} for q, p in zip(posten, ein["posten"])],
@@ -493,8 +501,7 @@ def erstellen(root: Path, a: argparse.Namespace) -> dict:
 
     return {"vorgang": path.name, "nummer": nr, "docx": rel(docx), "pdf": rel(pdf) if pdf.is_file() else None,
             "rechenweg": rechenweg, "summe": summe, "an": kopf["kontakt"], "cc": werte["cc"]["angebot"],
-            "thread": kopf["thread"], "status": "angebot-entwurf", "hinweise": hinweise,
-            "libreoffice": str(soffice) if soffice else None, "libreoffice_fehlt": fehlt, "pdf_fehler": pdf_fehler}
+            "thread": kopf["thread"], "status": "angebot-entwurf", **ergebnis}
 
 
 class Parser(argparse.ArgumentParser):

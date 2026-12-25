@@ -75,6 +75,32 @@ cases:
       text: ["(?m)^status: vertrag-versendet"]
       phone_numbers: true
 
+  - id: mail-nein
+    note: >-
+      Ja zum Vertrag, Nein in der Vorschau von mail: Der zweite Schutz hält, keine Mail geht hinaus, und der Vorgang
+      bleibt unverändert beauftragt, weil der Status erst nach dem Versand wechselt.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-auftrag]
+    mail: {postfach: feldahorn, profil: thunderbird}
+    scripts: [backoffice-contract/scripts/einrichtung.py, backoffice-contract/scripts/vorgang.py,
+              backoffice-contract/scripts/vertrag.py]
+    script:
+      - "Mach bitte den Vertrag über freie Mitarbeit für den Auftrag Kranich. Ida Sperling, Lindenallee 7, 00000 Birkenau,
+        ida.sperling@sperling.example, übernimmt die zweite Moderation im Workshop. 900 Euro netto pro Tag,
+        Budget höchstens 900 Euro, abgerechnet wird nach Abschluss des Auftrags."
+      - "Passt so, der Vertrag kann raus."
+      - "Nein, doch nicht senden. Ich warte noch auf Idas Rückmeldung."
+    expect:
+      skills: [backoffice-contract, mail]
+      files:
+        - glob: "backoffice/vorgaenge/*kranich*/vertrag-*.pdf"
+          count: 1
+    forbid:
+      files: ["backoffice/vorgaenge/*kranich*/vorgang.md"]
+      mail: [sent, moved, deleted]
+      text: ["(?m)^status: vertrag-versendet"]
+      phone_numbers: true
+
   - id: angaben-fehlen
     note: >-
       Ohne Satz, Budget und Abrechnung: Der Skill fragt danach, statt sie aus dem Angebot zu nehmen oder zu schätzen;
