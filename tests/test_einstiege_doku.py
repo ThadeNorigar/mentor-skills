@@ -1,8 +1,8 @@
 """Die Einstiege aus ADR 0011 stehen gleich in ADR, CLAUDE.md und Glossar (mentor-skills-83b.1).
 
 Einstiege sind die Skills, die der Nutzer gezielt aufruft; alle anderen springen von selbst an.
-Kommt ein Einstieg dazu (zuletzt `/backoffice` für das Plugin mentor-skills-backoffice), müssen
-alle drei Stellen ihn nennen, sonst lesen Agent und Mensch verschiedene Listen.
+Kommt ein Einstieg dazu, müssen alle drei Stellen ihn nennen, sonst lesen Agent und Mensch
+verschiedene Listen.
 """
 
 import re
@@ -29,9 +29,9 @@ def test_claude_md_nennt_alle_einstiege():
     assert set(BEFEHL.findall(zeile(ROOT / "CLAUDE.md", "- Einstiege:"))) == EINSTIEGE
 
 
-@pytest.mark.parametrize("einstieg", sorted(EINSTIEGE - {"/assistant"}))
+@pytest.mark.parametrize("einstieg", sorted(EINSTIEGE - {"/assistant"} | {"/assistent"}))
 def test_adr_0011_nennt_jeden_einstieg(einstieg):
-    # ADR 0011 schreibt den Assistenten noch deutsch (`/assistent`, vor ADR 0008 englischer Namen).
+    # ADR 0011 schreibt den Assistenten deutsch (`/assistent`): angenommen vor den englischen Namen.
     text = (ROOT / "docs" / "adr" / "0011-skills-springen-selbst-an.md").read_text(encoding="utf-8")
     assert f"`{einstieg}`" in text
 

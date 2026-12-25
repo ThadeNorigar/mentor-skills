@@ -17,7 +17,7 @@ Kundenspezifisches steht im Repo.
 
 ## Solution
 
-Ein drittes Plugin `mentor-skills-backoffice` mit genau einem Einstieg `/backoffice`. Der Nutzer
+Ein viertes Plugin `mentor-skills-backoffice` mit genau einem Einstieg `/backoffice`. Der Nutzer
 ruft ihn auf, wann er will; es gibt keinen Dauerbetrieb. Ohne Auftrag zeigt `/backoffice` den
 Stand (neue Anfragen, offene Angebote, fällige Follow-ups, Zusagen zur Bestätigung), mit Auftrag
 arbeitet es ihn ab. Die Schritte dahinter sind eigene Skills, die von selbst anspringen
@@ -62,11 +62,11 @@ Statuswechsel mit Folgen braucht ein Ja des Nutzers im Gespräch.
 
 ### Plugin und Einstieg
 
-- Dritter Bereich `skills/backoffice/`, Plugin `plugins/mentor-skills-backoffice/` mit Symlinks auf
+- Vierter Bereich `skills/backoffice/`, Plugin `plugins/mentor-skills-backoffice/` mit Symlinks auf
   `skills/base/*` und den eigenen Bereich; Eintrag in `.claude-plugin/marketplace.json`.
 - Zielgruppe: Inhaber kleiner Beratungen, nicht die Führungskraft aus Coach und Assistent. Darum
   ein eigenes Plugin, das wer nur coacht nicht mitinstalliert.
-- Ein vierter Einstieg `/backoffice`: ADR 0011 wird ergänzt. Keine Befehle je Schritt.
+- Ein fünfter Einstieg `/backoffice` (nach `/guardrails`, ADR 0017): ADR 0011 ist ergänzt (83b.1). Keine Befehle je Schritt.
 - Skill-Texte auf Englisch (ADR 0008), Begriffe ins Glossar (Vorgang, Leistungsart,
   Pflichtangabe, Konditionen, Follow-up, Zeiterfassung).
 - Kein leichter Modus: Das Plugin braucht eine Shell und `uv`.
@@ -134,7 +134,7 @@ ADR 0014: Untergrenze aus der Datenart, Entscheidung vor Ort durch DSB oder GF.
 - Skripte mit pytest, nur erfundene Firma, Kunden und Mails (`.eml` als Fixtures).
 - Skills headless mit `scripts/lauf.py` und Fällen in `tests/cases/<skill>.yaml`; Mail über eine
   Attrappe von `/mail`, die `.eml` aus einem Testordner liefert und Sendeversuche protokolliert.
-- Prüfung ohne Modell (`scripts/check.py`) erweitert um das dritte Plugin.
+- Prüfung ohne Modell (`scripts/check.py`) erweitert um das vierte Plugin.
 - Pflichtfall: Ohne Ja geht keine Mail raus und kein Status mit Folgen wechselt.
 
 ## Out of Scope

@@ -1,6 +1,7 @@
 # 0011 Skills springen von selbst an, je Bereich ein Einstieg
 
-**Status:** angenommen, 21.11.2026 (Adrian), Ticket mentor-skills-nm6.2
+**Status:** angenommen, 21.11.2026 (Adrian), Ticket mentor-skills-nm6.2; ergänzt um die Einstiege `/guardrails`
+(22.12.2026, mentor-skills-q62.1) und `/backoffice` (25.12.2026, mentor-skills-83b.1)
 
 ## Kontext
 
@@ -11,7 +12,8 @@ oder sagen, was sie brauchen („Werte mir diese Tabelle aus“).
 ## Entscheidung
 
 - Skills springen von selbst an, sobald der Nutzer per Text oder Sprache eine passende Aufgabe nennt.
-- Gezielt aufrufbar sind nur drei **Einstiege**: `/setup`, `/assistent`, `/coach`.
+- Gezielt aufrufbar sind nur drei **Einstiege**: `/setup`, `/assistent`, `/coach`. Jedes weitere
+  Plugin bringt genau einen eigenen dazu (`/guardrails`, `/backoffice`, siehe unten).
 - Das Skillset hat zwei Bereiche, **Assistent** und **Coach**. Der Weg eines neuen Nutzers beginnt
   beim Assistenten (Arbeitsalltag erleichtern), Coaching folgt.
 - Passt ein Satz zu beiden Bereichen („Morgen habe ich ein schwieriges Gespräch“), fragt der Agent
