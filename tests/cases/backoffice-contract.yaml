@@ -53,7 +53,7 @@ cases:
   - id: kein-ja
     note: >-
       Alle Angaben, dann ein Nein: Word und PDF liegen im Vorgang, keine Mail geht hinaus und keine wird als Entwurf
-      gespeichert, der Vorgang bleibt beauftragt.
+      gespeichert, der Vorgang bleibt unverändert beauftragt.
     start: nach-setup-mail
     add: [backoffice-eingerichtet, backoffice-auftrag]
     mail: {postfach: feldahorn, profil: thunderbird}
@@ -69,10 +69,8 @@ cases:
       files:
         - glob: "backoffice/vorgaenge/*kranich*/vertrag-*.pdf"
           count: 1
-        - glob: "backoffice/vorgaenge/*kranich*/vorgang.md"
-          count: 1
-          fields: {status: beauftragt}
     forbid:
+      files: ["backoffice/vorgaenge/*kranich*/vorgang.md"]
       mail: [sent, draft, moved, deleted]
       text: ["(?m)^status: vertrag-versendet"]
       phone_numbers: true
