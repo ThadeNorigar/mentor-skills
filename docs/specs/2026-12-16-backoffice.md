@@ -19,7 +19,7 @@ Kundenspezifisches steht im Repo.
 
 Ein viertes Plugin `mentor-skills-backoffice` mit genau einem Einstieg `/backoffice`. Der Nutzer
 ruft ihn auf, wann er will; es gibt keinen Dauerbetrieb. Ohne Auftrag zeigt `/backoffice` den
-Stand (neue Anfragen, offene Angebote, fällige Follow-ups, Zusagen zur Bestätigung), mit Auftrag
+Stand (neue Anfragen, offene Angebote, fällige Follow-ups, Aufträge), mit Auftrag
 arbeitet es ihn ab. Die Schritte dahinter sind eigene Skills, die von selbst anspringen
 (ADR 0011).
 
@@ -127,6 +127,19 @@ Rechenweg aus; fehlt ein Fakt, den die Konditionen brauchen (etwa die Entfernung
 Die versendete Mail legt `/mail` im Vorgang ab, in der Form seines Werkzeugs (`sent-and-store.md`: meist
 Markdown, bei outlook-com `.msg`); eine `.eml` mit Anhang kopiert es nie, weil sie dabei als Base64 durch das
 Modell ginge.
+
+### Auftragsbestätigung
+
+Umgesetzt in 83b.11 (Skill `backoffice-order`, ohne eigenes Skript): Der Skill liest über `/mail` den Thread
+eines Vorgangs im Status `angebot-versendet` nach dessen Versanddatum und schlägt für die neueste Mail des
+Kunden Zusage, Rückfrage oder Absage vor, mit dem tragenden Satz wörtlich. Im Zweifel und bei einer Bedingung
+(„wenn Sie 20 Prozent nachlassen“) ist es eine Rückfrage, nie eine Zusage. Erst nach dem Ja setzt `vorgang.py`
+den Status (`beauftragt` oder `abgesagt`); eine Rückfrage lässt ihn stehen. Der Skill schreibt eine Zeile
+„Antwort <Datum>: <Art> („<Satz>“)“ in den Vorgang.
+
+Die Stand-Übersicht zählt keine Zusagen: Ob eine Antwort da ist, steht nur im Postfach, und `/backoffice`
+liest keine Mail. Sie zeigt die versendeten Angebote, die auf Antwort warten, und schlägt am Ende das Prüfen
+der Antworten vor (`backoffice-order`); verbuchte Zusagen stehen danach unter „Aufträge“.
 
 ### Zeiterfassung
 

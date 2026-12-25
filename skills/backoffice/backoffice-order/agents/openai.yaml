@@ -1,0 +1,3 @@
+interface:
+  display_name: "Backoffice: order"
+  short_description: "Read the answer to a sent quote: order, question or no, recorded after your yes"
