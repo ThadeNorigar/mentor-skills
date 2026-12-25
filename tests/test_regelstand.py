@@ -86,9 +86,14 @@ class ModellInfo(BaseHTTPRequestHandler):
     warte = 0.0
     pfade: list[str] = []
 
+    status = 200
+
     def do_GET(self):  # noqa: N802
         ModellInfo.pfade.append((self.path, self.headers.get("Authorization")))
         time.sleep(self.warte)
+        if self.status != 200:
+            self.send_error(self.status)
+            return
         info = {compiler.KENNUNG_FELD: self.kennung} if self.kennung else {}
         roh = json.dumps({"data": [{"model_name": "claude-eu", "model_info": {"id": "x", **info}}]}).encode()
         self.send_response(200)
@@ -107,7 +112,7 @@ def gateway():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_port}"
     server.shutdown()
-    ModellInfo.kennung, ModellInfo.warte, ModellInfo.pfade = None, 0.0, []
+    ModellInfo.kennung, ModellInfo.warte, ModellInfo.pfade, ModellInfo.status = None, 0.0, [], 200
 
 
 def freier_port() -> str:
@@ -180,6 +185,7 @@ def test_veralteter_stand_meldet_der_person_und_dem_modell(rechner, gateway, age
     ModellInfo.kennung = ALT
     ergebnis = starte(r, agent)
     assert "veraltet" in meldung(ergebnis) and "IT" in meldung(ergebnis)
+    assert "Gateway" in meldung(ergebnis)  # spielt die IT die Rechner zuerst ein, ist das Gateway der alte Teil
     assert ergebnis["ausgabe"]["hookSpecificOutput"]["hookEventName"] == "SessionStart"
     assert "veraltet" in kontext(ergebnis)
     assert "continue" not in ergebnis["ausgabe"]  # continue:false würde die Sitzung anhalten
@@ -220,6 +226,16 @@ def test_gateway_nicht_erreichbar_gibt_einen_kurzen_hinweis_ohne_kontext(rechner
     assert (protokoll(r)[0]["regelstand"], protokoll(r)[0]["grund"]) == ("ungeprueft", "gateway-nicht-erreichbar")
 
 
+@pytest.mark.parametrize("status", [401, 500])
+def test_gateway_mit_fehler_ist_nicht_unerreichbar_sondern_nennt_den_fehler(rechner, gateway, status):
+    r = mit_schluessel(rechner(gateway=gateway))
+    ModellInfo.status = status
+    ergebnis = starte(r, "claude-code")
+    assert "nicht geprüft" in meldung(ergebnis) and str(status) in meldung(ergebnis)
+    assert "nicht erreichbar" not in meldung(ergebnis) and kontext(ergebnis) is None
+    assert protokoll(r)[0]["grund"] == f"gateway-antwortet-{status}"
+
+
 def test_haengendes_gateway_haelt_den_start_hoechstens_kurz_auf(rechner, gateway):
     r = mit_schluessel(rechner(gateway=gateway))
     ModellInfo.kennung, ModellInfo.warte = kennung(r.paket), 10
@@ -244,7 +260,7 @@ def test_gateway_ohne_kennung_gilt_als_veraltet(rechner, gateway):
 def test_paket_ohne_gateway_prueft_nur_offline_und_schweigt_wenn_aktuell(rechner, agent):
     r = rechner(gateway=None)
     assert starte(r, agent)["ausgabe"] is None
-    assert protokoll(r)[0]["regelstand"] == "aktuell"
+    assert (protokoll(r)[0]["regelstand"], protokoll(r)[0]["grund"]) == ("aktuell", "offline")
     ziel = r.ziel("claude-code/managed-settings.json" if agent == "claude-code" else "codex/requirements.toml")
     r.oeffne(ziel)
     ziel.write_text(ziel.read_text() + "\n")
@@ -277,13 +293,15 @@ await s.default.setup({ tool: { hook: async (name, f) => { haken[name] = f } },
                         session: { hook: async (name, f) => { haken["session." + name] = f } } })
 const ereignis = { system: [] }
 await haken["session.context"](ereignis)
+const zweite = { system: [] }
+await haken["session.context"](zweite)
 const toasts = []
 const t = await import(tui)
 await t.default.setup({ ui: { toast: { show: (x) => { toasts.push(x) } } } })
 const ende = Date.now() + 8000
 while (!toasts.length && Date.now() < ende) await new Promise((ok) => setTimeout(ok, 50))
 console.log(JSON.stringify({ server_id: s.default.id, tui_id: t.default.id, werkzeug: "execute.before" in haken,
-                             system: ereignis.system, toasts }))
+                             system: ereignis.system, zweite: zweite.system, toasts }))
 """
 
 
@@ -318,6 +336,7 @@ def test_opencode_veralteter_stand_toast_fuer_die_person_und_satz_fuer_das_model
     (toast,) = ergebnis["toasts"]
     assert toast["variant"] == "warning" and "veraltet" in toast["message"] and "IT" in toast["message"]
     assert [s["type"] for s in ergebnis["system"]] == ["text"] and "veraltet" in ergebnis["system"][0]["text"]
+    assert ergebnis["zweite"] == []  # nur die erste Modellanfrage: sonst wiederholt das Modell die Warnung
     assert [e["regelstand"] for e in protokoll(r)] == ["veraltet"]
 
 

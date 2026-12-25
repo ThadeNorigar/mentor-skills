@@ -154,16 +154,27 @@ def selbsttest_teil(eintraege: list[dict]) -> dict:
             "aeltester_lauf": min(letzte.values())[:10] if letzte else None, "rot_je_pruefung": dict(sorted(rot.items()))}
 
 
+REGELSTAENDE = ("veraltet", "ungeprueft", "aktuell")  # Rangfolge: der schlechteste Agent bestimmt den Rechner
+
+
 def regelstand_teil(eintraege: list[dict]) -> dict:
-    """Je Rechner zählt nur der letzte Sitzungsstart: aktuell, veraltet oder ungeprüft (Gateway nicht erreichbar,
-    Schlüssel fehlt, Fehler). Veraltet je Grund: gateway (anderes Paket als im Gateway) oder dateien (verändert)."""
+    """Je Rechner und Agent zählt nur der letzte Sitzungsstart. Ein Rechner ist veraltet, sobald einer seiner
+    Agenten es ist; sonst ungeprüft (Gateway nicht erreichbar oder mit Fehler, Schlüssel fehlt, Fehler), sobald
+    einer es ist; sonst aktuell. Veraltet je Grund: gateway (anderes Paket als im Gateway) oder dateien."""
     letzte = {}
     for e in eintraege:
-        if e["zeit"] >= letzte.get(e["rechner"], {"zeit": ""})["zeit"]:
-            letzte[e["rechner"]] = e
-    zaehlung = {s: sum(e["regelstand"] == s for e in letzte.values()) for s in ("aktuell", "veraltet", "ungeprueft")}
-    grund = Counter(str(e.get("grund")) for e in letzte.values() if e["regelstand"] == "veraltet")
-    return {"rechner": len(letzte), **zaehlung, "veraltet_je_grund": dict(sorted(grund.items()))}
+        schluessel = (e["rechner"], e.get("agent"))
+        if e["zeit"] >= letzte.get(schluessel, {"zeit": ""})["zeit"]:
+            letzte[schluessel] = e
+    je_rechner = {}
+    for (rechner, _), e in sorted(letzte.items(), key=lambda x: str(x[0])):
+        rang = REGELSTAENDE.index(e["regelstand"]) if e["regelstand"] in REGELSTAENDE else 1
+        if rechner not in je_rechner or rang < je_rechner[rechner][0]:
+            je_rechner[rechner] = (rang, e)
+    zaehlung = {s: sum(REGELSTAENDE[rang] == s for rang, _ in je_rechner.values()) for s in ("aktuell", "veraltet",
+                                                                                           "ungeprueft")}
+    grund = Counter(str(e.get("grund")) for rang, e in je_rechner.values() if REGELSTAENDE[rang] == "veraltet")
+    return {"rechner": len(je_rechner), **zaehlung, "veraltet_je_grund": dict(sorted(grund.items()))}
 
 
 def dateien(ordner: Path, this_machine: bool = False) -> list[Path]:

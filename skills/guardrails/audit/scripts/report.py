@@ -115,8 +115,8 @@ def bericht(daten: dict, eintraege: dict, quellen: dict, unlesbar: int, zeitraum
     zeilen += ["## Regelstand je Rechner", ""]
     if rs["rechner"]:
         zeilen += [f"{rs['rechner']} Rechner, je der letzte Sitzungsstart: {rs['aktuell']} aktuell, {rs['veraltet']} "
-                   f"veraltet, {rs['ungeprueft']} ungeprüft (Gateway nicht erreichbar, Schlüssel fehlt oder Fehler). "
-                   "Veraltet heißt: anderes Paket als im Gateway (gateway) oder Dateien am Rechner verändert "
+                   f"veraltet, {rs['ungeprueft']} ungeprüft (Gateway nicht erreichbar oder mit Fehler, Schlüssel fehlt, "
+                   "Fehler). Ein Rechner ist veraltet, sobald einer seiner Agenten es beim letzten Start war. Veraltet heißt: anderes Paket als im Gateway (gateway) oder Dateien am Rechner verändert "
                    "(dateien).", ""]
         if rs["veraltet_je_grund"]:
             zeilen += tabelle(["Grund", "Rechner"], [[g, n] for g, n in rs["veraltet_je_grund"].items()])

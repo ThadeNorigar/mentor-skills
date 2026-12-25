@@ -77,7 +77,7 @@ def pruefe(agent: str, wurzel: Path) -> dict:
                            f"({', '.join(falsch)} passt nicht zum Paket). {IT}"}
     gateway = stand.get("gateway")
     if not gateway:
-        return {"regelstand": AKTUELL, "grund": "dateien", "kennung": kennung, "meldung": None}
+        return {"regelstand": AKTUELL, "grund": "offline", "kennung": kennung, "meldung": None}
     try:
         schluessel = (Path.home() / SCHLUESSEL).read_text(encoding="utf-8").strip()
     except OSError:
@@ -88,15 +88,19 @@ def pruefe(agent: str, wurzel: Path) -> dict:
                            "fehlt."}
     try:
         fern = kennungen_im_gateway(gateway["adresse"], schluessel)
-    except (OSError, ValueError, urllib.error.URLError):  # auch Zeitüberschreitung und HTTP-Fehler
+    except urllib.error.HTTPError as fehler:  # erreichbar, aber abgewiesen: 401 heißt meist Schlüssel ungültig
+        return {"regelstand": UNGEPRUEFT, "grund": f"gateway-antwortet-{fehler.code}", "kennung": kennung,
+                "meldung": f"Leitplanken: Regelstand nicht geprüft, das Gateway antwortet mit Fehler {fehler.code}"
+                           f"{' (Schlüssel ungültig oder gesperrt)' if fehler.code in (401, 403) else ''}."}
+    except (OSError, ValueError, urllib.error.URLError):  # auch Zeitüberschreitung
         return {"regelstand": UNGEPRUEFT, "grund": "gateway-nicht-erreichbar", "kennung": kennung,
                 "meldung": "Leitplanken: Regelstand nicht geprüft, das Gateway ist nicht erreichbar."}
     if kennung in fern:
         return {"regelstand": AKTUELL, "grund": "gateway", "kennung": kennung, "meldung": None}
     gateway_stand = ", ".join(sorted(fern)) or "keine Kennung"
     return {"regelstand": VERALTET, "grund": "gateway", "kennung": kennung,
-            "meldung": f"Leitplanken: Die Regeln auf diesem Rechner sind veraltet (Paket {kennung}, Gateway "
-                       f"{gateway_stand}). {IT}"}
+            "meldung": f"Leitplanken: Die Regeln auf diesem Rechner sind veraltet oder weichen vom Gateway ab "
+                       f"(Paket {kennung}, Gateway {gateway_stand}). {IT}"}
 
 
 def protokolliere(agent: str, ergebnis: dict) -> None:
@@ -145,10 +149,13 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         ergebnis = {"regelstand": UNGEPRUEFT, "grund": "fehler", "kennung": None,
                     "meldung": f"Leitplanken: Regelstand nicht prüfbar ({type(fehler).__name__}). {IT}"}
-    if not still:
-        protokolliere(agent, ergebnis)
-    if (antwort := ausgabe(agent, ergebnis)) is not None:
-        print(json.dumps(antwort, ensure_ascii=False))
+    try:
+        if not still:
+            protokolliere(agent, ergebnis)
+        if (antwort := ausgabe(agent, ergebnis)) is not None:
+            print(json.dumps(antwort, ensure_ascii=False), flush=True)
+    except BaseException:  # noqa: BLE001 - etwa stdout geschlossen: melden geht nicht, sperren nie
+        pass
     return 0
 
 

@@ -227,3 +227,17 @@ def test_regelstand_zaehlt_den_letzten_start_je_rechner_ohne_rechnernamen(tmp_pa
     assert "## Regelstand je Rechner" in text and "Regelstand 3" in text
     for name in NAMEN:
         assert name not in text and name not in json.dumps(ergebnis)
+
+
+def test_regelstand_ein_veralteter_agent_macht_den_rechner_veraltet(tmp_path):
+    arbeit = arbeitsordner(tmp_path)
+    lege_ab(arbeit, "regelstand.jsonl", [regelstand("nb-jonas", "veraltet", tag="2026-12-10", grund="dateien",
+                                                    agent="codex"),
+                                         regelstand("nb-jonas", "aktuell", tag="2026-12-12"),
+                                         regelstand("nb-mara", "ungeprueft", tag="2026-12-10", agent="codex",
+                                                    grund="gateway-nicht-erreichbar"),
+                                         regelstand("nb-mara", "aktuell", tag="2026-12-12")])
+    code, ergebnis, _ = berichte(arbeit)
+    assert code == 0
+    assert ergebnis["rule_state"] == {"rechner": 2, "aktuell": 0, "veraltet": 1, "ungeprueft": 1,
+                                      "veraltet_je_grund": {"dateien": 1}}

@@ -10,7 +10,7 @@
 // Aufruf scheitern und gibt dem Modell die Meldung.
 //
 // Regelstand (q62.22): Beim Laden fragt das Plugin einmal regelstand.py (ohne zu warten). Ist der Stand veraltet,
-// bekommt jede Modellanfrage über den Hook `context` einen Satz, damit das Modell es der Person sagt, auch in
+// bekommt die erste Modellanfrage über den Hook `context` einen Satz, damit das Modell es der Person sagt, auch in
 // `opencode run`. Den Toast für die Person zeigt der Oberflächen-Teil tui.js. Ein Fehler dabei sperrt nichts und
 // darf das Laden des Plugins nicht kippen: Ohne Plugin fehlte auch die Prüfung vor jedem Werkzeugaufruf.
 import { spawn } from "node:child_process"
@@ -83,9 +83,12 @@ export default {
     try {
       if (typeof ctx.session?.hook !== "function") return
       const stand = regelstand()
+      let gesagt = false  // nur einmal: sonst wiederholt das Modell die Warnung in jeder Antwort
       await ctx.session.hook("context", async (event) => {
         const ergebnis = await stand
-        if (ergebnis?.kontext && Array.isArray(event?.system)) event.system.push({ type: "text", text: ergebnis.kontext })
+        if (gesagt || !ergebnis?.kontext || !Array.isArray(event?.system)) return
+        gesagt = true
+        event.system.push({ type: "text", text: ergebnis.kontext })
       })
     } catch {
       // nur melden: ohne Hook für den Kontext bleibt die Meldung beim Toast und im Protokoll
