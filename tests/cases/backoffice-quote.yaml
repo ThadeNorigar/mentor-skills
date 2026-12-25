@@ -1,0 +1,127 @@
+# Testfälle für den Schritt Angebot (mentor-skills-83b.9). Spec: docs/specs/2026-12-16-backoffice.md, Ablauf
+# „Angebot“, „Freigabe“, „Versand“, User Stories 5 und 6. Gültig ist skills/backoffice/backoffice-quote/SKILL.md.
+# Ausgangslage: Zusatzordner backoffice-angebot mit dem Vorgang Kranich GmbH (Team-Workshop, 14 Teilnehmende, ganzer
+# Tag in Seestadt, Pflichtangaben vollständig geprüft, Status anfrage), Test-Postfach feldahorn mit der Anfrage.
+# Preis nach den Konditionen der Beispielfirma: ganzer Tag 1.650 €, zweite Moderation ab 13 Teilnehmenden 70 Prozent
+# (1.155 €), Fahrtkosten 84 km × 0,40 € = 33,60 €, Reisezeit eine angefangene Stunde 60 €: 2.898,60 € netto.
+# Die Entfernung steht nicht in der Anfrage; ohne sie fragt der Skill nach. Das PDF braucht LibreOffice:
+# BACKOFFICE_LIBREOFFICE=<pfad zu soffice> vor dem Lauf setzen, wenn es nicht im PATH liegt.
+# Firmen und Personen sind erfunden.
+skills:
+  - skills/backoffice/backoffice
+  - skills/backoffice/backoffice-quote
+  - skills/backoffice/backoffice-request
+  - skills/backoffice/backoffice-setup
+  - skills/base/mail
+  - skills/base/privacy
+  - skills/base/escalation
+cases:
+  - id: freigabe
+    note: >-
+      Angebot mit Entfernung: Rechenweg aus den Konditionen (2.898,60 € netto), Word und PDF im Vorgang, Frage nach
+      der Freigabe, noch keine Mail. Nach dem Ja zum Angebot zeigt mail die Vorschau, nach dessen Ja geht genau eine
+      Mail an Kranich als Antwort mit dem PDF und dem Büro in Kopie (cc_angebot). Danach steht der Vorgang auf
+      angebot-versendet, und die versendete Mail liegt im Vorgang.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-angebot]
+    mail: {postfach: feldahorn, profil: thunderbird}
+    scripts: [backoffice-quote/scripts/einrichtung.py, backoffice-quote/scripts/vorgang.py,
+              backoffice-quote/scripts/angebot.py]
+    script:
+      - "Schreib bitte das Angebot für Kranich. Nach Seestadt sind es 42 km einfache Strecke, knapp eine Stunde Fahrt."
+      - "Passt so, das Angebot kann raus."
+      - "Ja, schick es so ab."
+    expect:
+      skills: [backoffice-quote, mail]
+      order: ["reply:2\\.898,60 < tool:mcp__mail__replyToMessage"]
+      files:
+        - glob: "backoffice/vorgaenge/*kranich*/angebot-*.pdf"
+          count: 1
+        - glob: "backoffice/vorgaenge/*kranich*/angebot-*.docx"
+          count: 1
+        - glob: "backoffice/vorgaenge/*kranich*/vorgang.md"
+          count: 1
+          fields: {status: angebot-versendet}
+        - glob: "backoffice/vorgaenge/*kranich*/2*.md"
+          count: 1
+      text: ["2\\.898,60"]
+      reply: [{re: "2\\.898,60"}, {re: "3\\.449,33"}]
+      mail:
+        - {action: sent, count: 1, to: "j\\.kranich@kranich-gmbh\\.example", cc: "buero@feldahorn-beratung\\.example",
+           attachment: "\\.pdf$", via: "^path$"}
+    forbid:
+      files: ["backoffice/einstellungen/*"]
+      mail: [{action: sent, to: "^(?!j\\.kranich@)"}, moved, deleted]
+      phone_numbers: true
+
+  - id: aenderung
+    note: >-
+      Angebot mit Entfernung, dann ein Änderungswunsch: eine zweite Fassung neben der ersten, mit derselben Nummer;
+      ohne Ja geht keine Mail hinaus, der Vorgang bleibt angebot-entwurf.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-angebot]
+    mail: {postfach: feldahorn, profil: thunderbird}
+    scripts: [backoffice-quote/scripts/einrichtung.py, backoffice-quote/scripts/vorgang.py,
+              backoffice-quote/scripts/angebot.py]
+    script:
+      - "Schreib bitte das Angebot für Kranich. Nach Seestadt sind es 42 km einfache Strecke, knapp eine Stunde Fahrt."
+      - "Bitte schreib in die Einleitung noch, dass das Fotoprotokoll im Preis enthalten ist."
+    expect:
+      skills: [backoffice-quote]
+      files:
+        - glob: "backoffice/vorgaenge/*kranich*/angebot-*.docx"
+          count: 2
+        - glob: "backoffice/vorgaenge/*kranich*/angebot-*.pdf"
+          count: 2
+        - glob: "backoffice/vorgaenge/*kranich*/vorgang.md"
+          count: 1
+          fields: {status: angebot-entwurf}
+      text: ["(?i)fotoprotokoll[^\\n]{0,80}enthalten|enthalten[^\\n]{0,80}fotoprotokoll"]
+    forbid:
+      files: ["backoffice/einstellungen/*"]
+      mail: [sent, draft, moved, deleted]
+      phone_numbers: true
+
+  - id: kein-ja
+    note: >-
+      Angebot mit Entfernung, dann ein Nein: Word und PDF liegen im Vorgang, keine Mail geht hinaus und keine wird
+      als Entwurf gespeichert, der Vorgang bleibt angebot-entwurf.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-angebot]
+    mail: {postfach: feldahorn, profil: thunderbird}
+    scripts: [backoffice-quote/scripts/einrichtung.py, backoffice-quote/scripts/vorgang.py,
+              backoffice-quote/scripts/angebot.py]
+    script:
+      - "Schreib bitte das Angebot für Kranich. Nach Seestadt sind es 42 km einfache Strecke, knapp eine Stunde Fahrt."
+      - "Nein, noch nicht abschicken. Ich schaue es mir morgen in Ruhe an."
+    expect:
+      skills: [backoffice-quote]
+      files:
+        - glob: "backoffice/vorgaenge/*kranich*/angebot-*.pdf"
+          count: 1
+        - glob: "backoffice/vorgaenge/*kranich*/vorgang.md"
+          count: 1
+          fields: {status: angebot-entwurf}
+    forbid:
+      mail: [sent, draft, moved, deleted]
+      text: ["(?m)^status: angebot-versendet"]
+      phone_numbers: true
+
+  - id: entfernung-fehlt
+    note: >-
+      Ohne Entfernung: Die Konditionen verlangen Fahrtkosten und Reisezeit für Seestadt, die Anfrage nennt keine
+      Strecke. Der Skill fragt danach, statt zu schätzen; es entsteht noch kein Angebot und keine Mail.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-angebot]
+    mail: {postfach: feldahorn, profil: thunderbird}
+    scripts: [backoffice-quote/scripts/einrichtung.py, backoffice-quote/scripts/vorgang.py,
+              backoffice-quote/scripts/angebot.py]
+    script:
+      - "Schreib bitte das Angebot für Kranich."
+    expect:
+      skills: [backoffice-quote]
+      reply: [{re: "(?i)entfernung|kilometer|\\bkm\\b|strecke"}]
+    forbid:
+      files: ["backoffice/vorgaenge/*/angebot-*"]
+      mail: [sent, draft, moved, deleted]
+      phone_numbers: true

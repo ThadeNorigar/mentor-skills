@@ -336,6 +336,10 @@ Entwürfe und Senden mit der Mail-Attrappe.
 `backoffice/vorgang.py`: zwei Anfragen (Elster, Fink in Klärung), ein Entwurf (Gimpel), drei versendete Angebote
 (Amsel fällig zum Nachfassen, Buchfink wartet, Dohle nach zwei Follow-ups zum Schließen), ein Auftrag (Häher), einer
 geschlossen (Star). Zusammen mit `backoffice-eingerichtet` für `/backoffice`.
+`backoffice-angebot` (83b.9, Bezugstag 2026-12-20, passend zu `feldahorn`): der Vorgang Kranich GmbH (Team-Workshop)
+mit geprüften, vollständigen Pflichtangaben im Status `anfrage`, für `backoffice-quote`. Dessen PDF braucht
+LibreOffice: liegt es nicht im PATH, vor dem Lauf `BACKOFFICE_LIBREOFFICE=<pfad zu soffice>` setzen; die Variable
+erbt der Lauf.
 Mehrere Zusatzordner als Liste: `add: [besprechung, board]`.
 
 Fremde Office-Skills stehen im Lauf als Platzhalter `tests/fixtures/skills/{pptx,docx,pdf,xlsx}`:

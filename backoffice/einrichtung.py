@@ -10,7 +10,8 @@ Output is always JSON. Run from the user's working folder:
 
 The settings live in `backoffice/einstellungen/`:
 
-- `einstellungen.md`: a head between `---` lines (key: value, the keys in `KOPF`) and a free body.
+- `einstellungen.md`: a head between `---` lines (key: value, the keys in `KOPF`, optionally those in
+  `OPTIONAL`) and a free body.
 - `leistungsarten.md`: one `## <name>` section per service type, each with `### Pflichtangaben`
   (one `- ` line per required detail) and `### Konditionen` (free text the model prices from).
 - `vorlagen/`: the templates in `VORLAGEN`, Word for documents, Markdown for mail texts. Placeholders
@@ -44,6 +45,8 @@ LEISTUNGSARTEN = "leistungsarten.md"
 KOPF = ("firma", "inhaber", "strasse", "plz_ort", "mail", "ust_satz", "angebot_gueltig_tage",
         "zahlungsziel_tage", "follow_up_tage", "zeiterfassung", "cc_angebot", "cc_nachfrage",
         "cc_follow_up", "cc_vertrag")
+# Optional head keys: may be missing. `libreoffice` is the path to LibreOffice for the PDF (angebot.py).
+OPTIONAL = ("libreoffice",)
 ZAHLEN = ("angebot_gueltig_tage", "zahlungsziel_tage", "follow_up_tage")
 CC = {"angebot": "cc_angebot", "nachfrage": "cc_nachfrage", "follow-up": "cc_follow_up", "vertrag": "cc_vertrag"}
 ZEITERFASSUNG = ("keiner", "harvest", "kimai")
@@ -162,7 +165,7 @@ def kopf_lesen(path: Path) -> tuple[dict[str, str], list[str]]:
         key = key.strip()
         if not sep:
             fehler.append(f"{DATEI}: head line '{line}' has no 'key: value'")
-        elif key not in KOPF:
+        elif key not in KOPF and key not in OPTIONAL:
             fehler.append(f"{DATEI}: unknown head key '{key}'")
         elif key in kopf:
             fehler.append(f"{DATEI}: head key '{key}' twice")
@@ -208,6 +211,7 @@ def einstellungen(path: Path) -> tuple[dict, list[str]]:
         "ust_satz": ust,
         **zahlen,
         "zeiterfassung": kopf.get("zeiterfassung", ""),
+        "libreoffice": kopf.get("libreoffice", ""),
         "cc": cc,
     }, fehler
 

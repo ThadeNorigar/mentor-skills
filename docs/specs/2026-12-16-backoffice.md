@@ -119,6 +119,15 @@ Word-Vorlage mit Platzhaltern, gefüllt von einem Skript, PDF für den Versand. 
 vorhandene `docx`-Skill (ADR 0006); welcher Weg zum PDF (LibreOffice, Word, Gotenberg) je Agent und
 Rechner taugt, klärt ein eigenes Ticket.
 
+Umgesetzt in 83b.3 und 83b.9: `backoffice/angebot.py` füllt mit docxtpl und macht das PDF mit LibreOffice
+headless (Recherche `docs/research/2026-12-25-docx-zu-pdf.md`). Der `docx`-Skill bleibt für Anlegen und
+Sichtprüfung der Vorlage; die Abweichung von ADR 0006 hat Adrian am 25.12.2026 bestätigt (Notiz an der ADR).
+Das Modell legt die Posten mit Herleitung aus den Konditionen fest, das Skript rechnet jede Summe und gibt den
+Rechenweg aus; fehlt ein Fakt, den die Konditionen brauchen (etwa die Entfernung), fragt der Skill nach.
+Die versendete Mail legt `/mail` im Vorgang ab, in der Form seines Werkzeugs (`sent-and-store.md`: meist
+Markdown, bei outlook-com `.msg`); eine `.eml` mit Anhang kopiert es nie, weil sie dabei als Base64 durch das
+Modell ginge.
+
 ### Zeiterfassung
 
 Generischer Schritt „Projekt anlegen“ mit Harvest als erstem Anschluss. Vorher prüft ein
