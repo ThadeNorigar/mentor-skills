@@ -218,7 +218,7 @@ def test_plan_ist_ein_trockenlauf_mit_jedem_schreibaufruf(work, harvest, verbund
         "name": "Kranich GmbH – Vertriebsworkshop", "client_id": "kunde", "is_billable": True, "bill_by": "Project",
         "hourly_rate": 165.0, "budget_by": "project", "budget": 16.0, "budget_is_monthly": False,
         "starts_on": "2027-03-01", "ends_on": "2027-03-31"}
-    assert data["checkliste"] == [] and data["rechte_fehlen"] == []
+    assert data["offen"] == [] and data["rechte_fehlen"] == []
     assert data["datenort"] == "USA" and len(data["plan"]) == 12
     kopf = harvest.anfragen[0]["kopf"]
     assert kopf["Authorization"] == f"Bearer {TOKEN}" and kopf["Harvest-Account-Id"] == KONTO
@@ -273,8 +273,8 @@ def test_unbekannte_oder_inaktive_person_kommt_auf_die_checkliste(work, harvest,
     eingabe(work, verbunden, {"projekt": "Workshop", "mitarbeitende": [
         "mara@feldahorn-beratung.example", "alt@feldahorn-beratung.example", "neu@feldahorn-beratung.example"]})
     _, plan, _ = run(work, "plan", verbunden)
-    assert plan["checkliste"] == [
-        "Person in Harvest einladen und dem Projekt zuweisen: alt@feldahorn-beratung.example",
+    assert plan["offen"] == [
+        "Person in Harvest wieder aktivieren und dem Projekt zuweisen: alt@feldahorn-beratung.example",
         "Person in Harvest einladen und dem Projekt zuweisen: neu@feldahorn-beratung.example"]
     _, data, _ = run(work, "anlegen", verbunden, "--plan", plan["plan"], "--datum", TAG)
     text = (work / data["checkliste"]).read_text(encoding="utf-8")
@@ -343,6 +343,54 @@ def test_naechste_seite_auf_fremder_adresse_bekommt_den_token_nicht(monkeypatch)
     with pytest.raises(zf.Fail, match="another address"):
         h.alle("/v2/clients", "clients")
     assert gerufen == []
+
+
+def test_umleitung_bekommt_den_token_nicht(work, harvest, verbunden):
+    with Attrappe() as fremd:
+        harvest.fehler[("GET", "/v2/users/me")] = (302, {"location": f"{fremd.url}/v2/users/me"})
+        code, data, text = run(work, "plan", verbunden)
+        assert code == 1 and "redirect" in data["error"]
+        assert fremd.anfragen == [], "die fremde Adresse sah keine Anfrage"
+    assert TOKEN not in text
+
+
+def test_projekt_mit_gleicher_nummer_bei_anderem_kunden_wird_gefunden(work, harvest, verbunden):
+    eingabe(work, verbunden, dict(EINGABE, code="2026-07", mitarbeitende=[], aufgaben=[]))
+    kunde = harvest.kunde("Kranich Holding")
+    harvest.daten["projects"].append({"id": 900, "name": "Alter Name", "code": "2026-07", "budget": 16.0,
+                                      "budget_is_monthly": False, "hourly_rate": 165.0, "starts_on": "2027-03-01",
+                                      "ends_on": "2027-03-31", "client": {"id": kunde["id"], "name": kunde["name"]}})
+    _, plan, _ = run(work, "plan", verbunden)
+    assert plan["aufrufe"] == [] and plan["offen"] == []
+
+
+def test_abweichendes_bestehendes_projekt_kommt_auf_die_checkliste_statt_still(work, harvest, verbunden):
+    eingabe(work, verbunden, dict(EINGABE, mitarbeitende=[], aufgaben=[]))
+    kunde = harvest.kunde("Kranich GmbH")
+    harvest.daten["projects"].append({"id": 901, "name": "Kranich GmbH – Vertriebsworkshop", "code": None,
+                                      "budget": 10.0, "hourly_rate": 165.0, "budget_is_monthly": False,
+                                      "starts_on": "2027-03-01", "ends_on": "2027-04-30",
+                                      "client": {"id": kunde["id"], "name": kunde["name"]}})
+    _, plan, _ = run(work, "plan", verbunden)
+    assert plan["aufrufe"] == []
+    assert plan["offen"] == ["Im Projekt in Harvest prüfen: budget ist 10.0, laut Vorgang 16.0",
+                             "Im Projekt in Harvest prüfen: ends_on ist 2027-04-30, laut Vorgang 2027-03-31"]
+
+
+def test_archivierte_aufgabe_wird_nicht_neu_angelegt(work, harvest, verbunden):
+    eingabe(work, verbunden, {"projekt": "Workshop", "aufgaben": ["Workshop"]})
+    harvest.aufgabe("Workshop")["is_active"] = False
+    _, plan, _ = run(work, "plan", verbunden)
+    assert "POST /v2/tasks" not in [a["aufruf"] for a in plan["aufrufe"]]
+    assert plan["offen"] == ["Aufgabe in Harvest wieder aktivieren und dem Projekt zuweisen: Workshop"]
+
+
+def test_antwort_ohne_id_nennt_trotzdem_was_schon_angelegt_ist(work, harvest, verbunden):
+    _, plan, _ = run(work, "plan", verbunden)
+    harvest.fehler[("POST", "/v2/projects")] = (201, {"name": "ohne id"})
+    code, data, _ = run(work, "anlegen", verbunden, "--plan", plan["plan"])
+    assert code == 1 and "unreadable (KeyError)" in data["error"]
+    assert "Kunde anlegen: Kranich GmbH" in data["error"]
 
 
 def test_anlegen_ohne_anschluss_gibt_es_nicht(work, fall):

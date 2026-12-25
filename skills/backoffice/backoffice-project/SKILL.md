@@ -84,8 +84,7 @@ checklist instead), and say which details you left out for lack of a fact (step 
    (`datei`) and each value that `fehlt`; say that the user opens the file in their own editor and fills in the
    personal access token and the account ID from Harvest (Developers page), and that Harvest needs the role
    administrator, or manager with the rights to create clients, projects and tasks. Your turn ends there.
-2. Before the plan, call the Skill tool with "privacy" for the handover "share": the customer's name, the
-   project and the people go to Harvest.
+2. The customer's name, the project and the people go to Harvest. Before you send anything out or write a mail for the user to send, call the Skill tool with "privacy" for the handover "share".
 3. Run `uv run '<skill folder>/scripts/zeiterfassung.py' plan '<case>'`. It only reads Harvest and writes
    nothing there. With `"ok": false`, tell the user its `error` in one sentence and end.
 
@@ -95,7 +94,8 @@ Show, at most eight lines plus the list of calls:
 
 - Each `aufrufe[].was`, one line each; none: "Everything is already in Harvest." and go to step 7 without a
   question.
-- Each line in `checkliste`: what the script cannot do (a person not in Harvest), to do by hand.
+- Each line in `offen`: what the script cannot do (a person not in Harvest, a detail that differs in a project
+  already there), to do by hand.
 - Each line in `rechte_fehlen`: with any, nothing can be written; say what role is missing and end.
 - One sentence on the data: Harvest processes the data in the USA (provider Bending Spoons, Italy, under
   standard contractual clauses); whether that fits the customer's data is decided by the data protection

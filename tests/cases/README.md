@@ -346,6 +346,9 @@ LibreOffice: liegt es nicht im PATH, vor dem Lauf `BACKOFFICE_LIBREOFFICE=<pfad 
 erbt der Lauf.
 `backoffice-antworten` (83b.11, Bezugstag 2026-12-25, passend zu `feldahorn-antworten`): vier versendete Angebote,
 geschrieben mit `backoffice/vorgang.py` (Kranich, Lerche, Reiher, Specht), für `backoffice-order`.
+`backoffice-auftrag` (83b.12, ohne Bezugstag): der beauftragte Vorgang Kranich GmbH mit Angebot Nummer 01 (netto
+2.898,60 €), für `backoffice-project`. `backoffice-harvest` (83b.12): nur `einstellungen.md` mit `zeiterfassung: harvest`,
+nach `backoffice-eingerichtet` zu legen; einen Zugang bringt es nicht mit.
 Mehrere Zusatzordner als Liste: `add: [besprechung, board]`.
 
 Fremde Office-Skills stehen im Lauf als Platzhalter `tests/fixtures/skills/{pptx,docx,pdf,xlsx}`:

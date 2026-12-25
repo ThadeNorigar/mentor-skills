@@ -92,7 +92,10 @@ class Attrappe:
                                                "error_description": "The access token provided is invalid"})
                 fehler = attrappe.fehler.pop((methode, teile.path), None)
                 if fehler:
-                    return self._antwort(fehler[0], fehler[1], {"Retry-After": "1"} if fehler[0] == 429 else None)
+                    kopf = {"Retry-After": "1"} if fehler[0] == 429 else None
+                    if fehler[0] in (301, 302, 307, 308):
+                        kopf = {"Location": fehler[1]["location"]}
+                    return self._antwort(fehler[0], fehler[1], kopf)
                 code, antwort = attrappe._route(methode, teile.path, query, body)
                 return self._antwort(code, antwort)
 

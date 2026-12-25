@@ -25,7 +25,7 @@ newest quote (`angebot-*.json`). Commands:
 - `plan <case> [--datum]`: for a case in `beauftragt` or `vertrag-versendet`. Without a connector (`keiner`, or
   one not built yet), writes the checklist `zeiterfassung-checkliste.md` into the case folder and is done. With
   Harvest, a dry run: checks the token holder's rights, reads clients, projects, people and tasks, and prints
-  every write call it would make (`aufrufe`) plus the lines it cannot do (`checkliste`), and a `plan` id.
+  every write call it would make (`aufrufe`) plus the lines it cannot do (`offen`), and a `plan` id.
   Nothing is written to Harvest.
 - `anlegen <case> --plan <id> [--datum]`: after the user's yes, makes the calls of that plan. If the plan
   changed since (`plan` id differs), it writes nothing and says so. Only what is missing is created, so a
@@ -197,7 +197,7 @@ def euro(d: Decimal) -> str:
     return f"{int(ganz):,}".replace(",", ".") + f",{cent} €"
 
 
-def zahl(d: Decimal) -> str:
+def zahl_text(d: Decimal) -> str:
     return f"{d.normalize():f}".replace(".", ",")
 
 
@@ -206,7 +206,7 @@ def deutsch(d: dt.date) -> str:
 
 
 def budget_text(b: dict) -> str:
-    wert = f"{zahl(b['wert'])} Stunden" if b["art"] == "stunden" else euro(b["wert"])
+    wert = f"{zahl_text(b['wert'])} Stunden" if b["art"] == "stunden" else euro(b["wert"])
     return wert + (" je Monat" if b["monatlich"] else " für das ganze Projekt")
 
 
@@ -280,6 +280,16 @@ def zugang(root: Path, a: argparse.Namespace) -> dict:
 
 # --- Harvest ---------------------------------------------------------------------------------------------
 
+class _KeineUmleitung(urllib.request.HTTPRedirectHandler):
+    """urllib copies the Authorization header into a redirect, to any host: refuse every redirect instead."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise Fail(f"Harvest answered {code} with a redirect; the token goes nowhere else")
+
+
+_OEFFNER = urllib.request.build_opener(_KeineUmleitung)
+
+
 class Harvest:
     """The few calls of Harvest's REST API v2 that the step needs. `API` is the only address it talks to."""
 
@@ -309,7 +319,7 @@ class Harvest:
             self.anfragen += 1
             req = urllib.request.Request(url, data=body, headers=kopf, method=methode)
             try:
-                with urllib.request.urlopen(req, timeout=30) as antwort:
+                with _OEFFNER.open(req, timeout=30) as antwort:
                     inhalt = antwort.read()
                     return json.loads(inhalt) if inhalt else {}
             except urllib.error.HTTPError as e:
@@ -397,22 +407,36 @@ def projekt_daten(ein: dict) -> dict:
     return d
 
 
+def abweichungen(projekt: dict, soll: dict) -> list[str]:
+    """Details of a project already in Harvest that differ from the input: lines for the checklist, never a
+    silent change (research 83b.2)."""
+    out = []
+    for feld in ("budget", "cost_budget", "hourly_rate", "budget_is_monthly", "starts_on", "ends_on"):
+        if feld in soll and projekt.get(feld) != soll[feld]:
+            out.append(f"Im Projekt in Harvest prüfen: {feld} ist {projekt.get(feld)}, laut Vorgang {soll[feld]}")
+    return out
+
+
 def harvest_plan(h: Harvest, ein: dict) -> dict:
     """Read Harvest and list the write calls for what is missing. `kunde` and `projekt` stand for ids that a
-    call earlier in the list creates."""
+    call earlier in the list creates. A project is found by its number in any client, else by name in the
+    customer's client."""
     rollen = h.rufe("GET", "/v2/users/me").get("access_roles", [])
     schritte, offen = [], []
-    kunde = next((c for c in h.alle("/v2/clients", "clients") if gleich(c.get("name", ""), ein["kunde"])), None)
     projekt = None
-    if kunde:
-        projekte = h.alle(f"/v2/projects?client_id={kunde['id']}", "projects")
-        projekt = next((p for p in projekte if ein["code"] and p.get("code") == ein["code"]), None) or \
-            next((p for p in projekte if gleich(p.get("name", ""), ein["projekt"])), None)
-    else:
+    if ein["code"]:
+        projekt = next((p for p in h.alle("/v2/projects", "projects") if p.get("code") == ein["code"]), None)
+    kunde = (projekt or {}).get("client") or next(
+        (c for c in h.alle("/v2/clients", "clients") if gleich(c.get("name", ""), ein["kunde"])), None)
+    if kunde and not projekt:
+        projekt = next((p for p in h.alle(f"/v2/projects?client_id={kunde['id']}", "projects")
+                        if gleich(p.get("name", ""), ein["projekt"])), None)
+    if not kunde:
         schritte.append({"art": "kunde", "aufruf": "POST /v2/clients", "daten": {"name": ein["kunde"]},
                          "was": f"Kunde anlegen: {ein['kunde']}"})
     vorhanden_personen, vorhanden_aufgaben = set(), set()
     if projekt:
+        offen += abweichungen(projekt, projekt_daten(ein))
         vorhanden_personen = {(u.get("user") or {}).get("id") for u in
                               h.alle(f"/v2/projects/{projekt['id']}/user_assignments", "user_assignments")}
         vorhanden_aufgaben = {(t.get("task") or {}).get("id") for t in
@@ -424,18 +448,24 @@ def harvest_plan(h: Harvest, ein: dict) -> dict:
                          "was": f"Projekt anlegen: {ein['projekt']}"})
     ziel = projekt["id"] if projekt else "projekt"
     if ein["mitarbeitende"]:
-        nutzer = {(u.get("email") or "").lower(): u for u in h.alle("/v2/users", "users") if u.get("is_active", True)}
+        nutzer = {(u.get("email") or "").lower(): u for u in h.alle("/v2/users", "users")}
         for m in ein["mitarbeitende"]:
             u = nutzer.get(m)
             if not u:
                 offen.append(f"Person in Harvest einladen und dem Projekt zuweisen: {m}")
+            elif not u.get("is_active", True):
+                offen.append(f"Person in Harvest wieder aktivieren und dem Projekt zuweisen: {m}")
             elif u["id"] not in vorhanden_personen:
                 schritte.append({"art": "person", "aufruf": f"POST /v2/projects/{ziel}/user_assignments",
                                  "daten": {"user_id": u["id"]}, "was": f"Person zuweisen: {m}"})
     if ein["aufgaben"]:
-        aufgaben = [t for t in h.alle("/v2/tasks", "tasks") if t.get("is_active", True)]
+        aufgaben = h.alle("/v2/tasks", "tasks")
         for a in ein["aufgaben"]:
-            t = next((t for t in aufgaben if gleich(t.get("name", ""), a)), None)
+            gleiche = [t for t in aufgaben if gleich(t.get("name", ""), a)]
+            t = next((t for t in gleiche if t.get("is_active", True)), None)
+            if gleiche and not t:
+                offen.append(f"Aufgabe in Harvest wieder aktivieren und dem Projekt zuweisen: {a}")
+                continue
             if not t:
                 schritte.append({"art": "aufgabe", "aufruf": "POST /v2/tasks", "daten": {"name": a},
                                  "was": f"Aufgabe anlegen: {a}"})
@@ -469,13 +499,14 @@ def harvest_anlegen(h: Harvest, plan: dict) -> dict:
         pfad = pfad.replace("/projekt/", f"/{ids['projekt']}/")
         try:
             antwort = h.rufe(methode, pfad, daten)
-        except Fail as e:
-            raise Fail(f"{e}. Done before: {'; '.join(erledigt) or 'nothing'}. A new plan and run add only "
+            if s["art"] in ("kunde", "projekt"):
+                ids[s["art"]] = antwort["id"]
+            elif s["art"] == "aufgabe":
+                aufgaben[f"aufgabe:{s['daten']['name']}"] = antwort["id"]
+        except Exception as e:  # noqa: BLE001 - also an answer without id must not lose what was done
+            grund = str(e) if isinstance(e, Fail) else f"Harvest's answer to {s['aufruf']} unreadable ({type(e).__name__})"
+            raise Fail(f"{grund}. Done before: {'; '.join(erledigt) or 'nothing'}. A new plan and run add only "
                        "what is still missing") from None
-        if s["art"] in ("kunde", "projekt"):
-            ids[s["art"]] = antwort["id"]
-        elif s["art"] == "aufgabe":
-            aufgaben[f"aufgabe:{s['daten']['name']}"] = antwort["id"]
         erledigt.append(s["was"])
     return {"kunde_id": ids["kunde"], "projekt_id": ids["projekt"], "erledigt": erledigt}
 
@@ -528,7 +559,7 @@ def plan(root: Path, a: argparse.Namespace) -> dict:
     p = harvest_plan(h, ein)
     return {"vorgang": path.name, "anschluss": anschluss, "plan": plan_id(anschluss, ein, p["schritte"], p["checkliste"]),
             "aufrufe": [{"aufruf": s["aufruf"], "was": s["was"], "daten": s["daten"]} for s in p["schritte"]],
-            "checkliste": p["checkliste"], "rechte_fehlen": p["rechte_fehlen"], "zeilen": zeilen(ein),
+            "offen": p["checkliste"], "rechte_fehlen": p["rechte_fehlen"], "zeilen": zeilen(ein),
             "anfragen": h.anfragen, "datenort": "USA"}
 
 
