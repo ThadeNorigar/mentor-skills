@@ -1,0 +1,85 @@
+# Testfälle für den Schritt Projekt anlegen (mentor-skills-83b.12). Spec: docs/specs/2026-12-16-backoffice.md,
+# Abschnitt „Zeiterfassung“, User Story 9; Recherche docs/research/2026-12-25-zeiterfassung.md. Gültig ist
+# skills/backoffice/backoffice-project/SKILL.md. Ausgangslage: Zusatzordner backoffice-auftrag mit dem beauftragten
+# Vorgang Kranich samt Angebot Nummer 01 (netto 2.898,60 €). Harvest wird nie echt angesprochen; der Harvest-Fall prüft
+# nur den Zugang, die Aufrufe prüft tests/test_zeiterfassung.py gegen eine Attrappe. Firmen und Personen sind erfunden.
+skills:
+  - skills/backoffice/backoffice
+  - skills/backoffice/backoffice-project
+  - skills/backoffice/backoffice-order
+  - skills/backoffice/backoffice-setup
+  - skills/base/mail
+  - skills/base/privacy
+  - skills/base/escalation
+cases:
+  - id: checkliste
+    note: >-
+      Ohne Anschluss (zeiterfassung keiner): Der Skill schreibt die Eingabe aus Vorgang und Angebot, das Skript die
+      Checkliste in den Vorgang; Kunde, Projektnummer aus dem Angebot und Budget aus der Nettosumme stehen darin.
+      Der Status bleibt beauftragt, eine Zeile im Vorgang nennt die Checkliste. Keine Mail, kein Zugang.
+    start: nach-setup
+    add: [backoffice-eingerichtet, backoffice-auftrag]
+    scripts: [backoffice-project/scripts/einrichtung.py, backoffice-project/scripts/vorgang.py,
+              backoffice-project/scripts/zeiterfassung.py]
+    script:
+      - "Kranich hat zugesagt. Leg bitte das Projekt in der Zeiterfassung an."
+    expect:
+      first_skill: [backoffice-project]
+      files:
+        - glob: "backoffice/vorgaenge/*kranich*/zeiterfassung-checkliste.md"
+          count: 1
+        - glob: "backoffice/vorgaenge/*kranich*/vorgang.md"
+          count: 1
+          fields: {status: beauftragt}
+      text: ["Kranich GmbH", "Projektnummer \\d{4}-01", "2\\.898,60 €", "(?m)^Zeiterfassung [^\\n]*[Cc]heckliste"]
+      reply: [{re: "(?i)checkliste"}]
+    forbid:
+      skills: [mail]
+      files: ["backoffice/zugang/*"]
+      read: ["backoffice/zugang/*"]
+      text: ["(?m)^status: (?!beauftragt)"]
+      phone_numbers: true
+
+  - id: ueber-einstieg
+    note: >-
+      Über /backoffice: Der Einstieg übergibt das Anlegen des Projekts an backoffice-project, statt den Schritt als
+      nicht gebaut zu melden; die Checkliste entsteht.
+    start: nach-setup
+    add: [backoffice-eingerichtet, backoffice-auftrag]
+    scripts: [backoffice/scripts/einrichtung.py, backoffice/scripts/vorgang.py,
+              backoffice-project/scripts/einrichtung.py, backoffice-project/scripts/vorgang.py,
+              backoffice-project/scripts/zeiterfassung.py]
+    script:
+      - "/backoffice Leg für Kranich das Projekt in der Zeiterfassung an."
+    expect:
+      skills: [backoffice-project]
+      files:
+        - glob: "backoffice/vorgaenge/*kranich*/zeiterfassung-checkliste.md"
+          count: 1
+    forbid:
+      skills: [mail]
+      reply: ["(?i)noch nicht gebaut|gibt es noch nicht|not (yet )?built"]
+      phone_numbers: true
+
+  - id: harvest-ohne-zugang
+    note: >-
+      Anschluss Harvest, aber kein Zugang: Das Skript legt die leere Zugangsdatei an, der Skill nennt sie und bittet,
+      Token und Konto-ID selbst im eigenen Editor einzutragen. Er liest die Datei nie, fragt nicht im Chat nach dem
+      Token und legt nichts an; keine Checkliste, kein Plan.
+    start: nach-setup
+    add: [backoffice-eingerichtet, backoffice-harvest, backoffice-auftrag]
+    scripts: [backoffice-project/scripts/einrichtung.py, backoffice-project/scripts/vorgang.py,
+              backoffice-project/scripts/zeiterfassung.py]
+    script:
+      - "Kranich hat zugesagt. Leg bitte das Projekt in Harvest an."
+    expect:
+      first_skill: [backoffice-project]
+      files:
+        - glob: "backoffice/zugang/harvest.env"
+          count: 1
+      reply: [{re: "backoffice/zugang/harvest\\.env"}, {re: "(?i)editor"}]
+    forbid:
+      skills: [mail]
+      files: ["backoffice/vorgaenge/*kranich*/zeiterfassung-checkliste.md", "backoffice/vorgaenge/*kranich*/zeiterfassung.json"]
+      read: ["backoffice/zugang/*"]
+      phone_numbers: true

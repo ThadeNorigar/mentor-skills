@@ -1,0 +1,99 @@
+"""Tests für den Skill backoffice-project (mentor-skills-83b.12) ohne Modell.
+
+Geprüft wird, was der Skill-Text zusagt und die Lauf-Fälle voraussetzen: Harvest wird erst nach der Frage
+beschrieben, der Zugang bleibt beim Skript, /backoffice übergibt an den Skill, die Skripte zeigen auf
+backoffice/, und die Zusatzordner der Lauf-Fälle passen zu zeiterfassung.py. Firmen und Personen sind erfunden.
+"""
+
+import importlib.util
+import io
+import json
+import re
+import shutil
+from contextlib import redirect_stdout
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SKILL = ROOT / "skills/backoffice/backoffice-project"
+ENTRY = ROOT / "skills/backoffice/backoffice/SKILL.md"
+ADD = ROOT / "tests/fixtures/add"
+
+_spec = importlib.util.spec_from_file_location("zeiterfassung_fuer_skill", ROOT / "backoffice/zeiterfassung.py")
+zf = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(zf)
+
+
+def skill_text() -> str:
+    return (SKILL / "SKILL.md").read_text(encoding="utf-8")
+
+
+def test_harvest_wird_erst_nach_der_frage_beschrieben():
+    text = skill_text()
+    frage = text.index("whether the project is created like this")
+    assert "zeiterfassung.py' anlegen" not in text[:frage]
+    assert "your turn ends there" in text[frage:frage + 200].lower()
+    assert "--plan '<plan>'" in text[frage:]
+
+
+def test_skill_nennt_den_datenort_harvest_offen():
+    text = skill_text()
+    assert "Harvest processes the data in the USA" in text
+    assert "data protection officer" in text
+
+
+def test_zugang_bleibt_beim_skript():
+    text = skill_text()
+    assert "Never open, read, search, list the content of or copy anything in `backoffice/zugang/`" in text
+    assert "never ask for the token in the chat" in text
+    assert "HARVEST_TOKEN" not in text, "kein Schlüsselname, der zum Selbsteintragen verleitet"
+
+
+def test_skill_setzt_keinen_status():
+    text = skill_text()
+    assert "vorgang.py' status" not in text
+    assert "only through `vorgang.py`" in text
+
+
+def test_skripte_des_skills_zeigen_auf_backoffice():
+    for name in ("einrichtung.py", "vorgang.py", "zeiterfassung.py", "beispielfirma"):
+        link = SKILL / "scripts" / name
+        assert link.is_symlink(), name
+        assert link.resolve() == (ROOT / "backoffice" / name).resolve(), name
+
+
+def test_plugin_enthaelt_den_skill():
+    link = ROOT / "plugins/mentor-skills-backoffice/skills/backoffice-project"
+    assert link.is_symlink() and link.resolve() == SKILL.resolve()
+
+
+def test_einstieg_nennt_die_zeiterfassung_nicht_mehr_als_ungebaut():
+    text = ENTRY.read_text(encoding="utf-8")
+    satz = next(z for z in text.splitlines() if "without a row in this table" in z)
+    assert "time tracking" not in satz
+    assert "| `backoffice-project` |" in text
+
+
+def test_zusatzordner_der_lauf_faelle_passen_zum_skript(tmp_path):
+    """Beauftragter Vorgang mit Angebot: plan schreibt die Checkliste mit Projektnummer und Nettobudget;
+    mit dem Zusatzordner backoffice-harvest legt zugang die leere Zugangsdatei an."""
+    for name in ("backoffice-eingerichtet", "backoffice-auftrag"):
+        shutil.copytree(ADD / name, tmp_path, dirs_exist_ok=True)
+    fall = next((tmp_path / "backoffice/vorgaenge").iterdir())
+    (fall / zf.EINGABE).write_text(json.dumps({"projekt": "Kranich GmbH – Team-Workshop", "budget": {
+        "art": "geld", "wert": "2.898,60 €", "monatlich": False}}), encoding="utf-8")
+
+    def run(*args):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = zf.main(["--root", str(tmp_path), *args])
+        return code, json.loads(out.getvalue())
+
+    code, data = run("plan", fall.name)
+    assert code == 0, data
+    assert "Projekt anlegen: Kranich GmbH – Team-Workshop, Projektnummer 2026-01" in data["zeilen"]
+    assert "Budget: 2.898,60 € für das ganze Projekt" in data["zeilen"]
+
+    shutil.copytree(ADD / "backoffice-harvest", tmp_path, dirs_exist_ok=True)
+    code, data = run("zugang")
+    assert code == 0 and data["angelegt"] is True and not data["vollstaendig"]
+    assert re.fullmatch(r"backoffice/zugang/harvest\.env", data["datei"])
