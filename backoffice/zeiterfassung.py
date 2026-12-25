@@ -42,6 +42,7 @@ import datetime as dt
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import sys
 import time
@@ -267,9 +268,12 @@ def zugang(root: Path, a: argparse.Namespace) -> dict:
     datei = zugang_datei(root, anschluss)
     angelegt = False
     if not datei.exists():
-        datei.parent.mkdir(parents=True, exist_ok=True)
-        datei.write_text("\n".join(ZUGANG_KOPF[anschluss] + [f"{k}=" for k in ZUGANG[anschluss]]) + "\n",
-                         encoding="utf-8")
+        datei.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        inhalt = "\n".join(ZUGANG_KOPF[anschluss] + [f"{k}=" for k in ZUGANG[anschluss]]) + "\n"
+        # Owner only from the start; Windows ignores the mode, the user's profile protects the folder there.
+        fd = os.open(datei, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(inhalt)
         angelegt = True
     return {"anschluss": anschluss, "noetig": True, "angelegt": angelegt, **zugang_stand(root, anschluss)}
 

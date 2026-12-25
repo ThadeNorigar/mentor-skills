@@ -9,6 +9,7 @@ Firma, Kunden und Personen sind erfunden.
 import importlib.util
 import io
 import json
+import os
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -188,6 +189,9 @@ def test_zugang_legt_die_datei_leer_an_und_nennt_nur_gesetzt_oder_fehlt(work, ha
     assert code == 0 and data["angelegt"] is True
     assert data["datei"] == "backoffice/zugang/harvest.env"
     assert data["werte"] == {"HARVEST_TOKEN": "fehlt", "HARVEST_ACCOUNT_ID": "fehlt"}
+    if os.name == "posix":
+        datei = zf.zugang_datei(work, "harvest")
+        assert datei.stat().st_mode & 0o777 == 0o600 and datei.parent.stat().st_mode & 0o777 == 0o700
     zugang_eintragen(work)
     _, data, text = run(work, "zugang")
     assert data["angelegt"] is False and data["vollstaendig"] is True
