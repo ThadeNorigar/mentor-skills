@@ -60,6 +60,8 @@ for _alt in STATUS:
 KOPF = ("status", "kunde", "kontakt", "leistungsart", "thread", "angelegt", "versendet",
         "follow_ups", "follow_up_faellig")
 PFLICHT = ("status", "kunde", "kontakt", "leistungsart", "angelegt")
+DATUMSFELDER = ("angelegt", "versendet", "follow_up_faellig")
+ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 class Fail(Exception):
@@ -78,6 +80,8 @@ def datum(raw: str | None, what: str = "date") -> dt.date:
     if not raw:
         return dt.date.today()
     try:
+        if not ISO.fullmatch(raw):
+            raise ValueError
         return dt.date.fromisoformat(raw)
     except ValueError:
         raise Fail(f"{what} '{raw}' is not an ISO date (YYYY-MM-DD)") from None
@@ -85,7 +89,7 @@ def datum(raw: str | None, what: str = "date") -> dt.date:
 
 def einzeilig(value: str, what: str) -> str:
     value = value.strip()
-    if "\n" in value or "\r" in value:
+    if value and value.splitlines() != [value]:
         raise Fail(f"{what} must be a single line")
     return value
 
@@ -101,21 +105,31 @@ def ordner(root: Path, name: str) -> Path:
 
 
 def lesen(path: Path) -> tuple[dict[str, str], str]:
-    text = (path / DATEI).read_text(encoding="utf-8")
+    text = (path / DATEI).read_text(encoding="utf-8-sig")
     match = re.match(r"---\n(.*?)\n---\n?(.*)\Z", text, re.S)
     if not match:
         raise Fail(f"{path.name}/{DATEI}: head missing or broken")
     kopf = {}
-    for line in match.group(1).splitlines():
+    for line in match.group(1).split("\n"):
         key, sep, value = line.partition(":")
+        key = key.strip()
         if not sep:
             raise Fail(f"{path.name}/{DATEI}: head line '{line}' has no 'key: value'")
-        kopf[key.strip()] = value.strip()
+        if key not in KOPF:
+            raise Fail(f"{path.name}/{DATEI}: unknown head key '{key}' (head data only via this script)")
+        if key in kopf:
+            raise Fail(f"{path.name}/{DATEI}: head key '{key}' twice")
+        kopf[key] = value.strip()
     fehlt = [k for k in KOPF if k not in kopf] + [k for k in PFLICHT if k in kopf and not kopf[k]]
     if fehlt:
         raise Fail(f"{path.name}/{DATEI}: head data missing: {', '.join(fehlt)}")
     if kopf["status"] not in STATUS:
         raise Fail(f"{path.name}/{DATEI}: unknown status '{kopf['status']}'")
+    for feld in DATUMSFELDER:
+        if kopf[feld]:
+            datum(kopf[feld], f"{path.name}/{DATEI}: {feld}")
+    for tag in follow_ups(kopf):
+        datum(tag, f"{path.name}/{DATEI}: follow_ups")
     return {k: kopf[k] for k in KOPF}, match.group(2)
 
 
@@ -130,7 +144,10 @@ def create(root: Path, a: argparse.Namespace) -> dict:
     if fehlt:
         raise Fail(f"head data missing: {', '.join(fehlt)}")
     tag = datum(a.datum)
-    name = "-".join(p for p in (tag.isoformat(), slug(werte["kunde"]), slug(werte["kurz"])) if p)
+    teile = [p for p in (slug(werte["kunde"]), slug(werte["kurz"])) if p]
+    if not teile:
+        raise Fail("kunde and kurz give no folder name; use letters or digits")
+    name = "-".join([tag.isoformat(), *teile])
     path = root / ORDNER / name
     if path.exists():
         raise Fail(f"case '{name}' exists already")
@@ -226,7 +243,12 @@ def due(root: Path, a: argparse.Namespace) -> dict:
     for v in gut:
         kopf = v["kopfdaten"]
         seit = kopf["follow_up_faellig"]
-        if kopf["status"] != "angebot-versendet" or not seit or seit > heute:
+        if kopf["status"] != "angebot-versendet":
+            continue
+        if not seit:
+            fehler.append({"vorgang": v["vorgang"], "error": "angebot-versendet without follow_up_faellig"})
+            continue
+        if seit > heute:
             continue
         anzahl = len(follow_ups(kopf))
         eintrag = {**v, "faellig_seit": seit}
@@ -237,8 +259,19 @@ def due(root: Path, a: argparse.Namespace) -> dict:
     return {"stichtag": heute, "follow_up": nachfassen, "schliessen": schliessen, "fehler": fehler}
 
 
+class Parser(argparse.ArgumentParser):
+    """Usage errors as JSON, not argparse's text on stderr; options only spelled out."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(*args, **kwargs)
+
+    def error(self, message):
+        raise Fail(f"usage: {message}")
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = Parser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", default=".", help="working folder (default: current folder)")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("create")
@@ -256,15 +289,18 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("list")
     p = sub.add_parser("due")
     p.add_argument("--datum")
-    for p in sub.choices.values():
+    for p in (sub.choices["status"], sub.choices["follow-up"]):
         p.add_argument("--frist-tage", type=int, default=FRIST_TAGE, dest="frist_tage")
-    a = parser.parse_args(argv)
-    root = Path(a.root).resolve()
     try:
+        a = parser.parse_args(argv)
+        root = Path(a.root).resolve()
         result = {"create": create, "read": read, "status": status,
                   "follow-up": follow_up, "list": list_, "due": due}[a.cmd](root, a)
     except Fail as e:
         print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
+        return 1
+    except Exception as e:  # noqa: BLE001 - every answer is JSON, also an unexpected one
+        print(json.dumps({"ok": False, "error": f"{type(e).__name__}: {e}"}, ensure_ascii=False))
         return 1
     print(json.dumps({"ok": True, **result}, ensure_ascii=False))
     return 0

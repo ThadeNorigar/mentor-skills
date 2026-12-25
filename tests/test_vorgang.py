@@ -327,3 +327,76 @@ def test_falsches_datum_wird_abgelehnt(work):
     code, data = run(work, "create", "--kunde", "Kranich GmbH", "--kontakt", "x@kranich-beispiel.de",
                      "--leistungsart", "workshop", "--kurz", "Teamtag", "--datum", "1.12.2026")
     assert code == 1 and "ISO" in data["error"]
+
+
+# Review mentor-skills-83b.5: jede Antwort ist JSON, und ein von Hand verbogener Kopf gilt als kaputt.
+
+def test_bedienfehler_kommt_als_json(work):
+    code, data = run(work, "status")
+    assert code == 1 and data["ok"] is False and "usage" in data["error"]
+
+
+def test_abgekuerzte_option_gilt_nicht(work):
+    code, data = run(work, "create", "--kun", "Kranich GmbH", "--kontakt", "x@kranich-beispiel.de",
+                     "--leistungsart", "workshop", "--kurz", "Teamtag")
+    assert code == 1 and "usage" in data["error"]
+
+
+def test_frist_nur_wo_sie_wirkt(work):
+    code, data = run(work, "due", "--frist-tage", "14")
+    assert code == 1 and "usage" in data["error"]
+
+
+def test_unerwarteter_fehler_kommt_als_json(work):
+    name = anlegen(work)
+    (work / "backoffice/vorgaenge" / name / "vorgang.md").write_bytes(b"---\nstatus: \xff\n---\n")
+    code, data = run(work, "read", name)
+    assert code == 1 and data["ok"] is False
+
+
+@pytest.mark.parametrize("feld,wert", [("versendet", "2026-1-5"), ("follow_up_faellig", "morgen"),
+                                       ("angelegt", "1.12.2026"), ("follow_ups", "2026-12-30, bald")])
+def test_datum_im_kopf_muss_iso_sein(work, feld, wert):
+    name = versendet(work)
+    datei = work / "backoffice/vorgaenge" / name / "vorgang.md"
+    import re
+    datei.write_text(re.sub(rf"^{feld}:.*$", f"{feld}: {wert}", datei.read_text(encoding="utf-8"), count=1,
+                            flags=re.M), encoding="utf-8")
+    code, data = run(work, "read", name)
+    assert code == 1 and feld in data["error"]
+
+
+@pytest.mark.parametrize("zusatz", ["status: beauftragt\n", "notiz: von Hand\n"])
+def test_doppelter_oder_fremder_kopfschluessel_ist_kaputt(work, zusatz):
+    name = anlegen(work)
+    kopf_ersetzen(work, name, "kunde:", zusatz + "kunde:")
+    code, data = run(work, "read", name)
+    assert code == 1 and zusatz.split(":")[0] in data["error"]
+
+
+@pytest.mark.parametrize("zeichen", ["\x0b", "\x0c", " ", "\x1c"])
+def test_wert_mit_zeilentrenner_wird_abgelehnt(work, zeichen):
+    code, data = run(work, "create", "--kunde", f"Kranich{zeichen}GmbH", "--kontakt", "x@kranich-beispiel.de",
+                     "--leistungsart", "workshop", "--kurz", "Teamtag")
+    assert code == 1 and "single line" in data["error"]
+
+
+def test_datei_mit_bom_bleibt_lesbar(work):
+    name = anlegen(work)
+    datei = work / "backoffice/vorgaenge" / name / "vorgang.md"
+    datei.write_bytes(b"\xef\xbb\xbf" + datei.read_bytes())
+    code, data = run(work, "read", name)
+    assert code == 0 and data["kopfdaten"]["status"] == "anfrage"
+
+
+def test_versendet_ohne_frist_steht_unter_fehler(work):
+    name = versendet(work, "2026-11-01")
+    kopf_ersetzen(work, name, "follow_up_faellig: 2026-11-29", "follow_up_faellig:")
+    data = run(work, "due", "--datum", "2026-12-24")[1]
+    assert data["follow_up"] == [] and [f["vorgang"] for f in data["fehler"]] == [name]
+
+
+def test_kunde_und_kurz_ohne_buchstaben_werden_abgelehnt(work):
+    code, data = run(work, "create", "--kunde", "!!!", "--kontakt", "x@kranich-beispiel.de",
+                     "--leistungsart", "workshop", "--kurz", "???", "--datum", "2026-12-01")
+    assert code == 1 and "name" in data["error"]
