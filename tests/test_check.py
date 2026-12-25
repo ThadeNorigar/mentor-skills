@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import check  # noqa: E402
 
 PLUGINS = {"mentor-skills-assistant": "assistant", "mentor-skills-coach": "coach",
-           "mentor-skills-guardrails": "guardrails"}
+           "mentor-skills-guardrails": "guardrails", "mentor-skills-backoffice": "backoffice"}
 
 
 def write_skill(root, area, name, *, locked=False, body="Probe skill body.\n", extra_head=""):
@@ -84,7 +84,7 @@ def test_valid_scaffold_passes(repo):
 
 
 def test_empty_scaffold_passes(tmp_path):
-    for area in ("base", "assistant", "coach", "guardrails"):
+    for area in ("base", "assistant", "coach", "guardrails", "backoffice"):
         (tmp_path / "skills" / area).mkdir(parents=True)
     link_all(tmp_path)
     assert errors(tmp_path) == []
@@ -671,6 +671,38 @@ def regelwerk_anlegen(root, text):
 def test_guardrails_plugin_without_manifest(repo):
     (repo / "plugins/mentor-skills-guardrails/.claude-plugin/plugin.json").unlink()
     assert any("mentor-skills-guardrails" in e and "plugin.json" in e for e in errors(repo))
+
+
+def test_backoffice_plugin_without_manifest(repo):
+    (repo / "plugins/mentor-skills-backoffice/.claude-plugin/plugin.json").unlink()
+    assert any("mentor-skills-backoffice" in e and "plugin.json" in e for e in errors(repo))
+
+
+def test_backoffice_plugin_missing_in_marketplace(repo):
+    path = repo / ".claude-plugin" / "marketplace.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["plugins"] = [p for p in data["plugins"] if p["name"] != "mentor-skills-backoffice"]
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert "marketplace.json: plugin mentor-skills-backoffice missing" in errors(repo)
+
+
+def test_backoffice_skill_belongs_only_in_backoffice_plugin(repo):
+    write_skill(repo, "backoffice", "quote")
+    link = repo / "plugins/mentor-skills-coach/skills/quote"
+    os.symlink(os.path.relpath(repo / "skills/backoffice/quote", link.parent), link)
+    errs = errors(repo)
+    assert "plugins/mentor-skills-backoffice: skill quote missing" in errs
+    assert "plugins/mentor-skills-coach/skills/quote: does not belong in mentor-skills-coach" in errs
+
+
+@pytest.mark.parametrize("area,entry", [("guardrails", "guardrails"), ("backoffice", "backoffice")])
+def test_new_entries_must_be_locked(repo, area, entry):
+    write_skill(repo, area, entry)
+    for plugin, own in PLUGINS.items():
+        if own == area:
+            pdir = repo / "plugins" / plugin / "skills"
+            os.symlink(os.path.relpath(repo / "skills" / area / entry, pdir), pdir / entry)
+    assert any(f"skills/{area}/{entry}" in e and "disable-model-invocation" in e for e in errors(repo))
 
 
 def test_valid_rule_set_passes(repo):

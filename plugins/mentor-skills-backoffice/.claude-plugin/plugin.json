@@ -1,0 +1,8 @@
+{
+  "name": "mentor-skills-backoffice",
+  "description": "Back office for small consultancies: from enquiry through quote, follow-up and order confirmation to time tracking and the contract for freelancers, with your approval before anything goes out. Includes the shared base (setup, AI access, privacy, escalation, mail).",
+  "version": "0.1.0",
+  "author": { "name": "Adrian Philipp" },
+  "license": "MIT",
+  "keywords": ["back office", "consulting", "quotes", "skills"]
+}

@@ -23,10 +23,10 @@ sys.path.insert(1, str(Path(__file__).resolve().parent.parent))
 import lauf_datum as ld  # noqa: E402
 from guardrails import regelwerk  # noqa: E402
 
-AREAS = ("base", "assistant", "coach", "guardrails")
-ENTRIES = {"setup", "assistant", "coach"}
+AREAS = ("base", "assistant", "coach", "guardrails", "backoffice")
+ENTRIES = {"setup", "assistant", "coach", "guardrails", "backoffice"}  # ADR 0011
 PLUGINS = {"mentor-skills-assistant": "assistant", "mentor-skills-coach": "coach",
-           "mentor-skills-guardrails": "guardrails"}
+           "mentor-skills-guardrails": "guardrails", "mentor-skills-backoffice": "backoffice"}
 
 # ADR 0004 und Spec: keine fremden Marken. DiSC und DISC nur in dieser Schreibung,
 # damit „disc“ als englisches Wort durchgeht.
