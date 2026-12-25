@@ -186,8 +186,11 @@ def frist_aus_einstellungen(root: Path) -> int:
     path = root / EINSTELLUNGEN
     if not path.is_file():
         return FRIST_TAGE
-    match = re.match(r"---\n(.*?)\n---", path.read_text(encoding="utf-8-sig"), re.S)
-    zeile = re.search(r"(?m)^follow_up_tage:(.*)$", match.group(1)) if match else None
+    text = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+    match = re.match(r"---\n(.*?)\n---", text, re.S)
+    if not match:
+        raise Fail(f"{EINSTELLUNGEN}: head missing or broken")
+    zeile = re.search(r"(?m)^[ \t]*follow_up_tage[ \t]*:(.*)$", match.group(1))
     if not zeile:
         return FRIST_TAGE
     wert = zeile.group(1).strip()

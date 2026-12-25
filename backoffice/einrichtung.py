@@ -18,10 +18,10 @@ The settings live in `backoffice/einstellungen/`:
 
 Commands:
 
-- `beispiel`: copy the invented example company (`beispielfirma/` next to this script) into an empty
-  `backoffice/einstellungen/`; never overwrites.
+- `beispiel`: copy the invented example company (`beispielfirma/` next to this script) into
+  `backoffice/einstellungen/`, file by file; a file already there stays (`behalten`).
 - `pruefen`: check everything and print the settings, service types and placeholders. Exit code 1 on
-  any error; unknown placeholders are hints only (`hinweise`).
+  any error; placeholders unknown to the example or missing against it are hints only (`hinweise`).
 """
 
 from __future__ import annotations
@@ -49,25 +49,24 @@ CC = {"angebot": "cc_angebot", "nachfrage": "cc_nachfrage", "follow-up": "cc_fol
 ZEITERFASSUNG = ("keiner", "harvest", "kimai")
 MAIL = re.compile(r"[^@\s,]+@[^@\s,]+\.[^@\s,]+")
 
-# Template name: file and the placeholder roots the skills fill. Others are hints, not errors.
+# Template name and file. The placeholders the skills fill are those of the example company's file of the
+# same name: one source of truth. Others, and ones the template lacks, are hints, not errors.
 VORLAGEN = {
-    "angebot": ("vorlagen/angebot.docx",
-                {"firma", "kunde", "angebot", "leistungsart", "einleitung", "posten", "summe"}),
-    "vertrag": ("vorlagen/vertrag.docx",
-                {"firma", "person", "projekt", "verguetung", "abrechnung", "zeiterfassung", "vertrag"}),
-    "nachfrage": ("vorlagen/nachfrage.md", {"firma", "anrede", "leistungsart", "fehlend"}),
-    "follow-up": ("vorlagen/follow-up.md", {"firma", "anrede", "leistungsart", "angebot", "follow_up_nr"}),
+    "angebot": "vorlagen/angebot.docx",
+    "vertrag": "vorlagen/vertrag.docx",
+    "nachfrage": "vorlagen/nachfrage.md",
+    "follow-up": "vorlagen/follow-up.md",
 }
 
-W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+WORDML = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 TEILE = re.compile(r"word/(document|header\d*|footer\d*)\.xml")
 TAG = re.compile(r"\{\{(.*?)\}\}|\{%-?(.*?)-?%\}|\{#.*?#\}", re.S)
-REST = re.compile(r"\{\{|\{%|\}\}|%\}")
+UEBRIG = re.compile(r"\{\{|\{%|\}\}|%\}")
 NAME = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*")
 # A docxtpl block tag may carry a level after the percent sign: tr, tc, p, r.
 BLOCK = re.compile(r"\s*(?:(?:tr|tc|p|r)\s+)?(for|endfor|if|elif|else|endif|set)\b(.*)", re.S)
-FOR = re.compile(r"\s*(\w+)\s+in\s+(" + NAME.pattern + r")")
-WORTE = {"and", "or", "not", "in", "is", "true", "false", "none", "True", "False", "None", "loop"}
+FOR = re.compile(r"\s*(\w+(?:\s*,\s*\w+)*)\s+in\s+(.+)", re.S)
+WORTE = {"and", "or", "not", "in", "is", "if", "else", "true", "false", "none", "True", "False", "None", "loop"}
 
 
 class Fail(Exception):
@@ -84,19 +83,33 @@ def docx_absaetze(path: Path) -> list[str]:
             out = []
             for teil in teile:
                 root = ElementTree.fromstring(z.read(teil))
-                for p in root.iter(f"{W}p"):
-                    out.append("".join(t.text or "" for t in p.iter(f"{W}t")))
+                for p in root.iter(f"{WORDML}p"):
+                    out.append("".join(t.text or "" for t in p.iter(f"{WORDML}t")))
             return out
     except (zipfile.BadZipFile, ElementTree.ParseError) as e:
         raise Fail(f"{path.name}: not a Word file ({e})") from None
+
+
+def namen_in(ausdruck: str) -> set[str]:
+    """Variable names in a Jinja expression, dotted; without strings, indexes, filters and called methods."""
+    a = re.sub(r"'[^']*'|\"[^\"]*\"", "", ausdruck)
+    a = re.sub(r"\[[^\]]*\]", "", a)  # posten[0].preis -> posten.preis
+    a = re.sub(r"\|\s*\w+", "|", a)  # a filter's name, its arguments stay
+    out = set()
+    for m in re.finditer(NAME.pattern + r"(\s*\()?", a):
+        n = m.group(0).rstrip("( \t\n")
+        if m.group(1):  # d.items() -> d; range(3) -> nothing
+            n = n.rpartition(".")[0]
+        if n and n.split(".")[0] not in WORTE:
+            out.add(n)
+    return out
 
 
 def platzhalter(name: str, absaetze: list[str]) -> tuple[list[str], list[str]]:
     """Placeholders (dotted names, without loop variables) and errors of one template."""
     namen, fehler, offen, lokal = set(), [], [], set()
     for absatz in absaetze:
-        rest = TAG.sub("", absatz)
-        if REST.search(rest):
+        if UEBRIG.search(TAG.sub("", absatz)):
             fehler.append(f"{name}: placeholder cut or not closed in '{absatz.strip()[:80]}'")
         for m in TAG.finditer(absatz):
             ausdruck, block = m.group(1), m.group(2)
@@ -118,8 +131,8 @@ def platzhalter(name: str, absaetze: list[str]) -> tuple[list[str], list[str]]:
                     if not f:
                         fehler.append(f"{name}: for loop '{m.group(0)}' unreadable")
                         continue
-                    lokal.add(f.group(1))
-                    namen.add(f.group(2))
+                    lokal.update(v.strip() for v in f.group(1).split(","))
+                    namen.update(namen_in(f.group(2)))
                     continue
                 if wort == "set":
                     ziel, _, rumpf = rumpf.partition("=")
@@ -127,17 +140,19 @@ def platzhalter(name: str, absaetze: list[str]) -> tuple[list[str], list[str]]:
                 ausdruck = rumpf
             if ausdruck is None:
                 continue
-            ohne_text = re.sub(r"'[^']*'|\"[^\"]*\"", "", ausdruck.split("|")[0])
-            for n in NAME.findall(ohne_text):
-                if n.split(".")[0] not in WORTE:
-                    namen.add(n)
+            namen.update(namen_in(ausdruck))
     for wort in offen:
         fehler.append(f"{name}: '{wort}' without 'end{wort}'")
     return sorted(n for n in namen if n.split(".")[0] not in lokal), fehler
 
 
+def text_lesen(path: Path) -> str:
+    """A file as saved by any editor: without byte order mark, with plain line breaks."""
+    return path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+
+
 def kopf_lesen(path: Path) -> tuple[dict[str, str], list[str]]:
-    text = path.read_text(encoding="utf-8-sig")
+    text = text_lesen(path)
     match = re.match(r"---\n(.*?)\n---\n?", text, re.S)
     if not match:
         return {}, [f"{DATEI}: head missing or broken"]
@@ -198,7 +213,7 @@ def einstellungen(path: Path) -> tuple[dict, list[str]]:
 
 
 def leistungsarten(path: Path) -> tuple[list[dict], list[str]]:
-    text = path.read_text(encoding="utf-8-sig")
+    text = text_lesen(path)
     arten, fehler = [], []
     for m in re.finditer(r"(?ms)^## (.+?)\n(.*?)(?=^## |\Z)", text):
         name, rumpf = m.group(1).strip(), m.group(2)
@@ -219,25 +234,32 @@ def leistungsarten(path: Path) -> tuple[list[dict], list[str]]:
     return arten, fehler
 
 
+def vorlage_lesen(path: Path) -> tuple[list[str], list[str]]:
+    absaetze = docx_absaetze(path) if path.suffix == ".docx" else text_lesen(path).split("\n\n")
+    return platzhalter(path.name, absaetze)
+
+
 def vorlagen(base: Path) -> tuple[dict, list[str], list[str]]:
     out, fehler, hinweise = {}, [], []
-    for name, (datei, bekannt) in VORLAGEN.items():
+    for name, datei in VORLAGEN.items():
         path = base / datei
         if not path.is_file():
             fehler.append(f"{datei} missing")
             continue
         try:
-            absaetze = docx_absaetze(path) if path.suffix == ".docx" else \
-                path.read_text(encoding="utf-8-sig").split("\n\n")
+            namen, probleme = vorlage_lesen(path)
+            bekannt = set(vorlage_lesen(BEISPIEL / datei)[0])
         except Fail as e:
             fehler.append(f"{datei}: {e}")
             continue
-        namen, f = platzhalter(path.name, absaetze)
-        fehler += f
-        unbekannt = sorted({n.split(".")[0] for n in namen} - bekannt)
+        fehler += probleme
+        unbekannt = sorted(set(namen) - bekannt)
+        fehlend = sorted(bekannt - set(namen))
         if unbekannt:
             hinweise.append(f"{datei}: placeholders the skills do not fill: {', '.join(unbekannt)}")
-        out[name] = {"datei": datei, "platzhalter": namen, "unbekannt": unbekannt}
+        if fehlend:
+            hinweise.append(f"{datei}: placeholders of the example this template lacks: {', '.join(fehlend)}")
+        out[name] = {"datei": datei, "platzhalter": namen, "unbekannt": unbekannt, "fehlend": fehlend}
     return out, fehler, hinweise
 
 
@@ -246,25 +268,31 @@ def pruefen(root: Path, a: argparse.Namespace) -> dict:
     if not (base / DATEI).is_file():
         return {"ok": False, "eingerichtet": False,
                 "fehler": [f"{ORDNER / DATEI} missing: the backoffice is not set up"]}
-    e, fehler = einstellungen(base / DATEI)
-    arten, f = leistungsarten(base / LEISTUNGSARTEN) if (base / LEISTUNGSARTEN).is_file() else \
+    werte, fehler = einstellungen(base / DATEI)
+    arten, probleme = leistungsarten(base / LEISTUNGSARTEN) if (base / LEISTUNGSARTEN).is_file() else \
         ([], [f"{LEISTUNGSARTEN} missing"])
-    fehler += f
-    v, f, hinweise = vorlagen(base)
-    fehler += f
+    fehler += probleme
+    stand, probleme, hinweise = vorlagen(base)
+    fehler += probleme
     return {"ok": not fehler, "eingerichtet": True, "fehler": fehler, "hinweise": hinweise,
-            "einstellungen": e, "leistungsarten": arten, "vorlagen": v}
+            "einstellungen": werte, "leistungsarten": arten, "vorlagen": stand}
 
 
 def beispiel(root: Path, a: argparse.Namespace) -> dict:
-    ziel = root / ORDNER
-    if ziel.exists():
-        raise Fail(f"{ORDNER} exists already; the example company never overwrites settings")
+    """Copy every file of the example company that the settings lack; a file there is never overwritten."""
     if not (BEISPIEL / DATEI).is_file():
         raise Fail(f"example company not found next to the script ({BEISPIEL})")
-    shutil.copytree(BEISPIEL, ziel)
-    dateien = sorted(p.relative_to(ziel).as_posix() for p in ziel.rglob("*") if p.is_file())
-    return {"ok": True, "ordner": str(ORDNER), "dateien": dateien}
+    ziel = root / ORDNER
+    kopiert, behalten = [], []
+    for quelle in sorted(p for p in BEISPIEL.rglob("*") if p.is_file()):
+        rel = quelle.relative_to(BEISPIEL)
+        if (ziel / rel).exists():
+            behalten.append(rel.as_posix())
+            continue
+        (ziel / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(quelle, ziel / rel)
+        kopiert.append(rel.as_posix())
+    return {"ok": True, "ordner": str(ORDNER), "dateien": kopiert, "behalten": behalten}
 
 
 class Parser(argparse.ArgumentParser):

@@ -101,6 +101,12 @@ Nachfrage, Follow-up und Vertrag (Word mit Platzhaltern), Follow-up-Frist (Vorga
 CC-Regeln je Dokumentart, Zeiterfassung (Anschluss oder keiner). Ausgangspunkt ist eine erfundene
 Beispielfirma, die das Repo mitbringt. `/setup` verweist nur darauf.
 
+Umgesetzt in 83b.6 (Skill `backoffice-setup`, Skript `backoffice/einrichtung.py`, Beispielfirma
+`backoffice/beispielfirma/`): Angebot und Vertrag sind Word-Vorlagen in docxtpl-Syntax (Recherche
+`docs/research/2026-12-25-docx-zu-pdf.md`: „Angebot und Vertrag für freie Mitarbeitende“). Nachfrage und
+Follow-up gehen nur als Mailtext an `/mail`, nie als PDF; sie sind darum Markdown-Vorlagen mit denselben
+Platzhaltern. Eine Angebotsvorlage für alle Leistungsarten, die Leistungsart ist ein Platzhalter.
+
 ### Preis
 
 Das Modell rechnet den Preis aus den Konditionen (Entscheidung Adrian). In der Freigabe zeigt es

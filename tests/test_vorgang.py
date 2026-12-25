@@ -444,3 +444,32 @@ def test_einstellungen_ohne_frist_nehmen_die_vorgabe(work):
     run(work, "status", name, "angebot-entwurf")
     data = run(work, "status", name, "angebot-versendet", "--datum", "2026-12-01")[1]
     assert data["kopfdaten"]["follow_up_faellig"] == "2026-12-29"
+
+
+@pytest.mark.parametrize("zeile", ["follow_up_tage : 21", "  follow_up_tage:21"])
+def test_frist_aus_den_einstellungen_mit_leerzeichen(work, zeile):
+    einstellungen(work, zeile)
+    name = anlegen(work)
+    run(work, "status", name, "angebot-entwurf")
+    data = run(work, "status", name, "angebot-versendet", "--datum", "2026-12-01")[1]
+    assert data["kopfdaten"]["follow_up_faellig"] == "2026-12-22"
+
+
+def test_frist_aus_einstellungen_mit_windows_zeilenenden(work):
+    einstellungen(work, "follow_up_tage: 21")
+    datei = work / "backoffice/einstellungen/einstellungen.md"
+    datei.write_bytes(datei.read_bytes().replace(b"\n", b"\r\n"))
+    name = anlegen(work)
+    run(work, "status", name, "angebot-entwurf")
+    data = run(work, "status", name, "angebot-versendet", "--datum", "2026-12-01")[1]
+    assert data["kopfdaten"]["follow_up_faellig"] == "2026-12-22"
+
+
+def test_einstellungen_ohne_lesbaren_kopf_werden_gemeldet(work):
+    datei = work / "backoffice/einstellungen/einstellungen.md"
+    datei.parent.mkdir(parents=True)
+    datei.write_text("follow_up_tage: 21\n", encoding="utf-8")
+    name = anlegen(work)
+    run(work, "status", name, "angebot-entwurf")
+    code, data = run(work, "status", name, "angebot-versendet", "--datum", "2026-12-01")
+    assert code == 1 and "head" in data["error"]

@@ -114,10 +114,23 @@ def test_beispiel_kopiert_die_beispielfirma_vollstaendig(work):
 def test_beispiel_ueberschreibt_keine_vorhandenen_einstellungen(eingerichtet, work):
     datei = eingerichtet / "einstellungen.md"
     kopf_setzen(datei, "firma", "Eigene Firma")
+    (eingerichtet / "vorlagen/vertrag.docx").unlink()
     code, data = run(work, "beispiel")
-    assert code == 1
-    assert "exist" in data["error"]
+    assert code == 0, data
+    assert data["dateien"] == ["vorlagen/vertrag.docx"]
+    assert "einstellungen.md" in data["behalten"]
     assert "firma: Eigene Firma" in datei.read_text(encoding="utf-8")
+
+
+def test_beispiel_ergaenzt_einen_ordner_mit_eigener_vorlage(work):
+    """Ein Ordner mit nur der eigenen Vorlage ist noch nicht eingerichtet; die Einrichtung läuft trotzdem an."""
+    eigene = work / "backoffice/einstellungen/vorlagen/angebot.docx"
+    eigene.parent.mkdir(parents=True)
+    shutil.copyfile(BEISPIEL / "vorlagen/vertrag.docx", eigene)
+    assert run(work, "pruefen")[1]["eingerichtet"] is False
+    code, data = run(work, "beispiel")
+    assert code == 0 and data["behalten"] == ["vorlagen/angebot.docx"]
+    assert eigene.read_bytes() == (BEISPIEL / "vorlagen/vertrag.docx").read_bytes()
 
 
 def test_beispielfirma_besteht_die_pruefung_mit_allen_bereichen(eingerichtet, work):
@@ -158,7 +171,7 @@ def test_beispielfirma_ist_erfunden_ohne_telefonnummer():
 
 @pytest.mark.parametrize("name", ["angebot", "vertrag"])
 def test_word_vorlage_fuellt_mit_docxtpl_jeden_platzhalter(name, tmp_path):
-    docxtpl = pytest.importorskip("docxtpl")
+    import docxtpl
     vorlage = docxtpl.DocxTemplate(BEISPIEL / f"vorlagen/{name}.docx")
     vorlage.render(KONTEXT, autoescape=True)  # ohne autoescape verschwindet das & aus „Kranich & Söhne“
     ziel = tmp_path / f"{name}.docx"
@@ -174,7 +187,7 @@ def test_word_vorlage_fuellt_mit_docxtpl_jeden_platzhalter(name, tmp_path):
 
 @pytest.mark.parametrize("name", ["angebot", "vertrag"])
 def test_docxtpl_kennt_genau_die_variablen_aus_der_pruefung(name, eingerichtet, work):
-    docxtpl = pytest.importorskip("docxtpl")
+    import docxtpl
     _, data = run(work, "pruefen")
     wurzeln = {p.split(".")[0] for p in data["vorlagen"][name]["platzhalter"]}
     assert docxtpl.DocxTemplate(BEISPIEL / f"vorlagen/{name}.docx").get_undeclared_template_variables() == wurzeln
@@ -182,7 +195,7 @@ def test_docxtpl_kennt_genau_die_variablen_aus_der_pruefung(name, eingerichtet, 
 
 @pytest.mark.parametrize("name", ["nachfrage", "follow-up"])
 def test_textvorlage_fuellt_mit_jinja(name):
-    jinja2 = pytest.importorskip("jinja2")
+    import jinja2
     text = (BEISPIEL / f"vorlagen/{name}.md").read_text(encoding="utf-8")
     out = jinja2.Template(text, undefined=jinja2.StrictUndefined).render(
         anrede="Guten Tag Frau Mohn", fehlend=["Anzahl der Teilnehmenden", "Ort"], follow_up_nr=2, **KONTEXT)
@@ -191,7 +204,6 @@ def test_textvorlage_fuellt_mit_jinja(name):
 
 
 def test_generator_erzeugt_die_vorlagen_im_repo(tmp_path):
-    pytest.importorskip("docx")
     subprocess.run([sys.executable, str(ROOT / "scripts/beispielfirma_vorlagen.py"), str(tmp_path)], check=True)
     for name in ("angebot.docx", "vertrag.docx"):
         assert er.docx_absaetze(tmp_path / name) == er.docx_absaetze(BEISPIEL / "vorlagen" / name), name
@@ -221,7 +233,28 @@ def test_unbekannter_platzhalter_ist_ein_hinweis_kein_fehler(eingerichtet, work)
     code, data = run(work, "pruefen")
     assert code == 0, data
     assert data["vorlagen"]["angebot"]["unbekannt"] == ["kundenname"]
+    assert data["vorlagen"]["angebot"]["fehlend"] == ["kunde.name"]
     assert any("kundenname" in h for h in data["hinweise"])
+
+
+def test_vertippter_platzhalter_ist_ein_hinweis(eingerichtet, work):
+    docx_ersetzen(eingerichtet / "vorlagen/angebot.docx", "{{ summe.brutto }}", "{{ summe.bruto }}")
+    _, data = run(work, "pruefen")
+    v = data["vorlagen"]["angebot"]
+    assert v["unbekannt"] == ["summe.bruto"] and v["fehlend"] == ["summe.brutto"]
+
+
+@pytest.mark.parametrize("tag,namen", [
+    ("{{ a if b else c }}", ["a", "b", "c"]),
+    ("{{ posten[0].preis }}", ["posten.preis"]),
+    ("{{ x|default(y) }}", ["x", "y"]),
+    ("{{ 'text' ~ kunde.name|upper }}", ["kunde.name"]),
+    ("{% for k, v in d.items() %}{{ k }}{{ v }}{% endfor %}", ["d"]),
+    ("{% for i in range(3) %}{{ i }}{% endfor %}", []),
+    ("{% set n = kunde.name %}{{ n }}", ["kunde.name"]),
+])
+def test_platzhalter_liest_jinja_ausdruecke(tag, namen):
+    assert er.platzhalter("t", [tag]) == (namen, [])
 
 
 def test_fehlende_vorlage_ist_ein_fehler(eingerichtet, work):
@@ -332,3 +365,12 @@ def test_fixture_fuer_den_lauf_gleicht_der_beispielfirma():
     assert namen == sorted(p.relative_to(fixture).as_posix() for p in fixture.rglob("*") if p.is_file())
     for name in namen:
         assert filecmp.cmp(BEISPIEL / name, fixture / name, shallow=False), name
+
+
+def test_einstellungen_mit_windows_zeilenenden_bestehen(eingerichtet, work):
+    for name in ("einstellungen.md", "leistungsarten.md", "vorlagen/nachfrage.md"):
+        datei = eingerichtet / name
+        datei.write_bytes(datei.read_bytes().replace(b"\n", b"\r\n"))
+    code, data = run(work, "pruefen")
+    assert code == 0, data["fehler"]
+    assert data["einstellungen"]["follow_up_tage"] == 28

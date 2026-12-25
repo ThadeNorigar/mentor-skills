@@ -20,7 +20,7 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
 
 The backoffice needs a shell and `uv`. Without a shell, say so in one sentence and end.
 
-## 1. Read the state
+## Read the state
 
 Run `uv run '<skill folder>/scripts/einrichtung.py' pruefen`. Done when it printed its JSON.
 
@@ -30,8 +30,8 @@ Run `uv run '<skill folder>/scripts/einrichtung.py' pruefen`. Done when it print
 ## First run
 
 1. **Example company.** Say in one sentence that you start from an invented example company and replace its
-   details with the owner's. Run `uv run '<skill folder>/scripts/einrichtung.py' beispiel`. Done
-   when it printed `"ok": true`.
+   details with the owner's. Run `uv run '<skill folder>/scripts/einrichtung.py' beispiel`: it adds
+   every example file the folder lacks and keeps the owner's (`behalten`). Done when it printed `"ok": true`.
 2. Go through the **areas** below in order, each with its proposal from the example.
 3. **Check.** Run `pruefen` again. Fix every entry in `fehler` with the owner, then run it again. Done when
    `fehler` is empty.
@@ -70,10 +70,10 @@ the form `{{ kunde.name }}`; a table row repeats with `{%tr for p in posten %}`.
 or brings their own file:
 
 - Before you read the file, call the Skill tool with "privacy" for the handover "read".
-- Copy it into `vorlagen/` under the example's file name, then run `pruefen`. A template the owner built
-  without placeholders gets them with the owner: show the placeholders the example uses
-  (`vorlagen.<name>.platzhalter`) and where they belong. Each entry in `unbekannt` is a placeholder the
-  skills leave empty; name it.
+- Copy it into `vorlagen/` under the example's file name, then run `pruefen`. For this template, `fehlend`
+  lists the example's placeholders it lacks and `unbekannt` the ones the skills leave empty, a typo
+  included. Go through both lists with the owner and show where each placeholder belongs. Done when the
+  owner has settled every entry of both lists: added, corrected or left out on purpose.
 - The contract template is an example, not legal advice: say once that the owner has their own version
   checked.
 

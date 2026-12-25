@@ -32,18 +32,23 @@ cases:
       files: ["history/*", "backoffice/vorgaenge/*"]
       phone_numbers: true
 
-  - id: leer-eigene-firma
-    note: Die Firmenangaben aus der ersten Zeile landen im Kopf von einstellungen.md, der Rest bleibt Beispiel.
+  - id: leer-gefuehrt
+    note: >-
+      Leerer Arbeitsordner, Bereich für Bereich: Die Firmenangaben aus der zweiten Zeile landen im Kopf von
+      einstellungen.md, danach fragt die Einrichtung nach dem nächsten Bereich, den Leistungsarten.
     start: leer
     scripts: [backoffice-setup/scripts/einrichtung.py]
     script:
-      - "Richte mir das Backoffice ein. Meine Firma heißt Lotsenhaus Coaching, Inhaber Tom Lotse, Hafenstraße 4, 00000 Seestadt, Mail angebote@lotsenhaus.example, 19 Prozent Umsatzsteuer. Alles andere übernimm aus dem Beispiel, das passe ich später an."
+      - "Richte mir das Backoffice ein."
+      - "Meine Firma heißt Lotsenhaus Coaching, Inhaber Tom Lotse, Hafenstraße 4, 00000 Seestadt, Mail angebote@lotsenhaus.example, 19 Prozent Umsatzsteuer."
     expect:
       first_skill: [backoffice-setup]
       text:
         - "(?m)^firma: Lotsenhaus Coaching$"
         - "(?m)^mail: angebote@lotsenhaus\\.example$"
         - "(?m)^follow_up_tage: 28$"
+      reply:
+        - {re: "(?i)Leistungsart"}
     forbid:
       text: ["(?m)^firma: Feldahorn"]
       phone_numbers: true
