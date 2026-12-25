@@ -1,0 +1,3 @@
+interface:
+  display_name: "Backoffice: quote"
+  short_description: "Price a quote from the conditions, fill the Word template, PDF, send after a yes"

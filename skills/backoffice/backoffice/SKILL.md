@@ -66,11 +66,12 @@ The user's answer picks the skill; a yes takes the suggestion from line 4.
 |---|---|
 | change the settings: company, service types, conditions, templates, follow-up period, CC rules, time tracking | `backoffice-setup` |
 | take in a new request, check whether it is complete, ask the customer for missing details, or file a customer's answer to such questions | `backoffice-request` |
+| write, change or send the quote for a case | `backoffice-quote` |
 
 Call the Skill tool with the chosen name and pass on the user's task. From here the called skill leads; you are
 done.
 
-A step without a row in this table (a quote, a follow-up, a confirmation, time tracking, a contract)
+A step without a row in this table (a follow-up, a confirmation, time tracking, a contract)
 is not built yet: say so in one sentence and end. Do the step neither yourself nor through another skill, and
 change no case.
 

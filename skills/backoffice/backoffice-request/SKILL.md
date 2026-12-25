@@ -95,8 +95,8 @@ the shell and never in the head, which only the script writes. One section per c
 At most four lines before any mail: the case (folder name, new or existing), the service type, the details
 given, then the missing ones by name.
 
-- **Nothing missing:** say that the request is complete and the next step is the quote. Change no status and
-  write no mail. The quote step is not built yet: say so in one sentence.
+- **Nothing missing:** say that the request is complete and the next step is the quote, which you write when
+  the user asks for it (`backoffice-quote`). Change no status and write no mail.
 - **Details missing:** go to step 6.
 
 ## 6. Request for details
