@@ -263,8 +263,12 @@ def list_(root: Path, a: argparse.Namespace) -> dict:
 
 def due(root: Path, a: argparse.Namespace) -> dict:
     """Sent quotes whose follow-up date has come: a follow-up text, or after the last one, closing."""
-    heute = datum(a.datum).isoformat()
-    gut, fehler = alle(root)
+    return faellige(*alle(root), datum(a.datum).isoformat())
+
+
+def faellige(gut: list[dict], fehler: list[dict], heute: str) -> dict:
+    """`due` on cases already read, so `stand` reads the folder once."""
+    fehler = list(fehler)
     nachfassen, schliessen = [], []
     for v in gut:
         kopf = v["kopfdaten"]
@@ -296,8 +300,8 @@ GRUPPEN = {
 
 def stand(root: Path, a: argparse.Namespace) -> dict:
     """Overview for the entry /backoffice: names and counts, so no number comes from the model."""
-    faellig = due(root, a)
-    gut, _ = alle(root)
+    gut, fehler = alle(root)
+    faellig = faellige(gut, fehler, datum(a.datum).isoformat())
     vorgaenge = {g: [v["vorgang"] for v in gut if v["kopfdaten"]["status"] in s] for g, s in GRUPPEN.items()}
     vorgaenge["follow_up"] = [v["vorgang"] for v in faellig["follow_up"]]
     vorgaenge["schliessen"] = [v["vorgang"] for v in faellig["schliessen"]]

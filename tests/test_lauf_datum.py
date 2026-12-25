@@ -67,6 +67,22 @@ def test_copy_keeps_bytes_and_line_ends(tmp_path):
     assert (tmp_path / "dst/plain.csv").read_bytes() == b"a,b\r\n1,2\r\n"
 
 
+def test_copy_shifts_folder_names_but_not_folders_already_in_the_target(tmp_path):
+    """Vorgänge des Backoffice heißen <datum>-<kunde>-<kurz> (mentor-skills-83b.7): der Ordnername wandert mit,
+    auch verschachtelt; ein Ordner einer anderen Schicht im Ziel bleibt, wie er ist."""
+    src = tmp_path / "src"
+    (src / "v/2026-11-25-amsel/2026-11-30-anhang").mkdir(parents=True)
+    (src / ".bezugstag").write_text("2026-12-02")
+    (src / "v/2026-11-25-amsel/vorgang.md").write_text("angelegt: 2026-11-25\n")
+    (src / "v/2026-11-25-amsel/2026-11-30-anhang/x.txt").write_text("x")
+    dst = tmp_path / "dst"
+    (dst / "v/2026-10-01-fremd").mkdir(parents=True)
+    ld.copy_shifted(src, dst, D(2026, 12, 9))
+    assert (dst / "v/2026-12-02-amsel/vorgang.md").read_text() == "angelegt: 2026-12-02\n"
+    assert (dst / "v/2026-12-02-amsel/2026-12-07-anhang/x.txt").is_file()
+    assert not (dst / "v/2026-11-25-amsel").exists()
+    assert (dst / "v/2026-10-01-fremd").is_dir()
+
 def test_no_dates_no_change():
     for text in ["Version 1.2.3", "00:05:10 Kim", "Betrag 4719", "1.13. ist kein Tag", "Note 2.5"]:
         assert ld.shift_text(text, 30, REF) == text

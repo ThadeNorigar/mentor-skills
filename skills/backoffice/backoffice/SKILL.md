@@ -25,13 +25,14 @@ Run `uv run '<skill folder>/scripts/einrichtung.py' pruefen`. Done when it print
 
 - `eingerichtet: false`: call the Skill tool with "backoffice-setup", with the user's task if they gave one, so
   it can follow once the setup is done. From here `backoffice-setup` leads; you are done.
-- `eingerichtet: true`: go on. Entries in `fehler` go into line 4 of the menu as the suggestion "fix the
-  settings" (`backoffice-setup`).
+- `eingerichtet: true`: go on. If its `fehler` has entries (broken settings), line 4 of the menu suggests
+  fixing the settings (`backoffice-setup`).
 
 ## 2. Read the state
 
 Run `uv run '<skill folder>/scripts/vorgang.py' stand`. Done when it printed its JSON. `zahlen` holds the
-counts, `vorgaenge` the case folders behind each count, `fehler` the cases the script could not read.
+counts, `vorgaenge` the case folders behind each count, and this `fehler` the cases the script could not read
+(not the settings errors from step 1).
 
 ## 3. Menu
 
@@ -40,9 +41,9 @@ At most four lines, numbers from `zahlen` only; a case by its folder name only w
 1. Requests: `anfragen` new or being clarified, `entwuerfe` quote drafts.
 2. Quotes sent: `versendet` waiting for an answer; of them `follow_up` due for a follow-up and `schliessen`
    to close, with their folder names.
-3. Orders: `beauftragt` (time tracking and contract for freelancers); `fehler` unreadable cases, with their
-   folder names, if any.
-4. "My suggestion:" the first that applies: settings with `fehler`; a due follow-up; a case to close; a
+3. Orders: `beauftragt`, the cases whose next steps are time tracking and the contract for freelancers;
+   unreadable cases (`zahlen.fehler`) with their folder names, if any.
+4. "My suggestion:" the first that applies: broken settings (step 1); a due follow-up; a case to close; a
    request; a draft; an order; otherwise check the mail for new requests and answers to sent quotes. Then
    "Or tell me what you want to do."
 

@@ -292,7 +292,7 @@ Die Skills rechnen mit dem heutigen Tag (Lücke seit dem letzten Check-in, 28-Ta
 Umfrage-Abstand). Damit ein Lauf in drei Monaten dasselbe prüft wie heute (h9m.15):
 
 - Ein Ordner mit Datumsangaben trägt `.bezugstag` (`JJJJ-MM-TT`): den Tag, für den seine Daten
-  gedacht sind, bei allen bisherigen der 2026-12-02. Beim Kopieren verschiebt `scripts/lauf.py`
+  gedacht sind, meist der 2026-12-02 (`backoffice-vorgaenge`: 2026-12-25). Beim Kopieren verschiebt `scripts/lauf.py`
   jedes Datum in Datei- und Ordnernamen und Text (`JJJJ-MM-TT`, `T.M.JJJJ`, `T.M.`) um den Abstand vom
   Bezugstag bis heute. Ohne `.bezugstag` bleibt der Ordner, wie er ist (`arbeit`: Buchungsdaten).
   Neue Ordner schreibt man für ihren Bezugstag. „8. Januar“ und `JJJJMMTT` (.ics) wandern mit,

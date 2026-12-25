@@ -526,3 +526,9 @@ def test_stand_meldet_kaputten_vorgang_einmal(work):
     assert code == 0
     assert data["zahlen"]["fehler"] == 1 and [f["vorgang"] for f in data["fehler"]] == [kaputt]
     assert data["vorgaenge"]["follow_up"] == [gut]
+
+
+def test_gruppen_decken_jeden_offenen_status_genau_einmal():
+    status = [s for gruppe in vg.GRUPPEN.values() for s in gruppe]
+    assert len(status) == len(set(status))
+    assert set(status) == set(vg.STATUS) - vg.ENDE
