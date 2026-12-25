@@ -58,6 +58,8 @@ ZIELE = {"claude-code/managed-settings.json": "/etc/claude-code/managed-settings
          "opencode/leitplanken/index.js": "/etc/opencode/leitplanken/index.js",
          "opencode/leitplanken/tui.js": "/etc/opencode/leitplanken/tui.js"}
 GATEWAY_ZIEL = "/app/leitplanken/"
+# Einzelplatz: gateway/ bleibt im Paket; die Compose-Datei im Ordner des Gateways bindet es dort ein (kein Kopieren).
+EINZELPLATZ_GATEWAY_ZIEL = "paket/gateway/ im Ordner des Gateways"
 PROTOKOLL = "~/.local/state/mentor-skills-guardrails/protokoll.jsonl"
 GATEWAY_PROTOKOLL = "/var/log/mentor-skills-guardrails/gateway.jsonl"
 KOPF = "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern."
@@ -573,18 +575,18 @@ def _einzelplatz_text(gateway: str) -> list[str]:
 
 
 def _sandbox_einzelplatz_text(domains: tuple[str, ...]) -> list[str]:
-    netz = ", ".join(f"`{d}`" for d in domains) or "keinem Rechner"
+    netz = (f"Ins Netz dürfen diese Befehle nur zu {', '.join(f'`{d}`' for d in domains)}." if domains else
+            "Diese Befehle kommen gar nicht ins Netz.")
     return ["## Sandbox", "",
-            "- Wirkung: erzwungen für Shell-Befehle von Claude Code, sobald die Sandbox läuft (ohne sie startet Claude "
-            "Code nicht); dass sie wirklich abschottet, ist noch nicht im echten Lauf belegt", "",
-            "Claude Code führt jeden Shell-Befehl abgeschottet aus (`sandbox.enabled`), nie außerhalb "
-            f"(`allowUnsandboxedCommands: false`). Ins Netz dürfen diese Befehle nur zu {netz} "
-            "(`allowManagedDomainsOnly`); Claude Code selbst spricht weiter mit dem Gateway. Linux braucht dafür "
-            "bubblewrap und socat; AppArmor kann bubblewrap sperren.",
+            "- Wirkung: erzwungen (Code sperrt) für Shell-Befehle von Claude Code, sobald die Sandbox läuft; ohne sie "
+            "startet Claude Code nicht. Dass sie wirklich abschottet, ist noch nicht im echten Lauf belegt.", "",
+            "Die Sandbox ist ein abgeschotteter Bereich: Claude Code führt jeden Shell-Befehl dort aus, nie außerhalb. "
+            f"{netz} Claude Code selbst spricht weiter mit dem Gateway. Linux braucht dafür die Programme bubblewrap "
+            "und socat; unter Ubuntu ab 24.04 braucht bubblewrap eine Freigabe (Anleitung im IT-Kit).",
             "",
-            "Die Sandbox gilt nicht für das Lesen und Schreiben von Dateien durch den Agenten, nicht für Hooks und "
-            "MCP-Server, und laut Doku von Claude Code ist sie keine Sicherheitsgrenze. OpenCode hat keine Sandbox; "
-            "Codex arbeitet immer in seiner eigenen (`read-only`, `workspace-write`).", ""]
+            "Die Sandbox gilt nur für Shell-Befehle, nicht für das Lesen und Schreiben von Dateien durch den Agenten "
+            "und nicht für seine Erweiterungen; laut Doku von Claude Code ist sie keine feste Grenze. OpenCode hat keine "
+            "Sandbox; Codex arbeitet immer in seiner eigenen.", ""]
 
 
 def _streng_text(gateway: str, domains: tuple[str, ...]) -> list[str]:

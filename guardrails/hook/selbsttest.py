@@ -330,12 +330,17 @@ class Selbsttest:
             self.melde("gateway", "budget", None, "offen: Gateway ohne Datenbank hält keinen Ausgabe-Deckel ein; den "
                        "Deckel beim Anbieter setzen (Ausgabelimit in dessen Konsole)")
             return
+        if status in (401, 403):
+            self.melde("gateway", "budget", False, f"Schlüssel ungültig oder gesperrt (/key/info antwortet {status})")
+            return
         info = {}
         if status == 200:
             try:
-                info = json.loads(text).get("info") or {}
+                info = json.loads(text).get("info")
             except (ValueError, AttributeError):  # kein JSON oder kein Objekt
                 pass
+        if not isinstance(info, dict):
+            info = {}
         deckel, zeitraum = info.get("max_budget"), info.get("budget_duration")
         ok = isinstance(deckel, (int, float)) and not isinstance(deckel, bool)
         self.melde("gateway", "budget", ok, f"Deckel {deckel:g} je {zeitraum or 'Laufzeit des Schlüssels'}" if ok

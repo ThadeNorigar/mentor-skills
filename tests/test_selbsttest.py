@@ -251,6 +251,10 @@ class GatewayAttrappe(BaseHTTPRequestHandler):
         GatewayAttrappe.schluessel.append(self.headers.get("Authorization"))
         if self.path.startswith("/key/info") and self.budget == "ohne-db":
             self._antwort(500, {"error": {"message": "Database not connected. Connect a database to your proxy"}})
+        elif self.path.startswith("/key/info") and "status" in self.budget:
+            self._antwort(self.budget["status"], {"error": {"message": "Authentication Error"}})
+        elif self.path.startswith("/key/info") and "roh" in self.budget:
+            self._antwort(200, self.budget["roh"])
         elif self.path.startswith("/key/info"):
             self._antwort(200, {"key": "x", "info": {"key_alias": "probe", **self.budget}})
         else:

@@ -517,8 +517,12 @@ def test_selbsttest_prueft_das_echte_gateway_mit_dem_schluessel_der_person(gw, t
                           env={"PATH": "/usr/bin:/bin", "HOME": str(heim)})
     ergebnis = json.loads(lauf.stdout)
     gateway = [p for p in ergebnis["pruefungen"] if p["agent"] == "gateway"]
-    assert {p["pruefung"] for p in gateway} == {"schlüssel", "modelle", "zählen", "verweigert", "gegenprobe"}
+    assert {p["pruefung"] for p in gateway} == {"schlüssel", "erreichbar", "modelle", "budget", "zählen", "verweigert",
+                                                "gegenprobe"}
     assert all(p["ok"] for p in gateway), gateway
+    # Mit Datenbank nennt /key/info ohne Parameter den Deckel des eigenen Schlüssels (Weg voll, q62.23).
+    [deckel] = [p for p in gateway if p["pruefung"] == "budget"]
+    assert "20" in deckel["befund"] and "30d" in deckel["befund"], deckel
     assert gw.alle not in lauf.stdout
     # Beim Anbieter landet nur die Gegenprobe: kein Zählen, keine Verweigerung.
     [gegenprobe] = gw.beim_anbieter()

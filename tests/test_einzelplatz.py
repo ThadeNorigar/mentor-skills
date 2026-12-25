@@ -105,7 +105,15 @@ def test_sandbox_auf_dem_einzelplatz_ohne_eigene_umgebung_und_ohne_den_eigenen_r
     teil = abschnitt((pk / "REGELN.md").read_text(), "Sandbox")
     assert "eigene Umgebung" not in teil and "VM" not in teil
     assert "nicht im echten Lauf" in teil  # ehrlich: die laufende Sandbox ist noch nicht belegt (q62.25)
-    assert "Shell-Befehle" in teil
+    assert "Shell-Befehle" in teil and "git.nordlicht.example" in teil
+    assert "kein Programm" in teil or "Code sperrt" in teil  # „erzwungen“ wird erklärt
+    for fachwort in ("sandbox.enabled", "allowUnsandboxedCommands", "allowManagedDomainsOnly"):
+        assert fachwort not in teil
+
+
+def test_sandbox_ohne_freigegebene_rechner_sagt_es_in_einem_klaren_satz(tmp_path):
+    teil = abschnitt((paket(tmp_path, streng=True) / "REGELN.md").read_text(), "Sandbox")
+    assert "keinem Rechner" not in teil and "gar nicht ins Netz" in teil
 
 
 # --- build_package.py ---------------------------------------------------------------
@@ -121,6 +129,9 @@ def test_bau_einzelplatz_legt_alles_auf_diesen_rechner(tmp_path):
     code, ergebnis = baue(tmp_path, LOKAL)
     assert (code, ergebnis["ok"], ergebnis["single_machine"]) == (0, True, True)
     assert {t["where"] for t in ergebnis["parts"]} == {"this machine"}
+    # Der Teil gateway/ wird nicht kopiert: Die Compose-Datei bindet paket/gateway im Ordner des Gateways ein.
+    [gateway] = [t for t in ergebnis["parts"] if t["part"] == "gateway/"]
+    assert gateway["target"] == compiler.EINZELPLATZ_GATEWAY_ZIEL and not gateway["target"].startswith("/")
     assert json.loads((tmp_path / "paket" / compiler.STAND).read_text())["single_machine"] is True
 
 
@@ -182,6 +193,19 @@ def test_selbsttest_schluessel_ohne_deckel_ist_rot(rechner, gateway_attrappe):
     assert deckel["ok"] is False
 
 
+@pytest.mark.parametrize("antwort", [{"info": "kaputt"}, ["liste"]])
+def test_selbsttest_seltsame_antwort_zum_deckel_ist_rot_statt_absturz(rechner, gateway_attrappe, antwort):
+    GatewayAttrappe.budget = {"roh": antwort}
+    [deckel] = befunde(mit_schluessel(rechner(gateway=gateway_attrappe)).selbsttest("--gateway"), "gateway", "budget")
+    assert deckel["ok"] is False
+
+
+def test_selbsttest_abgewiesener_schluessel_heisst_nicht_ohne_deckel(rechner, gateway_attrappe):
+    GatewayAttrappe.budget = {"status": 401}
+    [deckel] = befunde(mit_schluessel(rechner(gateway=gateway_attrappe)).selbsttest("--gateway"), "gateway", "budget")
+    assert deckel["ok"] is False and "ungültig" in deckel["befund"] and "ohne" not in deckel["befund"]
+
+
 def test_selbsttest_ausgang_auf_dem_einzelplatz_ist_offen_mit_grund(rechner, gateway_attrappe):
     ergebnis = rechner(gateway=gateway_attrappe).selbsttest("--ausgang")
     [ausgang] = befunde(ergebnis, "rechner", "ausgang")
@@ -230,6 +254,7 @@ def test_kit_anleitung_nennt_jede_datei_und_beide_wege():
     for p in KIT.iterdir():
         if p.name != "ANLEITUNG.md":
             assert f"`{p.name}`" in text, p.name
+    assert "Hauptschlüssel" in text and "verwalten" in text  # leicht: der Schlüssel der Person verwaltet das Gateway
     for wort in ("leicht", "voll", LOKAL, "--strict", "selbsttest.py --gateway", STARTEN, "schluessel-anlegen.sh",
                  "Ausgabelimit"):
         assert wort in text, wort

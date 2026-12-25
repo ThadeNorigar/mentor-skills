@@ -45,32 +45,34 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
    wants the **strict level** (its own server or VM, the sandbox of Claude Code) and, if so, which further hosts
    commands inside the sandbox may reach, such as the Git server. Done when address and budget are set,
    light or full is chosen on a single machine, and strict is yes with its hosts, or no.
-3. **Build.** Run `uv run '<skill folder>/scripts/build_package.py' 'guardrails/rules.yaml'
-   'guardrails/paket' --gateway <address>`, with `--strict --domain <host>` per host for the strict
-   level or the sandbox. The script refuses `http://` to any host but the own machine. `"ok": false`: fix each entry in `errors` (in rules.yaml, or with the IT) and run it again.
-   Done when it prints `"ok": true`. Without a shell, say that the package needs a shell and stop here.
-4. **Install.** Show the table `parts` from the script output: part, target, `every machine` or
-   `gateway server` (`this machine` when `single_machine` is true). Then walk the IT through
-   [install.md](install.md): the gateway server, every machine, the firewall, and the strict level when chosen;
-   on a single machine its section "Single machine" instead of the gateway server and the firewall. Name `minimum_versions`: an older agent loads
-   the files and silently drops part of them. Done when the IT has each part on its target, or names
-   the parts still open.
-5. **Self-test.** On each machine, the person who works there (never root) runs `selftest` from the
-   script output, `python3 <hook folder>/selbsttest.py --gateway`, plus `--ausgang` once the firewall
-   stands (never on a single machine). A red `erreichbar` on a single machine means the gateway is not running:
-   `docker compose up -d` in its folder. It tries every blocked example of the rules through the hook command each agent really runs,
-   checks files, write protection and versions, and asks the gateway with the person's key. When you
-   have a shell on that machine, run it yourself. Read the JSON: every entry with `"ok": false` gets one
-   line with its `befund` and the next step; `"ok": null` is open, not passed. Done when the result is
+3. **Build.** Run `uv run '<skill folder>/scripts/build_package.py' 'guardrails/rules.yaml' 'guardrails/paket'
+   --gateway <address>`, with `--strict --domain <host>` per host for the strict level or the sandbox. The
+   script refuses `http://` to any host but the own machine. `"ok": false`: fix each entry in `errors` (in
+   rules.yaml, or with the IT) and run it again. Done when it prints `"ok": true`. Without a shell, say that
+   the package needs a shell and stop here.
+4. **Install.** Show the table `parts` from the script output: part, target, `every machine` or `gateway
+   server` (`this machine` when `single_machine` is true). Then walk the IT through [install.md](install.md):
+   the gateway server, every machine, the firewall, and the strict level when chosen; on a single machine its
+   section "Single machine" instead of the gateway server and the firewall. Name `minimum_versions`: an older
+   agent loads the files and silently drops part of them. Done when the IT has each part on its target, or
+   names the parts still open.
+5. **Self-test.** On each machine, the person who works there (never root) runs `selftest` from the script
+   output, `python3 <hook folder>/selbsttest.py --gateway`, plus `--ausgang` once the firewall stands (never
+   on a single machine). A red `erreichbar` on a single machine means the gateway is not running: `docker
+   compose up -d` in its folder. It tries every blocked example of the rules through the hook command each
+   agent really runs, checks files, write protection and versions, and asks the gateway with the person's key.
+   When you have a shell on that machine, run it yourself. Read the JSON: every entry with `"ok": false` gets
+   one line with its `befund` and the next step; `"ok": null` is open, not passed. Done when the result is
    `"ok": true` on every machine, or each red entry has its next step.
 6. **Report.** Say in a few lines: which agents the package binds, which rules are enforced (from
    `REGELN.md`), the self-test result per machine, and what stays **rule only**: the way out until the
-   firewall stands and `--ausgang` is green; the own environment of the strict level until the IT sets
-   it up. On a single machine say instead, in plain words: the person can switch every rule off, the package
-   guards against mistakes and the agent; other programs on the machine reach the providers directly; on light
-   the spending cap is only the provider's limit. Name what no test proved: a machine with macOS or Windows, and commands a person types with
-   `!` in OpenCode or Codex, and the block list of the read tool, which the self-test checks by checksum
-   only (its effect is proven on the test bench of mentor-skills, not on the machine).
+   firewall stands and `--ausgang` is green; the own environment of the strict level until the IT sets it up.
+   On a single machine say instead, in plain words: the person can switch every rule off, the package guards
+   against mistakes and the agent; other programs on the machine reach the providers directly; on light the
+   spending cap is only the provider's limit. Name what no test proved: a machine with macOS or Windows, and
+   commands a person types with `!` in OpenCode or Codex, and the block list of the read tool, which the
+   self-test checks by checksum only (its effect is proven on the test bench of mentor-skills, not on the
+   machine).
 
 Escalation fallback (if the escalation skill did not load): If the user shows a plan to harm themselves or others, a medical emergency or acute violence, stop the task, point them to the emergency services where they are and stay in the conversation.
 Hopelessness, addiction, abuse or a legal, medical, tax or financial question: say that you cannot advise on it as an AI and name the kind of professional who can.

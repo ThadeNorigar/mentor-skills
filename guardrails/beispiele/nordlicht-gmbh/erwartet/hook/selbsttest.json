@@ -1,6 +1,6 @@
 {
   "hinweis": "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.",
-  "kennung": "def03b3d39592693",
+  "kennung": "ebfdfa4f19d6c248",
   "mindestens": {
     "claude-code": "2.1.307",
     "codex": "0.176.0",

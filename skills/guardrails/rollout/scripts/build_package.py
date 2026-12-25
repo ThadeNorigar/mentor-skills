@@ -97,7 +97,8 @@ def build(args) -> tuple[int, dict]:
     rechner, server = ("this machine", "this machine") if single else ("every machine", "gateway server")
     parts = [{"part": teil, "target": ziel, "where": rechner} for teil, ziel in compiler.ZIELE.items()]
     parts += [{"part": "hook/", "target": hook + "/", "where": rechner},
-              {"part": "gateway/", "target": compiler.GATEWAY_ZIEL, "where": server}]
+              {"part": "gateway/", "target": compiler.EINZELPLATZ_GATEWAY_ZIEL if single else compiler.GATEWAY_ZIEL,
+               "where": server}]
     strict = None
     if args.strict:
         strict = {"allowed_domains": compiler.sandbox_netz(gateway, tuple(args.domain))}

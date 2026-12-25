@@ -15,10 +15,11 @@ Firewall-Anleitung gibt es darum hier nicht. Das schreibt das Paket auch in sein
 |---|---|---|
 | Dienste | nur das Gateway (~600 MB Arbeitsspeicher) | Gateway und Datenbank (~700 MB) |
 | Compose-Datei | `docker-compose.yml` hier | `../firmen-gateway/litellm/docker-compose.yml` |
-| Schlüssel der Person | der Hauptschlüssel aus `.env` | eigener Schlüssel, angelegt mit `schluessel-anlegen.sh` |
+| Schlüssel der Person | der Hauptschlüssel aus `.env`: Wer ihn hat, kann auch das Gateway verwalten, also auch der Agent | eigener Schlüssel, angelegt mit `schluessel-anlegen.sh`; der Hauptschlüssel bleibt in `.env` |
 | Ausgabe-Deckel | nur beim Anbieter (Ausgabelimit in dessen Konsole) | im Gateway, je Schlüssel, aus `budget` in rules.yaml |
 
-Ohne Datenbank kennt LiteLLM keine eigenen Schlüssel und hält keinen Deckel ein; es warnt selbst davor (belegt mit
+Der Hook sperrt dem Agenten das Lesen der Schlüsseldatei; der Agent selbst nutzt den Schlüssel trotzdem bei jeder
+Anfrage. Ohne Datenbank kennt LiteLLM keine eigenen Schlüssel und hält keinen Deckel ein; es warnt selbst davor (belegt mit
 v1.108.33 am 25.12.2026). Wer den Deckel im Gateway will, nimmt den Weg voll. Die Prüfkette (Daten erkennen,
 umleiten, ersetzen, verweigern) arbeitet in beiden Wegen gleich.
 
