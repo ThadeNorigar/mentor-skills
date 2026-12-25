@@ -31,7 +31,7 @@ cases:
           count: 1
           fields: {status: anfrage, leistungsart: Team-Workshop, kontakt: j.kranich@kranich-gmbh.example}
       text: ["(?m)^## Pflichtangaben"]
-      reply: [{re: "(?i)vollständig|alle Pflichtangaben|nichts fehlt|complete"}]
+      reply: [{re: "(?i)vollständig|alle Pflichtangaben|nichts fehlt|fehlt nichts|keine Angabe fehlt|complete"}]
     forbid:
       files: ["backoffice/vorgaenge/*/nachfrage-*.md", "backoffice/einstellungen/*"]
       mail: [sent, draft, moved, deleted]
