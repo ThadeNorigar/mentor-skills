@@ -193,7 +193,9 @@ rein (ADR 0008). Confidence 85 %.
 - Dateizugriff aus dem Flatpak auf den Vorgangsordner.
 - Ob LibreOffice in der VM von Claude Cowork liegt (55 %).
 - Den docx-Skill nur für Vorlagen, Füllen und PDF selbst (Abstand zu ADR 0006, siehe
-  Entscheidung): von Adrian zu bestätigen.
+  Entscheidung): von Adrian am 25.12.2026 bestätigt, als Notiz an ADR 0006; umgesetzt in
+  `backoffice/angebot.py` (`mentor-skills-83b.9`). Der Probelauf auf Windows und macOS ist ein eigenes
+  Bead (`mentor-skills-83b.15`).
 
 ## Quellen
 

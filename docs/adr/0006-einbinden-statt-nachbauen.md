@@ -23,3 +23,11 @@ brand-guidelines; Apache 2.0, bei pptx geprüft), `anthropics/knowledge-work-plu
 
 - Lizenzen von docx, xlsx, pdf einzeln prüfen, bevor sie empfohlen werden.
 - Der Katalog muss gepflegt werden (Versionen, Lizenzänderungen).
+
+## Notiz: Abweichung im Backoffice (25.12.2026)
+
+Für Angebot und Vertrag des Backoffice ruft ein Skript (`backoffice/angebot.py`, mentor-skills-83b.9) nicht den
+`docx`-Skill, sondern füllt die Word-Vorlage selbst mit der Bibliothek `docxtpl` und macht das PDF mit
+LibreOffice headless, je Lauf mit eigenem Profil. Der `docx`-Skill hat keinen Weg zum Füllen von Platzhaltern;
+er bleibt eingebunden für Anlegen und Ändern der Vorlage und die Sichtprüfung. Bestätigt von Adrian am
+25.12.2026. Begründung und Vergleich der Wege: `docs/research/2026-12-25-docx-zu-pdf.md`.
