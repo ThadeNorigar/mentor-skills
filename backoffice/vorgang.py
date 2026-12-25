@@ -22,7 +22,8 @@ head; the model writes the body. Commands:
 - `due [--datum]`: sent quotes whose date has come: `follow_up` (with its number) or, one period
   after the last follow-up, `schliessen` (suggest closing). Broken cases land in `fehler`.
 
-`--frist-tage` (default 28) sets the follow-up period; dates are ISO (YYYY-MM-DD), default today.
+`--frist-tage` sets the follow-up period; without it, `follow_up_tage` from the settings
+(`backoffice/einstellungen/einstellungen.md`, written by einrichtung.py), else 28; dates are ISO (YYYY-MM-DD), default today.
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ from pathlib import Path
 ORDNER = Path("backoffice/vorgaenge")
 DATEI = "vorgang.md"
 FRIST_TAGE = 28
+EINSTELLUNGEN = Path("backoffice/einstellungen/einstellungen.md")
 MAX_FOLLOW_UPS = 2
 
 STATUS = ("anfrage", "klaerung", "angebot-entwurf", "angebot-versendet", "beauftragt",
@@ -169,10 +171,32 @@ def faellig_ab(start: dt.date, frist: int) -> str:
     return (start + dt.timedelta(days=frist)).isoformat()
 
 
-def frist(a: argparse.Namespace) -> int:
-    if a.frist_tage < 1:
-        raise Fail(f"frist-tage must be at least 1, got {a.frist_tage}")
-    return a.frist_tage
+def frist(root: Path, a: argparse.Namespace) -> int:
+    if a.frist_tage is not None:
+        if a.frist_tage < 1:
+            raise Fail(f"frist-tage must be at least 1, got {a.frist_tage}")
+        return a.frist_tage
+    return frist_aus_einstellungen(root)
+
+
+def frist_aus_einstellungen(root: Path) -> int:
+    """`follow_up_tage` from the head of the settings; no settings or no such line: `FRIST_TAGE`.
+
+    Only this one line is read here; the whole file is checked by einrichtung.py (`pruefen`)."""
+    path = root / EINSTELLUNGEN
+    if not path.is_file():
+        return FRIST_TAGE
+    text = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+    match = re.match(r"---\n(.*?)\n---", text, re.S)
+    if not match:
+        raise Fail(f"{EINSTELLUNGEN}: head missing or broken")
+    zeile = re.search(r"(?m)^[ \t]*follow_up_tage[ \t]*:(.*)$", match.group(1))
+    if not zeile:
+        return FRIST_TAGE
+    wert = zeile.group(1).strip()
+    if not wert.isdigit() or int(wert) < 1:
+        raise Fail(f"{EINSTELLUNGEN}: follow_up_tage must be a whole number of days, at least 1, not '{wert}'")
+    return int(wert)
 
 
 def follow_ups(kopf: dict[str, str]) -> list[str]:
@@ -191,7 +215,7 @@ def status(root: Path, a: argparse.Namespace) -> dict:
     kopf["status"] = neu
     if neu == "angebot-versendet":
         tag = datum(a.datum)
-        kopf.update(versendet=tag.isoformat(), follow_ups="", follow_up_faellig=faellig_ab(tag, frist(a)))
+        kopf.update(versendet=tag.isoformat(), follow_ups="", follow_up_faellig=faellig_ab(tag, frist(root, a)))
     elif alt == "angebot-versendet":
         kopf["follow_up_faellig"] = ""
     schreiben(path, kopf, body)
@@ -211,7 +235,7 @@ def follow_up(root: Path, a: argparse.Namespace) -> dict:
     if tag.isoformat() < letzter:
         raise Fail(f"follow-up date {tag.isoformat()} is before the last contact {letzter}")
     kopf["follow_ups"] = ", ".join([*bisher, tag.isoformat()])
-    kopf["follow_up_faellig"] = faellig_ab(tag, frist(a))
+    kopf["follow_up_faellig"] = faellig_ab(tag, frist(root, a))
     schreiben(path, kopf, body)
     return {"vorgang": path.name, "kopfdaten": kopf}
 
@@ -290,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("due")
     p.add_argument("--datum")
     for p in (sub.choices["status"], sub.choices["follow-up"]):
-        p.add_argument("--frist-tage", type=int, default=FRIST_TAGE, dest="frist_tage")
+        p.add_argument("--frist-tage", type=int, default=None, dest="frist_tage")
     try:
         a = parser.parse_args(argv)
         root = Path(a.root).resolve()

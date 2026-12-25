@@ -44,7 +44,7 @@ def test_jeder_skill_genau_einmal():
 
 def test_bereich_wie_ordner():
     folders = skill_folders()
-    area = {"base": "basis", "assistant": "assistent", "coach": "coach", "guardrails": "leitplanken"}
+    area = {"base": "basis", "assistant": "assistent", "coach": "coach", "guardrails": "leitplanken", "backoffice": "backoffice"}
     for s in karte()["skills"]:
         assert s["bereich"] == area[folders[s["id"]].parent.name], s["id"]
 

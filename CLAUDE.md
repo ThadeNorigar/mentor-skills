@@ -47,6 +47,12 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   Follow-ups, Frist) schreibt nur `backoffice/vorgang.py` (83b.5, nur Standardbibliothek, Ausgabe JSON);
   ein Skill verlinkt es wie die Leitplanken (`scripts/vorgang.py -> ../../../../backoffice/vorgang.py`).
   Erlaubte Statuswechsel nur in `vorgang.ERLAUBT` (Entscheidung Adrian 25.12.2026), Test `tests/test_vorgang.py`.
+  Einstellungen (`backoffice/einstellungen/` im Arbeitsordner) prüft und kopiert nur `backoffice/einrichtung.py`
+  (83b.6, `beispiel`, `pruefen`); Skill `backoffice-setup` verlinkt Skript und Beispielfirma einzeln
+  (`scripts/einrichtung.py`, `scripts/beispielfirma`), damit sie auch in der Kopie des Laufs nebeneinander liegen. `vorgang.py` nimmt
+  `follow_up_tage` von dort. Die Word-Vorlagen der Beispielfirma baut `scripts/beispielfirma_vorlagen.py`
+  (python-docx), Platzhalter in docxtpl-Syntax; nach einer Änderung neu bauen und committen. Füllen nur mit
+  `render(..., autoescape=True)`, sonst verschwindet ein `&` im Kundennamen.
 - Matrix Modellweg × Datenart × Paket (q62.4): `skills/base/ai-access/matrix.md`, einzige Quelle der
   Untergrenzen und des Modellwegs je Paket; `advice.md` und die Leitplanken-Skills verweisen nur
   darauf. Neues Paket in `plans.md`: Zeile in der Tabelle Plans (`tests/test_matrix.py`).
