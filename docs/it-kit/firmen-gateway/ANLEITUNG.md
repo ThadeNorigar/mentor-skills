@@ -2,7 +2,8 @@
 
 Für die IT-Abteilung einer Firma, die ihren Leuten KI-Agenten (Claude Code, OpenCode, Codex) über ein
 eigenes Gateway gibt. Das Kit ist ein Startpunkt, kein fertiges Produkt: Jede Datei vor dem Einsatz
-lesen, Adressen anpassen, im eigenen Haus testen.
+lesen, Adressen anpassen, im eigenen Haus testen. Für eine Person allein, ohne Server der Firma, läuft dasselbe
+Gateway auf dem eigenen Rechner: `../einzelplatz/ANLEITUNG.md`.
 
 Das Muster hat vier Teile:
 
@@ -40,7 +41,8 @@ Hand im Arbeitsordner der Führungskraft:
 uv run skills/guardrails/rollout/scripts/build_package.py guardrails/rules.yaml guardrails/paket --gateway https://ki-gateway.firma.example
 ```
 
-Ohne `--gateway` baut das Skript kein Paket, ebenso nicht bei einem Entwurf (eine Schutzklasse ohne
+Die Adresse beginnt mit `https://`; `http://` nimmt der Bau nur für ein Gateway auf demselben Rechner an
+(Einzelplatz), sonst ginge der Schlüssel unverschlüsselt durchs Netz. Ohne `--gateway` baut das Skript kein Paket, ebenso nicht bei einem Entwurf (eine Schutzklasse ohne
 Modell) oder ohne Budget: Ein solches Paket ließe die Klassen ungeschützt. Aus dem Ordner `paket`
 gehört jeder Teil an seinen Ort:
 

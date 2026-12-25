@@ -393,15 +393,16 @@ def selbsttest(pk: Path, aus: Path) -> dict:
 
 def test_selbsttest_im_echten_container_gruen_und_live_gesperrt(paket, tmp_path):
     ergebnis = selbsttest(paket, tmp_path / "aus")
-    assert ergebnis["ok"], [p for p in ergebnis["pruefungen"] if p["ok"] is not True]
+    # Die Attrappe liegt auf 127.0.0.1: für den Compiler ein Einzelplatz (q62.23). Dort bleibt --ausgang offen, weil
+    # das Gateway selbst zu den Anbietern muss; alles andere muss grün sein.
+    offen = [p for p in ergebnis["pruefungen"] if p["ok"] is not True]
+    assert [(p["pruefung"], p["ok"], "Einzelplatz" in p["befund"]) for p in offen] == [("ausgang", None, True)], offen
     for agent in ("claude-code", "codex", "opencode"):
         art = {p["pruefung"] for p in ergebnis["pruefungen"] if p["agent"] == agent and p["ok"] is True}
         assert {"datei", "schreibschutz", "version", "hook sperrt", "hook lässt durch", "live"} <= art, agent
         live = {p["regel"] for p in ergebnis["pruefungen"] if p["agent"] == agent and p["pruefung"] == "live"}
         assert live == LIVE, agent
     assert any(p["pruefung"] == "sandkasten" and p["ok"] for p in ergebnis["pruefungen"])
-    ausgang = [p for p in ergebnis["pruefungen"] if p["pruefung"] == "ausgang"]
-    assert ausgang and all(p["ok"] for p in ausgang)  # Container ohne Netz: kein Anbieter erreichbar
 
 
 def test_selbsttest_im_echten_container_findet_den_hook_ohne_python(tmp_path_factory, tmp_path):

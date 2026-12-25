@@ -17,9 +17,12 @@ that are not an earlier package. An earlier package in the target folder is repl
 `stand.json` in the package records the checksum of rules.yaml and the build options, so /guardrails can tell a
 stale package.
 
-Success, exit 0: `{"ok": true, "package", "gateway", "parts": [{part, target, where}], "minimum_versions",
-"selftest", "budget", "models", "strict"}`. `where` is `every machine` or `gateway server`; `selftest` is the
-command each person runs on their machine after the install. Compiler errors are in German, as the rule set
+A gateway on the person's own machine (`http://127.0.0.1:4000`, single machine) is told by its address; `http://`
+to any other host is refused, since the personal key would cross the network unencrypted.
+
+Success, exit 0: `{"ok": true, "package", "gateway", "single_machine", "parts": [{part, target, where}],
+"minimum_versions", "selftest", "budget", "models", "strict"}`. `where` is `every machine` or `gateway server`, on a
+single machine `this machine`; `selftest` is the command each person runs on their machine after the install. Compiler errors are in German, as the rule set
 writes them.
 """
 
@@ -31,7 +34,6 @@ import json
 import shutil
 import sys
 from pathlib import Path
-from urllib.parse import urlparse
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -66,6 +68,11 @@ def build(args) -> tuple[int, dict]:
     if not args.gateway:
         return 1, {"ok": False, "errors": ["--gateway fehlt: Ohne Gateway-Adresse dürfen die Agenten jeden "
                                            "Anbieter nutzen"]}
+    try:
+        gateway = compiler.gateway_adresse(args.gateway)
+    except regelwerk.RegelwerkFehler as fehler:
+        return 1, {"ok": False, "errors": fehler.fehler}
+    single = compiler.ist_lokal(gateway)
     daten, errors = check(args.rules)
     target = args.target
     if target.exists() and any(target.iterdir()) and not _earlier_package(target):
@@ -82,18 +89,20 @@ def build(args) -> tuple[int, dict]:
         return 1, {"ok": False, "errors": fehler.fehler}
     (staging / compiler.STAND).write_text(json.dumps({
         "hinweis": compiler.KOPF, "rules_sha256": hashlib.sha256(args.rules.read_bytes()).hexdigest(),
-        "gateway": compiler.gateway_adresse(args.gateway), "strict": args.strict, "domains": args.domain,
+        "gateway": gateway, "single_machine": single, "strict": args.strict, "domains": args.domain,
         "installpath": args.installpath}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     shutil.rmtree(target, ignore_errors=True)
     staging.rename(target)
     hook = args.installpath.rstrip("/")
-    parts = [{"part": teil, "target": ziel, "where": "every machine"} for teil, ziel in compiler.ZIELE.items()]
-    parts += [{"part": "hook/", "target": hook + "/", "where": "every machine"},
-              {"part": "gateway/", "target": compiler.GATEWAY_ZIEL, "where": "gateway server"}]
+    rechner, server = ("this machine", "this machine") if single else ("every machine", "gateway server")
+    parts = [{"part": teil, "target": ziel, "where": rechner} for teil, ziel in compiler.ZIELE.items()]
+    parts += [{"part": "hook/", "target": hook + "/", "where": rechner},
+              {"part": "gateway/", "target": compiler.EINZELPLATZ_GATEWAY_ZIEL if single else compiler.GATEWAY_ZIEL,
+               "where": server}]
     strict = None
     if args.strict:
-        strict = {"allowed_domains": [urlparse(args.gateway).hostname, *args.domain]}
-    return 0, {"ok": True, "package": str(target), "gateway": compiler.gateway_adresse(args.gateway),
+        strict = {"allowed_domains": compiler.sandbox_netz(gateway, tuple(args.domain))}
+    return 0, {"ok": True, "package": str(target), "gateway": gateway, "single_machine": single,
                "parts": parts, "rules_text": str(target / "REGELN.md"),
                "minimum_versions": compiler.MINDESTENS,
                "selftest": f"python3 {hook}/selbsttest.py --gateway", "budget": daten["budget"],

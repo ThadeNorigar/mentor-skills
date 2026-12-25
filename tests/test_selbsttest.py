@@ -236,6 +236,8 @@ class GatewayAttrappe(BaseHTTPRequestHandler):
     zaehlquelle: str | None = "local_estimate"
     alles_verweigert = False
     schluessel: list[str] = []
+    # /key/info: Deckel des Schlüssels; "ohne-db" antwortet wie LiteLLM ohne Datenbank (v1.108.33, Probelauf q62.23).
+    budget: dict | str = {"max_budget": 20.0, "budget_duration": "30d"}
 
     def _antwort(self, status: int, daten: dict) -> None:
         roh = json.dumps(daten).encode()
@@ -247,7 +249,16 @@ class GatewayAttrappe(BaseHTTPRequestHandler):
 
     def do_GET(self):  # noqa: N802
         GatewayAttrappe.schluessel.append(self.headers.get("Authorization"))
-        self._antwort(200, {"data": [{"id": m} for m in self.modelle]})
+        if self.path.startswith("/key/info") and self.budget == "ohne-db":
+            self._antwort(500, {"error": {"message": "Database not connected. Connect a database to your proxy"}})
+        elif self.path.startswith("/key/info") and "status" in self.budget:
+            self._antwort(self.budget["status"], {"error": {"message": "Authentication Error"}})
+        elif self.path.startswith("/key/info") and "roh" in self.budget:
+            self._antwort(200, self.budget["roh"])
+        elif self.path.startswith("/key/info"):
+            self._antwort(200, {"key": "x", "info": {"key_alias": "probe", **self.budget}})
+        else:
+            self._antwort(200, {"data": [{"id": m} for m in self.modelle]})
 
     def do_POST(self):  # noqa: N802
         text = self.rfile.read(int(self.headers["Content-Length"])).decode()
@@ -273,6 +284,7 @@ def gateway_attrappe():
     server.shutdown()
     GatewayAttrappe.modelle, GatewayAttrappe.verweigert = ["claude-eu", "mistral-large", "ionos-llama"], True
     GatewayAttrappe.zaehlquelle, GatewayAttrappe.alles_verweigert = "local_estimate", False
+    GatewayAttrappe.budget = {"max_budget": 20.0, "budget_duration": "30d"}
 
 
 def mit_schluessel(r: Rechner) -> Rechner:
@@ -383,5 +395,5 @@ def test_gateway_400_ohne_die_regel_ist_nicht_gruen(rechner, gateway_attrappe, m
 
 
 def test_ausgang_ohne_erreichbares_gateway_ist_offen(rechner):
-    [offen] = befunde(rechner(gateway="http://127.0.0.1:9").selbsttest("--ausgang"), "rechner", "ausgang")
+    [offen] = befunde(rechner(gateway="https://ki-gateway.invalid").selbsttest("--ausgang"), "rechner", "ausgang")
     assert offen["ok"] is None and "Gateway" in offen["befund"]

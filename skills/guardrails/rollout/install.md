@@ -23,6 +23,24 @@ read it there.
 
 Check once on the server: a key with a budget above the cap is refused.
 
+## Single machine
+
+One person without a server: the same gateway runs in Docker on their own machine at `http://127.0.0.1:4000`, and
+they are their own IT. The IT kit of mentor-skills has the guide and files in `docs/it-kit/einzelplatz/`:
+
+- **light**: its compose file (gateway only, no database). `./einrichten.sh leicht` writes a master key to `.env`
+  and the same key to `~/.config/ki-gateway/schluessel`; no key appears on screen. Without a database LiteLLM
+  keeps no spending cap, so the person sets a spending limit in each provider's console.
+- **full**: the company compose file with its database and `./einrichten.sh voll` (master key and database
+  password); after `docker compose up -d` the person creates their own key with a cap using
+  `schluessel-anlegen.sh`, as on a gateway server.
+
+Each access the models name as `os.environ/<NAME>` goes into `.env`, typed in by the person, never into a chat.
+Start with `docker compose up -d` in the gateway folder; it comes back after every reboot. Then install the parts
+as below, with `sudo`. When the gateway is not running, no model answers, and every agent shows at start that the
+gateway on this machine is not running. Skip the firewall: the machine itself must reach the providers, so other
+programs reach them too, and the package says so in `REGELN.md`.
+
 ## Every machine
 
 As root, each part to its target, readable for the person, writable for nobody else:

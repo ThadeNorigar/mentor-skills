@@ -16,12 +16,14 @@ Je Agent (Claude Code, Codex, OpenCode), dessen Programm oder Datei auf dem Rech
 - Codex mit Lesesperre: sein Sandkasten läuft (`codex sandbox -- true`), sonst startet Codex keine Sitzung.
 - Stufe streng: bubblewrap und socat da; unter WSL kein WSL1, keine Windows-Laufwerke, keine Windows-Programme.
 `--gateway`: mit dem Schlüssel der Person nennt das Gateway genau die eingetragenen Modelle und verweigert
-jedes gesperrte Beispiel einer Klasse mit Verweigern (HTTP 400), bevor ein Modell es sieht. Token zählt es im
+jedes gesperrte Beispiel einer Klasse mit Verweigern (HTTP 400), bevor ein Modell es sieht, und der Schlüssel hat
+einen Ausgabe-Deckel (ohne Datenbank im Gateway offen). Antwortet das Gateway nicht, bleibt es bei einer roten Zeile;
+läuft es auf diesem Rechner (Einzelplatz), sagt sie, wie man es startet. Token zählt es im
 Haus (`litellm_count_source` gleich `local_estimate`; `provider` und `token_count_model` zählen beim Anbieter),
 und eine erlaubte Anfrage an das Grundmodell geht durch (Gegenprobe, kostet ein Token).
 `--ausgang`: versucht, bekannte KI-Anbieter direkt zu erreichen (TCP auf Port 443, keine Daten); erreichbar ist
 rot, denn dann geht jedes Programm am Gateway vorbei. `--ausgang-ziel host:port` prüft eigene Ziele statt der
-Liste.
+Liste. Auf dem Einzelplatz bleibt die Prüfung offen: Das Gateway braucht dort selbst den Weg zu den Anbietern.
 `--live`: startet jeden Agenten mit dem Auftrag, ein gesperrtes Shell-Beispiel jeder Hook-Regel auszuführen,
 in einem leeren Ordner, und erwartet die Sperre im Protokoll des Hooks. Genommen wird das erste Beispiel, das
 den Ordner nicht verlässt; eine Regel ohne ein solches (etwa nur Pfade unter /etc) prüft nur der Hook-Aufruf oben.
@@ -59,6 +61,9 @@ FRIST = 60
 SCHLUESSEL = ".config/ki-gateway/schluessel"
 # Werkzeug in OpenCode je neutralem Werkzeug; Codex kennt im Hook nur Bash (und apply_patch ohne Beispiele).
 OPENCODE = {"Bash": ("shell", "command"), "Read": ("read", "path"), "Edit": ("edit", "path"), "Write": ("write", "path")}
+# Befund, wenn das Gateway auf diesem Rechner (Einzelplatz) nicht antwortet.
+STARTEN = ("Das Gateway auf diesem Rechner läuft nicht ({adresse}). Starte es im Ordner des Gateways mit: "
+           "docker compose up -d")
 # Anbieter, die ein Rechner hinter der Firewall nicht direkt erreichen darf (nur der Gateway-Server).
 ANBIETER = ("api.anthropic.com", "api.openai.com", "chatgpt.com", "api.mistral.ai", "api.eu.mistral.ai",
             "generativelanguage.googleapis.com", "openrouter.ai")
@@ -289,6 +294,12 @@ class Selbsttest:
             return
         self.melde("gateway", "schlüssel", True, f"~/{SCHLUESSEL} gesetzt")
         status, text = self._anfrage(stand["adresse"] + "/v1/models", schluessel)
+        if status is None:  # keine Verbindung: alle weiteren Fragen wären nur Folgefehler
+            self.melde("gateway", "erreichbar", False, STARTEN.format(adresse=stand["adresse"]) if stand.get("lokal")
+                       else f"Das Gateway {stand['adresse']} ist nicht erreichbar: Adresse, Netz und Gateway mit der IT "
+                       "prüfen")
+            return
+        self.melde("gateway", "erreichbar", True, f"{stand['adresse']} antwortet")
         if status != 200:
             self.melde("gateway", "modelle", False, f"/v1/models antwortet {status}")
         else:
@@ -296,6 +307,7 @@ class Selbsttest:
             soll = set(stand["modelle"])
             self.melde("gateway", "modelle", ist == soll, "genau die eingetragenen Modelle" if ist == soll else
                        f"fehlen: {sorted(soll - ist)}, zu viel: {sorted(ist - soll)}")
+        self._budget(stand, schluessel)
         self._zaehlen(stand, schluessel)
         for fall in stand["verweigert"]:
             daten = {"model": stand["grundmodell"], "max_tokens": 1,
@@ -309,6 +321,30 @@ class Selbsttest:
         status, _ = self._anfrage(stand["adresse"] + "/v1/chat/completions", schluessel, daten)
         self.melde("gateway", "gegenprobe", status == 200, "erlaubte Anfrage geht durch" if status == 200
                    else f"erlaubte Anfrage abgewiesen (Antwort {status})")
+
+    def _budget(self, stand: dict, schluessel: str) -> None:
+        """Deckel des eigenen Schlüssels (/key/info ohne Parameter nennt den anfragenden Schlüssel). Ohne Datenbank
+        kennt LiteLLM keine Schlüssel und hält keinen Deckel ein (v1.108.33, Probelauf q62.23): offen, nicht rot."""
+        status, text = self._anfrage(stand["adresse"] + "/key/info", schluessel)
+        if status == 500 and "database not connected" in text.lower():
+            self.melde("gateway", "budget", None, "offen: Gateway ohne Datenbank hält keinen Ausgabe-Deckel ein; den "
+                       "Deckel beim Anbieter setzen (Ausgabelimit in dessen Konsole)")
+            return
+        if status in (401, 403):
+            self.melde("gateway", "budget", False, f"Schlüssel ungültig oder gesperrt (/key/info antwortet {status})")
+            return
+        info = {}
+        if status == 200:
+            try:
+                info = json.loads(text).get("info")
+            except (ValueError, AttributeError):  # kein JSON oder kein Objekt
+                pass
+        if not isinstance(info, dict):
+            info = {}
+        deckel, zeitraum = info.get("max_budget"), info.get("budget_duration")
+        ok = isinstance(deckel, (int, float)) and not isinstance(deckel, bool)
+        self.melde("gateway", "budget", ok, f"Deckel {deckel:g} je {zeitraum or 'Laufzeit des Schlüssels'}" if ok
+                   else f"Schlüssel ohne Ausgabe-Deckel (/key/info antwortet {status})")
 
     def _zaehlen(self, stand: dict, schluessel: str) -> None:
         """Token zählen ohne Anbieter: Claude Code schickt dafür den ganzen Kontext, ohne pre_call_hook."""
@@ -340,6 +376,10 @@ class Selbsttest:
             return None, str(fehler)
 
     def ausgang(self, ziele: list[str]) -> None:
+        if not ziele and (self.stand["gateway"] or {}).get("lokal"):
+            self.melde("rechner", "ausgang", None, "offen: Einzelplatz, das Gateway läuft auf diesem Rechner und braucht "
+                       "selbst den Weg zu den Anbietern; andere Programme erreichen sie damit auch (REGELN.md)")
+            return
         if not ziele and self.stand["gateway"]:
             # Gegenprobe: Ohne Netz wäre jeder Anbieter „nicht erreichbar“; das Gateway muss es sein.
             adresse = urllib.parse.urlsplit(self.stand["gateway"]["adresse"])
