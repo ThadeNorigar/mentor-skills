@@ -13,7 +13,7 @@ vor dem Anbieter; die Umleitung umgeht die Modellrechte des Schlüssels in LiteL
 fängt das ab; Pseudonymisierung mit Rückübersetzung auf allen drei Wegen, mit und ohne Strom, und mit
 Claude Code (q62.3, eingebaut q62.7: Personenliste und Behandlung aus rules.yaml, ein Name allein löst
 Beschäftigtendaten aus); Anonymisierung mit Zählmarken ohne Rückübersetzung; Protokoll ohne Inhalt (eigenes Protokoll, Container-Log, Datenbank); Claude Code mit
-`allowedProviders` in verwalteten Einstellungen.
+`allowedProviders` in verwalteten Einstellungen; der Selbsttest mit `--gateway` (Zählen im Haus, Gegenprobe).
 """
 
 import json
@@ -263,7 +263,8 @@ def test_token_zaehlen_schickt_keinen_inhalt_zum_anbieter(gw):
     status, text = gw.anfrage("/v1/messages/count_tokens", daten, gw.alle)
     assert gw.beim_anbieter() == [], (status, text)
     assert status == 200, text
-    assert json.loads(text)["input_tokens"] > 0 and json.loads(text)["litellm_count_source"] != "provider"
+    # local_estimate, nicht provider oder token_count_model (beide zählen beim Anbieter); daran misst der Selbsttest
+    assert json.loads(text)["input_tokens"] > 0 and json.loads(text)["litellm_count_source"] == "local_estimate"
 
 
 def test_eingabe_token_der_responses_zaehlen_im_haus(gw):
@@ -516,9 +517,12 @@ def test_selbsttest_prueft_das_echte_gateway_mit_dem_schluessel_der_person(gw, t
                           env={"PATH": "/usr/bin:/bin", "HOME": str(heim)})
     ergebnis = json.loads(lauf.stdout)
     gateway = [p for p in ergebnis["pruefungen"] if p["agent"] == "gateway"]
-    assert {p["pruefung"] for p in gateway} == {"schlüssel", "modelle", "verweigert"}
+    assert {p["pruefung"] for p in gateway} == {"schlüssel", "modelle", "zählen", "verweigert", "gegenprobe"}
     assert all(p["ok"] for p in gateway), gateway
     assert gw.alle not in lauf.stdout
+    # Beim Anbieter landet nur die Gegenprobe: kein Zählen, keine Verweigerung.
+    [gegenprobe] = gw.beim_anbieter()
+    assert gegenprobe["pfad"] == "/v1/messages" and gegenprobe["text"].endswith("Selbsttest"), gegenprobe
 
 
 # --- Protokoll ohne Inhalt -------------------------------------------------

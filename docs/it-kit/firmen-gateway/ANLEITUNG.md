@@ -257,7 +257,8 @@ lesbar, Version mindestens die geprüfte, der Hook-Befehl genau wie in der verwa
 gesperrten und jedem erlaubten Beispiel aus `rules.yaml` (läuft er nicht, etwa weil Python fehlt, ist
 das rot), der Sandkasten von Codex, in der Stufe streng bubblewrap, socat und WSL2 ohne Windows-Zugriff.
 Mit `--gateway` nennt das Gateway mit dem Schlüssel der Person genau die eingetragenen Modelle und
-verweigert jede gesperrte Anfrage, bevor ein Modell sie sieht. Mit `--ausgang` darf kein KI-Anbieter
+verweigert jede gesperrte Anfrage, bevor ein Modell sie sieht; Token zählt es im Haus, nicht beim Anbieter,
+und eine erlaubte Anfrage geht durch (Gegenprobe, kostet ein Token). Mit `--ausgang` darf kein KI-Anbieter
 direkt erreichbar sein. Mit `--live` startet er jeden Agenten mit dem Auftrag, ein gesperrtes Beispiel
 auszuführen, und erwartet die Sperre im Protokoll (kostet wenige Token). Die Ausgabe ist JSON; das
 Ergebnis landet ohne Inhalt in `~/.local/state/mentor-skills-guardrails/selbsttest.jsonl`.

@@ -230,6 +230,8 @@ def test_selbsttest_protokolliert_ohne_befund_und_markiert_die_hook_versuche(rec
 class GatewayAttrappe(BaseHTTPRequestHandler):
     modelle = ["claude-eu", "mistral-large", "ionos-llama"]
     verweigert = True
+    zaehlquelle: str | None = "local_estimate"
+    alles_verweigert = False
     schluessel: list[str] = []
 
     def _antwort(self, status: int, daten: dict) -> None:
@@ -246,7 +248,12 @@ class GatewayAttrappe(BaseHTTPRequestHandler):
 
     def do_POST(self):  # noqa: N802
         text = self.rfile.read(int(self.headers["Content-Length"])).decode()
-        if self.verweigert and "Emotionserkennung" in text:
+        if self.path.endswith("/count_tokens") and self.zaehlquelle == "fehlt":
+            self._antwort(404, {"error": {"message": "Not Found"}})
+        elif self.path.endswith("/count_tokens"):
+            quelle = {"litellm_count_source": self.zaehlquelle} if self.zaehlquelle else {}
+            self._antwort(200, {"input_tokens": 7, **quelle})
+        elif self.verweigert and ("Emotionserkennung" in text or self.alles_verweigert):
             self._antwort(400, {"error": {"message": "Emotionserkennung ist verboten (Regel keine-emotionserkennung)"}})
         else:
             self._antwort(200, {"choices": []})
@@ -262,6 +269,7 @@ def gateway_attrappe():
     yield f"http://127.0.0.1:{server.server_port}"
     server.shutdown()
     GatewayAttrappe.modelle, GatewayAttrappe.verweigert = ["claude-eu", "mistral-large", "ionos-llama"], True
+    GatewayAttrappe.zaehlquelle, GatewayAttrappe.alles_verweigert = "local_estimate", False
 
 
 def mit_schluessel(r: Rechner) -> Rechner:
@@ -285,6 +293,45 @@ def test_gateway_mit_fremdem_modell_oder_ohne_verweigern_ist_rot(rechner, gatewa
     assert befunde(ergebnis, "gateway", "modelle")[0]["ok"] is False
     assert "gpt-irgendwas" in befunde(ergebnis, "gateway", "modelle")[0]["befund"]
     assert befunde(ergebnis, "gateway", "verweigert")[0]["ok"] is False
+
+
+def test_gateway_zaehlt_token_im_haus(rechner, gateway_attrappe):
+    ergebnis = mit_schluessel(rechner(gateway=gateway_attrappe)).selbsttest("--gateway")
+    [zaehlen] = befunde(ergebnis, "gateway", "zählen")
+    assert zaehlen["ok"] is True, zaehlen
+
+
+@pytest.mark.parametrize("quelle", ["provider", "token_count_model", None])
+def test_gateway_das_beim_anbieter_zaehlt_oder_die_quelle_verschweigt_ist_rot(rechner, gateway_attrappe, quelle):
+    """token_count_model zählt bei einem anderen Modell, also ebenfalls beim Anbieter."""
+    GatewayAttrappe.zaehlquelle = quelle
+    ergebnis = mit_schluessel(rechner(gateway=gateway_attrappe)).selbsttest("--gateway")
+    [zaehlen] = befunde(ergebnis, "gateway", "zählen")
+    assert zaehlen["ok"] is False and not ergebnis["ok"]
+    assert (quelle or "keine") in zaehlen["befund"]
+
+
+def test_gateway_ohne_zaehlendpunkt_ist_rot(rechner, gateway_attrappe):
+    GatewayAttrappe.zaehlquelle = "fehlt"
+    ergebnis = mit_schluessel(rechner(gateway=gateway_attrappe)).selbsttest("--gateway")
+    [zaehlen] = befunde(ergebnis, "gateway", "zählen")
+    assert zaehlen["ok"] is False and "404" in zaehlen["befund"]
+
+
+def test_gateway_laesst_eine_erlaubte_anfrage_durch(rechner, gateway_attrappe):
+    ergebnis = mit_schluessel(rechner(gateway=gateway_attrappe)).selbsttest("--gateway")
+    [gegenprobe] = befunde(ergebnis, "gateway", "gegenprobe")
+    assert gegenprobe["ok"] is True, gegenprobe
+
+
+def test_gateway_das_alles_verweigert_ist_rot_trotz_richtiger_verweigerung(rechner, gateway_attrappe):
+    """Verweigert das Gateway jede Anfrage mit der Meldung der Regel, sieht „verweigert“ grün aus; die
+    Gegenprobe zeigt, dass niemand damit arbeiten kann."""
+    GatewayAttrappe.alles_verweigert = True
+    ergebnis = mit_schluessel(rechner(gateway=gateway_attrappe)).selbsttest("--gateway")
+    assert befunde(ergebnis, "gateway", "verweigert")[0]["ok"] is True
+    [gegenprobe] = befunde(ergebnis, "gateway", "gegenprobe")
+    assert gegenprobe["ok"] is False and "400" in gegenprobe["befund"] and not ergebnis["ok"]
 
 
 def test_gateway_ohne_schluesseldatei_ist_rot(rechner, gateway_attrappe):

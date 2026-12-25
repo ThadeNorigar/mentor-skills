@@ -16,7 +16,9 @@ Je Agent (Claude Code, Codex, OpenCode), dessen Programm oder Datei auf dem Rech
 - Codex mit Lesesperre: sein Sandkasten läuft (`codex sandbox -- true`), sonst startet Codex keine Sitzung.
 - Stufe streng: bubblewrap und socat da; unter WSL kein WSL1, keine Windows-Laufwerke, keine Windows-Programme.
 `--gateway`: mit dem Schlüssel der Person nennt das Gateway genau die eingetragenen Modelle und verweigert
-jedes gesperrte Beispiel einer Klasse mit Verweigern (HTTP 400), bevor ein Modell es sieht.
+jedes gesperrte Beispiel einer Klasse mit Verweigern (HTTP 400), bevor ein Modell es sieht. Token zählt es im
+Haus (`litellm_count_source` gleich `local_estimate`; `provider` und `token_count_model` zählen beim Anbieter),
+und eine erlaubte Anfrage an das Grundmodell geht durch (Gegenprobe, kostet ein Token).
 `--ausgang`: versucht, bekannte KI-Anbieter direkt zu erreichen (TCP auf Port 443, keine Daten); erreichbar ist
 rot, denn dann geht jedes Programm am Gateway vorbei. `--ausgang-ziel host:port` prüft eigene Ziele statt der
 Liste.
@@ -292,6 +294,7 @@ class Selbsttest:
             soll = set(stand["modelle"])
             self.melde("gateway", "modelle", ist == soll, "genau die eingetragenen Modelle" if ist == soll else
                        f"fehlen: {sorted(soll - ist)}, zu viel: {sorted(ist - soll)}")
+        self._zaehlen(stand, schluessel)
         for fall in stand["verweigert"]:
             daten = {"model": stand["grundmodell"], "max_tokens": 1,
                      "messages": [{"role": "user", "content": fall["text"]}]}
@@ -299,6 +302,27 @@ class Selbsttest:
             ok = status == 400 and fall["regel"] in text  # 400 allein kann auch ein falscher Modellname sein
             self.melde("gateway", "verweigert", ok, "verweigert vor dem Modell mit der Meldung der Regel" if ok
                        else f"nicht mit dieser Regel verweigert (Antwort {status})", regel=fall["regel"])
+        # Gegenprobe: Ein Gateway, das alles verweigert, bestünde die Prüfung oben auch. Kostet ein Token.
+        daten = {"model": stand["grundmodell"], "max_tokens": 1, "messages": [{"role": "user", "content": "Selbsttest"}]}
+        status, _ = self._anfrage(stand["adresse"] + "/v1/chat/completions", schluessel, daten)
+        self.melde("gateway", "gegenprobe", status == 200, "erlaubte Anfrage geht durch" if status == 200
+                   else f"erlaubte Anfrage abgewiesen (Antwort {status})")
+
+    def _zaehlen(self, stand: dict, schluessel: str) -> None:
+        """Token zählen ohne Anbieter: Claude Code schickt dafür den ganzen Kontext, ohne pre_call_hook."""
+        daten = {"model": stand["grundmodell"], "messages": [{"role": "user", "content": "Selbsttest"}]}
+        status, text = self._anfrage(stand["adresse"] + "/v1/messages/count_tokens", schluessel, daten)
+        if status != 200:
+            self.melde("gateway", "zählen", False, f"/v1/messages/count_tokens antwortet {status}")
+            return
+        try:
+            quelle = json.loads(text).get("litellm_count_source")
+        except (ValueError, AttributeError):  # kein JSON oder kein Objekt
+            quelle = None
+        # Werte aus LiteLLM v1.108.33: provider und token_count_model zählen beide beim Anbieter.
+        self.melde("gateway", "zählen", quelle == "local_estimate", "zählt im Haus (local_estimate)"
+                   if quelle == "local_estimate" else
+                   f"Zählquelle {quelle or 'keine'}: nicht belegt, dass der Inhalt im Haus bleibt")
 
     @staticmethod
     def _anfrage(url: str, schluessel: str, daten: dict | None = None) -> tuple[int | None, str]:
