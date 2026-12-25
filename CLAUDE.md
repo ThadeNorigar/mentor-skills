@@ -38,6 +38,10 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   Rückübersetzung und Anonymisierung (Zählmarken): `guardrails/gateway/pseudonym.py`, gewählt über
   `behandlung` der Schutzklasse; Namen über `personen` in rules.yaml (Erkenner `person`) statt Presidio, Beleg in
   `docs/research/2026-12-23-pseudonymisierung-spike.md`.
+  Auswertung der Protokolle (q62.12): `guardrails/auswertung.py`, gemeinsam für `audit` (`report.py`, Bericht
+  nach `guardrails/berichte/`) und `/guardrails` (`status.py`); Personen nur als Zahl, unter 5 vergröbert,
+  nie Login, Schlüssel-Alias oder Rechnername. `build_package.py` schreibt `paket/stand.json`, daran erkennt
+  `status.py` ein veraltetes Paket.
 - Matrix Modellweg × Datenart × Paket (q62.4): `skills/base/ai-access/matrix.md`, einzige Quelle der
   Untergrenzen und des Modellwegs je Paket; `advice.md` und die Leitplanken-Skills verweisen nur
   darauf. Neues Paket in `plans.md`: Zeile in der Tabelle Plans (`tests/test_matrix.py`).

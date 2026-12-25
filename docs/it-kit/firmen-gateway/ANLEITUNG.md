@@ -291,6 +291,19 @@ Auf dem Gateway-Server, einmal nach dem Aufsetzen:
    Adresse ist die des Gateways.
 4. Einen erfundenen Schlüssel committen: Der Hook von gitleaks sperrt.
 
+## 9. Protokolle für den Nachweis
+
+Den Bericht für Datenschutzbeauftragte oder Geschäftsführung schreibt der Skill `audit` aus Kopien der
+Protokolle; eine zentrale Sammlung gibt es nicht. Für einen Bericht legt die IT in den Arbeitsordner der
+Führungskraft unter `guardrails/protokolle/` (Unterordner je Rechner sind erlaubt):
+
+- vom Gateway-Server `protokoll/gateway.jsonl` neben der `docker-compose.yml`;
+- von jedem Rechner `~/.local/state/mentor-skills-guardrails/protokoll.jsonl` (Sperren des Hooks) und
+  `selbsttest.jsonl` (Selbsttests).
+
+Die Dateien enthalten keine Inhalte, aber Logins und Schlüssel-Aliasse. Der Bericht zählt nur; Personen
+erscheinen darin als Zahl, unter fünf als „weniger als 5“.
+
 ## Quellen
 
 Recherche mit Belegen: `docs/research/2026-12-22-it-kit-gateway.md` und

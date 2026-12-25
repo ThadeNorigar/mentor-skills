@@ -14,6 +14,8 @@ The script refuses, exit 1 with `{"ok": false, "errors": [...]}`, when the gatew
 rules.yaml has no protection classes or a class without a model (a draft: the gateway would not be built and
 the classes would hold nothing), when the budget per key is missing, or when the target folder holds files
 that are not an earlier package. An earlier package in the target folder is replaced as a whole.
+`stand.json` in the package records the checksum of rules.yaml and the build options, so /guardrails can tell a
+stale package.
 
 Success, exit 0: `{"ok": true, "package", "gateway", "parts": [{part, target, where}], "minimum_versions",
 "selftest", "budget", "models", "strict"}`. `where` is `every machine` or `gateway server`; `selftest` is the
@@ -24,6 +26,7 @@ writes them.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 import sys
@@ -77,6 +80,10 @@ def build(args) -> tuple[int, dict]:
     except regelwerk.RegelwerkFehler as fehler:
         shutil.rmtree(staging, ignore_errors=True)
         return 1, {"ok": False, "errors": fehler.fehler}
+    (staging / compiler.STAND).write_text(json.dumps({
+        "hinweis": compiler.KOPF, "rules_sha256": hashlib.sha256(args.rules.read_bytes()).hexdigest(),
+        "gateway": compiler.gateway_adresse(args.gateway), "strict": args.strict, "domains": args.domain,
+        "installpath": args.installpath}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     shutil.rmtree(target, ignore_errors=True)
     staging.rename(target)
     hook = args.installpath.rstrip("/")

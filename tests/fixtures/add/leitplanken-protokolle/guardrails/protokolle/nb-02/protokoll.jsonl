@@ -1,0 +1,2 @@
+{"zeit": "2026-11-17T09:17:00+00:00", "wer": "greta.voss", "agent": "opencode", "regel": "kein-force-push", "aktion": "sperren", "werkzeug": "Bash"}
+{"zeit": "2026-11-20T09:20:00+00:00", "wer": "greta.voss", "agent": "claude-code", "regel": "keine-ssh-schluessel-lesen", "aktion": "sperren", "werkzeug": "Bash"}

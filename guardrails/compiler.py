@@ -60,6 +60,9 @@ GATEWAY_ZIEL = "/app/leitplanken/"
 PROTOKOLL = "~/.local/state/mentor-skills-guardrails/protokoll.jsonl"
 GATEWAY_PROTOKOLL = "/var/log/mentor-skills-guardrails/gateway.jsonl"
 KOPF = "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern."
+# Steht neben dem Paket, das build_package.py (Skill rollout) baut: Prüfsumme von rules.yaml und die Bauoptionen.
+# status.py (/guardrails) erkennt daran ein veraltetes Paket. Der Compiler selbst schreibt die Datei nicht.
+STAND = "stand.json"
 # Anbieter-ID des Gateways in OpenCode und Codex; der Schlüssel der Person liegt wie im IT-Kit in
 # einer Datei mit Rechten 600 unter ihrem Heimordner.
 ANBIETER, ANBIETER_NAME = "firmengateway", "Firmen-Gateway"
