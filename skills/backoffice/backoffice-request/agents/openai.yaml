@@ -1,0 +1,3 @@
+interface:
+  display_name: "Backoffice: request"
+  short_description: "Take in a customer's request, check its details and ask for what is missing"

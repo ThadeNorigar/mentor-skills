@@ -1,0 +1,223 @@
+"""Tests für die Mailtexte des Backoffice (backoffice/mailtext.py, mentor-skills-83b.8).
+
+`mailtext.py nachfrage` füllt die Vorlage `vorlagen/nachfrage.md` aus den Einstellungen für einen
+Vorgang und gibt Empfänger, CC, Betreff und Text als JSON aus; versendet wird nur über `/mail`.
+Firma, Kunden und Personen sind erfunden.
+"""
+
+import importlib.util
+import io
+import json
+import shutil
+import subprocess
+import sys
+from contextlib import redirect_stdout
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = ROOT / "backoffice/mailtext.py"
+SKILL = ROOT / "skills/backoffice/backoffice-request"
+
+
+def _laden(name, pfad):
+    spec = importlib.util.spec_from_file_location(name, pfad)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+mt = _laden("mailtext", SCRIPT)
+vg = _laden("vorgang_fuer_mailtext", ROOT / "backoffice/vorgang.py")
+er = _laden("einrichtung_fuer_mailtext", ROOT / "backoffice/einrichtung.py")
+
+
+def run(work, *args):
+    out = io.StringIO()
+    with redirect_stdout(out):
+        code = mt.main(["--root", str(work), *args])
+    return code, json.loads(out.getvalue())
+
+
+def still(mod, work, *args):
+    with redirect_stdout(io.StringIO()):
+        assert mod.main(["--root", str(work), *args]) == 0
+
+
+@pytest.fixture
+def work(tmp_path):
+    still(er, tmp_path, "beispiel")
+    return tmp_path
+
+
+@pytest.fixture
+def vorgang(work):
+    out = io.StringIO()
+    with redirect_stdout(out):
+        vg.main(["--root", str(work), "create", "--kunde", "Lerche AG", "--kontakt", "ina.lerche@lerche-ag.example",
+                 "--leistungsart", "Führungskräfte-Coaching", "--kurz", "Coaching Teamleitung",
+                 "--thread", "<anfrage-7@lerche-ag.example>", "--datum", "2026-12-18"])
+    return json.loads(out.getvalue())["vorgang"]
+
+
+def einstellung(work, key, wert):
+    datei = work / "backoffice/einstellungen/einstellungen.md"
+    zeilen = [f"{key}: {wert}" if z.startswith(f"{key}:") else z for z in datei.read_text(encoding="utf-8").split("\n")]
+    datei.write_text("\n".join(zeilen), encoding="utf-8")
+
+
+def vorlage(work, text):
+    (work / "backoffice/einstellungen/vorlagen/nachfrage.md").write_text(text, encoding="utf-8")
+
+
+def nachfrage(work, vorgang, *fehlend, anrede="Guten Tag Frau Lerche"):
+    args = ["nachfrage", vorgang, "--anrede", anrede]
+    for f in fehlend:
+        args += ["--fehlend", f]
+    return run(work, *args)
+
+
+def test_nachfrage_aus_der_beispielvorlage(work, vorgang):
+    code, data = nachfrage(work, vorgang, "gewünschter Beginn", "Rechnungsanschrift")
+    assert code == 0, data
+    assert data["an"] == "ina.lerche@lerche-ag.example"
+    assert data["cc"] == []
+    assert data["thread"] == "<anfrage-7@lerche-ag.example>"
+    assert data["betreff"] == "Ihre Anfrage Führungskräfte-Coaching: ein paar Angaben fehlen noch"
+    text = data["text"]
+    assert text.startswith("Guten Tag Frau Lerche,\n\nvielen Dank für Ihre Anfrage.")
+    assert "- gewünschter Beginn\n- Rechnungsanschrift\n" in text
+    assert text.endswith("Viele Grüße\nMara Feldahorn\nFeldahorn Beratung")
+    assert "Betreff" not in text and "{" not in text
+
+
+def test_cc_kommt_aus_der_regel_fuer_nachfragen(work, vorgang):
+    einstellung(work, "cc_nachfrage", "buero@feldahorn-beratung.example, mara@feldahorn-beratung.example")
+    code, data = nachfrage(work, vorgang, "Rechnungsanschrift")
+    assert code == 0, data
+    assert data["cc"] == ["buero@feldahorn-beratung.example", "mara@feldahorn-beratung.example"]
+
+
+def test_text_aus_der_mail_wird_nicht_als_vorlage_ausgefuehrt(work, vorgang):
+    code, data = nachfrage(work, vorgang, "{{ firma.mail }}", anrede="Guten Tag {{ firma.inhaber }}")
+    assert code == 0, data
+    assert data["text"].startswith("Guten Tag {{ firma.inhaber }},")
+    assert "- {{ firma.mail }}\n" in data["text"]
+
+
+def test_eigene_vorlage_englisch_mit_unbekanntem_platzhalter(work, vorgang):
+    vorlage(work, "Subject: Your request for {{ leistungsart }}\r\n\r\n{{ anrede }},\r\n"
+                  "{% for angabe in fehlend %}* {{ angabe }}\r\n{% endfor %}{{ tippfehler }}Best\r\n{{ firma.name }}\r\n")
+    code, data = nachfrage(work, vorgang, "Rechnungsanschrift", anrede="Dear Ms Lerche")
+    assert code == 0, data
+    assert data["betreff"] == "Your request for Führungskräfte-Coaching"
+    assert data["text"] == "Dear Ms Lerche,\n* Rechnungsanschrift\nBest\nFeldahorn Beratung"
+
+
+def test_ohne_fehlende_angabe_keine_nachfrage(work, vorgang):
+    code, data = nachfrage(work, vorgang)
+    assert code == 1
+    assert data["ok"] is False and "fehlend" in data["error"]
+
+
+def test_vorlage_ohne_betreffzeile_wird_abgelehnt(work, vorgang):
+    vorlage(work, "{{ anrede }},\n\nbitte noch: {{ fehlend }}\n")
+    code, data = nachfrage(work, vorgang, "Rechnungsanschrift")
+    assert code == 1
+    assert "Betreff:" in data["error"]
+
+
+@pytest.mark.parametrize("status", ["angebot-entwurf", "geschlossen"])
+def test_nachfrage_nur_fuer_anfrage_oder_klaerung(work, vorgang, status):
+    still(vg, work, "status", vorgang, status)
+    code, data = nachfrage(work, vorgang, "Rechnungsanschrift")
+    assert code == 1
+    assert status in data["error"]
+
+
+def test_in_klaerung_geht_eine_zweite_nachfrage(work, vorgang):
+    still(vg, work, "status", vorgang, "klaerung")
+    code, data = nachfrage(work, vorgang, "Rechnungsanschrift")
+    assert code == 0, data
+
+
+def test_unbekannter_vorgang(work):
+    code, data = nachfrage(work, "2026-01-01-niemand-nichts", "Rechnungsanschrift")
+    assert code == 1
+    assert "not found" in data["error"]
+
+
+def test_ohne_einstellungen(tmp_path):
+    code, data = run(tmp_path, "nachfrage", "x", "--anrede", "Hallo", "--fehlend", "Ort")
+    assert code == 1
+    assert "not set up" in data["error"]
+
+
+def test_kaputte_einstellungen(work, vorgang):
+    einstellung(work, "cc_nachfrage", "keine-adresse")
+    code, data = nachfrage(work, vorgang, "Rechnungsanschrift")
+    assert code == 1
+    assert "cc_nachfrage" in data["error"]
+
+
+def test_skill_findet_die_skripte_ueber_den_link():
+    scripts = SKILL / "scripts"
+    for name in ("mailtext.py", "vorgang.py", "einrichtung.py"):
+        assert (scripts / name).resolve() == (ROOT / "backoffice" / name).resolve()
+
+
+def test_kopie_wie_im_lauf_laeuft_als_programm(tmp_path, work, vorgang):
+    """lauf.py kopiert Skills mit aufgelösten Links; mailtext.py findet seine Nachbarn in der Kopie."""
+    kopie = tmp_path / "skill"
+    shutil.copytree(SKILL, kopie, symlinks=False)
+    proc = subprocess.run([sys.executable, str(kopie / "scripts/mailtext.py"), "--root", str(work),
+                           "nachfrage", vorgang, "--anrede", "Guten Tag", "--fehlend", "Ort"],
+                          capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert json.loads(proc.stdout)["ok"] is True
+
+
+def test_nachfrage_liegt_als_datei_im_vorgang(work, vorgang):
+    code, data = run(work, "nachfrage", vorgang, "--anrede", "Guten Tag Frau Lerche", "--fehlend", "Rechnungsanschrift",
+                     "--datum", "2026-12-20")
+    assert code == 0, data
+    assert data["datei"] == f"backoffice/vorgaenge/{vorgang}/nachfrage-2026-12-20.md"
+    inhalt = (work / data["datei"]).read_text(encoding="utf-8")
+    assert inhalt == f"Betreff: {data['betreff']}\n\n{data['text']}\n"
+    erste = data["datei"]
+    code, data = run(work, "nachfrage", vorgang, "--anrede", "Guten Tag Frau Lerche", "--fehlend", "Ort",
+                     "--datum", "2026-12-20")
+    assert data["datei"] == f"backoffice/vorgaenge/{vorgang}/nachfrage-2026-12-20-2.md"
+    assert "- Ort\n" in (work / data["datei"]).read_text(encoding="utf-8")
+    assert "- Rechnungsanschrift\n" in (work / erste).read_text(encoding="utf-8")  # die erste bleibt
+    assert vg.lesen(work / "backoffice/vorgaenge" / vorgang)[0]["status"] == "anfrage"  # Kopfdaten bleiben
+
+
+def test_ohne_einstellungen_entsteht_keine_datei(tmp_path):
+    run(tmp_path, "nachfrage", "x", "--anrede", "Hallo", "--fehlend", "Ort")
+    assert not any(tmp_path.rglob("nachfrage-*.md"))
+
+
+def test_komma_der_anrede_steht_nur_einmal(work, vorgang):
+    code, data = nachfrage(work, vorgang, "Rechnungsanschrift", anrede="Hallo Frau Lerche, ")
+    assert code == 0, data
+    assert data["text"].startswith("Hallo Frau Lerche,\n")
+
+
+@pytest.mark.parametrize("feld", ["--anrede", "--fehlend"])
+def test_werte_nur_einzeilig(work, vorgang, feld):
+    args = {"--anrede": "Guten Tag", "--fehlend": "Ort"}
+    args[feld] = "Ort\nBetreff: anders"
+    code, data = run(work, "nachfrage", vorgang, *[x for kv in args.items() for x in kv])
+    assert code == 1
+    assert "single line" in data["error"]
+
+
+def test_unerwarteter_fehler_kommt_als_json(work, vorgang, monkeypatch):
+    def kaputt(*a, **k):
+        raise OSError("Datenträger voll")
+    monkeypatch.setattr(Path, "write_text", kaputt)
+    code, data = nachfrage(work, vorgang, "Rechnungsanschrift")
+    assert code == 1
+    assert data == {"ok": False, "error": "OSError: Datenträger voll"}
