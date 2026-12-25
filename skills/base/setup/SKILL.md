@@ -282,6 +282,8 @@ skills that use them.
 
 - You pick no plan yourself and enter no keys; `ai-access` recommends the plan.
 - You start no other entry. `/assistant` and `/coach` are only named.
+- The backoffice (plugin mentor-skills-backoffice) sets itself up on the first `/backoffice`; you ask nothing
+  about it.
 - No calendar question and no appointment: plans bring their own `.ics` file.
 - No legal advice on the data location.
 

@@ -360,7 +360,10 @@ body{margin:0;background:#f6f3ec}
      "ruft":["escalation"],"uebergibt":["team-rules","model-register","rollout","audit"]},
     {"id":"audit","titel":"Nachweis","bereich":"leitplanken","kat":"leitplanken","start":"„Wir brauchen einen Nachweis für unseren Datenschutzbeauftragten.“",
      "zweck":"Bericht für Datenschutzbeauftragte oder Geschäftsführung aus den Protokollen von Gateway, Hooks und Selbsttest: Sperren, Umleitungen, Verweigerungen, Anfragen an nicht eingetragene Modelle und der Stand des Selbsttests. Ohne Inhalte und ohne Namen: Personen nur als Zahl, unter fünf als „weniger als 5“. Dazu jede Regel, die nur als Text gilt, mit einem Vorschlag, wie sie durchsetzbar wird.",
-     "ruft":["escalation","team-rules"]}
+     "ruft":["escalation","team-rules"]},
+    {"id":"backoffice-setup","titel":"Backoffice einrichten","bereich":"backoffice","kat":"einrichtung","start":"„Richte mir das Backoffice ein.“",
+     "zweck":"Richtet beim ersten /backoffice das Backoffice ein, ausgehend von einer erfundenen Beispielfirma: Ihre Firmenangaben, Leistungsarten mit Pflichtangaben, Konditionen für den Preis, Word-Vorlagen für Angebot und Vertrag mit Platzhaltern, Mailtexte für Nachfrage und Nachfassen, Frist fürs Nachfassen, wer in Kopie geht und Ihre Zeiterfassung. Ein Skript prüft am Ende jede Vorlage auf ihre Platzhalter.",
+     "ruft":["escalation","privacy"]}
   ],
   "fremd": [
     {"id":"pptx","titel":"PowerPoint","fuer":"Folien"},
@@ -395,8 +398,8 @@ const KAT = {
   geplant:{name:"Geplant", farbe:"--k-geplant"},
   leitplanken:{name:"Leitplanken", farbe:"--k-leitplanken"}
 };
-const ORDNER = {basis:"base", coach:"coach", assistent:"assistant", leitplanken:"guardrails"};
-const PLUGIN = {basis:"in allen Plugins", coach:"Plugin mentor-skills-coach", assistent:"Plugin mentor-skills-assistant", leitplanken:"Plugin mentor-skills-guardrails"};
+const ORDNER = {basis:"base", coach:"coach", assistent:"assistant", leitplanken:"guardrails", backoffice:"backoffice"};
+const PLUGIN = {basis:"in allen Plugins", coach:"Plugin mentor-skills-coach", assistent:"Plugin mentor-skills-assistant", leitplanken:"Plugin mentor-skills-guardrails", backoffice:"Plugin mentor-skills-backoffice"};
 
 const INFO = {
   sie:{titel:"Sie",kat:"Start",text:"Sie öffnen Ihr KI-Programm im Arbeitsordner. Beim ersten Mal richtet /setup alles ein; danach starten Sie mit /coach oder /assistant, oder Sie sagen in eigenen Worten, was Sie brauchen."},
@@ -435,6 +438,7 @@ const N = [
   {id:"pdf",f:"pdf",x:670,y:716,w:150,h:38},
   {id:"xlsx",f:"xlsx",x:840,y:716,w:150,h:38},
   {id:"backoffice",g:"backoffice",x:330,y:780,w:150,h:38},
+  {id:"backoffice-setup",s:"backoffice-setup",x:500,y:780,w:170,h:38,sub:""},
   {id:"mail",s:"mail",x:110,y:540,w:140,h:52,sub:"lesen, schreiben, senden"},
   {id:"team-rules",s:"team-rules",x:290,y:844,w:140,h:38,sub:""},
   {id:"model-register",s:"model-register",x:460,y:844,w:140,h:38,sub:""},
@@ -464,6 +468,7 @@ const E = [
   {a:"minutes",b:"tasks",p:[[920,540],[1000,540]],l:"auf Wunsch",lx:930,ly:532},
   {a:"data",b:"presentation",p:[[920,486],[945,486],[945,378],[920,378]],dash:true,l:"Zahlen für Folien",lx:953,ly:436},
   {a:"assistant",b:"mail",p:[[462,506],[462,566],[250,566]],l:"Mail-Aufgaben",lx:290,ly:558},
+  {a:"backoffice",b:"backoffice-setup",p:[[480,799],[500,799]],dash:true},
   {a:"backoffice",b:"mail",p:[[330,799],[180,799],[180,592]],dash:true,l:"sendet über",lx:190,ly:791},
   {a:"team-rules",b:"model-register",p:[[430,863],[460,863]]},
   {a:"model-register",b:"rollout",p:[[600,863],[630,863]]},

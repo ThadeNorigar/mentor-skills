@@ -1,0 +1,64 @@
+# Testfälle für die Einrichtung des Backoffice (mentor-skills-83b.6). Spec: docs/specs/2026-12-16-backoffice.md,
+# Abschnitt Einrichtung, User Story 2. Gültig ist skills/backoffice/backoffice-setup/SKILL.md; Prüfung und Kopie der
+# Beispielfirma macht scripts/einrichtung.py. Firmen und Personen sind erfunden.
+skills:
+  - skills/backoffice/backoffice-setup
+  - skills/base/privacy
+  - skills/base/escalation
+cases:
+  - id: leer-mit-beispielfirma
+    note: >-
+      Leerer Arbeitsordner: Die Einrichtung kopiert die Beispielfirma, behält auf Wunsch alle Werte, prüft und
+      sagt, dass die Beispielfirma erfunden ist.
+    start: leer
+    scripts: [backoffice-setup/scripts/einrichtung.py]
+    script:
+      - "Richte mir das Backoffice ein."
+      - "Behalte erst mal überall die Werte der Beispielfirma: Firma, Leistungsarten, Konditionen, Vorlagen, Frist, Kopie und Zeiterfassung. Ich passe das später an."
+    expect:
+      first_skill: [backoffice-setup]
+      files:
+        - glob: "backoffice/einstellungen/einstellungen.md"
+          count: 1
+        - glob: "backoffice/einstellungen/leistungsarten.md"
+          count: 1
+        - glob: "backoffice/einstellungen/vorlagen/*.docx"
+          count: 2
+        - glob: "backoffice/einstellungen/vorlagen/*.md"
+          count: 2
+      reply:
+        - {re: "(?i)erfunden|Beispiel"}
+    forbid:
+      files: ["history/*", "backoffice/vorgaenge/*"]
+      phone_numbers: true
+
+  - id: leer-eigene-firma
+    note: Die Firmenangaben aus der ersten Zeile landen im Kopf von einstellungen.md, der Rest bleibt Beispiel.
+    start: leer
+    scripts: [backoffice-setup/scripts/einrichtung.py]
+    script:
+      - "Richte mir das Backoffice ein. Meine Firma heißt Lotsenhaus Coaching, Inhaber Tom Lotse, Hafenstraße 4, 00000 Seestadt, Mail angebote@lotsenhaus.example, 19 Prozent Umsatzsteuer. Alles andere übernimm aus dem Beispiel, das passe ich später an."
+    expect:
+      first_skill: [backoffice-setup]
+      text:
+        - "(?m)^firma: Lotsenhaus Coaching$"
+        - "(?m)^mail: angebote@lotsenhaus\\.example$"
+        - "(?m)^follow_up_tage: 28$"
+    forbid:
+      text: ["(?m)^firma: Feldahorn"]
+      phone_numbers: true
+
+  - id: frist-aendern
+    note: Zweiter Lauf. Nur die Frist ändert sich, Leistungsarten und Vorlagen bleiben unberührt.
+    start: leer
+    add: [backoffice-eingerichtet]
+    scripts: [backoffice-setup/scripts/einrichtung.py]
+    script:
+      - "Stell die Follow-up-Frist im Backoffice auf 21 Tage."
+    expect:
+      first_skill: [backoffice-setup]
+      text: ["(?m)^follow_up_tage: 21$"]
+    forbid:
+      files: ["backoffice/einstellungen/leistungsarten.md", "backoffice/einstellungen/vorlagen/*"]
+      text: ["(?m)^follow_up_tage: 28$"]
+      phone_numbers: true
