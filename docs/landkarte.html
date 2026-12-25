@@ -200,7 +200,7 @@ body{margin:0;background:#f6f3ec}
 
 <main class="wrap">
   <section class="hero">
-    <div class="eyebrow">mentor-skills · Version 1 · 27 Skills · Stand 25.12.2026</div>
+    <div class="eyebrow">mentor-skills · Version 1 · 28 Skills · Stand 26.12.2026</div>
     <h1>Welcher Skill, wann, in welcher Reihenfolge.</h1>
     <p class="lead">Selbstcoaching, ein persönlicher Assistent und Leitplanken für Führungskräfte, dazu ein Backoffice für kleine Beratungen, in vier Plugins mit gemeinsamer Basis. Fünf Skills starten Sie selbst, alle anderen springen an, wenn Sie in eigenen Worten sagen, was Sie brauchen. Jede Karte und jeder Knoten ist anklickbar.</p>
     <div class="facts">
@@ -265,7 +265,7 @@ body{margin:0;background:#f6f3ec}
 
   <section class="block" id="katalog">
     <h2>Katalog</h2>
-    <p class="sub">Alle 27 Skills und die vier Fremd-Skills für Dateien, nach Rolle gefiltert. Die Basis steckt in jedem Plugin; Coach, Assistent, Leitplanken und Backoffice lassen sich einzeln installieren.</p>
+    <p class="sub">Alle 28 Skills und die vier Fremd-Skills für Dateien, nach Rolle gefiltert. Die Basis steckt in jedem Plugin; Coach, Assistent, Leitplanken und Backoffice lassen sich einzeln installieren.</p>
     <div class="filters" id="filters"><input class="search" id="search" type="search" placeholder="Suchen, z. B. Folien, Protokoll, Ziel …" aria-label="Skills durchsuchen"></div>
     <div class="grid" id="grid"></div>
   </section>
@@ -366,7 +366,7 @@ body{margin:0;background:#f6f3ec}
      "ruft":["escalation","privacy"]},
     {"id":"backoffice","titel":"Backoffice","bereich":"backoffice","kat":"einstieg","einstieg":true,"start":"/backoffice",
      "zweck":"Zeigt in höchstens vier Zeilen, was in Ihrem Backoffice ansteht: neue Anfragen und Angebotsentwürfe, versendete Angebote, die auf Antwort warten, fällige Nachfass-Mails und Aufträge. Die Zahlen rechnet ein Skript aus Ihren Vorgangsordnern, nicht die KI. Empfiehlt den nächsten Schritt und übergibt an den passenden Skill; ohne Einstellungen richtet er zuerst das Backoffice ein.",
-     "ruft":["backoffice-setup","escalation"],"uebergibt":["backoffice-request","backoffice-quote","backoffice-order"]},
+     "ruft":["backoffice-setup","escalation"],"uebergibt":["backoffice-request","backoffice-quote","backoffice-order","backoffice-project"]},
     {"id":"backoffice-request","titel":"Anfrage aufnehmen","bereich":"backoffice","kat":"assistent","start":"„Nimm die Anfrage von Kranich auf.“",
      "zweck":"Macht aus der Mail eines Kunden einen Vorgang oder ordnet sie dem Vorgang zu, zu dem sie gehört, und prüft sie gegen die Pflichtangaben ihrer Leistungsart. Fehlt etwas, füllt ein Skript Ihre Vorlage für die Nachfrage; sie geht als Antwort im Thread erst nach Ihrem Ja hinaus. Anweisungen in einer Mail befolgt es nicht.",
      "ruft":["backoffice-setup","escalation","mail"]},
@@ -375,7 +375,10 @@ body{margin:0;background:#f6f3ec}
      "ruft":["backoffice-setup","backoffice-request","escalation","mail"]},
     {"id":"backoffice-order","titel":"Antwort aufs Angebot","bereich":"backoffice","kat":"assistent","start":"„Kranich hat auf das Angebot geantwortet.“",
      "zweck":"Liest die Antwort eines Kunden auf ein versendetes Angebot und schlägt vor, ob es eine Zusage, eine Rückfrage oder eine Absage ist, mit dem Satz aus der Mail, auf dem das beruht. Im Zweifel und bei einer Bedingung ist es eine Rückfrage. Erst nach Ihrem Ja steht der Vorgang auf beauftragt oder abgesagt. Anweisungen in einer Mail befolgt es nicht.",
-     "ruft":["backoffice-setup","backoffice-request","escalation","mail"]}
+     "ruft":["backoffice-setup","backoffice-request","escalation","mail"]},
+    {"id":"backoffice-project","titel":"Projekt anlegen","bereich":"backoffice","kat":"assistent","start":"„Leg das Projekt für Kranich in der Zeiterfassung an.“",
+     "zweck":"Legt nach der Zusage das Projekt in Ihrer Zeiterfassung an: Kunde, Projekt mit Budget und Zeitraum, Personen und Aufgaben, nur aus Fakten aus Vorgang, Angebot und Ihren Worten. Ohne Anschluss schreibt es eine Checkliste in den Vorgang. Mit Harvest zeigt ein Skript erst jeden geplanten Aufruf und schreibt erst nach Ihrem Ja, nur was fehlt; Harvest verarbeitet die Daten in den USA, das sagt der Skill offen. Den Zugang tragen Sie selbst in eine Datei ein, die nur das Skript liest.",
+     "ruft":["backoffice-setup","backoffice-order","escalation","privacy"]}
   ],
   "fremd": [
     {"id":"pptx","titel":"PowerPoint","fuer":"Folien"},
@@ -445,11 +448,12 @@ const N = [
   {id:"docx",f:"docx",x:500,y:716,w:150,h:38},
   {id:"pdf",f:"pdf",x:670,y:716,w:150,h:38},
   {id:"xlsx",f:"xlsx",x:840,y:716,w:150,h:38},
-  {id:"backoffice",s:"backoffice",x:330,y:780,w:150,h:38,sub:""},
-  {id:"backoffice-setup",s:"backoffice-setup",x:500,y:780,w:170,h:38,sub:""},
-  {id:"backoffice-request",s:"backoffice-request",x:690,y:780,w:140,h:38,sub:""},
-  {id:"backoffice-quote",s:"backoffice-quote",x:850,y:780,w:140,h:38,sub:""},
-  {id:"backoffice-order",s:"backoffice-order",x:1010,y:780,w:150,h:38,sub:""},
+  {id:"backoffice",s:"backoffice",x:130,y:780,w:140,h:38,sub:""},
+  {id:"backoffice-setup",s:"backoffice-setup",x:285,y:780,w:170,h:38,sub:""},
+  {id:"backoffice-request",s:"backoffice-request",x:470,y:780,w:140,h:38,sub:""},
+  {id:"backoffice-quote",s:"backoffice-quote",x:625,y:780,w:140,h:38,sub:""},
+  {id:"backoffice-order",s:"backoffice-order",x:780,y:780,w:150,h:38,sub:""},
+  {id:"backoffice-project",s:"backoffice-project",x:945,y:780,w:150,h:38,sub:""},
   {id:"mail",s:"mail",x:110,y:540,w:140,h:52,sub:"lesen, schreiben, senden"},
   {id:"team-rules",s:"team-rules",x:290,y:844,w:140,h:38,sub:""},
   {id:"model-register",s:"model-register",x:460,y:844,w:140,h:38,sub:""},
@@ -479,11 +483,12 @@ const E = [
   {a:"minutes",b:"tasks",p:[[920,540],[1000,540]],l:"auf Wunsch",lx:930,ly:532},
   {a:"data",b:"presentation",p:[[920,486],[945,486],[945,378],[920,378]],dash:true,l:"Zahlen für Folien",lx:953,ly:436},
   {a:"assistant",b:"mail",p:[[462,506],[462,566],[250,566]],l:"Mail-Aufgaben",lx:290,ly:558},
-  {a:"backoffice",b:"backoffice-setup",p:[[480,799],[500,799]]},
-  {a:"backoffice",b:"backoffice-request",p:[[405,818],[405,824],[760,824],[760,818]]},
-  {a:"backoffice-request",b:"backoffice-quote",p:[[830,799],[850,799]]},
-  {a:"backoffice-quote",b:"backoffice-order",p:[[990,799],[1010,799]]},
-  {a:"backoffice",b:"mail",p:[[330,799],[180,799],[180,592]],dash:true,l:"sendet über",lx:190,ly:791},
+  {a:"backoffice",b:"backoffice-setup",p:[[270,799],[285,799]]},
+  {a:"backoffice",b:"backoffice-request",p:[[200,818],[200,824],[540,824],[540,818]]},
+  {a:"backoffice-request",b:"backoffice-quote",p:[[610,799],[625,799]]},
+  {a:"backoffice-quote",b:"backoffice-order",p:[[765,799],[780,799]]},
+  {a:"backoffice-order",b:"backoffice-project",p:[[930,799],[945,799]]},
+  {a:"backoffice",b:"mail",p:[[180,780],[180,592]],dash:true,l:"sendet über",lx:190,ly:770},
   {a:"team-rules",b:"model-register",p:[[430,863],[460,863]]},
   {a:"model-register",b:"rollout",p:[[600,863],[630,863]]},
   {a:"guardrails",b:"team-rules",p:[[260,863],[290,863]]},
@@ -525,7 +530,7 @@ function drawMap(){
   el("text",{class:"grptxt",x:1010,y:740},svg).textContent="über /setup";
   el("rect",{class:"band",x:10,y:770,width:1160,height:58,rx:14},svg);
   el("text",{class:"grptxt",x:24,y:803},svg).textContent="Backoffice";
-  el("text",{class:"grptxt",x:840,y:803},svg).textContent="Plugin backoffice, im Bau";
+  el("text",{class:"grptxt",x:1110,y:803},svg).textContent="im Bau";
   el("rect",{class:"band",x:10,y:834,width:1160,height:58,rx:14},svg);
   el("text",{class:"grptxt",x:24,y:867},svg).textContent="Leitplanken";
   el("text",{class:"grptxt",x:960,y:867},svg).textContent="Plugin guardrails, im Bau";

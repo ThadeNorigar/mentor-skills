@@ -67,6 +67,11 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   `vorgang.py`, `einrichtung.py` und `beispielfirma` (ohne sie scheitert `einrichtung.py pruefen`).
   Auftragsbestätigung (83b.11): Skill `backoffice-order` ohne eigenes Skript, Status nur über `vorgang.py` nach Ja;
   `/backoffice` zählt keine Zusagen (keine Mail im Einstieg), Spec Abschnitt „Auftragsbestätigung“.
+  Projekt anlegen (83b.12): nur `backoffice/zeiterfassung.py` (Standardbibliothek), Skill `backoffice-project`. Ohne Anschluss
+  (`keiner`, `kimai` bis zu seinem Adapter) schreibt `plan` die Checkliste in den Vorgang; mit Harvest ist `plan` ein Trockenlauf über
+  die REST-API v2 mit Plan-ID, `anlegen --plan <id>` schreibt nur bei gleicher ID und nur, was fehlt. Der Zugang liegt in
+  `backoffice/zugang/<anschluss>.env` im Arbeitsordner (0600), nur das Skript liest ihn und meldet `gesetzt`/`fehlt`. Tests nur gegen
+  die Attrappe `tests/harvest_attrappe.py` (`Harvest.API` umgebogen); einen echten Lauf gegen ein Harvest-Konto gab es nicht.
 - Matrix Modellweg × Datenart × Paket (q62.4): `skills/base/ai-access/matrix.md`, einzige Quelle der
   Untergrenzen und des Modellwegs je Paket; `advice.md` und die Leitplanken-Skills verweisen nur
   darauf. Neues Paket in `plans.md`: Zeile in der Tabelle Plans (`tests/test_matrix.py`).
