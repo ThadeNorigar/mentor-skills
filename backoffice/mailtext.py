@@ -17,8 +17,8 @@ never read as a template. Commands:
 - `nachfrage <case> --anrede <salutation> --fehlend <detail> [--fehlend …]`: the request for missing
   details (`vorlagen/nachfrage.md`) for a case in status `anfrage` or `klaerung`. Placeholders:
   `anrede`, `fehlend` (list), `leistungsart`, `kunde.name`, `kunde.kontakt`, `firma.*`.
-  Writes `nachfrage-<date>.md` into the case folder (subject line, empty line, text; the same day
-  overwrites it) and prints `datei`, `an` (the case's contact), `cc` (rule `cc_nachfrage`), `betreff`,
+  Writes `nachfrage-<date>.md` into the case folder (subject line, empty line, text; a second one
+  the same day becomes `nachfrage-<date>-2.md`, an earlier one stays) and prints `datei`, `an` (the case's contact), `cc` (rule `cc_nachfrage`), `betreff`,
   `text`, `thread`. `--datum` sets the date (ISO), default today.
 
 Head data and settings come from vorgang.py and einrichtung.py next to this script.
@@ -85,11 +85,20 @@ def fuellen(root: Path, name: str, werte: dict) -> tuple[str, str, str]:
     return m.group(1), betreff, text
 
 
+def neue_datei(path: Path, stamm: str) -> Path:
+    """`<stamm>.md` in the case folder, or `<stamm>-2.md` and so on: an earlier text, perhaps sent, stays."""
+    datei, n = path / f"{stamm}.md", 1
+    while datei.exists():
+        n += 1
+        datei = path / f"{stamm}-{n}.md"
+    return datei
+
+
 def nachfrage(root: Path, a: argparse.Namespace) -> dict:
-    fehlend = [f.strip() for f in a.fehlend or [] if f.strip()]
+    fehlend = [d for d in (vorgang.einzeilig(f, "--fehlend") for f in a.fehlend or []) if d]
     if not fehlend:
         raise Fail("no missing detail given (--fehlend): a complete request needs no follow-up request")
-    anrede = (a.anrede or "").strip().rstrip(",").rstrip()  # the template adds the comma
+    anrede = vorgang.einzeilig(a.anrede or "", "--anrede").rstrip(",").rstrip()  # the template adds the comma
     if not anrede:
         raise Fail("salutation missing (--anrede)")
     werte = einstellungen(root)
@@ -101,7 +110,7 @@ def nachfrage(root: Path, a: argparse.Namespace) -> dict:
     wort, betreff, text = fuellen(root, "nachfrage", {
         "anrede": anrede, "fehlend": fehlend, "leistungsart": kopf["leistungsart"],
         "kunde": {"name": kopf["kunde"], "kontakt": kopf["kontakt"]}, "firma": werte["firma"]})
-    datei = path / f"nachfrage-{vorgang.datum(a.datum).isoformat()}.md"
+    datei = neue_datei(path, f"nachfrage-{vorgang.datum(a.datum).isoformat()}")
     datei.write_text(f"{wort}: {betreff}\n\n{text}\n", encoding="utf-8")
     return {"vorgang": path.name, "datei": str(datei.relative_to(root)), "vorlage": einrichtung.VORLAGEN["nachfrage"],
             "an": kopf["kontakt"],
@@ -128,7 +137,9 @@ def main(argv: list[str] | None = None) -> int:
         code = 0
     except (Fail, vorgang.Fail, einrichtung.Fail) as e:
         out, code = {"ok": False, "error": str(e)}, 1
-    print(json.dumps(out, ensure_ascii=False, indent=2))
+    except Exception as e:  # noqa: BLE001 - every answer is JSON, also an unexpected one
+        out, code = {"ok": False, "error": f"{type(e).__name__}: {e}"}, 1
+    print(json.dumps(out, ensure_ascii=False))
     return code
 
 

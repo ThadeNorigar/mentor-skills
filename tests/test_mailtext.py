@@ -185,9 +185,12 @@ def test_nachfrage_liegt_als_datei_im_vorgang(work, vorgang):
     assert data["datei"] == f"backoffice/vorgaenge/{vorgang}/nachfrage-2026-12-20.md"
     inhalt = (work / data["datei"]).read_text(encoding="utf-8")
     assert inhalt == f"Betreff: {data['betreff']}\n\n{data['text']}\n"
+    erste = data["datei"]
     code, data = run(work, "nachfrage", vorgang, "--anrede", "Guten Tag Frau Lerche", "--fehlend", "Ort",
                      "--datum", "2026-12-20")
+    assert data["datei"] == f"backoffice/vorgaenge/{vorgang}/nachfrage-2026-12-20-2.md"
     assert "- Ort\n" in (work / data["datei"]).read_text(encoding="utf-8")
+    assert "- Rechnungsanschrift\n" in (work / erste).read_text(encoding="utf-8")  # die erste bleibt
     assert vg.lesen(work / "backoffice/vorgaenge" / vorgang)[0]["status"] == "anfrage"  # Kopfdaten bleiben
 
 
@@ -200,3 +203,21 @@ def test_komma_der_anrede_steht_nur_einmal(work, vorgang):
     code, data = nachfrage(work, vorgang, "Rechnungsanschrift", anrede="Hallo Frau Lerche, ")
     assert code == 0, data
     assert data["text"].startswith("Hallo Frau Lerche,\n")
+
+
+@pytest.mark.parametrize("feld", ["--anrede", "--fehlend"])
+def test_werte_nur_einzeilig(work, vorgang, feld):
+    args = {"--anrede": "Guten Tag", "--fehlend": "Ort"}
+    args[feld] = "Ort\nBetreff: anders"
+    code, data = run(work, "nachfrage", vorgang, *[x for kv in args.items() for x in kv])
+    assert code == 1
+    assert "single line" in data["error"]
+
+
+def test_unerwarteter_fehler_kommt_als_json(work, vorgang, monkeypatch):
+    def kaputt(*a, **k):
+        raise OSError("Datenträger voll")
+    monkeypatch.setattr(Path, "write_text", kaputt)
+    code, data = nachfrage(work, vorgang, "Rechnungsanschrift")
+    assert code == 1
+    assert data == {"ok": False, "error": "OSError: Datenträger voll"}
