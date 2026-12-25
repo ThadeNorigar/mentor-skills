@@ -31,7 +31,7 @@ def test_gelesene_skills_aus_befehlen():
     assert ce.gelesene_skills(zeilen) == ["baseline", "escalation"]
 
 
-def test_einstieg_nur_setup_assistant_coach():
+def test_nur_einstiege_zaehlen_als_gestartet():
     zeilen = [befehl("cat ~/.agents/skills/setup/SKILL.md ~/.agents/skills/privacy/SKILL.md")]
     assert ce.gestartete_einstiege(zeilen) == ["setup"]
 

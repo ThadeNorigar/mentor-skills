@@ -42,12 +42,15 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   nach `guardrails/berichte/`) und `/guardrails` (`status.py`); Personen nur als Zahl, unter 5 vergröbert,
   nie Login, Schlüssel-Alias oder Rechnername. `build_package.py` schreibt `paket/stand.json`, daran erkennt
   `status.py` ein veraltetes Paket.
+- `skills/backoffice/`: Backoffice für Inhaber kleiner Beratungen (Epic mentor-skills-83b, Spec
+  `docs/specs/2026-12-16-backoffice.md`), Skills folgen ab 83b.5. Mail nur über `/mail`.
 - Matrix Modellweg × Datenart × Paket (q62.4): `skills/base/ai-access/matrix.md`, einzige Quelle der
   Untergrenzen und des Modellwegs je Paket; `advice.md` und die Leitplanken-Skills verweisen nur
   darauf. Neues Paket in `plans.md`: Zeile in der Tabelle Plans (`tests/test_matrix.py`).
 - Einstiege: nur `/setup`, `/assistant`, `/coach`, `/guardrails` (ab q62.12) und `/backoffice` (ab 83b.7)
   ruft der Nutzer auf; alle anderen Skills springen von selbst an (ADR 0011)
-- `plugins/mentor-skills-assistant/`, `plugins/mentor-skills-coach/`, `plugins/mentor-skills-guardrails/`:
+- `plugins/mentor-skills-assistant/`, `plugins/mentor-skills-coach/`, `plugins/mentor-skills-guardrails/`,
+  `plugins/mentor-skills-backoffice/`:
   je `.claude-plugin/plugin.json`, in `skills/` nur Symlinks auf `skills/base/*` und den eigenen Bereich. Neuer Skill: Ordner unter
   `skills/<bereich>/` anlegen, Symlink in jedes betroffene Plugin
   (`ln -s ../../../skills/<bereich>/<name> plugins/<plugin>/skills/<name>`) und in
@@ -58,7 +61,7 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   `vendor/mentor-skills` und siezt. Die Karte bleibt neutral und steuert ihr Aussehen über
   CSS-Variablen; APC CI legt Mentor darüber (`static/css/landkarte-ci.css`, mentor-3fr). Nach einer Änderung zieht Mentor das Submodul nach
   (`git submodule update --remote vendor/mentor-skills`, Commit, Deploy; mentor-av3).
-- `.claude-plugin/marketplace.json`: alle drei Plugins, `source` je Plugin-Ordner
+- `.claude-plugin/marketplace.json`: alle vier Plugins, `source` je Plugin-Ordner
 - `docs/research/`: Recherchen mit Quellen, `docs/adr/`: Entscheidungen, `GLOSSARY.md`: Begriffe
 - `docs/it-kit/firmen-gateway/`: Kit für die IT einer Firma: nur, was kein Compiler erzeugt (Compose,
   Schlüssel-Skript, Secret-Prüfung). Verwaltete Einstellungen, Gateway-Konfiguration und Budget kommen aus

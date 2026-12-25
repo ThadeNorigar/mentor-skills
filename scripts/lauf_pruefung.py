@@ -24,7 +24,7 @@ import mail_attrappe as ma
 # Werkzeuge, die ein Lauf haben darf. Kein Web, keine Konto-Konnektoren; Bash nur mit `scripts`.
 ALLOWED_TOOLS = ("Read", "Write", "Edit", "Glob", "Grep", "Skill")
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
-ENTRIES = ("setup", "assistant", "coach")
+ENTRIES = ("setup", "assistant", "coach", "guardrails", "backoffice")  # ADR 0011
 HISTORY_TYPES = ("profile", "check-in", "development-plan", "survey", "role-play", "referral")
 NAME_RULE = re.compile(r"^(\d{4}-\d{2}-\d{2})-([a-z][a-z0-9-]*)\.md$")
 SKILL_MD = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")

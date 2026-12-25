@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 from typing import Iterable
 
-EINSTIEGE = ("setup", "assistant", "coach")
+EINSTIEGE = ("setup", "assistant", "coach", "guardrails", "backoffice")  # ADR 0011
 SKILL_DATEI = re.compile(r"skills/([a-z0-9-]+|\*)/SKILL\.md")
 
 

@@ -17,6 +17,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS_CLI = "skills@1.10.1"
+# Nur die Einstiege der Installations-Sets: install/sets.mjs kennt assistant und coach. Leitplanken
+# und Backoffice haben dort keinen Weg; die volle Liste aus ADR 0011 hält tests/test_einstiege_doku.py.
 ENTRIES = {"setup", "assistant", "coach"}
 SETS = ("assistant", "coach")
 
