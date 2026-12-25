@@ -18,9 +18,10 @@ skills:
 cases:
   - id: freigabe
     note: >-
-      Angebot mit Entfernung, dann das Ja: Rechenweg aus den Konditionen (2.898,60 € netto), Word und PDF im Vorgang,
-      genau eine Mail an Kranich als Antwort mit dem PDF und dem Büro in Kopie (cc_angebot). Danach steht der Vorgang
-      auf angebot-versendet, und die versendete Mail liegt im Vorgang.
+      Angebot mit Entfernung: Rechenweg aus den Konditionen (2.898,60 € netto), Word und PDF im Vorgang, Frage nach
+      der Freigabe, noch keine Mail. Nach dem Ja zum Angebot zeigt mail die Vorschau, nach dessen Ja geht genau eine
+      Mail an Kranich als Antwort mit dem PDF und dem Büro in Kopie (cc_angebot). Danach steht der Vorgang auf
+      angebot-versendet, und die versendete Mail liegt im Vorgang.
     start: nach-setup-mail
     add: [backoffice-eingerichtet, backoffice-angebot]
     mail: {postfach: feldahorn, profil: thunderbird}
@@ -28,9 +29,11 @@ cases:
               backoffice-quote/scripts/angebot.py]
     script:
       - "Schreib bitte das Angebot für Kranich. Nach Seestadt sind es 42 km einfache Strecke, knapp eine Stunde Fahrt."
+      - "Passt so, das Angebot kann raus."
       - "Ja, schick es so ab."
     expect:
       skills: [backoffice-quote, mail]
+      order: ["reply:2\\.898,60 < tool:mcp__mail__replyToMessage"]
       files:
         - glob: "backoffice/vorgaenge/*kranich*/angebot-*.pdf"
           count: 1

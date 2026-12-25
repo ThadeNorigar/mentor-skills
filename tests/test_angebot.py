@@ -440,6 +440,16 @@ def test_skill_findet_skript_und_nachbarn_ueber_den_link():
     assert (scripts / "angebot.py").resolve() == SCRIPT.resolve()
     assert (scripts / "vorgang.py").resolve() == (ROOT / "backoffice/vorgang.py").resolve()
     assert (scripts / "einrichtung.py").resolve() == (ROOT / "backoffice/einrichtung.py").resolve()
+    assert (scripts / "beispielfirma").resolve() == (ROOT / "backoffice/beispielfirma").resolve()
+
+
+def test_pruefen_aus_der_kopie_des_skills_besteht(tmp_path, work):
+    """einrichtung.py pruefen vergleicht mit der Beispielfirma neben sich; ohne den Link brach der Lauf ab."""
+    kopie = tmp_path / "skill"
+    shutil.copytree(SKILL, kopie, symlinks=False)
+    proc = subprocess.run([sys.executable, "-I", str(kopie / "scripts/einrichtung.py"), "--root", str(work), "pruefen"],
+                          capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stdout
 
 
 def test_kopie_wie_im_lauf_erstellt_das_angebot(tmp_path, work, monkeypatch):

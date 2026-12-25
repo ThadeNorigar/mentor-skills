@@ -60,7 +60,7 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   Skript, docxtpl füllt die Vorlage, LibreOffice headless mit eigenem Profil macht das PDF (Abweichung von ADR 0006,
   Notiz dort). LibreOffice sucht es über `libreoffice` in den Einstellungen, `BACKOFFICE_LIBREOFFICE`, PATH und feste
   Orte; ohne bleibt das Word. PDF-Tests ohne LibreOffice werden übersprungen; Skill `backoffice-quote` verlinkt es mit
-  `vorgang.py` und `einrichtung.py`.
+  `vorgang.py`, `einrichtung.py` und `beispielfirma` (ohne sie scheitert `einrichtung.py pruefen`).
 - Matrix Modellweg × Datenart × Paket (q62.4): `skills/base/ai-access/matrix.md`, einzige Quelle der
   Untergrenzen und des Modellwegs je Paket; `advice.md` und die Leitplanken-Skills verweisen nur
   darauf. Neues Paket in `plans.md`: Zeile in der Tabelle Plans (`tests/test_matrix.py`).

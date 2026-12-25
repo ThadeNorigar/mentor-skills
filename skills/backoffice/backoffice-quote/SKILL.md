@@ -81,7 +81,8 @@ moderation at 70 percent of 1,650 €").
 - **Ask, never guess.** When a condition needs a fact that neither the mails nor the user gave (the distance
   for travel costs, the travel time, hours of preparation), or the conditions do not cover the case at all, ask
   the user for exactly that, naming what it is for; your turn ends there and no file is written. An answer the
-  user gives counts as given from then on.
+  user gives counts as given from then on; its note says so in the user's language, short ("42 km one way, your
+  figure").
 - Quantities and prices are numbers, net, in euros. You do no sum yourself: the script multiplies and adds.
 
 ## 5. Fill the quote
@@ -97,7 +98,8 @@ the language of the template, here German:
 ```
 
 Add `"name"` to `kunde` only when the billing address names the company otherwise than the case does. Then run
-`uv run '<skill folder>/scripts/angebot.py' erstellen '<case>'`. Done when it printed `"ok": true`. With
+`uv run '<skill folder>/scripts/angebot.py' erstellen '<case>'`, once: every further run writes another version,
+which only a change the user asks for (step 8) calls for. Done when it printed `"ok": true`. With
 `"ok": false`, correct the file once by its `error` and run it again; failing again, tell the user the error in
 one sentence and end.
 
@@ -109,22 +111,26 @@ Answer with, in this order:
 2. The calculation: the lines of `rechenweg`, word for word, one per line. No amount of your own.
 3. To (`an`), CC exactly `cc` from the JSON (none when empty), and each line of `hinweise`.
 
-Then:
-
 - **`pdf` is null:** no mail. With `libreoffice_fehlt`, give its text: LibreOffice is missing and how to get it
   without admin rights; with `pdf_fehler`, give that reason. Name the Word file (`docx`) for checking. End.
-- Otherwise call the Skill tool with "mail" for a **reply in the thread** to the customer's mail (its
-  Message-ID is the case's `thread`), to `an`, CC exactly `cc`, with the PDF as attachment, and pass on that it
-  carries the quote. From here `mail` shows the preview and asks for the yes; that yes is the approval.
+- Otherwise end with one question: whether the quote goes out like this, or what to change. Your turn ends
+  there; `mail` is not called yet, so the user checks the price before any mail exists.
 
-## 7. A change
+## 7. Sending
+
+On the user's yes to the quote, call the Skill tool with "mail" for a **reply in the thread** to the customer's
+mail (its Message-ID is the case's `thread`), to `an`, CC exactly `cc`, with the PDF as attachment, and pass on
+that it carries the approved quote. From here `mail` shows the preview and asks for its own yes for this mail
+(ADR 0015); only that yes sends. A change instead: step 8. No, or no answer: nothing goes out.
+
+## 8. A change
 
 A change from the user (another item, quantity, price or text, another recipient): for the quote itself,
 change `angebot-eingabe.json` with your Edit tool and run `angebot.py erstellen` again; it writes a new version
 beside the old one and keeps the number. Then step 6 again with the new PDF. For the mail alone (recipient, CC,
 text), hand the change to `mail`. Nothing goes out on a change.
 
-## 8. After the yes
+## 9. After the yes
 
 Once `mail` has handed the quote on (sent, or opened in the mail program for the user to press Send), in the
 same turn:
@@ -136,7 +142,7 @@ same turn:
 3. Call the Skill tool with "mail" and ask it to store the sent mail in the folder `backoffice/vorgaenge/<case>/`.
    When it finds the mail not sent yet, say that the user can ask later to file it.
 
-No, cancel or no answer: nothing goes out, and the status stays `angebot-entwurf`.
+No, cancel or no answer, to the quote or to the mail: nothing goes out, and the status stays `angebot-entwurf`.
 
 ## Limits
 
