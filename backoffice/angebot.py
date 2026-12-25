@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["docxtpl>=0.20.2", "pypdf>=5"]
+# dependencies = ["docxtpl>=0.20.2", "jinja2>=3.1", "pypdf>=5"]
 # ///
 """Quotes of the backoffice: fill the Word template for one case, compute the sums, make the PDF.
 
@@ -54,6 +54,7 @@ from pathlib import Path
 HIER = Path(__file__).resolve().parent
 EINGABE = "angebot-eingabe.json"
 STATUS = ("anfrage", "klaerung", "angebot-entwurf")
+KUNDE_FELDER = ("kontakt", "strasse", "plz_ort")
 UMGEBUNG = "BACKOFFICE_LIBREOFFICE"
 ZEIT = 180  # seconds for one conversion; the first start with a new profile took one second
 CENT = Decimal("0.01")
@@ -87,8 +88,12 @@ def zahl(wert, was: str) -> Decimal:
         d = Decimal(str(wert))
     elif isinstance(wert, str):
         t = wert.strip().replace("€", "").replace(" ", "")
-        if "," in t:
-            t = t.replace(".", "").replace(",", ".")
+        if "," in t and "." in t:  # the later sign separates the cents: 1.320,00 or 1,320.00
+            t = t.replace(".", "").replace(",", ".") if t.rfind(",") > t.rfind(".") else t.replace(",", "")
+        elif "," in t:
+            t = t.replace(",", ".")
+        elif re.fullmatch(r"\d{1,3}(\.\d{3})+", t):  # 1.650 is thousands, not 1,65
+            t = t.replace(".", "")
         try:
             d = Decimal(t)
         except InvalidOperation:
@@ -152,7 +157,7 @@ def eingabe_lesen(path: Path) -> dict:
     kunde = daten.get("kunde")
     if not isinstance(kunde, dict):
         raise Fail(f"{EINGABE}: kunde is missing (kontakt, strasse, plz_ort)")
-    k = {f: text(kunde.get(f), f"kunde.{f}") for f in ("kontakt", "strasse", "plz_ort")}
+    k = {f: text(kunde.get(f), f"kunde.{f}") for f in KUNDE_FELDER}
     if kunde.get("name") is not None:
         k["name"] = text(kunde.get("name"), "kunde.name")
     roh = daten.get("posten")
@@ -185,7 +190,7 @@ def stamm_waehlen(path: Path, tag: dt.date) -> str:
     return stamm
 
 
-def frueher(path: Path) -> list[dict]:
+def fruehere_angebote(path: Path) -> list[dict]:
     out = []
     for datei in sorted(path.glob("angebot-*.json")):
         if datei.name == EINGABE:
@@ -199,15 +204,16 @@ def frueher(path: Path) -> list[dict]:
     return out
 
 
-def nummer(root: Path, path: Path, tag: dt.date) -> str:
-    """The draft's earlier number, else `<year>-<NN>`: one more than the highest of that year in any case."""
-    eigene = frueher(path)
-    if eigene:
+def nummer(root: Path, path: Path, tag: dt.date, versendet: bool) -> str:
+    """The earlier number of an unsent draft, else `<year>-<NN>`: one more than the highest of that year in any
+    case. After a sent quote a new one gets a new number, so two different quotes never share one."""
+    eigene = fruehere_angebote(path)
+    if eigene and not versendet:
         return eigene[-1]["nummer"]
     hoechste = 0
     for anderer in sorted((root / vorgang.ORDNER).iterdir()):
         if anderer.is_dir():
-            for daten in frueher(anderer):
+            for daten in fruehere_angebote(anderer):
                 m = re.fullmatch(rf"{tag.year}-(\d+)", daten["nummer"])
                 if m:
                     hoechste = max(hoechste, int(m.group(1)))
@@ -303,13 +309,14 @@ def pdf_machen(soffice: Path, docx: Path, ziel: Path) -> str | None:
         rein.parent.mkdir()
         ohne_fremdbezug(docx, rein)
         env = dict(os.environ, SAL_USE_VCLPLUGIN="svp")
-        if soffice.suffix == ".AppImage":
+        if soffice.suffix.lower() == ".appimage":
             env["APPIMAGE_EXTRACT_AND_RUN"] = "1"  # also without FUSE
         befehl = [str(soffice), "--headless", "--norestore", "--nologo",
                   f"-env:UserInstallation={(tmp / 'profil').as_uri()}",
                   "--convert-to", "pdf", "--outdir", str(tmp / "aus"), str(rein)]
         try:
-            lauf = subprocess.run(befehl, capture_output=True, text=True, timeout=ZEIT, env=env)
+            lauf = subprocess.run(befehl, capture_output=True, text=True, errors="replace",
+                                  timeout=ZEIT, env=env)
         except subprocess.TimeoutExpired:
             return f"LibreOffice gave no PDF within {ZEIT} seconds"
         except OSError as e:
@@ -327,8 +334,8 @@ def pdf_machen(soffice: Path, docx: Path, ziel: Path) -> str | None:
 # --- checks of the result --------------------------------------------------------------------------------
 
 def _norm(name: str) -> str:
-    name = name.split("+", 1)[-1]  # subset prefix ABCDEF+
-    name = re.split(r"[-,]", name, maxsplit=1)[0]
+    """`ABCDEF+Calibri-Light` -> `calibrilight`, `Arial,Bold` -> `arial`: subset prefix and style list off."""
+    name = name.split("+", 1)[-1].split(",", 1)[0]
     return re.sub(r"[^a-z0-9]", "", name.lower())
 
 
@@ -384,10 +391,15 @@ def schriften_pdf(pdf: Path) -> set[str]:
 def schrift_hinweise(docx: Path, pdf: Path) -> list[str]:
     """A template font that is neither in the PDF nor replaced by its metric twin: line breaks may shift."""
     im_pdf = schriften_pdf(pdf)
+
+    def da(n: str) -> bool:  # PDF names carry more: ArialMT, Carlito-Bold, TimesNewRomanPSMT
+        return any(p.startswith(n) for p in im_pdf)
+
     out = []
     for name in sorted(schriften_docx(docx)):
         n = _norm(name)
-        if n and n not in im_pdf and ZWILLINGE.get(n) not in im_pdf:
+        zwilling = next((z for k, z in ZWILLINGE.items() if n.startswith(k)), None)
+        if n and not da(n) and not (zwilling and da(zwilling)):
             out.append(f"font '{name}' of the template is not installed here and was replaced in the PDF; "
                        "install it, or line breaks may differ from Word")
     return out
@@ -431,8 +443,8 @@ def erstellen(root: Path, a: argparse.Namespace) -> dict:
     ust = (netto * satz / 100).quantize(CENT, rounding=ROUND_HALF_UP)
     satz_text = f"{menge_text(satz)} %"
     summe = {"netto": euro(netto), "ust_satz": satz_text, "ust": euro(ust), "brutto": euro(netto + ust)}
-    nr = nummer(root, path, tag)
-    kunde = {"name": ein["kunde"].get("name", kopf["kunde"]), **{k: ein["kunde"][k] for k in ("kontakt", "strasse", "plz_ort")}}
+    nr = nummer(root, path, tag, bool(kopf["versendet"]))
+    kunde = {"name": ein["kunde"].get("name", kopf["kunde"]), **{k: ein["kunde"][k] for k in KUNDE_FELDER}}
     posten = [{"text": p.text, "menge": menge_text(p.menge), "einheit": p.einheit, "preis": euro(p.preis),
                "betrag": euro(p.betrag)} for p in ein["posten"]]
     kontext = {
@@ -465,14 +477,20 @@ def erstellen(root: Path, a: argparse.Namespace) -> dict:
     else:
         pdf_fehler = pdf_machen(soffice, docx, pdf)
         if pdf_fehler is None:
-            hinweise += schrift_hinweise(docx, pdf)
+            try:
+                hinweise += schrift_hinweise(docx, pdf)
+            except Exception as e:  # noqa: BLE001 - a check of the result, never a reason to lose it
+                hinweise.append(f"fonts of the PDF not checked: {type(e).__name__}")
     (path / f"{stamm}.json").write_text(json.dumps({
         "nummer": nr, "datum": tag.isoformat(), "kunde": kunde, "einleitung": ein["einleitung"],
         "posten": [{**q, "herleitung": p.herleitung} for q, p in zip(posten, ein["posten"])],
         "summe": summe, "rechenweg": rechenweg}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if kopf["status"] != "angebot-entwurf":
         vorgang.status(root, argparse.Namespace(vorgang=path.name, neu="angebot-entwurf", datum=None, frist_tage=None))
-    rel = lambda p: str(p.relative_to(root))  # noqa: E731
+
+    def rel(p: Path) -> str:
+        return str(p.relative_to(root))
+
     return {"vorgang": path.name, "nummer": nr, "docx": rel(docx), "pdf": rel(pdf) if pdf.is_file() else None,
             "rechenweg": rechenweg, "summe": summe, "an": kopf["kontakt"], "cc": werte["cc"]["angebot"],
             "thread": kopf["thread"], "status": "angebot-entwurf", "hinweise": hinweise,

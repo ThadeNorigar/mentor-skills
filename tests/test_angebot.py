@@ -154,7 +154,8 @@ def test_kleinunternehmer_ohne_umsatzsteuer(work, fall):
 
 
 @pytest.mark.parametrize("wert, erwartet", [
-    (1, "1"), ("7", "7"), ("1.320,00", "1320.00"), ("0,40", "0.40"), (2.5, "2.5"), ("2.5", "2.5")])
+    (1, "1"), ("7", "7"), ("1.320,00", "1320.00"), ("0,40", "0.40"), (2.5, "2.5"), ("2.5", "2.5"),
+    ("1.650", "1650"), ("1.234.567", "1234567"), ("1,650.00", "1650.00"), ("1.650 €", "1650")])
 def test_zahl_liest_json_zahlen_und_deutsche_schreibweise(wert, erwartet):
     assert ag.zahl(wert, "x") == ag.Decimal(erwartet)
 
@@ -196,6 +197,14 @@ def test_nummer_zaehlt_ueber_alle_vorgaenge_des_jahres(work, fall):
     eingabe(work, anderer)
     _, data = run(work, "erstellen", anderer, "--datum", TAG)
     assert data["nummer"] == "2026-02"
+
+
+def test_nach_dem_versand_bekommt_ein_neues_angebot_eine_neue_nummer(work, fall):
+    _, erster = run(work, "erstellen", fall, "--datum", TAG)
+    still(vg, work, "status", fall, "angebot-versendet")
+    still(vg, work, "status", fall, "angebot-entwurf")
+    _, zweiter = run(work, "erstellen", fall, "--datum", TAG)
+    assert erster["nummer"] == "2026-01" and zweiter["nummer"] == "2026-02"
 
 
 def test_nummer_beginnt_im_neuen_jahr_bei_eins(work, fall):
@@ -451,6 +460,23 @@ def test_kopie_wie_im_lauf_erstellt_das_angebot(tmp_path, work, monkeypatch):
 def test_skript_nennt_seine_pakete_fuer_uv():
     kopf = SCRIPT.read_text(encoding="utf-8").split("# ///", 2)[1]
     assert "docxtpl" in kopf and "pypdf" in kopf
+
+
+@pytest.mark.parametrize("docx, pdf", [({"Arial"}, {"arialmt"}), ({"Times New Roman"}, {"timesnewromanpsmt"}),
+                                       ({"Calibri Light"}, {"carlito"}), ({"Calibri Light"}, {"calibrilight"})])
+def test_echte_schrift_oder_zwilling_im_pdf_ist_kein_hinweis(tmp_path, monkeypatch, docx, pdf):
+    monkeypatch.setattr(ag, "schriften_docx", lambda p: docx)
+    monkeypatch.setattr(ag, "schriften_pdf", lambda p: pdf)
+    assert ag.schrift_hinweise(tmp_path / "a.docx", tmp_path / "a.pdf") == []
+
+
+def test_kaputte_schriftpruefung_kostet_das_angebot_nicht(work, fall, monkeypatch, tmp_path):
+    monkeypatch.setenv(ag.UMGEBUNG, str(_programm(tmp_path / "lo/soffice")))
+    monkeypatch.setattr(ag, "pdf_machen", lambda s, d, z: z.write_bytes(b"%PDF-kaputt") and None)
+    code, data = run(work, "erstellen", fall, "--datum", TAG)
+    assert code == 0 and data["pdf"], data
+    assert any("not checked" in h for h in data["hinweise"])
+    assert vg.lesen(work / vg.ORDNER / fall)[0]["status"] == "angebot-entwurf"
 
 
 def test_schriften_der_beispielvorlage_nur_die_benutzte():

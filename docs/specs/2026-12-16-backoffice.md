@@ -124,6 +124,9 @@ headless (Recherche `docs/research/2026-12-25-docx-zu-pdf.md`). Der `docx`-Skill
 Sichtprüfung der Vorlage; die Abweichung von ADR 0006 hat Adrian am 25.12.2026 bestätigt (Notiz an der ADR).
 Das Modell legt die Posten mit Herleitung aus den Konditionen fest, das Skript rechnet jede Summe und gibt den
 Rechenweg aus; fehlt ein Fakt, den die Konditionen brauchen (etwa die Entfernung), fragt der Skill nach.
+Die versendete Mail legt `/mail` im Vorgang ab, in der Form seines Werkzeugs (`sent-and-store.md`: meist
+Markdown, bei outlook-com `.msg`); eine `.eml` mit Anhang kopiert es nie, weil sie dabei als Base64 durch das
+Modell ginge.
 
 ### Zeiterfassung
 
