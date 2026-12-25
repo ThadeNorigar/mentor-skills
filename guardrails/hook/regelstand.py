@@ -7,7 +7,8 @@ Liegt neben dem Hook und liest `selbsttest.json` und `regeln.json` aus dem Paket
 
 Prüft offline, ob die Hook-Dateien und die Dateien des Agenten am Zielpfad zum Paket passen (Prüfsummen), und
 mit Gateway im Paket, ob das Gateway dieselbe Paketkennung nennt (`/v1/model/info` mit dem Schlüssel der Person,
-Feld `leitplanken_paket` in `model_info`, Zeitlimit FRIST). Meldet, sperrt nie: Exit immer 0.
+Feld `leitplanken_paket` in `model_info`, Zeitlimit FRIST). Läuft das Gateway auf diesem Rechner (Einzelplatz) und
+antwortet nicht, sagt die Meldung, wie man es startet. Meldet, sperrt nie: Exit immer 0.
 
 Ausgabe nur, wenn es etwas zu melden gibt. Claude Code und Codex: JSON mit `systemMessage` für die Person und,
 nur bei veraltetem Stand, `hookSpecificOutput.additionalContext` für das Modell (kein Agent sagt dem Hook, ob
@@ -39,6 +40,9 @@ SCHLUESSEL = ".config/ki-gateway/schluessel"
 KENNUNG_FELD = "leitplanken_paket"  # wie compiler.KENNUNG_FELD
 AKTUELL, VERALTET, UNGEPRUEFT = "aktuell", "veraltet", "ungeprueft"
 IT = "Melde das der IT; sie spielt das aktuelle Paket ein."
+# Einzelplatz (q62.23): Das Gateway läuft auf diesem Rechner; ohne es antwortet kein Modell.
+LOKAL_AUS = ("Leitplanken: Regelstand nicht geprüft, das Gateway auf diesem Rechner läuft nicht. Starte es im Ordner "
+             "des Gateways mit: docker compose up -d")
 KONTEXT = ("Hinweis der Leitplanken: Die Regeln auf diesem Rechner sind veraltet. Sag das der Person einmal zu "
            "Beginn deiner nächsten Antwort, damit sie die IT informiert.")
 
@@ -94,7 +98,8 @@ def pruefe(agent: str, wurzel: Path) -> dict:
                            f"{' (Schlüssel ungültig oder gesperrt)' if fehler.code in (401, 403) else ''}."}
     except (OSError, ValueError, urllib.error.URLError):  # auch Zeitüberschreitung
         return {"regelstand": UNGEPRUEFT, "grund": "gateway-nicht-erreichbar", "kennung": kennung,
-                "meldung": "Leitplanken: Regelstand nicht geprüft, das Gateway ist nicht erreichbar."}
+                "meldung": LOKAL_AUS if gateway.get("lokal") else
+                "Leitplanken: Regelstand nicht geprüft, das Gateway ist nicht erreichbar."}
     if kennung in fern:
         return {"regelstand": AKTUELL, "grund": "gateway", "kennung": kennung, "meldung": None}
     gateway_stand = ", ".join(sorted(fern)) or "keine Kennung"

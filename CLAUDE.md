@@ -82,6 +82,10 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
 - `docs/it-kit/firmen-gateway/`: Kit für die IT einer Firma: nur, was kein Compiler erzeugt (Compose,
   Schlüssel-Skript, Secret-Prüfung). Verwaltete Einstellungen, Gateway-Konfiguration und Budget kommen aus
   dem Regelpaket (q62.11); `tests/test_it_kit.py` verbietet Hand-Dateien dafür. Neue Datei in `ANLEITUNG.md` nennen.
+- `docs/it-kit/einzelplatz/` (q62.23): Gateway auf dem Rechner der Person, Weg leicht (Compose ohne Postgres,
+  `einrichten.sh`) oder voll (Compose der Firma). Einzelplatz erkennt nur `compiler.ist_lokal` an der Adresse; `http://`
+  nimmt `gateway_adresse` nur dafür an. Tests `tests/test_einzelplatz.py`, echter Lauf `tests/test_einzelplatz_docker.py`
+  (Docker hier rootless: root im Container ist der eigene Nutzer).
 
 ## Prüfen
 

@@ -5,21 +5,21 @@ model_list:
     model: bedrock/eu.anthropic.claude-sonnet-4-5-20250929-v1:0
     aws_region_name: eu-central-1
   model_info:
-    leitplanken_paket: 1ab54c152d5f4693
+    leitplanken_paket: def03b3d39592693
 - model_name: mistral-large
   litellm_params:
     model: mistral/mistral-large-latest
     api_base: https://api.eu.mistral.ai/v1
     api_key: os.environ/MISTRAL_API_KEY
   model_info:
-    leitplanken_paket: 1ab54c152d5f4693
+    leitplanken_paket: def03b3d39592693
 - model_name: ionos-llama
   litellm_params:
     model: openai/meta-llama/Llama-3.3-70B-Instruct
     api_base: https://openai.inference.de-txl.ionos.com/v1
     api_key: os.environ/IONOS_API_KEY
   model_info:
-    leitplanken_paket: 1ab54c152d5f4693
+    leitplanken_paket: def03b3d39592693
 litellm_settings:
   callbacks:
   - leitplanken.pruefkette

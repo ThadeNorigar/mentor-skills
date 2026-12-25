@@ -1,6 +1,6 @@
 {
   "hinweis": "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.",
-  "kennung": "1ab54c152d5f4693",
+  "kennung": "def03b3d39592693",
   "mindestens": {
     "claude-code": "2.1.307",
     "codex": "0.176.0",
@@ -38,7 +38,7 @@
     "claude_code.py": "b83fc34712672279aebe071d2d00136a20c12e375f320259804e4ac0ad28ed60",
     "codex.py": "40b1eff765e8a66a7f4339a1fcffc71a65f8e517c9af6bb720d208c51cb672ad",
     "opencode.py": "e3ffea65b05da57e24ea32b0046bae7081b3e43f20d3476c08817014d9a13f11",
-    "regelstand.py": "b6e2f6ed0e66766ade14d35610e20858f8fb5fa8d2900109378ed76becdd93f0",
+    "regelstand.py": "41d8af045aea9a6e2b06c75c7589aa044e77cebd4e264b103c795db3e68d173c",
     "regeln.json": "3dc06d9a140449dba94e4015da254990bcef03dea10f8c9149d41bd59053d329"
   },
   "faelle": [
@@ -1091,6 +1091,7 @@
   "streng": false,
   "gateway": {
     "adresse": "https://ki-gateway.nordlicht.example",
+    "lokal": false,
     "modelle": [
       "claude-eu",
       "mistral-large",

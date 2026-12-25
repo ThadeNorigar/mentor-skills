@@ -220,14 +220,34 @@ def _grundmodell(daten: dict) -> str | None:
     return next(k["modell"] for k in daten["schutzklassen"] if k["id"] == regelwerk.grundklasse(daten))
 
 
+# Rechnernamen, unter denen ein Gateway auf demselben Rechner läuft (Einzelplatz, q62.23). 127.0.0.0/8 zählt ganz.
+LOKALE_NAMEN = ("localhost", "::1")
+
+
+def ist_lokal(adresse: str) -> bool:
+    """Läuft das Gateway auf dem Rechner der Person (Einzelplatz)? Nur am Rechnernamen erkannt, nie am Schema."""
+    name = urlparse(adresse).hostname or ""
+    return name in LOKALE_NAMEN or re.fullmatch(r"127(\.\d{1,3}){3}", name) is not None
+
+
 def gateway_adresse(adresse: str | None) -> str | None:
-    """Die Adresse des Firmen-Gateways ohne / am Ende; wirft RegelwerkFehler, wenn sie keine ist."""
+    """Die Adresse des Gateways ohne / am Ende; wirft RegelwerkFehler, wenn sie keine ist. http:// nur für ein
+    Gateway auf demselben Rechner: Zu jedem anderen ginge der Schlüssel der Person unverschlüsselt durchs Netz."""
     if adresse is None:
         return None
     teile = urlparse(adresse)
     if teile.scheme not in ("https", "http") or not teile.hostname or " " in adresse or teile.query:
         raise regelwerk.RegelwerkFehler([f"--gateway: {adresse!r} ist keine Gateway-Adresse (https://<host>)"])
+    if teile.scheme == "http" and not ist_lokal(adresse):
+        raise regelwerk.RegelwerkFehler([f"--gateway: {adresse!r} braucht https; http:// gilt nur für ein Gateway auf "
+                                         "diesem Rechner (http://127.0.0.1:4000, Einzelplatz)"])
     return adresse.rstrip("/")
+
+
+def sandbox_netz(gateway: str, domains: tuple[str, ...]) -> list[str]:
+    """Rechner, die Befehle in der Sandbox erreichen dürfen: das Gateway der Firma und `domains`. Ein Gateway auf
+    demselben Rechner gehört nicht dazu; Claude Code spricht außerhalb der Sandbox mit ihm."""
+    return [*([] if ist_lokal(gateway) else [urlparse(gateway).hostname]), *domains]
 
 
 def claude_code(daten: dict, installpfad: str, python: str, gateway: str | None = None,
@@ -268,7 +288,7 @@ def claude_code(daten: dict, installpfad: str, python: str, gateway: str | None 
         einstellungen["sandbox"] = {
             "enabled": True, "allowUnsandboxedCommands": False, "failIfUnavailable": True,
             "network": {"allowManagedDomainsOnly": True,
-                        "allowedDomains": [urlparse(gateway).hostname, *domains]}}
+                        "allowedDomains": sandbox_netz(gateway, domains)}}
     return einstellungen
 
 
@@ -402,7 +422,7 @@ def selbsttest_stand(daten: dict, ziel: Path, gateway: str | None, streng: bool,
                       and r.get("aktion", "sperren") == "sperren"
                       and next(k for k in daten["schutzklassen"] if k["id"] == r["schutzklasse"])["behandlung"]
                       == "verweigern" for b in r["beispiele"]["gesperrt"]]
-        stand["gateway"] = {"adresse": gateway, "modelle": [m["name"] for m in daten["modelle"]],
+        stand["gateway"] = {"adresse": gateway, "lokal": ist_lokal(gateway), "modelle": [m["name"] for m in daten["modelle"]],
                             "grundmodell": modell, "verweigert": verweigert,
                             "live": {"codex": modell, "opencode": f"{ANBIETER}/{modell}"}}
     return stand
@@ -499,10 +519,14 @@ def regeltext(daten: dict, gateway: str | None = None, streng: bool = False,
         zeilen.append("")
     zeilen += _agenten_text(daten, gateway)
     zeilen += _regelstand_text(gateway)
-    if gateway:
+    if gateway and ist_lokal(gateway):
+        zeilen += _einzelplatz_text(gateway)
+        if streng:
+            zeilen += _sandbox_einzelplatz_text(domains)
+    elif gateway:
         zeilen += _ausgang_text()
-    if streng:
-        zeilen += _streng_text(gateway, domains)
+        if streng:
+            zeilen += _streng_text(gateway, domains)
     return "\n".join(zeilen)
 
 
@@ -529,8 +553,42 @@ def _ausgang_text() -> list[str]:
             "durchkommt.", ""]
 
 
+def _einzelplatz_text(gateway: str) -> list[str]:
+    """Gateway auf demselben Rechner (q62.23): ehrlich, was das Paket dort leistet und was nicht."""
+    return ["## Einzelplatz", "",
+            "- Wirkung: nur Regel (die Abmachung steht hier, kein Programm hält sie durch)", "",
+            f"Das Gateway läuft auf diesem Rechner ({gateway}). Die Person ist hier ihre eigene IT: Sie kann jede Regel "
+            "dieses Pakets abschalten. Das Paket schützt darum vor Versehen und vor dem Agenten, nicht vor der Person.",
+            "",
+            "Claude Code, OpenCode und Codex gehen über das Gateway. Andere Programme auf diesem Rechner (Browser, "
+            "fremde KI-Werkzeuge) erreichen die KI-Anbieter direkt; kein Programm hält sie auf, denn das Gateway "
+            "braucht denselben Weg ins Netz.",
+            "",
+            "Ausgabe-Deckel: Mit Datenbank (Weg „voll“) hält das Gateway den Deckel je Schlüssel ein. Ohne Datenbank "
+            "(Weg „leicht“) zählt das Gateway keine Kosten; den Deckel setzt die Person beim Anbieter (Ausgabelimit "
+            "in dessen Konsole).",
+            "",
+            "Läuft das Gateway nicht, antwortet keinem Agenten ein Modell, und beim Start steht ein Hinweis. Starten im "
+            "Ordner des Gateways mit `docker compose up -d`.", ""]
+
+
+def _sandbox_einzelplatz_text(domains: tuple[str, ...]) -> list[str]:
+    netz = ", ".join(f"`{d}`" for d in domains) or "keinem Rechner"
+    return ["## Sandbox", "",
+            "- Wirkung: erzwungen für Shell-Befehle von Claude Code, sobald die Sandbox läuft (ohne sie startet Claude "
+            "Code nicht); dass sie wirklich abschottet, ist noch nicht im echten Lauf belegt", "",
+            "Claude Code führt jeden Shell-Befehl abgeschottet aus (`sandbox.enabled`), nie außerhalb "
+            f"(`allowUnsandboxedCommands: false`). Ins Netz dürfen diese Befehle nur zu {netz} "
+            "(`allowManagedDomainsOnly`); Claude Code selbst spricht weiter mit dem Gateway. Linux braucht dafür "
+            "bubblewrap und socat; AppArmor kann bubblewrap sperren.",
+            "",
+            "Die Sandbox gilt nicht für das Lesen und Schreiben von Dateien durch den Agenten, nicht für Hooks und "
+            "MCP-Server, und laut Doku von Claude Code ist sie keine Sicherheitsgrenze. OpenCode hat keine Sandbox; "
+            "Codex arbeitet immer in seiner eigenen (`read-only`, `workspace-write`).", ""]
+
+
 def _streng_text(gateway: str, domains: tuple[str, ...]) -> list[str]:
-    netz = ", ".join(f"`{d}`" for d in (urlparse(gateway).hostname, *domains))
+    netz = ", ".join(f"`{d}`" for d in sandbox_netz(gateway, domains))
     return ["## Stufe streng", "",
             "- Wirkung der Sandbox: erzwungen für Bash in Claude Code, sobald sie läuft (ohne laufende Sandbox "
             "startet Claude Code nicht)",
@@ -671,7 +729,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--installpfad", default=INSTALLPFAD)
     p.add_argument("--python", default="python3")
     p.add_argument("--gateway-protokoll", default=GATEWAY_PROTOKOLL)
-    p.add_argument("--gateway", help="Adresse des Firmen-Gateways (https://<host>); legt in Claude Code, "
+    p.add_argument("--gateway", help="Adresse des Gateways (https://<host>, Einzelplatz http://127.0.0.1:4000); legt in Claude Code, "
                    "OpenCode und Codex den einzigen Anbieter fest")
     p.add_argument("--streng", action="store_true", help="Stufe streng: Sandbox von Claude Code an, ins Netz nur "
                    "das Gateway und die Rechner aus --domain (in einer eigenen Umgebung, siehe REGELN.md)")
