@@ -235,7 +235,8 @@ class Selbsttest:
             ok = False
         self.melde("codex", "sandkasten", ok, "Sandkasten läuft, die Lesesperre wirkt" if ok else
                    "Sandkasten läuft nicht (codex sandbox -- true): Mit der Lesesperre startet Codex keine Sitzung; "
-                   "unprivilegierte Namensräume freigeben (AppArmor, bubblewrap) oder Codex nicht einsetzen")
+                   "auf Ubuntu ab 24.04 ein AppArmor-Profil mit userns für sein bwrap und /usr/bin/bwrap laden (Anleitung) "
+                   "oder Codex nicht einsetzen")
 
     def streng(self) -> None:
         if not self.stand["streng"]:
@@ -250,7 +251,8 @@ class Selbsttest:
             except (OSError, subprocess.SubprocessError):
                 ok = False
             self.melde("claude-code", "sandbox", ok, "bubblewrap läuft, socat da" if ok else
-                       "bubblewrap startet nicht (oft AppArmor): Profil für bubblewrap freigeben")
+                       "bubblewrap startet nicht (oft AppArmor): AppArmor-Profil mit userns für /usr/bin/bwrap laden "
+                       "(Anleitung)")
         version = self.ort("/proc/version")
         kern = version.read_text(errors="replace").lower() if version.exists() else ""
         if "microsoft" not in kern:

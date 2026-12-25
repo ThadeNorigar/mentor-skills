@@ -37,8 +37,10 @@ Nicht in der Doku gefunden: ab welcher Version `onFailure` für Hooks gilt, ob v
 
 ## Offen
 
-- Kein Lauf auf einer echten Test-VM mit Linux oder WSL2; die Prüfungen für WSL (Laufwerke, Interop,
-  WSL1) sind nur mit nachgebildeten `/proc`-Dateien belegt.
-- Stufe streng mit laufender Sandbox (bubblewrap und socat da) nicht gelaufen.
+- Test-VM mit Ubuntu 24.04, auch Stufe streng (bubblewrap läuft, Claude Code startet): gelaufen am
+  25.12.2026, grün; Sandbox für erlaubte Befehle und ihre Netzsperre ungeprüft. Beleg in
+  `docs/research/2026-12-25-test-vm-selbsttest.md`.
+- WSL2: nicht gelaufen; die Prüfungen für WSL (Laufwerke, Interop, WSL1) sind nur mit nachgebildeten
+  `/proc`-Dateien belegt.
 - macOS und Windows: Orte aus der Doku, Hook- und Schlüssel-Befehl ungeprüft.
 - `onFailure` vor 2.1.307 nicht geprüft; darum Mindestversion 2.1.307.

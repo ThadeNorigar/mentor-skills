@@ -36,9 +36,28 @@ install -m 644 package/hook/* /etc/claude-code/mentor-skills-guardrails/
 
 The hook needs `python3` on the machine; without it every checked call is blocked in Claude Code and
 Codex (the self-test shows it red). Codex with the read block needs its sandbox
-(`codex sandbox -- true` must succeed); where AppArmor blocks unprivileged namespaces, Codex starts no
-session until the IT allows them. Teams using `codex exec` set the model in `~/.codex/config.toml` or
-pass `-m <model>`. On the Git server, turn on branch protection for the main branches: the hook is no
+(`codex sandbox -- true` must succeed, as the person); without it Codex starts no session.
+
+Ubuntu 24.04 and later block unprivileged namespaces (`kernel.apparmor_restrict_unprivileged_userns = 1`),
+so bubblewrap fails (`bwrap: loopback: Failed RTM_NEWADDR` or `setting up uid map: Permission denied`).
+Keep that switch on and allow namespaces only for bubblewrap, with one profile per path. The first is for
+the `codex-resources/bwrap` next to the Codex program (for example `/opt/codex/codex-resources/bwrap`). The
+second is for `/usr/bin/bwrap`, needed as soon as the package bubblewrap is installed, because Codex then
+takes `/usr/bin/bwrap` and the strict level needs it too. For example `/etc/apparmor.d/bwrap`:
+
+```
+abi <abi/4.0>,
+include <tunables/global>
+
+profile bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+  include if exists <local/bwrap>
+}
+```
+
+Load it with `apparmor_parser -r /etc/apparmor.d/bwrap`. For Codex the same file as
+`/etc/apparmor.d/codex-bwrap`, with `profile codex-bwrap <path of its bwrap>` and `<local/codex-bwrap>`.
+Teams using `codex exec` set the model in `~/.codex/config.toml` or pass `-m <model>`. On the Git server, turn on branch protection for the main branches: the hook is no
 hard boundary.
 
 ## Firewall
@@ -48,7 +67,8 @@ reaches AI providers directly. The firewall lets only the gateway server reach t
 the team's machines allow HTTPS to the gateway and block the AI providers (at least `api.anthropic.com`,
 `api.openai.com`, `chatgpt.com`, `api.mistral.ai`, `api.eu.mistral.ai`,
 `generativelanguage.googleapis.com`, `openrouter.ai`), or allow only what the work needs. Log blocked
-connections: a new AI tool shows up because it does not get through. A proxy variable alone is no block.
+connections: a new AI tool shows up because it does not get through. A proxy variable alone is no block. A firewall on the machine itself (such as nftables:
+out only DNS and the gateway) works too, as long as the person is not root there.
 The effect stays rule only until the self-test with `--ausgang` is green on a machine of the team.
 
 ## Strict level
@@ -60,8 +80,8 @@ start without a working sandbox, and lets commands reach only the gateway and th
   boundary, not the sandbox. Data come in and go out only through Git and an exchange folder.
 - **WSL2 as a fallback**, never WSL1. In `/etc/wsl.conf`: `[automount] enabled = false` and
   `[interop] enabled = false`, `appendWindowsPath = false`; then `wsl --shutdown`.
-- **Linux needs** bubblewrap and socat (`apt install bubblewrap socat`); AppArmor on Ubuntu 24.04 and
-  later can block bubblewrap until the IT allows it.
+- **Linux needs** bubblewrap and socat (`apt install bubblewrap socat`); on Ubuntu 24.04 and later also
+  the profile for `/usr/bin/bwrap` from the section above.
 
 Honest effect: the sandbox covers Bash only (and PowerShell, Monitor), not the read and write tools,
 hooks or MCP servers, and the Claude Code docs say it is no security boundary. OpenCode and Codex get

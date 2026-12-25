@@ -98,3 +98,18 @@ def test_altes_paket_wird_ersetzt_fremder_ordner_nicht(tmp_path):
 def test_skript_bringt_den_code_ueber_den_verweis_mit():
     verweis = SKILL / "scripts" / "guardrails"
     assert verweis.is_symlink() and verweis.resolve() == (ROOT / "guardrails").resolve()
+
+
+# --- Anleitung, geprüft auf der Test-VM (Ubuntu 24.04, 25.12.2026) ---------
+
+ANLEITUNGEN = (SKILL / "install.md", ROOT / "docs" / "it-kit" / "firmen-gateway" / "ANLEITUNG.md")
+
+
+@pytest.mark.parametrize("anleitung", ANLEITUNGEN, ids=lambda p: p.name)
+def test_anleitung_gibt_bubblewrap_namensraeume_mit_einem_profil_frei(anleitung):
+    """Ubuntu ab 24.04 sperrt Namensräume: ohne Profil (userns) kein Sandkasten für Codex und keine Sandbox
+    der Stufe streng. Belegt auf der Test-VM; die globale Sperre bleibt an."""
+    text = anleitung.read_text("utf-8")
+    assert "apparmor_restrict_unprivileged_userns" in text
+    assert "/usr/bin/bwrap" in text and "codex-resources/bwrap" in text
+    assert "userns," in text and "apparmor_parser -r" in text

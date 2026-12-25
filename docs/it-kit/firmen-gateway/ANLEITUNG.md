@@ -150,8 +150,28 @@ Was die verwalteten Einstellungen für Claude Code festlegen:
 
 Für Codex: `codex exec` schickt ohne `-m <modell>` seinen eigenen Standardnamen, den das Gateway nicht
 kennt; das Team setzt das Modell in `~/.codex/config.toml` oder nennt es mit `-m`. Die Lesesperre für
-Codex wirkt nur mit laufendem Sandkasten; ohne ihn (etwa wenn AppArmor unprivilegierte Namensräume
-sperrt) startet Codex keine Sitzung.
+Codex wirkt nur mit laufendem Sandkasten; ohne ihn startet Codex keine Sitzung.
+
+Ubuntu ab 24.04 sperrt unprivilegierte Namensräume (`kernel.apparmor_restrict_unprivileged_userns = 1`),
+dann scheitert bubblewrap (`bwrap: loopback: Failed RTM_NEWADDR` oder `setting up uid map: Permission
+denied`). Den Schalter anlassen und Namensräume nur für bubblewrap freigeben, mit einem Profil je Pfad:
+das `codex-resources/bwrap` neben dem Codex-Programm (etwa `/opt/codex/codex-resources/bwrap`) und
+`/usr/bin/bwrap`, sobald das Paket bubblewrap installiert ist. Dann nimmt Codex `/usr/bin/bwrap`, und die
+Stufe streng braucht es auch. Beispiel `/etc/apparmor.d/bwrap`:
+
+```
+abi <abi/4.0>,
+include <tunables/global>
+
+profile bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+  include if exists <local/bwrap>
+}
+```
+
+Laden mit `sudo apparmor_parser -r /etc/apparmor.d/bwrap`. Für Codex dieselbe Datei als
+`/etc/apparmor.d/codex-bwrap`, mit `profile codex-bwrap <Pfad seines bwrap>` und `<local/codex-bwrap>`. Geprüft auf einer VM mit Ubuntu 24.04: ohne Profil ist der Selbsttest rot, mit
+beiden grün.
 
 **Grenze:** Eine Sperre für `Read` greift bei den Lesewerkzeugen des Agenten, nicht bei jedem
 Programm, das eine Datei selbst öffnet, und der Hook ist keine feste Grenze. Darum zusätzlich auf dem
@@ -204,7 +224,8 @@ den Weg zu den Modellanbietern nur für den Gateway-Server öffnet:
 
 Die Wirkung bleibt „nur Regel“, bis die IT die Firewall eingerichtet hat und der Selbsttest mit
 `--ausgang` auf einem Rechner des Teams grün ist (kein Anbieter direkt erreichbar). Eine Proxy-Variable
-in der Umgebung reicht nicht: Jedes Programm kann sie übergehen.
+in der Umgebung reicht nicht: Jedes Programm kann sie übergehen. Eine Firewall auf dem Rechner selbst (etwa
+nftables: hinaus nur DNS und das Gateway) reicht auch, solange die Person dort nicht root ist.
 
 ## 7. Stufe streng (optional)
 
@@ -234,9 +255,8 @@ zu den genannten Rechnern ins Netz.
   appendWindowsPath = false
   ```
 
-- **Linux braucht** bubblewrap und socat (`apt install bubblewrap socat`). Auf Ubuntu ab 24.04 kann
-  AppArmor unprivilegierte Namensräume sperren; dann startet weder die Sandbox von Claude Code noch der
-  Sandkasten von Codex, bis die IT ein Profil für bubblewrap freigibt.
+- **Linux braucht** bubblewrap und socat (`apt install bubblewrap socat`), auf Ubuntu ab 24.04 dazu das
+  Profil für `/usr/bin/bwrap` aus Abschnitt 4.
 
 **Ehrliche Wirkung.** Die Sandbox gilt nur für Bash (dazu PowerShell und Monitor), nicht für die Lese-
 und Schreibwerkzeuge, Hooks und MCP-Server, und sie ist laut Doku von Claude Code keine

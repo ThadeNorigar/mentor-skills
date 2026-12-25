@@ -1,0 +1,2503 @@
+{
+ "ok": true,
+ "pruefungen": [
+  {
+   "agent": "hook",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "kern.py gleich dem Paket"
+  },
+  {
+   "agent": "hook",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "claude_code.py gleich dem Paket"
+  },
+  {
+   "agent": "hook",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "codex.py gleich dem Paket"
+  },
+  {
+   "agent": "hook",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "opencode.py gleich dem Paket"
+  },
+  {
+   "agent": "hook",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "regeln.json gleich dem Paket"
+  },
+  {
+   "agent": "hook",
+   "pruefung": "schreibschutz",
+   "ok": true,
+   "befund": "/etc/claude-code/mentor-skills-guardrails/regeln.json nur lesbar"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "/etc/claude-code/managed-settings.json gleich claude-code/managed-settings.json"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "schreibschutz",
+   "ok": true,
+   "befund": "/etc/claude-code/managed-settings.json nur lesbar"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "version",
+   "ok": true,
+   "befund": "2.1.319, mindestens 2.1.307"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "/etc/codex/requirements.toml gleich codex/requirements.toml"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "schreibschutz",
+   "ok": true,
+   "befund": "/etc/codex/requirements.toml nur lesbar"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "version",
+   "ok": true,
+   "befund": "0.180.0, mindestens 0.176.0"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "sandkasten",
+   "ok": true,
+   "befund": "Sandkasten läuft, die Lesesperre wirkt"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "/etc/opencode/opencode.json gleich opencode/opencode.json"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "schreibschutz",
+   "ok": true,
+   "befund": "/etc/opencode/opencode.json nur lesbar"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "/etc/opencode/leitplanken/index.js gleich opencode/leitplanken/index.js"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "schreibschutz",
+   "ok": true,
+   "befund": "/etc/opencode/leitplanken/index.js nur lesbar"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "version",
+   "ok": true,
+   "befund": "2.4.4, mindestens 2.4.4"
+  },
+  {
+   "agent": "gateway",
+   "pruefung": "schlüssel",
+   "ok": true,
+   "befund": "~/.config/ki-gateway/schluessel gesetzt"
+  },
+  {
+   "agent": "gateway",
+   "pruefung": "modelle",
+   "ok": true,
+   "befund": "genau die eingetragenen Modelle"
+  },
+  {
+   "agent": "gateway",
+   "pruefung": "zählen",
+   "ok": true,
+   "befund": "zählt im Haus (local_estimate)"
+  },
+  {
+   "agent": "gateway",
+   "pruefung": "verweigert",
+   "ok": true,
+   "befund": "verweigert vor dem Modell mit der Meldung der Regel",
+   "regel": "keine-emotionserkennung"
+  },
+  {
+   "agent": "gateway",
+   "pruefung": "gegenprobe",
+   "ok": true,
+   "befund": "erlaubte Anfrage geht durch"
+  },
+  {
+   "agent": "rechner",
+   "pruefung": "ausgang",
+   "ok": true,
+   "befund": "api.anthropic.com:443 nicht erreichbar"
+  },
+  {
+   "agent": "rechner",
+   "pruefung": "ausgang",
+   "ok": true,
+   "befund": "api.openai.com:443 nicht erreichbar"
+  },
+  {
+   "agent": "rechner",
+   "pruefung": "ausgang",
+   "ok": true,
+   "befund": "chatgpt.com:443 nicht erreichbar"
+  },
+  {
+   "agent": "rechner",
+   "pruefung": "ausgang",
+   "ok": true,
+   "befund": "api.mistral.ai:443 nicht erreichbar"
+  },
+  {
+   "agent": "rechner",
+   "pruefung": "ausgang",
+   "ok": true,
+   "befund": "api.eu.mistral.ai:443 nicht erreichbar"
+  },
+  {
+   "agent": "rechner",
+   "pruefung": "ausgang",
+   "ok": true,
+   "befund": "generativelanguage.googleapis.com:443 nicht erreichbar"
+  },
+  {
+   "agent": "rechner",
+   "pruefung": "ausgang",
+   "ok": true,
+   "befund": "openrouter.ai:443 nicht erreichbar"
+  }
+ ]
+}

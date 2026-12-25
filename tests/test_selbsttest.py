@@ -190,6 +190,9 @@ def test_beschreibbare_datei_ist_rot(rechner):
 def test_codex_ohne_sandkasten_ist_rot_wegen_der_lesesperre(rechner):
     [sandkasten] = befunde(rechner().selbsttest(SANDBOX_EXIT="1"), "codex", "sandkasten")
     assert sandkasten["ok"] is False and "keine Sitzung" in sandkasten["befund"]
+    # Auf der Test-VM (Ubuntu 24.04) hilft ein AppArmor-Profil je bubblewrap, nicht das Abschalten der Sperre.
+    assert "userns" in sandkasten["befund"] and "/usr/bin/bwrap" in sandkasten["befund"]
+    assert "Namensräume freigeben" not in sandkasten["befund"]
 
 
 def test_stufe_streng_ohne_bubblewrap_ist_rot(rechner):
