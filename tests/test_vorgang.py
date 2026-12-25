@@ -163,3 +163,167 @@ def test_statuswechsel_laesst_den_text_stehen(work):
     datei.write_text(datei.read_text(encoding="utf-8") + "\n## Notizen\nTermin im März gewünscht.\n", encoding="utf-8")
     run(work, "status", name, "klaerung")
     assert "Termin im März gewünscht." in run(work, "read", name)[1]["text"]
+
+
+def versendet(work, tag="2026-12-01", **extra):
+    name = anlegen(work, **extra)
+    run(work, "status", name, "angebot-entwurf")
+    code, data = run(work, "status", name, "angebot-versendet", "--datum", tag)
+    assert code == 0, data
+    return name
+
+
+def test_versand_setzt_versanddatum_und_frist_28_tage(work):
+    name = versendet(work, "2026-12-01")
+    kopf = run(work, "read", name)[1]["kopfdaten"]
+    assert kopf["versendet"] == "2026-12-01"
+    assert kopf["follow_up_faellig"] == "2026-12-29"
+
+
+def test_frist_ist_einstellbar(work):
+    name = anlegen(work)
+    run(work, "status", name, "angebot-entwurf")
+    run(work, "status", name, "angebot-versendet", "--datum", "2026-12-01", "--frist-tage", "14")
+    assert run(work, "read", name)[1]["kopfdaten"]["follow_up_faellig"] == "2026-12-15"
+
+
+@pytest.mark.parametrize("tage", ["0", "-3"])
+def test_frist_muss_positiv_sein(work, tage):
+    name = anlegen(work)
+    run(work, "status", name, "angebot-entwurf")
+    code, data = run(work, "status", name, "angebot-versendet", "--frist-tage", tage)
+    assert code == 1 and "frist" in data["error"]
+
+
+def test_follow_up_zaehlt_und_setzt_neue_frist_ab_follow_up(work):
+    name = versendet(work, "2026-12-01")
+    code, data = run(work, "follow-up", name, "--datum", "2026-12-30")
+    assert code == 0, data
+    kopf = data["kopfdaten"]
+    assert kopf["follow_ups"] == "2026-12-30"
+    assert kopf["follow_up_faellig"] == "2027-01-27"
+    kopf = run(work, "follow-up", name, "--datum", "2027-01-28")[1]["kopfdaten"]
+    assert kopf["follow_ups"] == "2026-12-30, 2027-01-28"
+    assert kopf["follow_up_faellig"] == "2027-02-25"
+
+
+def test_drittes_follow_up_wird_abgelehnt(work):
+    name = versendet(work)
+    run(work, "follow-up", name, "--datum", "2026-12-30")
+    run(work, "follow-up", name, "--datum", "2027-01-28")
+    code, data = run(work, "follow-up", name, "--datum", "2027-02-26")
+    assert code == 1 and "2" in data["error"]
+
+
+def test_follow_up_nur_bei_versendetem_angebot(work):
+    name = anlegen(work)
+    code, data = run(work, "follow-up", name)
+    assert code == 1 and "angebot-versendet" in data["error"]
+
+
+def test_follow_up_vor_dem_letzten_kontakt_wird_abgelehnt(work):
+    name = versendet(work, "2026-12-01")
+    code, data = run(work, "follow-up", name, "--datum", "2026-11-30")
+    assert code == 1 and "before" in data["error"]
+
+
+def test_faellig_listet_nur_faellige_und_schlaegt_schliessen_vor(work):
+    frueh = versendet(work, "2026-11-01", kunde="Amsel AG")
+    spaet = versendet(work, "2026-12-20", kunde="Buchfink KG")
+    zweimal = versendet(work, "2026-10-01", kunde="Dohle eG")
+    run(work, "follow-up", zweimal, "--datum", "2026-10-29")
+    run(work, "follow-up", zweimal, "--datum", "2026-11-26")
+    offen = anlegen(work, kunde="Elster GmbH")
+    code, data = run(work, "due", "--datum", "2026-12-24")
+    assert code == 0, data
+    assert [v["vorgang"] for v in data["follow_up"]] == [frueh]
+    assert data["follow_up"][0]["follow_up_nr"] == 1
+    assert data["follow_up"][0]["faellig_seit"] == "2026-11-29"
+    assert [v["vorgang"] for v in data["schliessen"]] == [zweimal]
+    assert spaet not in json.dumps(data) and offen not in json.dumps(data)
+
+
+def test_schliessen_erst_eine_frist_nach_dem_zweiten_follow_up(work):
+    name = versendet(work, "2026-10-01")
+    run(work, "follow-up", name, "--datum", "2026-10-29")
+    run(work, "follow-up", name, "--datum", "2026-12-10")
+    assert run(work, "due", "--datum", "2026-12-24")[1]["schliessen"] == []
+    assert [v["vorgang"] for v in run(work, "due", "--datum", "2027-01-07")[1]["schliessen"]] == [name]
+
+
+def test_faellig_am_stichtag_selbst(work):
+    name = versendet(work, "2026-12-01")
+    assert run(work, "due", "--datum", "2026-12-28")[1]["follow_up"] == []
+    assert [v["vorgang"] for v in run(work, "due", "--datum", "2026-12-29")[1]["follow_up"]] == [name]
+
+
+def test_neuer_entwurf_nach_aenderungswunsch_startet_frist_beim_neuen_versand(work):
+    name = versendet(work, "2026-11-01")
+    run(work, "follow-up", name, "--datum", "2026-11-29")
+    run(work, "status", name, "angebot-entwurf")
+    assert run(work, "due", "--datum", "2026-12-24")[1]["follow_up"] == []
+    kopf = run(work, "status", name, "angebot-versendet", "--datum", "2026-12-05")[1]["kopfdaten"]
+    assert kopf["versendet"] == "2026-12-05" and kopf["follow_ups"] == ""
+    assert kopf["follow_up_faellig"] == "2027-01-02"
+
+
+def test_beauftragt_beendet_die_frist(work):
+    name = versendet(work, "2026-11-01")
+    kopf = run(work, "status", name, "beauftragt")[1]["kopfdaten"]
+    assert kopf["follow_up_faellig"] == "" and kopf["versendet"] == "2026-11-01"
+    assert run(work, "due", "--datum", "2026-12-24")[1]["follow_up"] == []
+
+
+def test_faellig_meldet_kaputten_vorgang_ohne_abbruch(work):
+    gut = versendet(work, "2026-11-01", kunde="Amsel AG")
+    kaputt = anlegen(work, kunde="Buchfink KG")
+    (work / "backoffice/vorgaenge" / kaputt / "vorgang.md").write_text("kaputt\n", encoding="utf-8")
+    code, data = run(work, "due", "--datum", "2026-12-24")
+    assert code == 0
+    assert [v["vorgang"] for v in data["follow_up"]] == [gut]
+    assert [f["vorgang"] for f in data["fehler"]] == [kaputt]
+
+
+def test_liste_aller_vorgaenge(work):
+    a = anlegen(work, kunde="Amsel AG")
+    b = versendet(work, kunde="Buchfink KG")
+    code, data = run(work, "list")
+    assert code == 0
+    assert {v["vorgang"]: v["kopfdaten"]["status"] for v in data["vorgaenge"]} == {
+        a: "anfrage", b: "angebot-versendet"}
+
+
+def test_liste_ohne_ablage_ist_leer(work):
+    code, data = run(work, "list")
+    assert code == 0 and data["vorgaenge"] == [] and data["fehler"] == []
+
+
+def test_kommandozeile_mit_json(work):
+    proc = subprocess.run([sys.executable, str(SCRIPT), "--root", str(work), "create", "--kunde",
+                           "Kranich GmbH", "--kontakt", "info@kranich-beispiel.de", "--leistungsart",
+                           "coaching", "--kurz", "Führung", "--datum", "2026-12-01"],
+                          capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout)["vorgang"] == "2026-12-01-kranich-gmbh-fuehrung"
+    proc = subprocess.run([sys.executable, str(SCRIPT), "--root", str(work), "status",
+                           "2026-12-01-kranich-gmbh-fuehrung", "beauftragt"], capture_output=True, text=True)
+    assert proc.returncode == 1 and json.loads(proc.stdout)["ok"] is False
+
+
+def test_doppelter_vorgang_wird_nicht_ueberschrieben(work):
+    anlegen(work)
+    code, data = run(work, "create", "--kunde", "Kranich & Söhne GmbH", "--kontakt", "x@kranich-beispiel.de",
+                     "--leistungsart", "workshop", "--kurz", "Teamtag Frühjahr", "--datum", "2026-12-01")
+    assert code == 1 and "exists" in data["error"]
+
+
+def test_mehrzeiliger_wert_wird_abgelehnt(work):
+    code, data = run(work, "create", "--kunde", "Kranich\nstatus: beauftragt", "--kontakt", "x@kranich-beispiel.de",
+                     "--leistungsart", "workshop", "--kurz", "Teamtag")
+    assert code == 1 and "single line" in data["error"]
+
+
+def test_falsches_datum_wird_abgelehnt(work):
+    code, data = run(work, "create", "--kunde", "Kranich GmbH", "--kontakt", "x@kranich-beispiel.de",
+                     "--leistungsart", "workshop", "--kurz", "Teamtag", "--datum", "1.12.2026")
+    assert code == 1 and "ISO" in data["error"]

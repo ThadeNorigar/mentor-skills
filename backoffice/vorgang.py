@@ -17,8 +17,10 @@ head; the model writes the body. Commands:
 - `list`: every case with its head.
 - `status <case> <new> [--datum]`: change status; only the allowed transitions (`ERLAUBT`).
   `angebot-versendet` sets the send date and the first follow-up date.
-- `follow-up <case> [--datum]`: record a follow-up sent (at most `MAX_FOLLOW_UPS`).
-- `due [--datum]`: open quotes whose follow-up is due, and those to suggest closing.
+- `follow-up <case> [--datum]`: record a follow-up sent (at most `MAX_FOLLOW_UPS`); the next
+  date is one period after it.
+- `due [--datum]`: sent quotes whose date has come: `follow_up` (with its number) or, one period
+  after the last follow-up, `schliessen` (suggest closing). Broken cases land in `fehler`.
 
 `--frist-tage` (default 28) sets the follow-up period; dates are ISO (YYYY-MM-DD), default today.
 """
@@ -150,6 +152,16 @@ def faellig_ab(start: dt.date, frist: int) -> str:
     return (start + dt.timedelta(days=frist)).isoformat()
 
 
+def frist(a: argparse.Namespace) -> int:
+    if a.frist_tage < 1:
+        raise Fail(f"frist-tage must be at least 1, got {a.frist_tage}")
+    return a.frist_tage
+
+
+def follow_ups(kopf: dict[str, str]) -> list[str]:
+    return [d.strip() for d in kopf["follow_ups"].split(",") if d.strip()]
+
+
 def status(root: Path, a: argparse.Namespace) -> dict:
     path = ordner(root, a.vorgang)
     kopf, body = lesen(path)
@@ -162,11 +174,67 @@ def status(root: Path, a: argparse.Namespace) -> dict:
     kopf["status"] = neu
     if neu == "angebot-versendet":
         tag = datum(a.datum)
-        kopf.update(versendet=tag.isoformat(), follow_ups="", follow_up_faellig=faellig_ab(tag, a.frist_tage))
+        kopf.update(versendet=tag.isoformat(), follow_ups="", follow_up_faellig=faellig_ab(tag, frist(a)))
     elif alt == "angebot-versendet":
         kopf["follow_up_faellig"] = ""
     schreiben(path, kopf, body)
     return {"vorgang": path.name, "von": alt, "kopfdaten": kopf}
+
+
+def follow_up(root: Path, a: argparse.Namespace) -> dict:
+    path = ordner(root, a.vorgang)
+    kopf, body = lesen(path)
+    if kopf["status"] != "angebot-versendet":
+        raise Fail(f"follow-up only for status angebot-versendet, case is {kopf['status']}")
+    bisher = follow_ups(kopf)
+    if len(bisher) >= MAX_FOLLOW_UPS:
+        raise Fail(f"already {MAX_FOLLOW_UPS} follow-ups; suggest closing the case instead")
+    tag = datum(a.datum)
+    letzter = (bisher or [kopf["versendet"]])[-1]
+    if tag.isoformat() < letzter:
+        raise Fail(f"follow-up date {tag.isoformat()} is before the last contact {letzter}")
+    kopf["follow_ups"] = ", ".join([*bisher, tag.isoformat()])
+    kopf["follow_up_faellig"] = faellig_ab(tag, frist(a))
+    schreiben(path, kopf, body)
+    return {"vorgang": path.name, "kopfdaten": kopf}
+
+
+def alle(root: Path) -> tuple[list[dict], list[dict]]:
+    """Every case with its head; broken ones go to the error list instead of stopping the run."""
+    gut, fehler = [], []
+    base = root / ORDNER
+    for path in sorted(p for p in base.iterdir() if p.is_dir()) if base.is_dir() else []:
+        try:
+            kopf, _ = lesen(path)
+        except (Fail, OSError, UnicodeDecodeError) as e:
+            fehler.append({"vorgang": path.name, "error": str(e)})
+            continue
+        gut.append({"vorgang": path.name, "kopfdaten": kopf})
+    return gut, fehler
+
+
+def list_(root: Path, a: argparse.Namespace) -> dict:
+    gut, fehler = alle(root)
+    return {"vorgaenge": gut, "fehler": fehler}
+
+
+def due(root: Path, a: argparse.Namespace) -> dict:
+    """Sent quotes whose follow-up date has come: a follow-up text, or after the last one, closing."""
+    heute = datum(a.datum).isoformat()
+    gut, fehler = alle(root)
+    nachfassen, schliessen = [], []
+    for v in gut:
+        kopf = v["kopfdaten"]
+        seit = kopf["follow_up_faellig"]
+        if kopf["status"] != "angebot-versendet" or not seit or seit > heute:
+            continue
+        anzahl = len(follow_ups(kopf))
+        eintrag = {**v, "faellig_seit": seit}
+        if anzahl >= MAX_FOLLOW_UPS:
+            schliessen.append(eintrag)
+        else:
+            nachfassen.append({**eintrag, "follow_up_nr": anzahl + 1})
+    return {"stichtag": heute, "follow_up": nachfassen, "schliessen": schliessen, "fehler": fehler}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -182,12 +250,19 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("vorgang")
     p.add_argument("neu")
     p.add_argument("--datum")
+    p = sub.add_parser("follow-up")
+    p.add_argument("vorgang")
+    p.add_argument("--datum")
+    sub.add_parser("list")
+    p = sub.add_parser("due")
+    p.add_argument("--datum")
     for p in sub.choices.values():
         p.add_argument("--frist-tage", type=int, default=FRIST_TAGE, dest="frist_tage")
     a = parser.parse_args(argv)
     root = Path(a.root).resolve()
     try:
-        result = {"create": create, "read": read, "status": status}[a.cmd](root, a)
+        result = {"create": create, "read": read, "status": status,
+                  "follow-up": follow_up, "list": list_, "due": due}[a.cmd](root, a)
     except Fail as e:
         print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
         return 1
