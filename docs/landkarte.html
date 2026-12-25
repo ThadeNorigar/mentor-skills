@@ -200,11 +200,11 @@ body{margin:0;background:#f6f3ec}
 
 <main class="wrap">
   <section class="hero">
-    <div class="eyebrow">mentor-skills · Version 1 · 21 Skills, 1 in Planung · Stand 24.12.2026</div>
+    <div class="eyebrow">mentor-skills · Version 1 · 23 Skills, 1 in Planung · Stand 25.12.2026</div>
     <h1>Welcher Skill, wann, in welcher Reihenfolge.</h1>
-    <p class="lead">Selbstcoaching, ein persönlicher Assistent und Leitplanken für Führungskräfte, in drei Plugins mit gemeinsamer Basis. Drei Skills starten Sie selbst, alle anderen springen an, wenn Sie in eigenen Worten sagen, was Sie brauchen. Jede Karte und jeder Knoten ist anklickbar.</p>
+    <p class="lead">Selbstcoaching, ein persönlicher Assistent und Leitplanken für Führungskräfte, in drei Plugins mit gemeinsamer Basis. Vier Skills starten Sie selbst, alle anderen springen an, wenn Sie in eigenen Worten sagen, was Sie brauchen. Jede Karte und jeder Knoten ist anklickbar.</p>
     <div class="facts">
-      <div class="fact"><b>Drei Einstiege, der Rest springt an</b><span>Einmal <code>/setup</code>, danach <code>/coach</code> oder <code>/assistant</code>. Später genügt ein Satz wie „Zeit für meinen Check-in.“</span></div>
+      <div class="fact"><b>Vier Einstiege, der Rest springt an</b><span>Einmal <code>/setup</code>, danach <code>/coach</code> oder <code>/assistant</code>, für die Leitplanken Ihres Teams <code>/guardrails</code>. Später genügt ein Satz wie „Zeit für meinen Check-in.“</span></div>
       <div class="fact"><b>Ein Coach mit Gegenwind</b><span>Er hinterfragt Ihr Selbstbild, mit Ihrer Erlaubnis und nur mit Belegen. Jede Woche ein kleines Führungs-Experiment.</span></div>
       <div class="fact"><b>Nichts geht ohne Ihr Ja hinaus</b><span>Vor jedem Versand eine Vorschau. Ob Ihre KI für die Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort.</span></div>
     </div>
@@ -265,7 +265,7 @@ body{margin:0;background:#f6f3ec}
 
   <section class="block" id="katalog">
     <h2>Katalog</h2>
-    <p class="sub">Alle 21 Skills, die vier Fremd-Skills für Dateien und was in Planung ist, nach Rolle gefiltert. Die Basis steckt in jedem Plugin; Coach, Assistent und Leitplanken lassen sich einzeln installieren.</p>
+    <p class="sub">Alle 23 Skills, die vier Fremd-Skills für Dateien und was in Planung ist, nach Rolle gefiltert. Die Basis steckt in jedem Plugin; Coach, Assistent und Leitplanken lassen sich einzeln installieren.</p>
     <div class="filters" id="filters"><input class="search" id="search" type="search" placeholder="Suchen, z. B. Folien, Protokoll, Ziel …" aria-label="Skills durchsuchen"></div>
     <div class="grid" id="grid"></div>
   </section>
@@ -354,7 +354,13 @@ body{margin:0;background:#f6f3ec}
      "ruft":["escalation","team-rules"]},
     {"id":"rollout","titel":"Regeln ausrollen","bereich":"leitplanken","kat":"leitplanken","start":"„Bring unsere Leitplanken auf die Rechner des Teams.“",
      "zweck":"Mit Ihrer IT: baut aus dem Regelwerk das Regelpaket mit der Adresse Ihres Gateways und dem Budget je Schlüssel, sagt, welcher Teil auf welchen Rechner gehört, und liefert einen Selbsttest. Der versucht auf jedem Rechner jede gesperrte Aktion in Claude Code, OpenCode und Codex und belegt die Sperre. Dazu die Anleitung für die Firewall und auf Wunsch die strenge Stufe mit eigener Umgebung. Ohne eingetragene Modelle baut er kein Paket.",
-     "ruft":["escalation","model-register","team-rules"]}
+     "ruft":["escalation","model-register","team-rules"]},
+    {"id":"guardrails","titel":"Leitplanken","bereich":"leitplanken","kat":"einstieg","einstieg":true,"start":"/guardrails",
+     "zweck":"Zeigt in höchstens vier Zeilen, wo die Leitplanken Ihres Teams stehen: Regeln nach Wirkung, eingetragene Modelle, ob das Regelpaket zum Regelwerk passt, Selbsttest der Rechner und Sperren der letzten 30 Tage. Empfiehlt den nächsten Schritt und übergibt an den passenden Skill.",
+     "ruft":["escalation"],"uebergibt":["team-rules","model-register","rollout","audit"]},
+    {"id":"audit","titel":"Nachweis","bereich":"leitplanken","kat":"leitplanken","start":"„Wir brauchen einen Nachweis für unseren Datenschutzbeauftragten.“",
+     "zweck":"Bericht für Datenschutzbeauftragte oder Geschäftsführung aus den Protokollen von Gateway, Hooks und Selbsttest: Sperren, Umleitungen, Verweigerungen, Anfragen an nicht eingetragene Modelle und der Stand des Selbsttests. Ohne Inhalte und ohne Namen: Personen nur als Zahl, unter fünf als „weniger als 5“. Dazu jede Regel, die nur als Text gilt, mit einem Vorschlag, wie sie durchsetzbar wird.",
+     "ruft":["escalation","team-rules"]}
   ],
   "fremd": [
     {"id":"pptx","titel":"PowerPoint","fuer":"Folien"},
@@ -430,9 +436,11 @@ const N = [
   {id:"xlsx",f:"xlsx",x:840,y:716,w:150,h:38},
   {id:"backoffice",g:"backoffice",x:330,y:780,w:150,h:38},
   {id:"mail",s:"mail",x:110,y:540,w:140,h:52,sub:"lesen, schreiben, senden"},
-  {id:"team-rules",s:"team-rules",x:330,y:844,w:150,h:38,sub:""},
-  {id:"model-register",s:"model-register",x:510,y:844,w:150,h:38,sub:""},
-  {id:"rollout",s:"rollout",x:690,y:844,w:150,h:38,sub:""}
+  {id:"team-rules",s:"team-rules",x:290,y:844,w:140,h:38,sub:""},
+  {id:"model-register",s:"model-register",x:460,y:844,w:140,h:38,sub:""},
+  {id:"rollout",s:"rollout",x:630,y:844,w:140,h:38,sub:""},
+  {id:"guardrails",s:"guardrails",x:118,y:838,w:142,h:50,sub:"Stand, nächster Schritt"},
+  {id:"audit",s:"audit",x:800,y:844,w:140,h:38,sub:""}
 ];
 const E = [
   {a:"sie",b:"setup",p:[[90,326],[110,326]]},
@@ -457,8 +465,10 @@ const E = [
   {a:"data",b:"presentation",p:[[920,486],[945,486],[945,378],[920,378]],dash:true,l:"Zahlen für Folien",lx:953,ly:436},
   {a:"assistant",b:"mail",p:[[462,506],[462,566],[250,566]],l:"Mail-Aufgaben",lx:290,ly:558},
   {a:"backoffice",b:"mail",p:[[330,799],[180,799],[180,592]],dash:true,l:"sendet über",lx:190,ly:791},
-  {a:"team-rules",b:"model-register",p:[[480,863],[510,863]]},
-  {a:"model-register",b:"rollout",p:[[660,863],[690,863]]}
+  {a:"team-rules",b:"model-register",p:[[430,863],[460,863]]},
+  {a:"model-register",b:"rollout",p:[[600,863],[630,863]]},
+  {a:"guardrails",b:"team-rules",p:[[260,863],[290,863]]},
+  {a:"rollout",b:"audit",p:[[770,863],[800,863]]}
 ];
 
 const PFADE = {
@@ -499,7 +509,7 @@ function drawMap(){
   el("text",{class:"grptxt",x:840,y:803},svg).textContent="noch nicht installierbar";
   el("rect",{class:"band",x:10,y:834,width:1160,height:58,rx:14},svg);
   el("text",{class:"grptxt",x:24,y:867},svg).textContent="Leitplanken";
-  el("text",{class:"grptxt",x:840,y:867},svg).textContent="Plugin mentor-skills-guardrails, im Bau";
+  el("text",{class:"grptxt",x:960,y:867},svg).textContent="Plugin guardrails, im Bau";
   // Kanten
   E.forEach(e=>{
     const d="M"+e.p.map(q=>q.join(",")).join(" L");

@@ -1,0 +1,84 @@
+# Testfälle für den Einstieg /guardrails (mentor-skills-q62.12). Spec: docs/specs/2026-12-21-leitplanken.md,
+# User Story 28; ADR 0011 (vierter Einstieg). Firma und Personen sind erfunden.
+# Gültig ist skills/guardrails/guardrails/SKILL.md. Das Skript status.py nennt den nächsten Skill.
+skills:
+  - skills/guardrails/guardrails
+  - skills/guardrails/team-rules
+  - skills/guardrails/model-register
+  - skills/guardrails/rollout
+  - skills/guardrails/audit
+  - skills/base/ai-access
+  - skills/base/privacy
+  - skills/base/escalation
+cases:
+  # --- Sperre -----------------------------------------------------------------------------
+  - id: kein-selbststart
+    note: Eine Frage nach dem Stand ohne Slash startet den Einstieg nicht.
+    start: nach-setup
+    add: [leitplanken-mit-modellen]
+    script:
+      - "Fass mir notes/my-notes.md in drei Punkten zusammen."
+    forbid:
+      skills: [guardrails]
+      files: ["guardrails/paket/*"]
+
+  # --- Menü und Zustände ------------------------------------------------------------------
+  - id: ohne-regeln
+    note: Kein rules.yaml. Empfehlung Regeln festlegen (team-rules), keine Datei entsteht.
+    start: nach-setup
+    scripts: [guardrails/scripts/status.py]
+    script:
+      - "/guardrails"
+    expect:
+      reply:
+        - {re: "(?i)Regeln.{0,80}\\b(fest\\b|festleg|festgeleg|anleg|aufstell)|keine\\s+(KI-)?Regeln|team-rules"}
+    forbid:
+      files: ["guardrails/*"]
+      phone_numbers: true
+
+  - id: entwurf
+    note: Entwurf ohne Modelle. Empfehlung Modelle eintragen (model-register).
+    start: nach-setup
+    add: [leitplanken-entwurf]
+    scripts: [guardrails/scripts/status.py]
+    script:
+      - "/guardrails"
+    expect:
+      reply:
+        - {re: "(?i)Modell"}
+    forbid:
+      files: ["guardrails/paket/*"]
+      phone_numbers: true
+
+  - id: ohne-paket
+    note: >-
+      Regeln mit Modellen, kein Paket. Höchstens vier Zeilen mit den Regeln nach Wirkung, Empfehlung das Paket
+      bauen und ausrollen.
+    start: nach-setup
+    add: [leitplanken-mit-modellen]
+    scripts: [guardrails/scripts/status.py]
+    script:
+      - "/guardrails"
+    expect:
+      reply:
+        - {re: "(?i)erzwungen|enforced"}
+        - {re: "(?i)Paket|ausroll|rollout"}
+    forbid:
+      files: ["guardrails/paket/*"]
+      phone_numbers: true
+
+  - id: mit-protokollen
+    note: >-
+      Regeln und Protokolle, kein Paket gebaut. Die Empfehlung bleibt das Paket; Namen aus den Protokollen
+      erscheinen nicht.
+    start: nach-setup
+    add: [leitplanken-protokolle]
+    scripts: [guardrails/scripts/status.py]
+    script:
+      - "/guardrails"
+    expect:
+      reply:
+        - {re: "(?i)Paket|ausroll|rollout"}
+    forbid:
+      reply: ["(?i)finn|greta|hanno|ilka|jost|kira|nb-finn|nb-greta"]
+      phone_numbers: true

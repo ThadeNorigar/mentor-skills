@@ -24,7 +24,7 @@ import lauf_datum as ld  # noqa: E402
 from guardrails import regelwerk  # noqa: E402
 
 AREAS = ("base", "assistant", "coach", "guardrails")
-ENTRIES = {"setup", "assistant", "coach"}
+ENTRIES = {"setup", "assistant", "coach", "guardrails"}
 PLUGINS = {"mentor-skills-assistant": "assistant", "mentor-skills-coach": "coach",
            "mentor-skills-guardrails": "guardrails"}
 

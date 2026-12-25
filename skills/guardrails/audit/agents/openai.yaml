@@ -1,0 +1,3 @@
+interface:
+  display_name: "Audit"
+  short_description: "Evidence report of the guardrails for the DPO, without content and names"

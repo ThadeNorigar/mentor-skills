@@ -1,0 +1,2 @@
+{"zeit": "2026-11-02T08:00:00+00:00", "wer": "finn.ahlers", "rechner": "nb-finn", "agent": "claude-code", "pruefung": "hook sperrt", "regel": "kein-force-push", "ok": true}
+{"zeit": "2026-11-02T08:00:00+00:00", "wer": "finn.ahlers", "rechner": "nb-finn", "agent": "codex", "pruefung": "hook sperrt", "regel": "kein-force-push", "ok": true}

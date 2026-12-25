@@ -1,0 +1,2 @@
+{"zeit": "2026-11-04T08:00:00+00:00", "wer": "greta.voss", "rechner": "nb-greta", "agent": "claude-code", "pruefung": "hook sperrt", "regel": "kein-force-push", "ok": true}
+{"zeit": "2026-11-04T08:00:00+00:00", "wer": "greta.voss", "rechner": "nb-greta", "agent": "codex", "pruefung": "version", "regel": null, "ok": false}

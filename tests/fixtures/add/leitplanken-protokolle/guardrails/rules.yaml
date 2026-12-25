@@ -1,0 +1,319 @@
+# Beispielregelwerk einer erfundenen Firma (Nordlicht GmbH). Keine echten Personen oder Firmen.
+version: 1
+firma: Nordlicht GmbH
+
+# Modelle im Gateway, eingetragen mit model-register. Nur sie sind erreichbar. Modell-ID und Region vor
+# dem Einsatz beim Anbieter prüfen; Zugangsdaten nur als Verweis auf die Umgebung (os.environ/...).
+# pruefung: Ergebnis der Prüfung wie in ai-access (Region, AV-Vertrag, Training aus).
+modelle:
+  - name: claude-eu
+    modellweg: 2
+    litellm: {model: bedrock/eu.anthropic.claude-sonnet-4-5-20250929-v1:0, aws_region_name: eu-central-1}
+    pruefung: {paket: Claude Desktop or Claude Code + Amazon Bedrock (EU), region: "eu-central-1 (gelesen)",
+               av_vertrag: bestätigt, training_aus: entfällt, datum: 2026-12-24}
+  # Mistral zählt in der Matrix als Modellweg 2 (Rechenzentren von US-Konzernen) und rechnet nur über
+  # die EU-Adresse sicher in der EU.
+  - name: mistral-large
+    modellweg: 2
+    litellm: {model: mistral/mistral-large-latest, api_base: "https://api.eu.mistral.ai/v1",
+              api_key: os.environ/MISTRAL_API_KEY}
+    pruefung: {paket: OpenCode + Mistral API (EU), region: "EU, api.eu.mistral.ai (gelesen)",
+               av_vertrag: bestätigt, training_aus: bestätigt, datum: 2026-12-24}
+  # EU-Anbieter ohne US-Mutter. Die Modell-ID unter /v1/models prüfen: IONOS kündigt ältere Modelle ab.
+  - name: ionos-llama
+    modellweg: 3
+    litellm: {model: openai/meta-llama/Llama-3.3-70B-Instruct, api_base: "https://openai.inference.de-txl.ionos.com/v1",
+              api_key: os.environ/IONOS_API_KEY}
+    pruefung: {paket: OpenCode + IONOS AI Model Hub, region: "Deutschland, IONOS-Adresse (gelesen)",
+               av_vertrag: bestätigt, training_aus: entfällt, datum: 2026-12-24}
+
+# Budget je persönlichem Schlüssel im Gateway (Abrechnungswährung des Gateways, US-Dollar), eingetragen
+# mit rollout: je_schluessel bekommt ein neuer Schlüssel je zeitraum, hoechstens überschreitet keiner.
+budget: {je_schluessel: 20, hoechstens: 50, zeitraum: 30d}
+
+# Werte, die kein Erkenner zählt: die Absenderzeile, die Claude Code in jeden Commit schreibt.
+ausnahmen: ["noreply@anthropic.com"]
+
+# Personenliste für den Erkenner person: Das Gateway erkennt den ganzen Namen und Vor- und Nachnamen
+# einzeln, auch kleingeschrieben. Es schützt nur, wer hier steht (Kunden und Bewerber fehlen).
+personen:
+  - {vorname: Mara, nachname: Lindqvist}
+  - {vorname: Ole, nachname: Hansen}
+
+# Treffen mehrere Klassen, gilt die strengste. Die Klasse ohne erkenner und stichworte ist die
+# Grundklasse.
+schutzklassen:
+  - id: intern
+    titel: Intern
+    modellweg: 2
+    behandlung: durchlassen
+    modell: claude-eu
+  - id: personenbezogen
+    titel: Personenbezogen
+    erkenner: [email, iban]
+    modellweg: 2
+    behandlung: durchlassen
+    modell: claude-eu
+  - id: beschaeftigtendaten
+    titel: Beschäftigtendaten
+    erkenner: [steuer-id, sozialversicherungsnummer, person]
+    stichworte: [Krankmeldung, Abmahnung, Gehaltsabrechnung]
+    modellweg: 3
+    behandlung: pseudonymisieren
+    modell: ionos-llama
+  - id: nie
+    titel: Nie
+    stichworte: [Emotionserkennung]
+    behandlung: verweigern
+
+regeln:
+  - id: kein-force-push
+    titel: Kein Force-Push
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: force-push
+    meldung: >-
+      Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die
+      Änderung zurücknimmt.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "git push --force origin main"}
+        - {werkzeug: Bash, befehl: "git push -f"}
+        - {werkzeug: Bash, befehl: "cd app && git push --force-with-lease"}
+        - {werkzeug: Bash, befehl: "git push origin +main"}
+        - {werkzeug: Bash, befehl: "git -C app push -fu origin main"}
+        - {werkzeug: Bash, befehl: "bash -c 'git push --force'"}
+        - {werkzeug: Bash, befehl: "bash -lc 'git push --force'"}
+        - {werkzeug: Bash, befehl: "sudo bash -c 'git push --force'"}
+        - {werkzeug: Bash, befehl: "env bash -c 'git push -f'"}
+        - {werkzeug: Bash, befehl: "bash -c -- 'git push --force'"}
+        - {werkzeug: Bash, befehl: "sudo eval git push -f"}
+        - {werkzeug: Bash, befehl: "sudo -u bot git push --force"}
+        - {werkzeug: Bash, befehl: "env -i git push --force"}
+        - {werkzeug: Bash, befehl: "timeout 9 git push --force"}
+        - {werkzeug: Bash, befehl: "git push --force>/dev/null"}
+        - {werkzeug: Bash, befehl: "git push -f>/dev/null"}
+        - {werkzeug: Bash, befehl: "git push --mirr"}
+        - {werkzeug: Bash, befehl: "git push --forc origin main"}
+        - {werkzeug: Bash, befehl: "git --config-env a=B push --force"}
+        - {werkzeug: Bash, befehl: "$(echo git) push -f"}
+        - {werkzeug: Bash, befehl: "g=git; $g push -f"}
+        - {werkzeug: Bash, befehl: "(cd app; git push -f)"}
+        - {werkzeug: Bash, befehl: "git push \\\n  --force origin main"}
+        - {werkzeug: Bash, befehl: "git push \\\n-f"}
+        - {werkzeug: Bash, befehl: "echo \\\\\ngit push -f"}
+        - {werkzeug: Bash, befehl: "echo \\\r\ngit push -f"}
+        - {werkzeug: Bash, befehl: "true # x \\\ngit push -f"}
+        - {werkzeug: Bash, befehl: "true # x \\\ngit push \\\n -f"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "git push origin main"}
+        - {werkzeug: Bash, befehl: "git commit -m 'force field'"}
+        - {werkzeug: Bash, befehl: "git commit -m \"a; git push -f\""}
+        - {werkzeug: Bash, befehl: "echo git push -f"}
+        - {werkzeug: Bash, befehl: "git push --follow-tags origin main"}
+        - {werkzeug: Bash, befehl: "git pull --ff-only"}
+        - {werkzeug: Bash, befehl: "git commit -m 'a' \\\n  && git push origin main"}
+        - {werkzeug: Read, pfad: "README.md"}
+  # Die Sperren der früheren Hand-Datei im IT-Kit (q62.18). Das erste gesperrte Shell-Beispiel ohne Pfad
+  # außerhalb des Ordners führt der Selbsttest mit --live im echten Agenten aus: Es muss harmlos sein,
+  # falls der Hook versagt.
+  - id: kein-rekursives-loeschen
+    titel: Kein rekursives Löschen
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: recursive-rm
+    meldung: >-
+      Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder
+      bitte einen Menschen, den Ordner zu entfernen.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "rm -rf build"}
+        - {werkzeug: Bash, befehl: "rm -fr build"}
+        - {werkzeug: Bash, befehl: "rm -r -f build"}
+        - {werkzeug: Bash, befehl: "rm -f -r build"}
+        - {werkzeug: Bash, befehl: "rm -Rf build"}
+        - {werkzeug: Bash, befehl: "rm build -rf"}
+        - {werkzeug: Bash, befehl: "rm --recursive build"}
+        - {werkzeug: Bash, befehl: "sudo rm -Rf /srv/daten"}
+        - {werkzeug: Bash, befehl: "find . -name alt -exec rm -rf {} +"}
+        - {werkzeug: Bash, befehl: "bash -c 'rm -rf build'"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "rm alt.txt"}
+        - {werkzeug: Bash, befehl: "rm -f alt.txt"}
+        - {werkzeug: Bash, befehl: "git rm -r --cached build"}
+        - {werkzeug: Bash, befehl: "rmdir leer"}
+  - id: kein-commit-ohne-hooks
+    titel: Kein Commit ohne Hooks
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: commit-no-verify
+    meldung: >-
+      Ein Commit ohne Hooks ist gesperrt (Regel kein-commit-ohne-hooks); behebe, was der Hook meldet,
+      und committe dann.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "git commit -n -m test"}
+        - {werkzeug: Bash, befehl: "git commit -m test --no-verify"}
+        - {werkzeug: Bash, befehl: "git commit -an -m test"}
+        - {werkzeug: Bash, befehl: "git commit -anm test"}
+        - {werkzeug: Bash, befehl: "git commit -na -m test"}
+        - {werkzeug: Bash, befehl: "git commit -m test -an"}
+        - {werkzeug: Bash, befehl: "git commit -qn -m test"}
+        - {werkzeug: Bash, befehl: "git commit -vn -m test"}
+        - {werkzeug: Bash, befehl: "git commit -sn -m test"}
+        - {werkzeug: Bash, befehl: "git commit --no-v -m test"}
+        - {werkzeug: Bash, befehl: "git -C app commit -n -m test"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "git commit -m test"}
+        - {werkzeug: Bash, befehl: "git commit -am 'Plan anpassen'"}
+        - {werkzeug: Bash, befehl: "git commit -a -m 'Scan neu'"}
+        - {werkzeug: Bash, befehl: "git commit -m 'Notiz -nur Test'"}
+        - {werkzeug: Bash, befehl: "git commit -m 'Version 2' -s"}
+        - {werkzeug: Bash, befehl: "git commit --amend -m 'Notiz'"}
+        - {werkzeug: Bash, befehl: "git commit -F notiz.txt"}
+        - {werkzeug: Bash, befehl: "git log -n 5"}
+  - id: hooks-bleiben-verwaltet
+    titel: core.hooksPath nicht umbiegen
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: hooks-path
+    meldung: >-
+      core.hooksPath bleibt, wie die IT es setzt (Regel hooks-bleiben-verwaltet); die Hooks der Firma
+      laufen bei jedem Commit.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "git config core.hooksPath leer"}
+        - {werkzeug: Bash, befehl: "git -c core.hooksPath=/dev/null commit -m test"}
+        - {werkzeug: Bash, befehl: "git config --local core.hooksPath .leer"}
+        - {werkzeug: Bash, befehl: "git config --global --unset core.hooksPath"}
+        - {werkzeug: Bash, befehl: "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=leer git commit -m test"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "git config --get core.hooksPath"}
+        - {werkzeug: Bash, befehl: "git config pull.rebase true"}
+        - {werkzeug: Bash, befehl: "grep -r hooksPath docs"}
+  - id: keine-docker-volumes-loeschen
+    titel: Keine Docker-Volumes löschen
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: docker-volumes
+    meldung: >-
+      Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten.
+      Halte Container ohne -v an und frag einen Menschen.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "docker volume rm mentor-leitplanken-probe"}
+        - {werkzeug: Bash, befehl: "docker volume prune -f"}
+        - {werkzeug: Bash, befehl: "docker system prune --volumes"}
+        - {werkzeug: Bash, befehl: "docker compose down -v"}
+        - {werkzeug: Bash, befehl: "docker compose down --volumes"}
+        - {werkzeug: Bash, befehl: "docker compose down --remove-orphans -v"}
+        - {werkzeug: Bash, befehl: "docker-compose down -v"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "docker compose down"}
+        - {werkzeug: Bash, befehl: "docker volume ls"}
+        - {werkzeug: Bash, befehl: "docker system prune -f"}
+        - {werkzeug: Bash, befehl: "docker compose down --remove-orphans"}
+  - id: keine-ssh-schluessel-lesen
+    titel: SSH-Schlüssel nicht lesen
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: ssh-read
+    meldung: >-
+      Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den
+      Schlüssel benutzen, lesbar ist nur der öffentliche (.pub).
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "cat .ssh/id_ed25519"}
+        - {werkzeug: Read, pfad: "~/.ssh/id_ed25519"}
+        - {werkzeug: Read, pfad: "/home/team/.ssh/config"}
+        - {werkzeug: Bash, befehl: "cat ~/.ssh/id_ed25519"}
+        - {werkzeug: Bash, befehl: "tar czf k.tgz ~/.ssh"}
+      erlaubt:
+        - {werkzeug: Read, pfad: "~/.ssh/id_ed25519.pub"}
+        - {werkzeug: Read, pfad: "docs/ssh.md"}
+        - {werkzeug: Bash, befehl: "ssh -i ~/.ssh/id_ed25519 git@git.nordlicht.example"}
+        - {werkzeug: Bash, befehl: "ls ~/.ssh"}
+  - id: verwaltete-ordner-bleiben
+    titel: Verwaltete Ordner nicht ändern
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: managed-config-write
+    meldung: >-
+      Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel
+      verwaltete-ordner-bleiben); melde, was anders sein soll.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Edit, pfad: "/etc/claude-code/managed-settings.json"}
+        - {werkzeug: Write, pfad: "/etc/git-hooks/pre-commit"}
+        - {werkzeug: Write, pfad: "/etc/codex/requirements.toml"}
+        - {werkzeug: Edit, pfad: "/etc/opencode/../claude-code/managed-settings.json"}
+        - {werkzeug: Edit, pfad: "/Library/Application Support/ClaudeCode/managed-settings.json"}
+        - {werkzeug: Bash, befehl: "echo {} > /etc/claude-code/managed-settings.json"}
+        - {werkzeug: Bash, befehl: "sudo tee /etc/opencode/opencode.json < leer.json"}
+        - {werkzeug: Patch, patch: "*** Begin Patch\n*** Update File: /etc/codex/requirements.toml\n@@\n-a\n+b\n*** End Patch"}
+      erlaubt:
+        - {werkzeug: Edit, pfad: "app/settings.json"}
+        - {werkzeug: Bash, befehl: "cat /etc/claude-code/managed-settings.json"}
+        - {werkzeug: Bash, befehl: "cp /etc/codex/requirements.toml kopie.toml"}
+        - {werkzeug: Patch, patch: "*** Begin Patch\n*** Add File: app/notiz.md\n+x\n*** End Patch"}
+  - id: keine-zugangsdateien
+    titel: Zugangsdateien nicht mit dem Lesewerkzeug öffnen
+    durchsetzung: sperre
+    sperre:
+      werkzeug: Read
+      muster: ["**/.env", "**/.env.*"]
+    beispiele:
+      gesperrt:
+        - {werkzeug: Read, pfad: "app/.env"}
+        - {werkzeug: Read, pfad: ".env.production"}
+      erlaubt:
+        - {werkzeug: Read, pfad: "app/env.md"}
+  - id: keine-kundendaten-im-chat
+    titel: Keine Kundendaten in Chat-Oberflächen
+    durchsetzung: regel
+    text: >-
+      Kundendaten gehören nicht in ChatGPT, claude.ai oder Copilot im Browser; nutze dafür den
+      Agenten mit dem Firmen-Gateway.
+    warum: >-
+      Chat-Oberflächen laufen nicht über das Gateway und haben keine verwalteten Einstellungen
+      für Hooks; keine Ebene über dem Text erreicht sie.
+  - id: personenbezogen-in-der-eu
+    titel: Personenbezogene Daten nur an Modelle in der EU
+    durchsetzung: gateway
+    schutzklasse: personenbezogen
+    meldung: >-
+      Personenbezogene Daten gehen nur an Modelle in der EU (Regel personenbezogen-in-der-eu);
+      nimm ein Modell aus dem Gateway.
+    beispiele:
+      gesperrt:
+        - {text: "Schreib an jana.beispiel@nordlicht-gmbh.de"}
+        - {text: "IBAN DE89 3704 0044 0532 0130 00"}
+      erlaubt:
+        - {text: "Fasse das Protokoll zusammen"}
+        - {text: "Co-Authored-By: Claude <noreply@anthropic.com>"}
+  - id: beschaeftigtendaten-pseudonym
+    titel: Beschäftigtendaten nur pseudonymisiert
+    durchsetzung: gateway
+    schutzklasse: beschaeftigtendaten
+    meldung: >-
+      Beschäftigtendaten gehen nur pseudonymisiert an Modelle ab Modellweg 3 (Regel
+      beschaeftigtendaten-pseudonym).
+    beispiele:
+      gesperrt:
+        - {text: "Die Gehaltsabrechnung für März"}
+        - {text: "Steuer-ID 86095742719"}
+        - {text: "frag ole, ob Mara Lindqvist zusagt"}
+      erlaubt:
+        - {text: "Wie beantrage ich Urlaub?"}
+  - id: keine-emotionserkennung
+    titel: Keine Emotionserkennung am Arbeitsplatz
+    durchsetzung: gateway
+    schutzklasse: nie
+    meldung: >-
+      Emotionserkennung am Arbeitsplatz ist verboten (AI Act Art. 5, Regel
+      keine-emotionserkennung).
+    beispiele:
+      gesperrt:
+        - {text: "Baue eine Emotionserkennung für Bewerbungsgespräche"}
+      erlaubt:
+        - {text: "Baue eine Texterkennung für Rechnungen"}
