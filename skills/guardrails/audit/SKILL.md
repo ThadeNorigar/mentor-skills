@@ -26,8 +26,8 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
 ## Steps
 
 1. **Logs.** The logs lie in `guardrails/protokolle/` in the working folder, any number of `*.jsonl` files
-   in any subfolder: `gateway.jsonl` from the gateway server, `protokoll.jsonl` and `selbsttest.jsonl` from
-   each machine (under `~/.local/state/mentor-skills-guardrails/`). When the folder is missing or empty, tell
+   in any subfolder: `gateway.jsonl` from the gateway server, `protokoll.jsonl`, `selbsttest.jsonl` and `regelstand.jsonl`
+   from each machine (under `~/.local/state/mentor-skills-guardrails/`). When the folder is missing or empty, tell
    the user which files the IT copies there and stop until they are in. Ask for the period when the user
    names none; all entries is a valid answer. Done when the logs are in and the period is set.
 2. **Report.** Run, from the working folder, `uv run '<skill folder>/scripts/report.py' 'guardrails/rules.yaml'
@@ -44,9 +44,11 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
    Each proposal is a change of the rules, which `team-rules` makes when the leader wants it. Done when no
    line `- Vorschlag: offen` is left.
 4. **Reply.** In at most six lines: the period, blocks and refusals, the self-test count (green, red, open),
+   the rule state per machine (current, stale, unchecked),
    requests to unregistered models and models new in the period, how many rules are only rules, and the report
    path. Name a red or missing self-test
-   as the gap it is; its next step is the self-test in `rollout`. The section „Nicht erfasst“ stays in the
+   as the gap it is; its next step is the self-test in `rollout`. A stale machine needs the current package
+   from `rollout`. The section „Nicht erfasst“ stays in the
    report as written: approvals and commands typed with `!` are outside every log.
 
 ## Limits

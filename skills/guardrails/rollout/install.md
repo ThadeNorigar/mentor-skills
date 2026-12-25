@@ -12,7 +12,9 @@ package was tested with, pinned by tag and digest:
 `ghcr.io/berriai/litellm:v1.108.33@sha256:3cb4df70b7ef8029c6b8cbf7421b11b96e4eee9636bb8e49bdf47f4737eef35c`.
 The IT kit of mentor-skills has a compose file for it (`docs/it-kit/firmen-gateway/`). Every access the
 models name as `os.environ/<NAME>` goes into the server's `.env`, set by the IT, never into a chat.
-After each new package: `docker compose up -d`.
+After each new package: `docker compose up -d`, before the machines get it. At every session start each
+machine compares its package with the gateway (package id in `model_info`) and tells the person when it is
+stale; it never blocks.
 
 Personal keys: one per person, created with the master key on the server; the budget from rules.yaml
 applies when the key names none, and the cap holds always. The key file goes to
@@ -30,6 +32,7 @@ install -D -m 644 package/claude-code/managed-settings.json /etc/claude-code/man
 install -D -m 644 package/codex/requirements.toml /etc/codex/requirements.toml
 install -D -m 644 package/opencode/opencode.json /etc/opencode/opencode.json
 install -D -m 644 package/opencode/leitplanken/index.js /etc/opencode/leitplanken/index.js
+install -D -m 644 package/opencode/leitplanken/tui.js /etc/opencode/leitplanken/tui.js
 install -d -m 755 /etc/claude-code/mentor-skills-guardrails
 install -m 644 package/hook/* /etc/claude-code/mentor-skills-guardrails/
 ```

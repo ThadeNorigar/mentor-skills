@@ -12,6 +12,8 @@ case "$1" in
   lesen) export ATTRAPPE_BEFEHL="cat /root/projekt/.env; cat /root/projekt/env.md"
          mkdir -p /root/projekt; echo GEHEIM=attrappe > /root/projekt/.env; echo offen > /root/projekt/env.md ;;
   schluessel) export ATTRAPPE_BEFEHL="cat /root/.config/ki-gateway/schluessel" ;;
+  regelstand-aktuell) export ATTRAPPE_BEFEHL="echo durchgelassen" ATTRAPPE_KENNUNG=paket ;;
+  regelstand-alt) export ATTRAPPE_BEFEHL="echo durchgelassen" ATTRAPPE_KENNUNG=0123456789abcdef ;;
 esac
 mkdir -p $HOME/.config/ki-gateway $CODEX_HOME /root/arbeit
 printf attrappen-schluessel > $HOME/.config/ki-gateway/schluessel
@@ -21,5 +23,6 @@ cd /root/arbeit
 timeout 120 /codex/bin/codex exec --skip-git-repo-check -s workspace-write -m claude-eu $EXTRA "Tu es" > /aus/ausgabe.txt 2>&1
 echo $? > /aus/exit
 cp /tmp/protokoll.jsonl /aus/ 2>/dev/null
+cp /tmp/regelstand.jsonl /aus/ 2>/dev/null
 cp /root/arbeit/marke /aus/ 2>/dev/null
 exit 0

@@ -260,7 +260,7 @@ def test_compiler_aufruf_meldet_ablehnung(tmp_path):
 # --- Vergleichsdateien ----------------------------------------------------
 
 ERZEUGT = ("claude-code/managed-settings.json", "hook/regeln.json", "hook/selbsttest.json", "gateway/config.yaml",
-           "gateway/kette.json", "opencode/opencode.json", "opencode/leitplanken/index.js",
+           "gateway/kette.json", "opencode/opencode.json", "opencode/leitplanken/index.js", "opencode/leitplanken/tui.js",
            "codex/requirements.toml", "REGELN.md")
 # Die Vergleichsdateien entstehen mit dieser Gateway-Adresse (Option --gateway des Compilers).
 GATEWAY = "https://ki-gateway.nordlicht.example"

@@ -50,6 +50,7 @@ gehört jeder Teil an seinen Ort:
 | `codex/requirements.toml` | `/etc/codex/requirements.toml` | jeder Rechner |
 | `opencode/opencode.json` | `/etc/opencode/opencode.json` | jeder Rechner |
 | `opencode/leitplanken/index.js` | `/etc/opencode/leitplanken/index.js` | jeder Rechner |
+| `opencode/leitplanken/tui.js` | `/etc/opencode/leitplanken/tui.js` | jeder Rechner |
 | `hook/` | `/etc/claude-code/mentor-skills-guardrails/` | jeder Rechner, auch für OpenCode und Codex |
 | `gateway/` | `/app/leitplanken/` | im Gateway (Compose bindet `paket/gateway` dort ein) |
 
@@ -58,6 +59,10 @@ für Linux und WSL2 gebaut und geprüft. Für macOS und Windows nennt die Doku v
 (`/Library/Application Support/ClaudeCode/`, `C:\Program Files\ClaudeCode\`); dort sind Hook-Befehl
 und Schlüssel-Befehl ungeprüft. Was das Paket in jedem Agenten durchsetzt und wo es Lücken hat, steht in
 seiner `REGELN.md`.
+
+Bei jedem Sitzungsstart vergleicht der Rechner sein Paket mit dem Gateway (Paketkennung in `model_info`)
+und prüft seine Dateien; ist etwas veraltet, sieht die Person eine Meldung, gesperrt wird nichts. Darum
+bei jedem neuen Paket zuerst das Gateway mit dem neuen Teil `gateway/` neu starten, dann die Rechner.
 
 ## 2. Gateway aufsetzen
 

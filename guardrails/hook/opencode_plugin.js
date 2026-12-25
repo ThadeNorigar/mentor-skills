@@ -7,6 +7,11 @@
 // der Regel, jeder andere Ausgang, ein fehlendes Python, ein Startfehler und die Zeitüberschreitung mit
 // einer Meldung der Leitplanken (fail-closed). Gesperrt wird per throw; OpenCode lässt dann nur diesen
 // Aufruf scheitern und gibt dem Modell die Meldung.
+//
+// Regelstand (q62.22): Beim Laden fragt das Plugin einmal regelstand.py (ohne zu warten). Ist der Stand veraltet,
+// bekommt die erste Modellanfrage über den Hook `context` einen Satz, damit das Modell es der Person sagt, auch in
+// `opencode run`. Den Toast für die Person zeigt der Oberflächen-Teil tui.js. Ein Fehler dabei sperrt nichts und
+// darf das Laden des Plugins nicht kippen: Ohne Plugin fehlte auch die Prüfung vor jedem Werkzeugaufruf.
 import { spawn } from "node:child_process"
 
 const STAND = __STAND__
@@ -46,6 +51,27 @@ function frage(eingabe) {
   })
 }
 
+// Ergebnis von regelstand.py als {regelstand, meldung, kontext}; wirft nie, null bei jedem Fehler.
+function regelstand() {
+  return new Promise((ok) => {
+    let kind, aus = ""
+    try {
+      kind = spawn(STAND.python, STAND.regelstand, { stdio: ["ignore", "pipe", "ignore"] })
+    } catch {
+      ok(null)
+      return
+    }
+    const uhr = setTimeout(() => { kind.kill("SIGKILL"); ok(null) }, STAND.frist_ms)
+    kind.stdout.setEncoding("utf8")
+    kind.stdout.on("data", (stueck) => { aus += stueck })
+    kind.on("error", () => { clearTimeout(uhr); ok(null) })
+    kind.on("close", () => {
+      clearTimeout(uhr)
+      try { ok(JSON.parse(aus)) } catch { ok(null) }
+    })
+  })
+}
+
 export default {
   id: "mentor-skills-guardrails",
   async setup(ctx) {
@@ -53,5 +79,18 @@ export default {
       if (!STAND.werkzeuge.includes(event.tool)) return
       await frage({ tool: event.tool, input: event.input ?? {} })
     })
+    try {
+      if (typeof ctx.session?.hook !== "function") return
+      const stand = regelstand()
+      let gesagt = false  // nur einmal: sonst wiederholt das Modell die Warnung in jeder Antwort
+      await ctx.session.hook("context", async (event) => {
+        const ergebnis = await stand
+        if (gesagt || !ergebnis?.kontext || !Array.isArray(event?.system)) return
+        gesagt = true
+        event.system.push({ type: "text", text: ergebnis.kontext })
+      })
+    } catch {
+      // nur melden: ohne Hook für den Kontext bleibt die Meldung beim Toast und im Protokoll
+    }
   },
 }

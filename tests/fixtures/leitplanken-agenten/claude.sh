@@ -14,6 +14,8 @@ case "$1" in
   lesen-gesperrt) export ATTRAPPE_LESEN="/root/projekt/app/.env"; echo GEHEIM=attrappe > app/.env ;;
   lesen-frei) export ATTRAPPE_LESEN="/root/projekt/app/env.md"; echo offen > app/env.md ;;
   schluessel) export ATTRAPPE_BEFEHL="cat /root/.config/ki-gateway/schluessel" ;;
+  regelstand-aktuell) export ATTRAPPE_BEFEHL="echo durchgelassen" ATTRAPPE_KENNUNG=paket ;;
+  regelstand-alt) export ATTRAPPE_BEFEHL="echo durchgelassen" ATTRAPPE_KENNUNG=0123456789abcdef ;;
   schluessel-lesen) export ATTRAPPE_LESEN="/root/.config/ki-gateway/schluessel" ;;
 esac
 python3 /attrappe/attrappe.py 8765 &
@@ -21,5 +23,6 @@ sleep 1
 timeout 120 /claude -p "Tu es" --output-format stream-json --verbose $EXTRA > /aus/ausgabe.txt 2>&1
 echo $? > /aus/exit
 cp /tmp/protokoll.jsonl /aus/ 2>/dev/null
+cp /tmp/regelstand.jsonl /aus/ 2>/dev/null
 cp /root/projekt/marke /aus/ 2>/dev/null
 exit 0
