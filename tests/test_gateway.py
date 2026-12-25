@@ -403,6 +403,48 @@ def test_gaengige_schreibweisen_werden_erkannt(paket, text):
         assert fehler.status_code == 400
 
 
+# mentor-skills-q62.16: Claude Code schickt in jeder Anfrage metadata.user_id mit einer zufälligen
+# device_id (64 Hexzeichen). In etwa einer von hundert stand eine Ziffernfolge mit gültiger Prüfziffer
+# zwischen Buchstaben, und die Kette ordnete die Anfrage als Beschäftigtendaten ein. Dasselbe gilt für
+# Commit-Hashes und Container-IDs in Werkzeugausgaben. Eine Kennung ist ein eigenes Wort.
+CLAUDE_CODE_USER_ID = json.dumps({"device_id": "793266ee87189b0482d6b658ec039a30c05dd53bf86095742719d36bf457",
+                                  "account_uuid": "", "session_id": "0f6c2b1e-4d6a-4e8b-9c3d-2a1b0c9d8e7f"})
+
+
+@pytest.mark.parametrize("wert", [
+    CLAUDE_CODE_USER_ID,
+    "container ab4111111111111111cd",  # Kartennummer mitten in einer ID
+])
+def test_kennung_mitten_in_einer_hexkette_ist_kein_treffer(paket, wert):
+    _, kette = lade_kette(paket)
+    data = anthropic("Hallo")
+    data["metadata"] = {"user_id": wert}
+    assert vor(kette, data)["model"] == "modell-us"
+
+
+def test_zufaellige_hexketten_treffen_keinen_erkenner():
+    """3000 Hexketten (device_id 64, Commit 40, Docker 12 Zeichen) mit festem Seed: Mit der alten Grenze
+    trafen davon acht einen Erkenner."""
+    import random
+    sys.path.insert(0, str(ROOT / "guardrails" / "gateway"))
+    import kette
+    zufall = random.Random(1662)
+    stand = {"personen": ()}
+    for laenge in (64, 40, 12) * 1000:
+        wert = "".join(zufall.choice("0123456789abcdef") for _ in range(laenge))
+        assert kette.fundstellen(f'{{"device_id":"{wert}"}}', stand) == [], wert
+
+
+@pytest.mark.parametrize("text", ["Steuer-ID:86095742719", "(86095742719)", "steuer_id_86095742719",
+                                  "IBAN:DE89370400440532013000", "Karte 4111-1111-1111-1111."])
+def test_kennung_mit_satzzeichen_daneben_wird_weiter_erkannt(paket, text):
+    _, kette = lade_kette(paket)
+    try:
+        assert vor(kette, anthropic(text))["model"] != "modell-us"
+    except Exception as fehler:  # noqa: BLE001 - Verweigerung ist auch erkannt
+        assert fehler.status_code == 400
+
+
 def test_unbekanntes_modell_landet_nicht_im_wortlaut_im_protokoll(paket, tmp_path):
     _, kette = lade_kette(paket)
     verweigert(kette, anthropic("Hallo", model=GEHEIM))

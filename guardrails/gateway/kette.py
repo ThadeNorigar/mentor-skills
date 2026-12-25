@@ -74,11 +74,15 @@ NICHT_EINGETRAGEN = "nicht-eingetragen"  # steht im Protokoll statt des Namens, 
 
 # --- Erkenner ---------------------------------------------------------------
 
+# Jede Kennung ist ein eigenes Wort: Buchstaben oder Ziffern direkt daneben heißen Hexkette (Hash,
+# Container-ID, device_id von Claude Code in metadata.user_id), keine Kennung. Ohne diese Grenze traf
+# eine zufällige Ziffernfolge mit gültiger Prüfziffer etwa jede hundertste Anfrage (mentor-skills-q62.16).
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}\b", re.IGNORECASE)
-STEUER_ID = re.compile(r"(?<!\d)(?<!\d )[1-9](?: ?\d){10}(?! ?\d)")
+STEUER_ID = re.compile(r"(?<![A-Za-z0-9])(?<!\d )[1-9](?: ?\d){10}(?! ?\d)(?![A-Za-z0-9])")
 SV_NUMMER = re.compile(r"(?<![A-Za-z0-9])\d{2}[0-3]\d[01]\d{3}[A-Z]\d{3}(?![A-Za-z0-9])")
-KARTE = re.compile(r"(?<![\d-])(?:4\d{3}|5[1-5]\d{2}|2[2-7]\d{2}|3[47]\d{2})(?:[ -]?\d){11,15}(?![\d-])")
+KARTE = re.compile(r"(?<![A-Za-z0-9-])(?:4\d{3}|5[1-5]\d{2}|2[2-7]\d{2}|3[47]\d{2})(?:[ -]?\d){11,15}"
+                   r"(?![A-Za-z0-9-])")
 
 
 def _iban_gueltig(wert: str) -> bool:
