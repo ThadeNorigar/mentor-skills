@@ -43,7 +43,10 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   nie Login, Schlüssel-Alias oder Rechnername. `build_package.py` schreibt `paket/stand.json`, daran erkennt
   `status.py` ein veraltetes Paket.
 - `skills/backoffice/`: Backoffice für Inhaber kleiner Beratungen (Epic mentor-skills-83b, Spec
-  `docs/specs/2026-12-16-backoffice.md`), Skills folgen ab 83b.5. Mail nur über `/mail`.
+  `docs/specs/2026-12-16-backoffice.md`), Skills folgen ab 83b.6. Mail nur über `/mail`. Kopfdaten eines Vorgangs (Status, Versand,
+  Follow-ups, Frist) schreibt nur `backoffice/vorgang.py` (83b.5, nur Standardbibliothek, Ausgabe JSON);
+  ein Skill verlinkt es wie die Leitplanken (`scripts/vorgang.py -> ../../../../backoffice/vorgang.py`).
+  Erlaubte Statuswechsel nur in `vorgang.ERLAUBT` (Entscheidung Adrian 25.12.2026), Test `tests/test_vorgang.py`.
 - Matrix Modellweg × Datenart × Paket (q62.4): `skills/base/ai-access/matrix.md`, einzige Quelle der
   Untergrenzen und des Modellwegs je Paket; `advice.md` und die Leitplanken-Skills verweisen nur
   darauf. Neues Paket in `plans.md`: Zeile in der Tabelle Plans (`tests/test_matrix.py`).
