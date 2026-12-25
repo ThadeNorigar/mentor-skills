@@ -473,3 +473,62 @@ def test_einstellungen_ohne_lesbaren_kopf_werden_gemeldet(work):
     run(work, "status", name, "angebot-entwurf")
     code, data = run(work, "status", name, "angebot-versendet", "--datum", "2026-12-01")
     assert code == 1 and "head" in data["error"]
+
+
+# --- Stand für den Einstieg /backoffice (mentor-skills-83b.7) ---------------------------------------
+
+
+def test_stand_zaehlt_offene_vorgaenge_je_gruppe(work):
+    neu = anlegen(work, kunde="Amsel AG")
+    klaerung = anlegen(work, kunde="Buchfink KG")
+    run(work, "status", klaerung, "klaerung")
+    entwurf = anlegen(work, kunde="Dohle eG")
+    run(work, "status", entwurf, "angebot-entwurf")
+    faellig = versendet(work, "2026-11-01", kunde="Elster GmbH")
+    wartet = versendet(work, "2026-12-20", kunde="Fink OHG")
+    auftrag = versendet(work, "2026-11-01", kunde="Gimpel AG")
+    run(work, "status", auftrag, "beauftragt")
+    zu = anlegen(work, kunde="Häher KG")
+    run(work, "status", zu, "geschlossen")
+    code, data = run(work, "stand", "--datum", "2026-12-24")
+    assert code == 0, data
+    assert data["stichtag"] == "2026-12-24"
+    assert data["zahlen"] == {"anfragen": 2, "entwuerfe": 1, "versendet": 2, "follow_up": 1,
+                              "schliessen": 0, "beauftragt": 1, "fehler": 0}
+    assert data["vorgaenge"]["anfragen"] == sorted([neu, klaerung])
+    assert data["vorgaenge"]["versendet"] == sorted([faellig, wartet])
+    assert data["vorgaenge"]["follow_up"] == [faellig]
+    assert zu not in json.dumps(data)
+
+
+def test_stand_nimmt_follow_ups_und_schliessen_aus_due(work):
+    zweimal = versendet(work, "2026-10-01", kunde="Dohle eG")
+    run(work, "follow-up", zweimal, "--datum", "2026-10-29")
+    run(work, "follow-up", zweimal, "--datum", "2026-11-26")
+    stand = run(work, "stand", "--datum", "2026-12-24")[1]
+    due = run(work, "due", "--datum", "2026-12-24")[1]
+    assert stand["vorgaenge"]["schliessen"] == [v["vorgang"] for v in due["schliessen"]] == [zweimal]
+    assert stand["zahlen"]["follow_up"] == 0 and stand["zahlen"]["schliessen"] == 1
+
+
+def test_stand_ohne_ablage_ist_null_ueberall(work):
+    code, data = run(work, "stand")
+    assert code == 0
+    assert set(data["zahlen"].values()) == {0}
+    assert data["fehler"] == []
+
+
+def test_stand_meldet_kaputten_vorgang_einmal(work):
+    gut = versendet(work, "2026-11-01", kunde="Amsel AG")
+    kaputt = anlegen(work, kunde="Buchfink KG")
+    (work / "backoffice/vorgaenge" / kaputt / "vorgang.md").write_text("kaputt\n", encoding="utf-8")
+    code, data = run(work, "stand", "--datum", "2026-12-24")
+    assert code == 0
+    assert data["zahlen"]["fehler"] == 1 and [f["vorgang"] for f in data["fehler"]] == [kaputt]
+    assert data["vorgaenge"]["follow_up"] == [gut]
+
+
+def test_gruppen_decken_jeden_offenen_status_genau_einmal():
+    status = [s for gruppe in vg.GRUPPEN.values() for s in gruppe]
+    assert len(status) == len(set(status))
+    assert set(status) == set(vg.STATUS) - vg.ENDE

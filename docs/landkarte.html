@@ -200,11 +200,11 @@ body{margin:0;background:#f6f3ec}
 
 <main class="wrap">
   <section class="hero">
-    <div class="eyebrow">mentor-skills · Version 1 · 23 Skills, 1 in Planung · Stand 25.12.2026</div>
+    <div class="eyebrow">mentor-skills · Version 1 · 26 Skills · Stand 25.12.2026</div>
     <h1>Welcher Skill, wann, in welcher Reihenfolge.</h1>
-    <p class="lead">Selbstcoaching, ein persönlicher Assistent und Leitplanken für Führungskräfte, in drei Plugins mit gemeinsamer Basis. Vier Skills starten Sie selbst, alle anderen springen an, wenn Sie in eigenen Worten sagen, was Sie brauchen. Jede Karte und jeder Knoten ist anklickbar.</p>
+    <p class="lead">Selbstcoaching, ein persönlicher Assistent und Leitplanken für Führungskräfte, dazu ein Backoffice für kleine Beratungen, in vier Plugins mit gemeinsamer Basis. Fünf Skills starten Sie selbst, alle anderen springen an, wenn Sie in eigenen Worten sagen, was Sie brauchen. Jede Karte und jeder Knoten ist anklickbar.</p>
     <div class="facts">
-      <div class="fact"><b>Vier Einstiege, der Rest springt an</b><span>Einmal <code>/setup</code>, danach <code>/coach</code> oder <code>/assistant</code>, für die Leitplanken Ihres Teams <code>/guardrails</code>. Später genügt ein Satz wie „Zeit für meinen Check-in.“</span></div>
+      <div class="fact"><b>Fünf Einstiege, der Rest springt an</b><span>Einmal <code>/setup</code>, danach <code>/coach</code> oder <code>/assistant</code>, für die Leitplanken Ihres Teams <code>/guardrails</code>, für Anfragen und Angebote <code>/backoffice</code>. Später genügt ein Satz wie „Zeit für meinen Check-in.“</span></div>
       <div class="fact"><b>Ein Coach mit Gegenwind</b><span>Er hinterfragt Ihr Selbstbild, mit Ihrer Erlaubnis und nur mit Belegen. Jede Woche ein kleines Führungs-Experiment.</span></div>
       <div class="fact"><b>Nichts geht ohne Ihr Ja hinaus</b><span>Vor jedem Versand eine Vorschau. Ob Ihre KI für die Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort.</span></div>
     </div>
@@ -265,7 +265,7 @@ body{margin:0;background:#f6f3ec}
 
   <section class="block" id="katalog">
     <h2>Katalog</h2>
-    <p class="sub">Alle 23 Skills, die vier Fremd-Skills für Dateien und was in Planung ist, nach Rolle gefiltert. Die Basis steckt in jedem Plugin; Coach, Assistent und Leitplanken lassen sich einzeln installieren.</p>
+    <p class="sub">Alle 26 Skills und die vier Fremd-Skills für Dateien, nach Rolle gefiltert. Die Basis steckt in jedem Plugin; Coach, Assistent, Leitplanken und Backoffice lassen sich einzeln installieren.</p>
     <div class="filters" id="filters"><input class="search" id="search" type="search" placeholder="Suchen, z. B. Folien, Protokoll, Ziel …" aria-label="Skills durchsuchen"></div>
     <div class="grid" id="grid"></div>
   </section>
@@ -363,7 +363,10 @@ body{margin:0;background:#f6f3ec}
      "ruft":["escalation","team-rules"]},
     {"id":"backoffice-setup","titel":"Backoffice einrichten","bereich":"backoffice","kat":"einrichtung","start":"„Richte mir das Backoffice ein.“",
      "zweck":"Richtet beim ersten /backoffice das Backoffice ein, ausgehend von einer erfundenen Beispielfirma: Ihre Firmenangaben, Leistungsarten mit Pflichtangaben, Konditionen für den Preis, Word-Vorlagen für Angebot und Vertrag mit Platzhaltern, Mailtexte für Nachfrage und Nachfassen, Frist fürs Nachfassen, wer in Kopie geht und Ihre Zeiterfassung. Ein Skript prüft am Ende jede Vorlage auf ihre Platzhalter.",
-     "ruft":["escalation","privacy"]}
+     "ruft":["escalation","privacy"]},
+    {"id":"backoffice","titel":"Backoffice","bereich":"backoffice","kat":"einstieg","einstieg":true,"start":"/backoffice",
+     "zweck":"Zeigt in höchstens vier Zeilen, was in Ihrem Backoffice ansteht: neue Anfragen und Angebotsentwürfe, versendete Angebote, die auf Antwort warten, fällige Nachfass-Mails und Aufträge. Die Zahlen rechnet ein Skript aus Ihren Vorgangsordnern, nicht die KI. Empfiehlt den nächsten Schritt und übergibt an den passenden Skill; ohne Einstellungen richtet er zuerst das Backoffice ein.",
+     "ruft":["backoffice-setup","escalation"]}
   ],
   "fremd": [
     {"id":"pptx","titel":"PowerPoint","fuer":"Folien"},
@@ -371,11 +374,7 @@ body{margin:0;background:#f6f3ec}
     {"id":"pdf","titel":"PDF","fuer":"Dokumente"},
     {"id":"xlsx","titel":"Excel und CSV","fuer":"Daten"}
   ],
-  "geplant": [
-    {"id":"backoffice","titel":"Backoffice","start":"/backoffice",
-     "zweck":"Ein drittes Plugin für kleine Beratungs- und Coaching-Firmen: Anfrage zuordnen und fehlende Angaben klären, Angebot aus Ihrer Word-Vorlage mit nachvollziehbarem Preis, Versand nach Ihrem Ja, Nachfassen nach Frist, Auftragsbestätigung.",
-     "stand":"Spec geschärft im Dezember 2026; der Bau beginnt nach dem Mail-Skill, denn das Backoffice verschickt nur über ihn."}
-  ]
+  "geplant": []
 }
 </script>
 </div>
@@ -437,7 +436,7 @@ const N = [
   {id:"docx",f:"docx",x:500,y:716,w:150,h:38},
   {id:"pdf",f:"pdf",x:670,y:716,w:150,h:38},
   {id:"xlsx",f:"xlsx",x:840,y:716,w:150,h:38},
-  {id:"backoffice",g:"backoffice",x:330,y:780,w:150,h:38},
+  {id:"backoffice",s:"backoffice",x:330,y:780,w:150,h:38,sub:""},
   {id:"backoffice-setup",s:"backoffice-setup",x:500,y:780,w:170,h:38,sub:""},
   {id:"mail",s:"mail",x:110,y:540,w:140,h:52,sub:"lesen, schreiben, senden"},
   {id:"team-rules",s:"team-rules",x:290,y:844,w:140,h:38,sub:""},
@@ -468,7 +467,7 @@ const E = [
   {a:"minutes",b:"tasks",p:[[920,540],[1000,540]],l:"auf Wunsch",lx:930,ly:532},
   {a:"data",b:"presentation",p:[[920,486],[945,486],[945,378],[920,378]],dash:true,l:"Zahlen für Folien",lx:953,ly:436},
   {a:"assistant",b:"mail",p:[[462,506],[462,566],[250,566]],l:"Mail-Aufgaben",lx:290,ly:558},
-  {a:"backoffice",b:"backoffice-setup",p:[[480,799],[500,799]],dash:true},
+  {a:"backoffice",b:"backoffice-setup",p:[[480,799],[500,799]]},
   {a:"backoffice",b:"mail",p:[[330,799],[180,799],[180,592]],dash:true,l:"sendet über",lx:190,ly:791},
   {a:"team-rules",b:"model-register",p:[[430,863],[460,863]]},
   {a:"model-register",b:"rollout",p:[[600,863],[630,863]]},
@@ -510,8 +509,8 @@ function drawMap(){
   el("text",{class:"grptxt",x:24,y:740},svg).textContent="Fremd-Skills für Dateien";
   el("text",{class:"grptxt",x:1010,y:740},svg).textContent="über /setup";
   el("rect",{class:"band",x:10,y:770,width:1160,height:58,rx:14},svg);
-  el("text",{class:"grptxt",x:24,y:803},svg).textContent="In Planung";
-  el("text",{class:"grptxt",x:840,y:803},svg).textContent="noch nicht installierbar";
+  el("text",{class:"grptxt",x:24,y:803},svg).textContent="Backoffice";
+  el("text",{class:"grptxt",x:840,y:803},svg).textContent="Plugin backoffice, im Bau";
   el("rect",{class:"band",x:10,y:834,width:1160,height:58,rx:14},svg);
   el("text",{class:"grptxt",x:24,y:867},svg).textContent="Leitplanken";
   el("text",{class:"grptxt",x:960,y:867},svg).textContent="Plugin guardrails, im Bau";

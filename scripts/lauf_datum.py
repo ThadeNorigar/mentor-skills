@@ -5,7 +5,7 @@ Umfrage-Abstand). Feste Daten im Ausgangsordner ließen die Fälle darum mit jed
 Darum (Bead mentor-skills-h9m.15):
 
 - Ein Ordner mit Datumsangaben trägt die Datei `.bezugstag` (JJJJ-MM-TT): der Tag, für den seine
-  Daten gedacht sind. Beim Kopieren verschiebt `copy_shifted` jedes Datum in Dateinamen und
+  Daten gedacht sind. Beim Kopieren verschiebt `copy_shifted` jedes Datum in Datei- und Ordnernamen und
   Text um den Abstand Bezugstag bis heute.
 - Testfälle nennen Tage nur als Platzhalter `{heute}`, `{heute-31}`, `{heute-8:%-d.%-m.%Y}`
   (strftime-Format, Voreinstellung JJJJ-MM-TT). Braucht ein Fall einen Wochentag (Termin in
@@ -191,3 +191,10 @@ def copy_shifted(src: Path, dst: Path, today: dt.date) -> None:
 
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns(".gitkeep", BEZUGSTAG), copy_function=copy,
                     dirs_exist_ok=True)
+    # Ordnernamen wandern mit (Vorgänge des Backoffice heißen <datum>-<kunde>-<kurz>, 83b.7). Nur Ordner aus src,
+    # von unten nach oben, damit ein umbenannter Elternordner die Pfade darunter nicht ungültig macht.
+    for folder in sorted((p for p in Path(src).rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+        name = shift_text(folder.name, days, ref)
+        if name != folder.name:
+            target = Path(dst) / folder.relative_to(src)
+            target.rename(target.with_name(name))
