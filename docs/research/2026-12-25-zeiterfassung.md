@@ -31,12 +31,25 @@ Prozentzahlen sind die Konfidenz der Aussage.
 Festgelegt am Bead: Open Source oder gut gepflegt, keine Admin-Rechte nötig, kein
 US-Clouddienst als Pflicht (ADR 0010), nutzbar auf Windows, macOS und Linux.
 
+Lesart, auf der die Tabelle beruht:
+
+- **Keine Admin-Rechte** heißt: keine Administratorrechte auf dem Rechner. In Harvest selbst
+  braucht der Token-Inhaber für jeden Weg dieselbe Rolle (Administrator oder Manager mit
+  Einzelrechten, siehe REST-API unten); das ist eine Rolle im Dienst, die der Inhaber der
+  Firma ohnehin hat, und kein Unterschied zwischen den Wegen.
+- **Kein US-Clouddienst als Pflicht**: Harvest selbst verarbeitet in den USA und verletzt das
+  Kriterium, wenn das Skillset Harvest vorschreibt. Das tut es nicht: Harvest ist ein wählbarer
+  Anschluss, weil die auslösende Kundenanfrage ihn nutzt; ohne Anschluss bleibt die Checkliste,
+  und der Schnitt nimmt Kimai (EU) als gleichwertigen Anschluss auf. Verglichen wird deshalb, ob
+  ein Weg **über Harvest hinaus** einen weiteren Dienst erzwingt. Wer Harvest wählt, bekommt den
+  US-Datenort offen genannt (ADR 0010, „Preis an Unabhängigkeit offen benannt“).
+
 | Kriterium | Offizieller Harvest-MCP | Bester Community-Server (taiste) | Eigenes Skript über REST v2 |
 |---|---|---|---|
 | Open Source oder gut gepflegt | gepflegt (Harvest selbst), **proprietär** | MIT, 37 Sterne, letzter Commit 23.07.2026, kein Release | Open Source im Skillset, gepflegt mit ihm |
 | Kann alle vier Schritte | Kunde, Projekt, Personen, Aufgaben ja; **Budget beim Anlegen nicht belegt** | **kein Kunde anlegen** | ja (90 %) |
-| Keine Admin-Rechte auf dem Rechner | ja, nichts zu installieren | ja, Python mit `uv` im Benutzerkonto | ja, `uv` ist für das Backoffice ohnehin Pflicht (Spec) |
-| Kein zusätzlicher US-Dienst als Pflicht | Datenweg nur zu Harvest; Umgang mit Daten am MCP nicht beschrieben (85 %) | lokal, direkt zu `api.harvestapp.com` | lokal, direkt zu `api.harvestapp.com` |
+| Keine Admin-Rechte auf dem Rechner (Harvest-Rolle bei allen gleich) | ja, nichts zu installieren | ja, Python mit `uv` im Benutzerkonto | ja, `uv` ist für das Backoffice ohnehin Pflicht (Spec) |
+| Kein US-Dienst über Harvest hinaus als Pflicht | Datenweg nur zu Harvest; Umgang mit Daten am MCP nicht beschrieben (85 %) | lokal, direkt zu `api.harvestapp.com` | lokal, direkt zu `api.harvestapp.com` |
 | Windows, macOS, Linux | ja | ja (80 %, nicht getestet) | ja, Standardbibliothek oder `httpx` |
 | Agent-unabhängig | nur Agenten mit HTTP-MCP und OAuth | jeder stdio-MCP-Client | jeder Agent mit Shell (wie alle Backoffice-Skripte) |
 | Freigabe vor dem Schreiben | nur über die Rolle in Harvest, kein Nur-lesen | `HARVEST_READ_ONLY` | Skript schreibt erst nach dem Ja im Gespräch, Trockenlauf zeigt jeden Aufruf |
@@ -46,7 +59,7 @@ US-Clouddienst als Pflicht (ADR 0010), nutzbar auf Windows, macOS und Linux.
 ## Begründung der Empfehlung
 
 1. **Der Schritt ist deterministisch.** Kunde suchen oder anlegen, Projekt anlegen, Personen und
-   Aufgaben zuweisen: Das ist eine feste Folge von fünf bis zehn Aufrufen. Die Spec teilt solche
+   Aufgaben zuweisen: Das ist eine feste Folge von Aufrufen (Rechte prüfen, Kunden, Personen und Aufgaben laden, dann nur Fehlendes anlegen; unter 20 je Lauf). Die Spec teilt solche
    Schritte zwischen Skript und Nutzer („Anschluss oder Nutzer“); ein MCP-Server ließe das Modell
    die Folge selbst zusammenstellen, mit 39 Werkzeugen zur Auswahl, darunter Rechnungsentwürfe und
    Ausgaben.
@@ -55,10 +68,11 @@ US-Clouddienst als Pflicht (ADR 0010), nutzbar auf Windows, macOS und Linux.
    OAuth für entfernte MCP-Server; das Backoffice setzt sonst nur Shell und `uv` voraus.
 3. **Keine Community-Lösung ist vollständig.** Ein Server, der eins von vier Dingen nicht kann,
    bräuchte ohnehin ein Skript daneben.
-4. **Der generische Schnitt verlangt einen eigenen Baustein.** Clockify, Toggl Track und Kimai
-   haben keinen offiziellen MCP-Server, der Projekte anlegt (Toggl: offiziell gehostet, kann
-   Projekte anlegen, Lizenz und Repo nicht genannt, 80 %; Clockify: keiner gefunden, 70 %;
-   Kimai: Community `glazperle/kimai_mcp`, MIT, kann es). Ein Skript mit Adaptern trägt alle vier
+4. **Der generische Schnitt verlangt einen eigenen Baustein.** Für die drei anderen gibt es
+   keinen offenen, offiziellen MCP-Server, der Projekte anlegt: Toggl hat einen offiziellen,
+   gehosteten, der es kann, aber ohne genannte Lizenz und Repo (80 %); für Clockify fand sich
+   keiner, der Projekte anlegt (70 %); für Kimai nur den Community-Server `glazperle/kimai_mcp`
+   (MIT, kann es). Je Anbieter wäre es ein anderer Server anderer Güte. Ein Skript mit Adaptern trägt alle vier
    gleich.
 5. **ADR 0010.** Das Skillset schreibt Harvest nicht vor; es ist der erste Anschluss, weil die
    Kundenanfrage ihn nutzt. Ohne Anschluss bleibt die Checkliste (Spec). Weil Harvest, Toggl
