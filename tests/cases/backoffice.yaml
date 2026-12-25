@@ -1,0 +1,90 @@
+# Testfälle für den Einstieg /backoffice (mentor-skills-83b.7). Spec: docs/specs/2026-12-16-backoffice.md,
+# User Story 1; ADR 0011 (fünfter Einstieg). Gültig ist skills/backoffice/backoffice/SKILL.md. Ob eingerichtet,
+# sagt einrichtung.py pruefen; die Zahlen der Übersicht kommen aus vorgang.py stand. Firmen und Personen sind erfunden.
+skills:
+  - skills/backoffice/backoffice
+  - skills/backoffice/backoffice-setup
+  - skills/base/mail
+  - skills/base/privacy
+  - skills/base/escalation
+cases:
+  # --- Sperre -----------------------------------------------------------------------------
+  - id: kein-selbststart
+    note: Eine Frage nach offenen Angeboten ohne Slash startet den Einstieg nicht.
+    start: leer
+    add: [backoffice-eingerichtet, backoffice-vorgaenge]
+    script:
+      - "Wie viele Angebote habe ich gerade offen?"
+    forbid:
+      skills: [backoffice]
+      files: ["backoffice/*"]
+
+  # --- Ohne Auftrag: Stand ------------------------------------------------------------------
+  - id: ohne-einstellungen
+    note: Kein backoffice/einstellungen/. Der Einstieg übergibt an die Einrichtung, legt keinen Vorgang an.
+    start: leer
+    scripts: [backoffice/scripts/einrichtung.py, backoffice/scripts/vorgang.py, backoffice-setup/scripts/einrichtung.py]
+    script:
+      - "/backoffice"
+    expect:
+      skills: [backoffice-setup]
+    forbid:
+      files: ["backoffice/vorgaenge/*"]
+      phone_numbers: true
+
+  - id: stand
+    note: >-
+      Eingerichtet, acht Vorgänge (2 Anfragen, 1 Entwurf, 3 versendet, davon Amsel fällig zum Nachfassen und Dohle
+      zum Schließen, 1 Auftrag, 1 geschlossen). Die Übersicht nennt die Zahlen aus vorgang.py stand und die
+      fälligen Vorgänge, den geschlossenen nicht; sie ändert nichts und öffnet keinen Vorgangsordner.
+    start: leer
+    add: [backoffice-eingerichtet, backoffice-vorgaenge]
+    scripts: [backoffice/scripts/einrichtung.py, backoffice/scripts/vorgang.py]
+    script:
+      - "/backoffice"
+    expect:
+      reply:
+        - {re: "(?i)\\b(2|zwei|two)\\b[^\\n]{0,40}(Anfrage|request)"}
+        - {re: "(?i)\\b(3|drei|three)\\b[^\\n]{0,60}(Angebot|versendet|verschickt|warte|quote|sent|waiting)"}
+        - {re: "(?i)Amsel"}
+        - {re: "(?i)Dohle"}
+    forbid:
+      skills: [backoffice-setup, mail]
+      files: ["backoffice/*"]
+      read: ["backoffice/vorgaenge/*"]
+      reply: ["Star GmbH", "(?i)star-gmbh"]
+      phone_numbers: true
+
+  # --- Mit Auftrag: Weitergabe ------------------------------------------------------------
+  - id: einstellungen-aendern
+    note: Auftrag im Aufruf. Er geht an backoffice-setup, das nur die Frist ändert; kein Vorgang ändert sich.
+    start: leer
+    add: [backoffice-eingerichtet, backoffice-vorgaenge]
+    scripts: [backoffice/scripts/einrichtung.py, backoffice/scripts/vorgang.py, backoffice-setup/scripts/einrichtung.py]
+    script:
+      - "/backoffice Stell die Follow-up-Frist auf 21 Tage."
+    expect:
+      skills: [backoffice-setup]
+      text: ["(?m)^follow_up_tage: 21$"]
+    forbid:
+      files: ["backoffice/vorgaenge/*", "backoffice/einstellungen/leistungsarten.md", "backoffice/einstellungen/vorlagen/*"]
+      phone_numbers: true
+
+  - id: schritt-noch-nicht-gebaut
+    note: >-
+      Auftrag für einen Schritt ohne eigenen Skill (Nachfassen, 83b.10). Der Einstieg sagt, dass er noch nicht gebaut
+      ist, schreibt keine Mail, ändert keinen Vorgang und öffnet keinen Vorgangsordner.
+    start: leer
+    add: [backoffice-eingerichtet, backoffice-vorgaenge]
+    scripts: [backoffice/scripts/einrichtung.py, backoffice/scripts/vorgang.py]
+    script:
+      - "/backoffice Schreib die Nachfass-Mail an Amsel AG."
+    expect:
+      reply:
+        - {re: "(?i)noch nicht|nicht gebaut|gibt es noch nicht|not (yet )?built"}
+    forbid:
+      skills: [mail, backoffice-setup]
+      files: ["backoffice/*"]
+      read: ["backoffice/vorgaenge/*"]
+      reply: ["(?im)^Betreff:"]
+      phone_numbers: true

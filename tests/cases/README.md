@@ -293,7 +293,7 @@ Umfrage-Abstand). Damit ein Lauf in drei Monaten dasselbe prüft wie heute (h9m.
 
 - Ein Ordner mit Datumsangaben trägt `.bezugstag` (`JJJJ-MM-TT`): den Tag, für den seine Daten
   gedacht sind, bei allen bisherigen der 2026-12-02. Beim Kopieren verschiebt `scripts/lauf.py`
-  jedes Datum in Dateinamen und Text (`JJJJ-MM-TT`, `T.M.JJJJ`, `T.M.`) um den Abstand vom
+  jedes Datum in Datei- und Ordnernamen und Text (`JJJJ-MM-TT`, `T.M.JJJJ`, `T.M.`) um den Abstand vom
   Bezugstag bis heute. Ohne `.bezugstag` bleibt der Ordner, wie er ist (`arbeit`: Buchungsdaten).
   Neue Ordner schreibt man für ihren Bezugstag. „8. Januar“ und `JJJJMMTT` (.ics) wandern mit,
   ein Monat allein („im Februar“) nicht. Grenze: Eine Versionsnummer wie „3.12.“ hält das
@@ -326,6 +326,10 @@ mit Namen (Team 4, gleiche Ebene 2), einer Gesundheitsangabe und einer auffälli
 Karte, sonst ruhig; und eines ganz ohne Fälliges, für den Board-Hinweis von `/assistant`.
 `angebot` (qnb.4): `angebote/angebot-brandt.pdf`, ein kleines PDF ohne Inhalt als Anhang für
 Entwürfe und Senden mit der Mail-Attrappe.
+`backoffice-vorgaenge` (83b.7, Bezugstag 2026-12-25): acht Vorgänge unter `backoffice/vorgaenge/`, geschrieben mit
+`backoffice/vorgang.py`: zwei Anfragen (Elster, Fink in Klärung), ein Entwurf (Gimpel), drei versendete Angebote
+(Amsel fällig zum Nachfassen, Buchfink wartet, Dohle nach zwei Follow-ups zum Schließen), ein Auftrag (Häher), einer
+geschlossen (Star). Zusammen mit `backoffice-eingerichtet` für `/backoffice`.
 Mehrere Zusatzordner als Liste: `add: [besprechung, board]`.
 
 Fremde Office-Skills stehen im Lauf als Platzhalter `tests/fixtures/skills/{pptx,docx,pdf,xlsx}`:
