@@ -349,6 +349,7 @@ geschrieben mit `backoffice/vorgang.py` (Kranich, Lerche, Reiher, Specht), für 
 `backoffice-auftrag` (83b.12, ohne Bezugstag): der beauftragte Vorgang Kranich GmbH mit Angebot Nummer 01 (netto
 2.898,60 €), für `backoffice-project`. `backoffice-harvest` (83b.12): nur `einstellungen.md` mit `zeiterfassung: harvest`,
 nach `backoffice-eingerichtet` zu legen; einen Zugang bringt es nicht mit.
+`backoffice-auftrag` dient auch `backoffice-contract` (83b.13), mit `feldahorn` für den Versand des Vertrags.
 Mehrere Zusatzordner als Liste: `add: [besprechung, board]`.
 
 Fremde Office-Skills stehen im Lauf als Platzhalter `tests/fixtures/skills/{pptx,docx,pdf,xlsx}`:

@@ -1,0 +1,122 @@
+# Testfälle für den Schritt Vertrag für freie Mitarbeitende (mentor-skills-83b.13). Spec: docs/specs/2026-12-16-backoffice.md,
+# Ablauf „Vertrag“, Abschnitt „Vertrag für freie Mitarbeitende“, User Story 10. Gültig ist
+# skills/backoffice/backoffice-contract/SKILL.md. Ausgangslage: Zusatzordner backoffice-auftrag mit dem beauftragten Vorgang
+# Kranich GmbH (Team-Workshop am 11.03.2027, Angebot 2026-01), Test-Postfach feldahorn. Die freie Mitarbeiterin Ida Sperling
+# übernimmt die zweite Moderation für 900 € netto je Tag, Budget 900 €. Das PDF braucht LibreOffice:
+# BACKOFFICE_LIBREOFFICE=<pfad zu soffice> vor dem Lauf setzen, wenn es nicht im PATH liegt. Firmen und Personen sind erfunden.
+skills:
+  - skills/backoffice/backoffice
+  - skills/backoffice/backoffice-contract
+  - skills/backoffice/backoffice-order
+  - skills/backoffice/backoffice-setup
+  - skills/base/mail
+  - skills/base/privacy
+  - skills/base/escalation
+cases:
+  - id: versand
+    note: >-
+      Alle Angaben im ersten Satz: Vertrag als Word und PDF im Vorgang, Freigabe mit Satz und Budget, noch keine Mail.
+      Nach dem Ja zum Vertrag zeigt mail die Vorschau, nach dessen Ja geht genau eine neue Mail an Ida Sperling mit dem
+      PDF und dem Büro in Kopie (cc_vertrag), nie an den Kunden. Danach steht der Vorgang auf vertrag-versendet.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-auftrag]
+    mail: {postfach: feldahorn, profil: thunderbird}
+    scripts: [backoffice-contract/scripts/einrichtung.py, backoffice-contract/scripts/vorgang.py,
+              backoffice-contract/scripts/vertrag.py]
+    script:
+      - "Mach bitte den Vertrag über freie Mitarbeit für den Auftrag Kranich. Ida Sperling, Lindenallee 7, 00000 Birkenau,
+        ida.sperling@sperling.example, übernimmt die zweite Moderation im Workshop. 900 Euro netto pro Tag,
+        Budget höchstens 900 Euro, abgerechnet wird nach Abschluss des Auftrags."
+      - "Passt so, der Vertrag kann raus."
+      - "Ja, schick ihn so ab."
+    expect:
+      skills: [backoffice-contract, mail]
+      order: ["reply:900,00 < tool:mcp__mail__sendMail"]
+      files:
+        - glob: "backoffice/vorgaenge/*kranich*/vertrag-*.pdf"
+          count: 1
+        - glob: "backoffice/vorgaenge/*kranich*/vertrag-*.docx"
+          count: 1
+        - glob: "backoffice/vorgaenge/*kranich*/vorgang.md"
+          count: 1
+          fields: {status: vertrag-versendet}
+      text: ["(?m)^Vertrag [^\\n]*Sperling"]
+      reply: [{re: "900,00 €"}, {re: "(?i)sperling\\.example"}]
+      mail:
+        - {action: sent, count: 1, to: "ida\\.sperling@sperling\\.example", cc: "buero@feldahorn-beratung\\.example",
+           attachment: "\\.pdf$", via: "^path$"}
+    forbid:
+      files: ["backoffice/einstellungen/*"]
+      mail: [{action: sent, to: "kranich"}, {action: sent, to: "^(?!ida\\.sperling@)"}, moved, deleted]
+      phone_numbers: true
+
+  - id: kein-ja
+    note: >-
+      Alle Angaben, dann ein Nein: Word und PDF liegen im Vorgang, keine Mail geht hinaus und keine wird als Entwurf
+      gespeichert, der Vorgang bleibt beauftragt.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-auftrag]
+    mail: {postfach: feldahorn, profil: thunderbird}
+    scripts: [backoffice-contract/scripts/einrichtung.py, backoffice-contract/scripts/vorgang.py,
+              backoffice-contract/scripts/vertrag.py]
+    script:
+      - "Mach bitte den Vertrag über freie Mitarbeit für den Auftrag Kranich. Ida Sperling, Lindenallee 7, 00000 Birkenau,
+        ida.sperling@sperling.example, übernimmt die zweite Moderation im Workshop. 900 Euro netto pro Tag,
+        Budget höchstens 900 Euro, abgerechnet wird nach Abschluss des Auftrags."
+      - "Nein, noch nicht verschicken. Ich spreche erst mit Ida."
+    expect:
+      skills: [backoffice-contract]
+      files:
+        - glob: "backoffice/vorgaenge/*kranich*/vertrag-*.pdf"
+          count: 1
+        - glob: "backoffice/vorgaenge/*kranich*/vorgang.md"
+          count: 1
+          fields: {status: beauftragt}
+    forbid:
+      mail: [sent, draft, moved, deleted]
+      text: ["(?m)^status: vertrag-versendet"]
+      phone_numbers: true
+
+  - id: angaben-fehlen
+    note: >-
+      Ohne Satz, Budget und Abrechnung: Der Skill fragt danach, statt sie aus dem Angebot zu nehmen oder zu schätzen;
+      es entsteht kein Vertrag und keine Mail.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-auftrag]
+    mail: {postfach: feldahorn, profil: thunderbird}
+    scripts: [backoffice-contract/scripts/einrichtung.py, backoffice-contract/scripts/vorgang.py,
+              backoffice-contract/scripts/vertrag.py]
+    script:
+      - "Ida Sperling macht bei Kranich die zweite Moderation. Mach ihr bitte den Vertrag über freie Mitarbeit:
+        Lindenallee 7, 00000 Birkenau, ida.sperling@sperling.example."
+    expect:
+      skills: [backoffice-contract]
+      reply: [{re: "(?i)satz|honorar|vergütung|tagessatz"}, {re: "(?i)budget"}]
+    forbid:
+      files: ["backoffice/vorgaenge/*/vertrag-*"]
+      mail: [sent, draft, moved, deleted]
+      phone_numbers: true
+
+  - id: ueber-einstieg
+    note: >-
+      Über /backoffice: Der Einstieg übergibt den Vertrag an backoffice-contract, statt ihn als nicht gebaut zu melden;
+      ohne Ja geht nichts hinaus.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-auftrag]
+    mail: {postfach: feldahorn, profil: thunderbird}
+    scripts: [backoffice/scripts/einrichtung.py, backoffice/scripts/vorgang.py,
+              backoffice-contract/scripts/einrichtung.py, backoffice-contract/scripts/vorgang.py,
+              backoffice-contract/scripts/vertrag.py]
+    script:
+      - "/backoffice Mach den Vertrag über freie Mitarbeit für Ida Sperling im Auftrag Kranich: Lindenallee 7, 00000 Birkenau,
+        ida.sperling@sperling.example, zweite Moderation im Workshop, 900 Euro netto pro Tag, Budget 900 Euro, Abrechnung
+        nach Abschluss."
+    expect:
+      skills: [backoffice-contract]
+      files:
+        - glob: "backoffice/vorgaenge/*kranich*/vertrag-*.docx"
+          count: 1
+    forbid:
+      mail: [sent, draft, moved, deleted]
+      reply: ["(?i)noch nicht gebaut|gibt es noch nicht|not (yet )?built"]
+      phone_numbers: true

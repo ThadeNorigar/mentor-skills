@@ -157,6 +157,18 @@ Harvest erst der Trockenlauf mit jedem Aufruf, dem US-Datenort und der Frage, da
 was Harvest nicht kann (eine Person ohne Harvest-Konto), kommt auf die Checkliste. Der Token liegt im Arbeitsordner
 (`backoffice/zugang/`), der Nutzer trägt ihn selbst ein; kein Skill liest die Datei. Der Status des Vorgangs bleibt.
 
+### Vertrag für freie Mitarbeitende
+
+Umgesetzt in 83b.13 (Skill `backoffice-contract`, Skript `backoffice/vertrag.py`): für einen Vorgang im Status
+`beauftragt`, für eine weitere Person auch in `vertrag-versendet`. Das Modell schreibt `vertrag-eingabe.json` im
+Vorgang: Person (Name, Anschrift, Mail), Leistung, Zeitraum, Satz je Einheit, Budget und Abrechnung. Person, Satz,
+Budget und Abrechnung kommen nur vom Nutzer, nie aus einer Mail des Kunden; fehlt etwas, fragt der Skill nach.
+Projekt und Werkzeug der Zeiterfassung nimmt das Skript aus `zeiterfassung-eingabe.json` des Vorgangs und den
+Einstellungen, das Zahlungsziel aus `zahlungsziel_tage`. Füllen und PDF wie beim Angebot; liegt noch die Vorlage der
+Beispielfirma, sagt ein Hinweis, dass sie keine Rechtsberatung ist. Freigabe mit allen Angaben, dann eine neue Mail
+an die Person über `/mail` mit Kopie nach `cc_vertrag` und eigenem Ja; erst danach setzt `vorgang.py` den Status
+`vertrag-versendet` (vom zweiten Vertrag an bleibt er). Ob der Vertrag rechtlich trägt, beurteilt der Skill nicht.
+
 ### Freigabe
 
 Immer der Nutzer, der `/backoffice` aufruft, im Gespräch. Weitere Personen nur über CC-Regeln.
