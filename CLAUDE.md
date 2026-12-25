@@ -41,8 +41,8 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
 - Matrix Modellweg × Datenart × Paket (q62.4): `skills/base/ai-access/matrix.md`, einzige Quelle der
   Untergrenzen und des Modellwegs je Paket; `advice.md` und die Leitplanken-Skills verweisen nur
   darauf. Neues Paket in `plans.md`: Zeile in der Tabelle Plans (`tests/test_matrix.py`).
-- Einstiege: nur `/setup`, `/assistant`, `/coach` und `/guardrails` (ab q62.12) ruft der Nutzer auf;
-  alle anderen Skills springen von selbst an (ADR 0011)
+- Einstiege: nur `/setup`, `/assistant`, `/coach`, `/guardrails` (ab q62.12) und `/backoffice` (ab 83b.7)
+  ruft der Nutzer auf; alle anderen Skills springen von selbst an (ADR 0011)
 - `plugins/mentor-skills-assistant/`, `plugins/mentor-skills-coach/`, `plugins/mentor-skills-guardrails/`:
   je `.claude-plugin/plugin.json`, in `skills/` nur Symlinks auf `skills/base/*` und den eigenen Bereich. Neuer Skill: Ordner unter
   `skills/<bereich>/` anlegen, Symlink in jedes betroffene Plugin
