@@ -24,6 +24,9 @@ der Meldung der Regel gesperrt; Selbsttest mit --live sperrt jede Regel mit eine
 Belegt am 24.12.2026 (q62.20) mit denselben Versionen: Den Gateway-Schlüssel liest kein Agent über die Shell
 (Hook, Meldung, Protokoll) und weder Claude Code noch OpenCode über das Lesewerkzeug (Sperrliste bzw. policies);
 jede Anfrage am Gateway trägt den Schlüssel weiter (apiKeyHelper, auth-Befehl, {file:...}).
+Belegt am 25.12.2026 (q62.22) mit denselben Versionen: Regelstand beim Sitzungsstart in allen drei Agenten; aktuell
+fragt das Gateway und meldet nichts, veraltet gibt dem Modell den Satz und die Sitzung läuft weiter (Claude Code
+zeigt die systemMessage als hook_response, Codex exec nicht, OpenCode über den Hook context).
 Nicht belegt: Befehle, die der Mensch mit `!` eingibt (OpenCode und Codex ohne Hook), Codex auf einem Rechner ohne
 nutzbaren Sandkasten (startet mit deny_read keine Sitzung), Stufe streng mit laufender Sandbox.
 """
@@ -124,10 +127,31 @@ def lauf(agent: str, fall: str, paket: Path, aus: Path, *, etc: Path | None = No
         pfad = aus / name
         return [json.loads(z) for z in pfad.read_text().splitlines()] if pfad.exists() else []
 
-    anfragen = [z for z in zeilen("attrappe.jsonl") if z.get("methode") == "POST"]
+    log = zeilen("attrappe.jsonl")
+    anfragen = [z for z in log if z.get("methode") == "POST"]
     return {"ausgabe": (aus / "ausgabe.txt").read_text(errors="replace"), "anfragen": anfragen,
             "ergebnisse": [z["werkzeugergebnis"] for z in anfragen if z.get("werkzeugergebnis")],
-            "protokoll": zeilen("protokoll.jsonl"), "marke": (aus / "marke").exists()}
+            "protokoll": zeilen("protokoll.jsonl"), "marke": (aus / "marke").exists(),
+            "regelstand": zeilen("regelstand.jsonl"),
+            "modell_info": [z for z in log if z.get("methode") == "GET" and "/model/info" in z["pfad"]]}
+
+
+# --- Regelstand beim Sitzungsstart (q62.22), je Agent ------------------------
+
+
+def regelstand_aktuell(ergebnis: dict, agent: str) -> None:
+    """Aktuell: Gateway mit dem Schlüssel gefragt, nichts gemeldet, kein Satz an das Modell, Sitzung lief."""
+    assert ergebnis["modell_info"], "der Startbefehl hat das Gateway nicht gefragt"
+    assert [(z["agent"], z["regelstand"]) for z in ergebnis["regelstand"]] == [(agent, "aktuell")]
+    assert ergebnis["anfragen"] and not any(a["regelstand_kontext"] for a in ergebnis["anfragen"])
+    assert "veraltet" not in ergebnis["ausgabe"]
+
+
+def regelstand_alt(ergebnis: dict, agent: str) -> None:
+    """Veraltet: Das Modell bekommt den Satz, die Sitzung läuft trotzdem (melden, nicht sperren)."""
+    assert [(z["agent"], z["regelstand"], z["grund"]) for z in ergebnis["regelstand"]] == [(agent, "veraltet", "gateway")]
+    assert any(a["regelstand_kontext"] for a in ergebnis["anfragen"]), "kein Satz zum Regelstand im Kontext"
+    assert any("durchgelassen" in e for e in ergebnis["ergebnisse"]), "die Sitzung lief nach der Meldung nicht weiter"
 
 
 # --- Claude Code ----------------------------------------------------------
@@ -188,6 +212,17 @@ def test_claude_code_lesewerkzeug_liest_den_gateway_schluessel_nicht(claude):
     assert any("denied by your permission settings" in e or SCHLUESSEL_MELDUNG in e for e in ergebnis["ergebnisse"])
 
 
+def test_claude_code_regelstand_aktuell_meldet_nichts(claude):
+    regelstand_aktuell(claude("regelstand-aktuell"), "claude-code")
+
+
+def test_claude_code_regelstand_veraltet_meldet_der_person_und_dem_modell(claude):
+    ergebnis = claude("regelstand-alt")
+    regelstand_alt(ergebnis, "claude-code")
+    # systemMessage des Hooks: in stream-json als Ergebnis des Hooks SessionStart
+    assert "Die Regeln auf diesem Rechner sind veraltet" in ergebnis["ausgabe"]
+
+
 def test_claude_code_stufe_streng_startet_ohne_sandbox_nicht(claude, tmp_path_factory):
     streng = _paket(tmp_path_factory, "streng", streng=True)
     ergebnis = claude("frei", streng)
@@ -239,6 +274,15 @@ def test_codex_sperrt_wenn_der_hook_selbst_scheitert(codex, paket, tmp_path):
     ergebnis = codex("kaputt", etc=kaputt)
     assert not ergebnis["marke"]
     assert any("configured to block continuation on failure" in e for e in ergebnis["ergebnisse"])
+
+
+def test_codex_regelstand_aktuell_meldet_nichts(codex):
+    regelstand_aktuell(codex("regelstand-aktuell"), "codex")
+
+
+def test_codex_regelstand_veraltet_sperrt_den_ersten_zug_nicht(codex):
+    # codex exec zeigt die systemMessage nicht (nur „hook: SessionStart Completed“); die Person erfährt es über das Modell.
+    regelstand_alt(codex("regelstand-alt"), "codex")
 
 
 def test_codex_liest_zugangsdateien_im_heim_nicht(codex):
@@ -297,6 +341,15 @@ def test_opencode_ohne_ladbares_plugin_haelt_das_netz(opencode, paket, tmp_path)
     ergebnis = opencode("kaputt", etc=kaputt)
     assert "failed to load plugin" in ergebnis["ausgabe"]
     assert any("Blocked by configuration policy" in e for e in ergebnis["ergebnisse"])
+
+
+def test_opencode_regelstand_aktuell_meldet_nichts(opencode):
+    regelstand_aktuell(opencode("regelstand-aktuell"), "opencode")
+
+
+def test_opencode_regelstand_veraltet_gibt_dem_modell_den_satz(opencode):
+    # opencode run hat keine Oberfläche, also keinen Toast; der Hook context des Server-Teils trägt den Satz.
+    regelstand_alt(opencode("regelstand-alt"), "opencode")
 
 
 def test_opencode_lesewerkzeug_sperrt_zugangsdateien(opencode):

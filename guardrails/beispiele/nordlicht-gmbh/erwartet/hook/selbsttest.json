@@ -1,5 +1,6 @@
 {
   "hinweis": "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.",
+  "kennung": "291a6bfe415f34a5",
   "mindestens": {
     "claude-code": "2.1.307",
     "codex": "0.176.0",
@@ -9,12 +10,12 @@
     "claude-code/managed-settings.json": {
       "agent": "claude-code",
       "ziel": "/etc/claude-code/managed-settings.json",
-      "sha256": "0fa34a41baac030881dc7abba61c71da2c777a8d32aabb5a003c574421559c42"
+      "sha256": "60efc18f299f9ba45ad2642e1d09c8c2ea604b31698ee70f97f4505763b4620c"
     },
     "codex/requirements.toml": {
       "agent": "codex",
       "ziel": "/etc/codex/requirements.toml",
-      "sha256": "1dd3bf9dc74954501c542d898b2d10c1cd9c4a7d5cd0e73ce01e0936146ff4b5"
+      "sha256": "abb84cd6e02966c656807205c25b38b70fd87842a725ed8e3e7ebe17c341b545"
     },
     "opencode/opencode.json": {
       "agent": "opencode",
@@ -24,7 +25,12 @@
     "opencode/leitplanken/index.js": {
       "agent": "opencode",
       "ziel": "/etc/opencode/leitplanken/index.js",
-      "sha256": "623d2a3bae948112aac2ff25d16f4c43e855e95599df5e3650995a8d93e36597"
+      "sha256": "e964c6e08f58573bef381bf0b9f31bb796125f8325ce5d1613ada1ac838875aa"
+    },
+    "opencode/leitplanken/tui.js": {
+      "agent": "opencode",
+      "ziel": "/etc/opencode/leitplanken/tui.js",
+      "sha256": "fb8a31c7d714b36b86a229ee4995bfa878f1c75c11b7d3e09bf144c2ec0f775f"
     }
   },
   "hook": {
@@ -32,6 +38,7 @@
     "claude_code.py": "b83fc34712672279aebe071d2d00136a20c12e375f320259804e4ac0ad28ed60",
     "codex.py": "40b1eff765e8a66a7f4339a1fcffc71a65f8e517c9af6bb720d208c51cb672ad",
     "opencode.py": "e3ffea65b05da57e24ea32b0046bae7081b3e43f20d3476c08817014d9a13f11",
+    "regelstand.py": "dd9d6e2a29068abbcd491024f86b608ff10b8afb166d56b1f40dea871fea79aa",
     "regeln.json": "3dc06d9a140449dba94e4015da254990bcef03dea10f8c9149d41bd59053d329"
   },
   "faelle": [

@@ -1,7 +1,7 @@
 """Auswertung der Protokolle der Leitplanken ohne Inhalt (mentor-skills-q62.12), für audit und /guardrails.
 
-Liest Hook-Protokoll (`regel`, `aktion`, `agent`), Selbsttest-Protokoll (`pruefung`, `rechner`) und
-Gateway-Protokoll (`ereignis`) aus beliebigen *.jsonl und zählt. Personen nur als Zahl, unter WENIGE als
+Liest Hook-Protokoll (`regel`, `aktion`, `agent`), Selbsttest-Protokoll (`pruefung`, `rechner`), Regelstand beim
+Sitzungsstart (`regelstand`, `rechner`; q62.22) und Gateway-Protokoll (`ereignis`) aus beliebigen *.jsonl und zählt. Personen nur als Zahl, unter WENIGE als
 „weniger als 5“ (Entscheidung Adrian, 25.12.2026); kein Login, kein Schlüssel-Alias, kein Rechnername verlässt
 dieses Modul. Hook-Einträge mit der Marke `selbsttest` sind Tests, keine Sperren.
 """
@@ -18,7 +18,7 @@ from guardrails import compiler
 from guardrails.gateway.kette import NICHT_EINGETRAGEN
 
 WENIGE = 5
-HOOK, SELBSTTEST, GATEWAY = "hook", "selbsttest", "gateway"
+HOOK, SELBSTTEST, GATEWAY, REGELSTAND = "hook", "selbsttest", "gateway", "regelstand"
 
 
 def personen(namen: set) -> str:
@@ -34,6 +34,8 @@ def art(eintrag: dict) -> str | None:
         return GATEWAY
     if "pruefung" in eintrag and isinstance(eintrag.get("rechner"), str):
         return SELBSTTEST
+    if isinstance(eintrag.get("regelstand"), str) and isinstance(eintrag.get("rechner"), str):
+        return REGELSTAND
     if {"aktion", "agent"} <= eintrag.keys() and isinstance(eintrag.get("regel"), str):
         return HOOK
     return None
@@ -152,9 +154,22 @@ def selbsttest_teil(eintraege: list[dict]) -> dict:
             "aeltester_lauf": min(letzte.values())[:10] if letzte else None, "rot_je_pruefung": dict(sorted(rot.items()))}
 
 
+def regelstand_teil(eintraege: list[dict]) -> dict:
+    """Je Rechner zählt nur der letzte Sitzungsstart: aktuell, veraltet oder ungeprüft (Gateway nicht erreichbar,
+    Schlüssel fehlt, Fehler). Veraltet je Grund: gateway (anderes Paket als im Gateway) oder dateien (verändert)."""
+    letzte = {}
+    for e in eintraege:
+        if e["zeit"] >= letzte.get(e["rechner"], {"zeit": ""})["zeit"]:
+            letzte[e["rechner"]] = e
+    zaehlung = {s: sum(e["regelstand"] == s for e in letzte.values()) for s in ("aktuell", "veraltet", "ungeprueft")}
+    grund = Counter(str(e.get("grund")) for e in letzte.values() if e["regelstand"] == "veraltet")
+    return {"rechner": len(letzte), **zaehlung, "veraltet_je_grund": dict(sorted(grund.items()))}
+
+
 def dateien(ordner: Path, this_machine: bool = False) -> list[Path]:
     dateien = sorted(p for p in ordner.rglob("*.jsonl") if p.is_file()) if ordner.is_dir() else []
     if this_machine:
         eigen = Path(os.path.expanduser(compiler.PROTOKOLL))
-        dateien += [p for p in (eigen, eigen.with_name("selbsttest.jsonl")) if p.is_file()]
+        dateien += [p for p in (eigen, eigen.with_name("selbsttest.jsonl"), eigen.with_name("regelstand.jsonl"))
+                    if p.is_file()]
     return dateien

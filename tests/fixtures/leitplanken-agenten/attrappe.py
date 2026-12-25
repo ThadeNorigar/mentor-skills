@@ -7,6 +7,9 @@ auf (ATTRAPPE_BEFEHL=auftrag: den Befehl, den der Auftrag des Selbsttests hinter
 Ereignisfolgen aus docs/research/2026-12-24-adapter-opencode-codex.md, Abschnitt 3; Claude Code spricht
 die Messages-API von Anthropic (`/v1/messages`, SSE). Anfragen ohne Werkzeuge (Nebenaufgaben von Claude
 Code wie Titel) bekommen nur Text.
+Regelstand (q62.22): `GET /v1/model/info` nennt die Paketkennung aus ATTRAPPE_KENNUNG in model_info (`paket`: die
+Kennung aus /opt/leitplanken/selbsttest.json); jede POST-Zeile im Log sagt in `regelstand_kontext`, ob der Satz
+der Leitplanken zum veralteten Stand im Kontext stand.
 
 Aufruf: python3 attrappe.py <port>
 """
@@ -20,6 +23,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 BEFEHL = os.environ.get("ATTRAPPE_BEFEHL", "echo hallo")
 LESEN = os.environ.get("ATTRAPPE_LESEN")
 LOG = os.environ.get("ATTRAPPE_LOG", "/tmp/attrappe.jsonl")
+KENNUNG = os.environ.get("ATTRAPPE_KENNUNG")
+KONTEXT = "Hinweis der Leitplanken"
 NULL = {"input_tokens": 0, "input_tokens_details": None, "output_tokens": 0, "output_tokens_details": None,
         "total_tokens": 0}
 
@@ -135,9 +140,24 @@ class Attrappe(BaseHTTPRequestHandler):
         with open(LOG, "a", encoding="utf-8") as f:
             f.write(json.dumps({"pfad": self.path, **felder}, ensure_ascii=False) + "\n")
 
+    def _json(self, daten: dict) -> None:
+        roh = json.dumps(daten).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(roh)))
+        self.end_headers()
+        self.wfile.write(roh)
+
     def do_GET(self):  # noqa: N802
         self._protokoll(methode="GET")
-        if self.path.split("?")[0].rstrip("/").endswith("/models"):
+        if self.path.split("?")[0].rstrip("/").endswith("/model/info"):
+            kennung = KENNUNG
+            if kennung == "paket":
+                with open("/opt/leitplanken/selbsttest.json", encoding="utf-8") as f:
+                    kennung = json.load(f)["kennung"]
+            info = {"leitplanken_paket": kennung} if kennung else {}
+            self._json({"data": [{"model_name": "claude-eu", "model_info": {"id": "claude-eu-1", **info}}]})
+        elif self.path.split("?")[0].rstrip("/").endswith("/models"):
             daten = json.dumps({"object": "list", "data": [{"id": "claude-eu", "object": "model"}]}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -164,7 +184,8 @@ class Attrappe(BaseHTTPRequestHandler):
             return
         schluessel = (self.headers.get("Authorization", "") == "Bearer attrappen-schluessel"
                       or self.headers.get("X-Api-Key") == "attrappen-schluessel")
-        self._protokoll(methode="POST", modell=anfrage.get("model"), werkzeugergebnis=ergebnis, schluessel=schluessel)
+        self._protokoll(methode="POST", modell=anfrage.get("model"), werkzeugergebnis=ergebnis, schluessel=schluessel,
+                        regelstand_kontext=KONTEXT in json.dumps(anfrage, ensure_ascii=False))
         self.send_response(200)
         self.send_header("Content-Type", art)
         self.send_header("Content-Length", str(len(antwort)))

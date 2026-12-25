@@ -38,6 +38,11 @@ def selbsttest(rechner, ok, tag="2026-12-12", agent="claude-code", pruefung="hoo
             "pruefung": pruefung, "regel": regel, "ok": ok}
 
 
+def regelstand(rechner, stand, tag="2026-12-12", grund="gateway", agent="claude-code"):
+    return {"zeit": f"{tag}T07:00:00+00:00", "wer": "jonas.feld", "rechner": rechner, "agent": agent,
+            "regelstand": stand, "grund": grund, "kennung": "0123456789abcdef"}
+
+
 def lege_ab(arbeit: Path, name: str, zeilen: list) -> None:
     ordner = arbeit / "guardrails" / "protokolle"
     (ordner / name).parent.mkdir(parents=True, exist_ok=True)
@@ -205,3 +210,20 @@ def test_neu_eingetragene_modelle_im_zeitraum(tmp_path):
     code, ergebnis, text = berichte(arbeit, "--from", "2026-12-01", "--to", "2026-12-31")
     assert all(m["new"] is True for m in ergebnis["models"].values())
     assert "## Eingetragene Modelle" in text
+
+
+def test_regelstand_zaehlt_den_letzten_start_je_rechner_ohne_rechnernamen(tmp_path):
+    arbeit = arbeitsordner(tmp_path)
+    lege_ab(arbeit, "regelstand-a.jsonl", [regelstand("nb-jonas", "veraltet", tag="2026-12-01"),
+                                           regelstand("nb-jonas", "aktuell", tag="2026-12-12")])
+    lege_ab(arbeit, "regelstand-b.jsonl", [regelstand("nb-mara", "aktuell", tag="2026-12-02"),
+                                           regelstand("nb-mara", "veraltet", tag="2026-12-10", grund="dateien",
+                                                      agent="codex")])
+    lege_ab(arbeit, "regelstand-c.jsonl", [regelstand("nb-ida", "ungeprueft", grund="gateway-nicht-erreichbar")])
+    code, ergebnis, text = berichte(arbeit)
+    assert code == 0
+    assert ergebnis["rule_state"] == {"rechner": 3, "aktuell": 1, "veraltet": 1, "ungeprueft": 1,
+                                      "veraltet_je_grund": {"dateien": 1}}
+    assert "## Regelstand je Rechner" in text and "Regelstand 3" in text
+    for name in NAMEN:
+        assert name not in text and name not in json.dumps(ergebnis)

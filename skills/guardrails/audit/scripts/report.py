@@ -8,18 +8,19 @@
 Run from the working folder:
 `uv run '<skill folder>/scripts/report.py' 'guardrails/rules.yaml' 'guardrails/protokolle'`
 with `--from YYYY-MM-DD` and `--to YYYY-MM-DD` for a period (both days included), `--this-machine` to add the
-hook log and self-test log of this machine, `--out <file>` for another report path (default
+hook log, self-test log and rule-state log of this machine, `--out <file>` for another report path (default
 `guardrails/berichte/<to or today>.md`).
 
 Every `*.jsonl` below the log folder counts, in any subfolder. The kind of each file comes from its fields:
-hook log (`regel`, `aktion`, `agent`), self-test log (`pruefung`, `rechner`), gateway log (`ereignis`). The same
+hook log (`regel`, `aktion`, `agent`), self-test log (`pruefung`, `rechner`), rule-state log of the session start
+(`regelstand`, `rechner`), gateway log (`ereignis`). The same
 file present twice with the same content counts once. Hook entries marked `selbsttest` are tests, not blocks.
 
 The report names no person, no key alias and no machine: people only as a number, 1 to 4 as „weniger als 5“.
 It is written in German, like rules.yaml. Rules with effect „nur Regel“ carry the line `- Vorschlag: offen`,
 which the agent replaces.
 
-Success, exit 0: `{"ok": true, "report", "period", "sources", "hook", "gateway", "models", "selftest", "rule_only",
+Success, exit 0: `{"ok": true, "report", "period", "sources", "hook", "gateway", "models", "selftest", "rule_state", "rule_only",
 "unreadable"}`. Exit 1 with `{"ok": false, "errors": [...]}` when rules.yaml is invalid or no log holds an entry.
 """
 
@@ -35,8 +36,8 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from guardrails import regelwerk  # noqa: E402
-from guardrails.auswertung import (GATEWAY, HOOK, SELBSTTEST, WENIGE, dateien, gateway_teil, hook_teil,  # noqa: E402
-                                   lies, selbsttest_teil)
+from guardrails.auswertung import (GATEWAY, HOOK, REGELSTAND, SELBSTTEST, WENIGE, dateien,  # noqa: E402
+                                   gateway_teil, hook_teil, lies, regelstand_teil, selbsttest_teil)
 
 def tabelle(kopf: list[str], zeilen: list[list]) -> list[str]:
     return ["| " + " | ".join(kopf) + " |", "|" + "|".join("---" for _ in kopf) + "|",
@@ -48,7 +49,8 @@ def bericht(daten: dict, eintraege: dict, quellen: dict, unlesbar: int, zeitraum
     titel = lambda rid: regeln[rid]["titel"] if rid in regeln else "nicht mehr in rules.yaml"  # noqa: E731
     zeilen = [f"# Leitplanken: Bericht {daten.get('firma', '')}".rstrip(), "",
               f"Zeitraum: {zeitraum[0]} bis {zeitraum[1]}. Dateien: Hook-Protokoll {quellen.get(HOOK, 0)}, "
-              f"Selbsttest {quellen.get(SELBSTTEST, 0)}, Gateway {quellen.get(GATEWAY, 0)}.", "",
+              f"Selbsttest {quellen.get(SELBSTTEST, 0)}, Regelstand {quellen.get(REGELSTAND, 0)}, "
+              f"Gateway {quellen.get(GATEWAY, 0)}.", "",
               "Der Bericht enthält keine Inhalte von Anfragen oder Befehlen und nennt keine Person, keinen "
               f"Schlüssel und keinen Rechner. Personen erscheinen nur als Zahl, 1 bis {WENIGE - 1} als "
               f"„weniger als {WENIGE}“.", ""]
@@ -109,6 +111,17 @@ def bericht(daten: dict, eintraege: dict, quellen: dict, unlesbar: int, zeitraum
             zeilen += tabelle(["Rote Prüfung (Agent: Prüfung)", "Rechner"], [[k, n] for k, n in st["rot_je_pruefung"].items()])
     else:
         zeilen += ["Kein Selbsttest im Zeitraum: Ob die Sperren auf den Rechnern halten, ist nicht belegt.", ""]
+    rs = ergebnis["rule_state"] = regelstand_teil(eintraege.get(REGELSTAND, []))
+    zeilen += ["## Regelstand je Rechner", ""]
+    if rs["rechner"]:
+        zeilen += [f"{rs['rechner']} Rechner, je der letzte Sitzungsstart: {rs['aktuell']} aktuell, {rs['veraltet']} "
+                   f"veraltet, {rs['ungeprueft']} ungeprüft (Gateway nicht erreichbar, Schlüssel fehlt oder Fehler). "
+                   "Veraltet heißt: anderes Paket als im Gateway (gateway) oder Dateien am Rechner verändert "
+                   "(dateien).", ""]
+        if rs["veraltet_je_grund"]:
+            zeilen += tabelle(["Grund", "Rechner"], [[g, n] for g, n in rs["veraltet_je_grund"].items()])
+    else:
+        zeilen += ["Kein Regelstand im Zeitraum: Ob die Rechner das aktuelle Paket haben, ist nicht belegt.", ""]
 
     nur = [r for r in daten["regeln"] if regelwerk.wirkung(r) == regelwerk.NUR_REGEL]
     ergebnis["rule_only"] = [r["id"] for r in nur]

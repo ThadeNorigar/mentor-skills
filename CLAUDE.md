@@ -42,6 +42,10 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   nach `guardrails/berichte/`) und `/guardrails` (`status.py`); Personen nur als Zahl, unter 5 vergröbert,
   nie Login, Schlüssel-Alias oder Rechnername. `build_package.py` schreibt `paket/stand.json`, daran erkennt
   `status.py` ein veraltetes Paket.
+  Regelstand beim Sitzungsstart (q62.22): `guardrails/hook/regelstand.py` meldet, sperrt nie (Claude Code und Codex
+  `SessionStart`, Codex mit `onFailure = "continue"`, OpenCode Hook `context` und Oberflächen-Teil `opencode_tui.js`);
+  verglichen wird `compiler.paket_kennung` aus `selbsttest.json` mit `model_info` im Gateway. Belege in
+  `docs/research/2026-12-25-sessionstart-regelstand.md`.
 - `skills/backoffice/`: Backoffice für Inhaber kleiner Beratungen (Epic mentor-skills-83b, Spec
   `docs/specs/2026-12-16-backoffice.md`), Skills folgen ab 83b.6. Mail nur über `/mail`. Kopfdaten eines Vorgangs (Status, Versand,
   Follow-ups, Frist) schreibt nur `backoffice/vorgang.py` (83b.5, nur Standardbibliothek, Ausgabe JSON);

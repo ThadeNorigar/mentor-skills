@@ -38,6 +38,18 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"/etc/claude-code/mentor-skills-guardrails/regelstand.py\" --agent claude-code",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

@@ -137,6 +137,12 @@ Claude Code, OpenCode und Codex erreichen Modelle nur über das Gateway https://
 - Codex hat kein Lesewerkzeug: Gesperrte Dateien schützt dort nur `deny_read`, nur unter dem Heimordner und nur mit laufendem Sandkasten von Codex. Ohne nutzbaren Sandkasten startet Codex mit dieser Sperre keine Sitzung.
 - Grenze in OpenCode und Codex: Befehle, die der Mensch selbst mit `!` eingibt, sieht kein Hook.
 
+## Regelstand
+
+- Wirkung: geprüft (meldet, sperrt nie)
+
+Bei jedem Sitzungsstart (auch Fortsetzen und Leeren) vergleicht seine Paketkennung mit der im Gateway (mit dem Schlüssel der Person, höchstens drei Sekunden; ist das Gateway nicht erreichbar, steht dort „nicht geprüft“) und prüft der Rechner, ob die Dateien des Hooks und des Agenten zum Paket passen. Weicht etwas ab, sieht die Person eine Meldung (Claude Code und Codex über den Hook beim Sitzungsstart, OpenCode als Hinweis in der Oberfläche) und das Modell einen Satz, damit es die Person daran erinnert; jeder Lauf steht in `regelstand.jsonl` neben dem Protokoll des Hooks. Ohne Oberfläche (`codex exec`, `opencode run`) erfährt die Person es nur über das Modell. Codex prüft erst mit der ersten Eingabe.
+
 ## Ausgang
 
 - Wirkung: nur Regel, bis die IT die Firewall bestätigt

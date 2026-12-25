@@ -46,7 +46,7 @@ from guardrails.gateway import kette  # noqa: E402
 from guardrails.hook import kern  # noqa: E402
 
 HOOK_QUELLE = Path(__file__).resolve().parent / "hook"
-HOOK_DATEIEN = ("kern.py", "claude_code.py", "codex.py", "opencode.py", "selbsttest.py")
+HOOK_DATEIEN = ("kern.py", "claude_code.py", "codex.py", "opencode.py", "selbsttest.py", "regelstand.py")
 GATEWAY_QUELLE = Path(__file__).resolve().parent / "gateway"
 GATEWAY_DATEIEN = ("leitplanken.py", "kette.py", "pseudonym.py")
 INSTALLPFAD = "/etc/claude-code/mentor-skills-guardrails"
@@ -55,7 +55,8 @@ INSTALLPFAD = "/etc/claude-code/mentor-skills-guardrails"
 ZIELE = {"claude-code/managed-settings.json": "/etc/claude-code/managed-settings.json",
          "codex/requirements.toml": "/etc/codex/requirements.toml",
          "opencode/opencode.json": "/etc/opencode/opencode.json",
-         "opencode/leitplanken/index.js": "/etc/opencode/leitplanken/index.js"}
+         "opencode/leitplanken/index.js": "/etc/opencode/leitplanken/index.js",
+         "opencode/leitplanken/tui.js": "/etc/opencode/leitplanken/tui.js"}
 GATEWAY_ZIEL = "/app/leitplanken/"
 PROTOKOLL = "~/.local/state/mentor-skills-guardrails/protokoll.jsonl"
 GATEWAY_PROTOKOLL = "/var/log/mentor-skills-guardrails/gateway.jsonl"
@@ -63,6 +64,8 @@ KOPF = "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand änd
 # Steht neben dem Paket, das build_package.py (Skill rollout) baut: Prüfsumme von rules.yaml und die Bauoptionen.
 # status.py (/guardrails) erkennt daran ein veraltetes Paket. Der Compiler selbst schreibt die Datei nicht.
 STAND = "stand.json"
+# Feld in model_info jedes Modells der Gateway-Konfiguration: die Paketkennung (paket_kennung).
+KENNUNG_FELD = "leitplanken_paket"
 # Anbieter-ID des Gateways in OpenCode und Codex; der Schlüssel der Person liegt wie im IT-Kit in
 # einer Datei mit Rechten 600 unter ihrem Heimordner.
 ANBIETER, ANBIETER_NAME = "firmengateway", "Firmen-Gateway"
@@ -164,6 +167,15 @@ OPENCODE_AKTION = {"Read": "read", "Edit": "edit", "Write": "edit"}
 # Neutrales Werkzeug -> Name des Werkzeugs in OpenCode 2.x, auf das das Plugin lauscht.
 OPENCODE_WERKZEUGE = {"Bash": "shell", "Read": "read", "Edit": "edit", "Write": "write"}
 OPENCODE_FRIST_MS = 10000  # OpenCode setzt selbst keine Frist für den Hook
+# Regelstand beim Sitzungsstart (q62.22): nur melden. Nicht bei compact (Rauschen mitten in der Arbeit). Frist in
+# Sekunden; regelstand.py fragt das Gateway selbst nur 3 Sekunden. Codex wartet mit dem ersten Zug auf den Hook und
+# verwirft ihn bei onFailure = "block" (docs/research/2026-12-25-sessionstart-regelstand.md).
+REGELSTAND_MATCHER = "startup|resume|clear"
+REGELSTAND_FRIST = 10
+
+
+def _regelstand_befehl(installpfad: str, python: str, agent: str) -> str:
+    return f'{python} "{installpfad.rstrip("/")}/regelstand.py" --agent {agent}'
 
 
 def _json(daten) -> str:
@@ -242,10 +254,16 @@ def claude_code(daten: dict, installpfad: str, python: str, gateway: str | None 
         "allowManagedPermissionRulesOnly": True,
         "permissions": {"deny": deny, "disableBypassPermissionsMode": "disable"},
     }
+    hooks = {}
     if werkzeuge:
         befehl = f'{python} "{installpfad.rstrip("/")}/claude_code.py"'
-        einstellungen["hooks"] = {"PreToolUse": [{"matcher": "|".join(werkzeuge), "hooks": [
-            {"type": "command", "command": befehl, "onFailure": "block"}]}]}
+        hooks["PreToolUse"] = [{"matcher": "|".join(werkzeuge), "hooks": [
+            {"type": "command", "command": befehl, "onFailure": "block"}]}]
+    # Ohne onFailure: Ein Fehler beim Sitzungsstart sperrt in Claude Code ohnehin nicht, er wird nur gezeigt.
+    hooks["SessionStart"] = [{"matcher": REGELSTAND_MATCHER, "hooks": [
+        {"type": "command", "command": _regelstand_befehl(installpfad, python, "claude-code"),
+         "timeout": REGELSTAND_FRIST}]}]
+    einstellungen["hooks"] = hooks
     if streng:
         einstellungen["sandbox"] = {
             "enabled": True, "allowUnsandboxedCommands": False, "failIfUnavailable": True,
@@ -294,6 +312,10 @@ def codex(daten: dict, installpfad: str, python: str, gateway: str | None) -> st
         zeilen += _abschnitt("[[hooks.PreToolUse.hooks]]", {
             "type": "command", "command": f'{python} "{installpfad.rstrip("/")}/codex.py"', "timeout": 30,
             "statusMessage": "Leitplanken prüfen", "onFailure": "block"})
+    zeilen += _abschnitt("[[hooks.SessionStart]]", {"matcher": REGELSTAND_MATCHER})
+    zeilen += _abschnitt("[[hooks.SessionStart.hooks]]", {
+        "type": "command", "command": _regelstand_befehl(installpfad, python, "codex"), "timeout": REGELSTAND_FRIST,
+        "statusMessage": "Regelstand prüfen", "onFailure": "continue"})
     netz = [{"pattern": m, "decision": "forbidden", "justification": r["meldung"].strip()}
             for r, m in _netz(daten, "codex")]
     if netz:
@@ -335,12 +357,23 @@ def opencode(daten: dict, gateway: str | None) -> dict:
     return konfig
 
 
+def _regelstand_aufruf(installpfad: str) -> list[str]:
+    return [f"{installpfad.rstrip('/')}/regelstand.py", "--agent", "opencode"]
+
+
 def opencode_plugin(daten: dict, installpfad: str, python: str) -> str:
-    """index.js des Plugins: die Vorlage mit Python, Adapter, Werkzeugen der Hook-Regeln und Frist."""
+    """index.js des Plugins: die Vorlage mit Python, Adapter, Werkzeugen der Hook-Regeln, Frist und Regelstand."""
     stand = {"python": python, "adapter": f"{installpfad.rstrip('/')}/opencode.py",
              "werkzeuge": sorted({OPENCODE_WERKZEUGE[w] for w in _hook_werkzeuge(daten) if w in OPENCODE_WERKZEUGE}),
-             "frist_ms": OPENCODE_FRIST_MS}
+             "frist_ms": OPENCODE_FRIST_MS, "regelstand": _regelstand_aufruf(installpfad)}
     vorlage = (HOOK_QUELLE / "opencode_plugin.js").read_text(encoding="utf-8")
+    return f"// {KOPF}\n" + vorlage.replace("__STAND__", json.dumps(stand, ensure_ascii=False), 1)
+
+
+def opencode_tui(installpfad: str, python: str) -> str:
+    """tui.js, der Oberflächen-Teil des Plugins: zeigt den Regelstand als Toast."""
+    stand = {"python": python, "regelstand": _regelstand_aufruf(installpfad), "frist_ms": OPENCODE_FRIST_MS}
+    vorlage = (HOOK_QUELLE / "opencode_tui.js").read_text(encoding="utf-8")
     return f"// {KOPF}\n" + vorlage.replace("__STAND__", json.dumps(stand, ensure_ascii=False), 1)
 
 
@@ -348,13 +381,14 @@ def _agent_der_datei(teil: str) -> str:
     return teil.split("/", 1)[0]
 
 
-def selbsttest_stand(daten: dict, ziel: Path, gateway: str | None, streng: bool) -> dict:
+def selbsttest_stand(daten: dict, ziel: Path, gateway: str | None, streng: bool, kennung: str) -> dict:
     """selbsttest.json neben dem Hook: was der Selbsttest auf einem Rechner prüft. Die Fälle sind die
     Beispiele der sperrenden Hook-Regeln, die Prüfsummen die der erzeugten Dateien."""
     faelle = [{"regel": r["id"], "seite": seite, "aufruf": aufruf, "meldung": r["meldung"].strip()}
               for r in sperrende_hook_regeln(daten) for seite in ("gesperrt", "erlaubt")
               for aufruf in r["beispiele"][seite]]
     stand = {"hinweis": KOPF,
+             "kennung": kennung,
              "mindestens": MINDESTENS,
              "dateien": {teil: {"agent": _agent_der_datei(teil), "ziel": ort, "sha256": _pruefsumme(ziel / teil)}
                          for teil, ort in ZIELE.items()},
@@ -411,9 +445,25 @@ def schluessel_vorgaben(daten: dict) -> dict:
     return einstellungen
 
 
-def litellm_config(daten: dict) -> str:
+def paket_kennung(ziel: Path, mit_gateway: bool) -> str:
+    """Kennung des Pakets: Prüfsumme über alle Dateien, die auf Rechner und Gateway gehen, außer den beiden, die
+    die Kennung selbst tragen (selbsttest.json, config.yaml). Gleicher Bau, gleiche Kennung; der Hook beim
+    Sitzungsstart (regelstand.py) vergleicht seine mit der im Gateway."""
+    teile = [*ZIELE, *(f"hook/{n}" for n in (*HOOK_DATEIEN, "regeln.json"))]
+    if mit_gateway:
+        teile += [f"gateway/{n}" for n in ("kette.json", *GATEWAY_DATEIEN)]
+    summe = hashlib.sha256()
+    for teil in sorted(teile):
+        summe.update(f"{teil}\0{_pruefsumme(ziel / teil)}\n".encode())
+    return summe.hexdigest()[:16]
+
+
+def litellm_config(daten: dict, kennung: str) -> str:
+    """config.yaml; jedes Modell trägt die Paketkennung in model_info (KENNUNG_FELD), lesbar mit jedem Schlüssel
+    über /v1/model/info (LiteLLM v1.108.33, docs/research/2026-12-25-sessionstart-regelstand.md)."""
     config = {
-        "model_list": [{"model_name": m["name"], "litellm_params": m["litellm"]} for m in daten["modelle"]],
+        "model_list": [{"model_name": m["name"], "litellm_params": m["litellm"],
+                        "model_info": {KENNUNG_FELD: kennung}} for m in daten["modelle"]],
         "litellm_settings": {"callbacks": ["leitplanken.pruefkette"], "turn_off_message_logging": True,
                              **schluessel_vorgaben(daten)},
         "general_settings": {"master_key": "os.environ/LITELLM_MASTER_KEY",
@@ -448,11 +498,25 @@ def regeltext(daten: dict, gateway: str | None = None, streng: bool = False,
                        "deckt diese Sperre nicht ab."]
         zeilen.append("")
     zeilen += _agenten_text(daten, gateway)
+    zeilen += _regelstand_text(gateway)
     if gateway:
         zeilen += _ausgang_text()
     if streng:
         zeilen += _streng_text(gateway, domains)
     return "\n".join(zeilen)
+
+
+def _regelstand_text(gateway: str | None) -> list[str]:
+    vergleich = ("vergleicht seine Paketkennung mit der im Gateway (mit dem Schlüssel der Person, höchstens drei "
+                 "Sekunden; ist das Gateway nicht erreichbar, steht dort „nicht geprüft“) und " if gateway else "")
+    return ["## Regelstand", "",
+            "- Wirkung: geprüft (meldet, sperrt nie)", "",
+            f"Bei jedem Sitzungsstart (auch Fortsetzen und Leeren) {vergleich}prüft der Rechner, ob die Dateien "
+            "des Hooks und des Agenten zum Paket passen. Weicht etwas ab, sieht die Person eine Meldung "
+            "(Claude Code und Codex über den Hook beim Sitzungsstart, OpenCode als Hinweis in der Oberfläche) "
+            "und das Modell einen Satz, damit es die Person daran erinnert; jeder Lauf steht in "
+            "`regelstand.jsonl` neben dem Protokoll des Hooks. Ohne Oberfläche (`codex exec`, `opencode run`) "
+            "erfährt die Person es nur über das Modell. Codex prüft erst mit der ersten Eingabe.", ""]
 
 
 def _ausgang_text() -> list[str]:
@@ -583,15 +647,18 @@ def kompiliere(rules: Path, ziel: Path, *, installpfad: str = INSTALLPFAD,
     (ziel / "opencode" / "opencode.json").write_text(_json(opencode(daten, gateway)), encoding="utf-8")
     (ziel / "opencode" / "leitplanken" / "index.js").write_text(
         opencode_plugin(daten, installpfad, python), encoding="utf-8")
+    (ziel / "opencode" / "leitplanken" / "tui.js").write_text(opencode_tui(installpfad, python), encoding="utf-8")
     (ziel / "codex").mkdir(exist_ok=True)
     (ziel / "codex" / "requirements.toml").write_text(codex(daten, installpfad, python, gateway), encoding="utf-8")
-    if regelwerk.mit_gateway(daten):
+    if mit_gateway := regelwerk.mit_gateway(daten):
         (ziel / "gateway").mkdir(exist_ok=True)
-        (ziel / "gateway" / "config.yaml").write_text(litellm_config(daten), encoding="utf-8")
         (ziel / "gateway" / "kette.json").write_text(_json(kette_stand(daten, gateway_protokoll)), encoding="utf-8")
         for name in GATEWAY_DATEIEN:
             shutil.copyfile(GATEWAY_QUELLE / name, ziel / "gateway" / name)
-    (ziel / "hook" / "selbsttest.json").write_text(_json(selbsttest_stand(daten, ziel, gateway, streng)),
+    kennung = paket_kennung(ziel, mit_gateway)
+    if mit_gateway:
+        (ziel / "gateway" / "config.yaml").write_text(litellm_config(daten, kennung), encoding="utf-8")
+    (ziel / "hook" / "selbsttest.json").write_text(_json(selbsttest_stand(daten, ziel, gateway, streng, kennung)),
                                                    encoding="utf-8")
     (ziel / "REGELN.md").write_text(regeltext(daten, gateway, streng, tuple(domains)), encoding="utf-8")
     return daten

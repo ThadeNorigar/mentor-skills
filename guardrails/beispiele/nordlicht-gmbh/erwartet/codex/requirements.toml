@@ -31,6 +31,16 @@ timeout = 30
 statusMessage = "Leitplanken prüfen"
 onFailure = "block"
 
+[[hooks.SessionStart]]
+matcher = "startup|resume|clear"
+
+[[hooks.SessionStart.hooks]]
+type = "command"
+command = "python3 \"/etc/claude-code/mentor-skills-guardrails/regelstand.py\" --agent codex"
+timeout = 10
+statusMessage = "Regelstand prüfen"
+onFailure = "continue"
+
 [rules]
 prefix_rules = [
   { pattern = [{ token = "git" }, { token = "push" }, { any_of = ["--force", "--force-with-lease", "--force-if-includes", "--mirror", "-f"] }], decision = "forbidden", justification = "Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt." },
