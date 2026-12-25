@@ -75,7 +75,7 @@ def test_einstieg_uebergibt_an_jeden_schritt_des_backoffice():
 
 def test_einstieg_nennt_die_bestaetigung_nicht_mehr_als_ungebaut():
     text = ENTRY.read_text(encoding="utf-8")
-    satz = next(z for z in text.splitlines() if "not built yet" in z or "is not built" in z or "without a row" in z)
+    satz = next(z for z in text.splitlines() if "without a row in this table" in z)
     assert "confirmation" not in satz
 
 

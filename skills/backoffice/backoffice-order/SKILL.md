@@ -1,7 +1,7 @@
 ---
 name: backoffice-order
 description: >-
-  Read the customer's answer to a sent quote in the backoffice of a small consultancy: propose whether it is an order (Zusage), a question or a no (Absage), quote the sentence that carries it, and record it in the case only after the user's yes. Use when a customer answered a quote or the user wants to know whether one did, e.g. "Kranich answered the quote", "did Lerche accept?", "check the answers to my quotes", "Reiher said no".
+  Read the customer's answer to a sent quote in the backoffice of a small consultancy: propose whether it is an order (Zusage), a question (Rückfrage) or a no (Absage), quote the sentence that carries it, and record it in the case only after the user's yes. Use when a customer answered a quote or the user wants to know whether one did, e.g. "Kranich answered the quote", "did Lerche accept?", "check the answers to my quotes", "Reiher said no".
 ---
 
 # backoffice-order
@@ -96,8 +96,8 @@ On the user's yes, in the same turn:
 
 1. **Zusage:** run `uv run '<skill folder>/scripts/vorgang.py' status '<case>' beauftragt`.
    **Absage:** run `uv run '<skill folder>/scripts/vorgang.py' status '<case>' abgesagt`.
-   **Rückfrage:** no status. Done when the script printed `"ok": true`; with `"ok": false`, tell the user its
-   `error` in one sentence and end without step 2.
+   Done when the script printed `"ok": true`; with `"ok": false`, tell the user its `error` in one sentence
+   and end without step 2. **Rückfrage:** run no script and change no status; go to step 2.
 2. Add one line at the end of `vorgang.md`, below the head, with your Edit tool, never through the shell,
    translated: `Antwort <YYYY-MM-DD of the mail>: <Zusage | Rückfrage | Absage> („<the sentence>“)`.
 3. Say in one sentence what changed. For a Rückfrage, ask which way on the user wants; the answer to the
