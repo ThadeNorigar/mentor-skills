@@ -148,6 +148,15 @@ Recherche-Bead, ob es eine gepflegte fertige Anbindung gibt (MCP-Server, Lizenz,
 sonst ein Skript über die Harvest-REST-API mit Token aus dem Arbeitsordner. Weitere Anschlüsse
 (Clockify, Toggl, Kimai) später als eigene Beads. Ohne Anschluss: Checkliste.
 
+Umgesetzt in 83b.12 nach der Recherche `docs/research/2026-12-25-zeiterfassung.md`: eigenes Skript über die
+Harvest-REST-API v2 (`backoffice/zeiterfassung.py`), kein MCP-Server, Skill `backoffice-project`. Eine Eingabe für
+alle Anschlüsse (`zeiterfassung-eingabe.json` im Vorgang: Projekt, Budget in Stunden oder Geld, Zeitraum,
+Stundensatz, Personen per Mail, Aufgaben; nur Fakten aus Vorgang, Angebot und Nutzer). Ohne Anschluss und für
+`kimai` (noch ohne Adapter) eine Checkliste im Vorgang, ohne Rückfrage, weil nichts den Rechner verlässt. Mit
+Harvest erst der Trockenlauf mit jedem Aufruf, dem US-Datenort und der Frage, dann `anlegen` mit derselben Plan-ID;
+was Harvest nicht kann (eine Person ohne Harvest-Konto), kommt auf die Checkliste. Der Token liegt im Arbeitsordner
+(`backoffice/zugang/`), der Nutzer trägt ihn selbst ein; kein Skill liest die Datei. Der Status des Vorgangs bleibt.
+
 ### Freigabe
 
 Immer der Nutzer, der `/backoffice` aufruft, im Gespräch. Weitere Personen nur über CC-Regeln.

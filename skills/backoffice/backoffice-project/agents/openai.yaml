@@ -1,0 +1,3 @@
+interface:
+  display_name: "Backoffice: project"
+  short_description: "Create the ordered project in the time tracking (Harvest) after your yes, or a checklist"

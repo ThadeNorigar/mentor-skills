@@ -1,0 +1,14 @@
+{
+  "nummer": "2026-01",
+  "datum": "2026-12-04",
+  "kunde": {"name": "Kranich GmbH", "kontakt": "Jonas Kranich", "strasse": "Uferweg 3", "plz_ort": "00000 Seestadt"},
+  "einleitung": "vielen Dank für Ihre Anfrage zum Workshop mit Ihrem Vertriebsteam.",
+  "posten": [
+    {"text": "Team-Workshop, ganzer Tag", "menge": "1", "einheit": "Tag", "preis": "1.650,00 €", "betrag": "1.650,00 €", "herleitung": "ganzer Tag bis zwölf Teilnehmende"},
+    {"text": "Zweite Moderation", "menge": "1", "einheit": "Tag", "preis": "1.155,00 €", "betrag": "1.155,00 €", "herleitung": "14 Teilnehmende, 70 Prozent von 1.650 €"},
+    {"text": "Fahrtkosten", "menge": "84", "einheit": "km", "preis": "0,40 €", "betrag": "33,60 €", "herleitung": "42 km einfach, Hin- und Rückweg"},
+    {"text": "Reisezeit", "menge": "1", "einheit": "Stunde", "preis": "60,00 €", "betrag": "60,00 €", "herleitung": "knapp eine Stunde Hinweg"}
+  ],
+  "summe": {"netto": "2.898,60 €", "ust_satz": "19 %", "ust": "550,73 €", "brutto": "3.449,33 €"},
+  "rechenweg": []
+}
