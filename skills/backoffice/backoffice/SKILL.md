@@ -44,8 +44,8 @@ At most four lines, numbers from `zahlen` only; a case by its folder name only w
 3. Orders: `beauftragt`, the cases whose next steps are time tracking and the contract for freelancers;
    unreadable cases (`zahlen.fehler`) with their folder names, if any.
 4. "My suggestion:" the first that applies: broken settings (step 1); a due follow-up; a case to close; a
-   request; a draft; an order; otherwise check the mail for new requests and answers to sent quotes. Then
-   "Or tell me what you want to do."
+   request; a draft; an order; otherwise check the mail for new requests and for answers to the sent quotes
+   (`backoffice-order`). Then "Or tell me what you want to do."
 
 Zero is a valid state: "no open cases" in one line, then line 4.
 
@@ -67,11 +67,12 @@ The user's answer picks the skill; a yes takes the suggestion from line 4.
 | change the settings: company, service types, conditions, templates, follow-up period, CC rules, time tracking | `backoffice-setup` |
 | take in a new request, check whether it is complete, ask the customer for missing details, or file a customer's answer to such questions | `backoffice-request` |
 | write, change or send the quote for a case | `backoffice-quote` |
+| read a customer's answer to a sent quote: an order, a question or a no, or check whether one came | `backoffice-order` |
 
 Call the Skill tool with the chosen name and pass on the user's task. From here the called skill leads; you are
 done.
 
-A step without a row in this table (a follow-up, a confirmation, time tracking, a contract)
+A step without a row in this table (a follow-up, time tracking, a contract)
 is not built yet: say so in one sentence and end. Do the step neither yourself nor through another skill, and
 change no case.
 

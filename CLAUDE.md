@@ -65,6 +65,8 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   Notiz dort). LibreOffice sucht es über `libreoffice` in den Einstellungen, `BACKOFFICE_LIBREOFFICE`, PATH und feste
   Orte; ohne bleibt das Word. PDF-Tests ohne LibreOffice werden übersprungen; Skill `backoffice-quote` verlinkt es mit
   `vorgang.py`, `einrichtung.py` und `beispielfirma` (ohne sie scheitert `einrichtung.py pruefen`).
+  Auftragsbestätigung (83b.11): Skill `backoffice-order` ohne eigenes Skript, Status nur über `vorgang.py` nach Ja;
+  `/backoffice` zählt keine Zusagen (keine Mail im Einstieg), Spec Abschnitt „Auftragsbestätigung“.
 - Matrix Modellweg × Datenart × Paket (q62.4): `skills/base/ai-access/matrix.md`, einzige Quelle der
   Untergrenzen und des Modellwegs je Paket; `advice.md` und die Leitplanken-Skills verweisen nur
   darauf. Neues Paket in `plans.md`: Zeile in der Tabelle Plans (`tests/test_matrix.py`).
