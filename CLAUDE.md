@@ -53,6 +53,9 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   `follow_up_tage` von dort. Die Word-Vorlagen der Beispielfirma baut `scripts/beispielfirma_vorlagen.py`
   (python-docx), Platzhalter in docxtpl-Syntax; nach einer Änderung neu bauen und committen. Füllen nur mit
   `render(..., autoescape=True)`, sonst verschwindet ein `&` im Kundennamen.
+  Mailtexte (Nachfrage, 83b.8) füllt nur `backoffice/mailtext.py` aus den Markdown-Vorlagen (Jinja-Sandbox, erste Zeile
+  `Betreff:`), Ergebnis als Datei im Vorgang für `/mail`; Skill `backoffice-request` verlinkt es mit `vorgang.py`,
+  `einrichtung.py` und `beispielfirma`, weil es beide als Nachbarn lädt.
 - Matrix Modellweg × Datenart × Paket (q62.4): `skills/base/ai-access/matrix.md`, einzige Quelle der
   Untergrenzen und des Modellwegs je Paket; `advice.md` und die Leitplanken-Skills verweisen nur
   darauf. Neues Paket in `plans.md`: Zeile in der Tabelle Plans (`tests/test_matrix.py`).

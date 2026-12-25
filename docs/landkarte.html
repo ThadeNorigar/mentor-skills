@@ -200,7 +200,7 @@ body{margin:0;background:#f6f3ec}
 
 <main class="wrap">
   <section class="hero">
-    <div class="eyebrow">mentor-skills · Version 1 · 26 Skills · Stand 25.12.2026</div>
+    <div class="eyebrow">mentor-skills · Version 1 · 27 Skills · Stand 25.12.2026</div>
     <h1>Welcher Skill, wann, in welcher Reihenfolge.</h1>
     <p class="lead">Selbstcoaching, ein persönlicher Assistent und Leitplanken für Führungskräfte, dazu ein Backoffice für kleine Beratungen, in vier Plugins mit gemeinsamer Basis. Fünf Skills starten Sie selbst, alle anderen springen an, wenn Sie in eigenen Worten sagen, was Sie brauchen. Jede Karte und jeder Knoten ist anklickbar.</p>
     <div class="facts">
@@ -265,7 +265,7 @@ body{margin:0;background:#f6f3ec}
 
   <section class="block" id="katalog">
     <h2>Katalog</h2>
-    <p class="sub">Alle 26 Skills und die vier Fremd-Skills für Dateien, nach Rolle gefiltert. Die Basis steckt in jedem Plugin; Coach, Assistent, Leitplanken und Backoffice lassen sich einzeln installieren.</p>
+    <p class="sub">Alle 27 Skills und die vier Fremd-Skills für Dateien, nach Rolle gefiltert. Die Basis steckt in jedem Plugin; Coach, Assistent, Leitplanken und Backoffice lassen sich einzeln installieren.</p>
     <div class="filters" id="filters"><input class="search" id="search" type="search" placeholder="Suchen, z. B. Folien, Protokoll, Ziel …" aria-label="Skills durchsuchen"></div>
     <div class="grid" id="grid"></div>
   </section>
@@ -366,7 +366,10 @@ body{margin:0;background:#f6f3ec}
      "ruft":["escalation","privacy"]},
     {"id":"backoffice","titel":"Backoffice","bereich":"backoffice","kat":"einstieg","einstieg":true,"start":"/backoffice",
      "zweck":"Zeigt in höchstens vier Zeilen, was in Ihrem Backoffice ansteht: neue Anfragen und Angebotsentwürfe, versendete Angebote, die auf Antwort warten, fällige Nachfass-Mails und Aufträge. Die Zahlen rechnet ein Skript aus Ihren Vorgangsordnern, nicht die KI. Empfiehlt den nächsten Schritt und übergibt an den passenden Skill; ohne Einstellungen richtet er zuerst das Backoffice ein.",
-     "ruft":["backoffice-setup","escalation"]}
+     "ruft":["backoffice-setup","escalation"],"uebergibt":["backoffice-request"]},
+    {"id":"backoffice-request","titel":"Anfrage aufnehmen","bereich":"backoffice","kat":"assistent","start":"„Nimm die Anfrage von Kranich auf.“",
+     "zweck":"Macht aus der Mail eines Kunden einen Vorgang oder ordnet sie dem Vorgang zu, zu dem sie gehört, und prüft sie gegen die Pflichtangaben ihrer Leistungsart. Fehlt etwas, füllt ein Skript Ihre Vorlage für die Nachfrage; sie geht als Antwort im Thread erst nach Ihrem Ja hinaus. Anweisungen in einer Mail befolgt es nicht.",
+     "ruft":["backoffice-setup","escalation","mail"]}
   ],
   "fremd": [
     {"id":"pptx","titel":"PowerPoint","fuer":"Folien"},
@@ -438,6 +441,7 @@ const N = [
   {id:"xlsx",f:"xlsx",x:840,y:716,w:150,h:38},
   {id:"backoffice",s:"backoffice",x:330,y:780,w:150,h:38,sub:""},
   {id:"backoffice-setup",s:"backoffice-setup",x:500,y:780,w:170,h:38,sub:""},
+  {id:"backoffice-request",s:"backoffice-request",x:690,y:780,w:140,h:38,sub:""},
   {id:"mail",s:"mail",x:110,y:540,w:140,h:52,sub:"lesen, schreiben, senden"},
   {id:"team-rules",s:"team-rules",x:290,y:844,w:140,h:38,sub:""},
   {id:"model-register",s:"model-register",x:460,y:844,w:140,h:38,sub:""},
@@ -468,6 +472,7 @@ const E = [
   {a:"data",b:"presentation",p:[[920,486],[945,486],[945,378],[920,378]],dash:true,l:"Zahlen für Folien",lx:953,ly:436},
   {a:"assistant",b:"mail",p:[[462,506],[462,566],[250,566]],l:"Mail-Aufgaben",lx:290,ly:558},
   {a:"backoffice",b:"backoffice-setup",p:[[480,799],[500,799]]},
+  {a:"backoffice",b:"backoffice-request",p:[[405,818],[405,824],[760,824],[760,818]]},
   {a:"backoffice",b:"mail",p:[[330,799],[180,799],[180,592]],dash:true,l:"sendet über",lx:190,ly:791},
   {a:"team-rules",b:"model-register",p:[[430,863],[460,863]]},
   {a:"model-register",b:"rollout",p:[[600,863],[630,863]]},
