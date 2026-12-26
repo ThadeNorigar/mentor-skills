@@ -168,8 +168,8 @@ def _flat(text: str) -> str:
     return " ".join(text.split())
 
 
-def doc_blocks(path: Path, kind: str, names) -> dict[str, str] | None:
-    """Wortlaut fester Blöcke in einer Doku: Codeblock nach `<!-- <kind>:<name> -->`, Leerraum flach."""
+def doc_blocks_raw(path: Path, kind: str, names) -> dict[str, str] | None:
+    """Fester Blöcke in einer Doku, wie sie stehen: Codeblock nach `<!-- <kind>:<name> -->`."""
     if not path.is_file():
         return None
     text = path.read_text(encoding="utf-8")
@@ -177,8 +177,14 @@ def doc_blocks(path: Path, kind: str, names) -> dict[str, str] | None:
     for name in names:
         m = re.search(rf"<!-- {kind}:{name}(?: [^>]*)? -->\s*```[a-z]*\n(.*?)\n```", text, re.DOTALL)
         if m:
-            found[name] = _flat(m.group(1))
+            found[name] = m.group(1)
     return found
+
+
+def doc_blocks(path: Path, kind: str, names) -> dict[str, str] | None:
+    """Wortlaut fester Blöcke in einer Doku, Leerraum flach."""
+    raw = doc_blocks_raw(path, kind, names)
+    return None if raw is None else {name: _flat(block) for name, block in raw.items()}
 
 
 def fallback_blocks(root: Path) -> dict[str, str] | None:
@@ -207,6 +213,32 @@ def check_fallbacks(root: Path, skills: dict[str, list[Path]]) -> list[str]:
                 elif blocks[name] not in _flat(text):
                     errs.append(f"skills/{area}/{folder.name}/SKILL.md: calls {name} but lacks the {name} fallback "
                                 f"from {FALLBACK_DOC} word for word")
+    return errs
+
+
+BACKOFFICE_ENTRY = "backoffice"
+
+
+def check_backoffice_privacy(root: Path, skills: dict[str, list[Path]]) -> list[str]:
+    """Jeder Backoffice-Schritt liest Kundendaten: er ruft privacy, und check_fallbacks verlangt dann dessen ganzen
+    Rückfall samt der Zeile zu data_kind classified. Der Einstieg, der nur zählt, trägt wenigstens diese erste Zeile
+    (ADR 0014, 83b.17)."""
+    errs = []
+    for folder in skills.get("backoffice", []):
+        skill_md = folder / "SKILL.md"
+        if not skill_md.is_file():
+            continue
+        text = skill_md.read_text(encoding="utf-8")
+        rel = f"skills/backoffice/{folder.name}/SKILL.md"
+        if folder.name != BACKOFFICE_ENTRY:
+            if not re.search(r'Skill\s+tool\s+with\s+"privacy"', text):
+                errs.append(f"{rel}: reads customers' data but never calls the Skill tool with \"privacy\" (ADR 0014)")
+            continue
+        block = (doc_blocks_raw(root / FALLBACK_DOC, "fallback", ["privacy"]) or {}).get("privacy")
+        if block is None:
+            errs.append(f"{FALLBACK_DOC}: block <!-- fallback:privacy --> missing, but {rel} needs its first line")
+        elif _flat(block.splitlines()[0]) not in _flat(text):
+            errs.append(f"{rel}: lacks the line on data_kind classified from {FALLBACK_DOC} word for word")
     return errs
 
 
@@ -442,6 +474,7 @@ def check(root: Path) -> list[str]:
     errs += check_text(root)
     errs += check_cases(root, skills)
     errs += check_fallbacks(root, skills)
+    errs += check_backoffice_privacy(root, skills)
     errs += check_who_decides(root, skills)
     errs += check_catalog(root)
     errs += check_mail_tools(root)

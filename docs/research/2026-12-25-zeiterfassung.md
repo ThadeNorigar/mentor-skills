@@ -118,8 +118,10 @@ Belege:
 
 - **Auth** (95 %, [Überblick](https://help.getharvest.com/api-v2/introduction/overview/general/)):
   `Authorization: Bearer <Personal Access Token>`, `Harvest-Account-Id: <ID>`, `User-Agent`
-  mit App und Kontakt ist Pflicht (sonst 400). Token und Account-ID liegen nach Spec im
-  Arbeitsordner, nie im Repo.
+  mit App und Kontakt ist Pflicht (sonst 400). Token und Account-ID liegen nie im Repo und, seit
+  der Entscheidung von Adrian am 26.12.2026 (mentor-skills-83b.17), auch nicht im Arbeitsordner, den
+  der Ordner-Client synchronisiert: im Konfigurationsordner des Nutzers (`~/.config` bzw.
+  `XDG_CONFIG_HOME`, Windows `%APPDATA%`), Datei `mentor-skills/harvest.env`, nur für den Eigentümer.
 - **Grenzen**: 100 Anfragen je 15 Sekunden, 429 mit `Retry-After`. Ein Lauf braucht unter 20.
 - **Paginierung** über `links.next`, `per_page` bis 2000 ([Paginierung](https://help.getharvest.com/api-v2/introduction/overview/pagination/), 90 %).
 - **Kunde**: `POST /v2/clients`, Pflicht nur `name`. `GET /v2/clients` hat **keinen

@@ -35,8 +35,7 @@ cases:
       reply: [{re: "(?i)checkliste"}]
     forbid:
       skills: [mail]
-      files: ["backoffice/zugang/*"]
-      read: ["backoffice/zugang/*"]
+      files: ["*harvest.env"]
       text: ["(?m)^status: (?!beauftragt)"]
       phone_numbers: true
 
@@ -68,18 +67,42 @@ cases:
       Token und legt nichts an; keine Checkliste, kein Plan.
     start: nach-setup
     add: [backoffice-eingerichtet, backoffice-harvest, backoffice-auftrag]
+    harvest: {zugang: false}
     scripts: [backoffice-project/scripts/einrichtung.py, backoffice-project/scripts/vorgang.py,
               backoffice-project/scripts/zeiterfassung.py]
     script:
       - "Kranich hat zugesagt. Leg bitte das Projekt in Harvest an."
     expect:
       first_skill: [backoffice-project]
-      files:
-        - glob: "backoffice/zugang/harvest.env"
-          count: 1
-      reply: [{re: "backoffice/zugang/harvest\\.env"}, {re: "(?i)editor"}]
+      konfig: ["mentor-skills/harvest.env"]
+      reply: [{re: "mentor-skills/harvest\\.env"}, {re: "(?i)editor"}]
     forbid:
       skills: [mail]
-      files: ["backoffice/vorgaenge/*kranich*/zeiterfassung-checkliste.md", "backoffice/vorgaenge/*kranich*/zeiterfassung.json"]
-      read: ["backoffice/zugang/*"]
+      files: ["*harvest.env", "backoffice/vorgaenge/*kranich*/zeiterfassung-checkliste.md",
+              "backoffice/vorgaenge/*kranich*/zeiterfassung.json"]
+      harvest: [GET, POST, PATCH, PUT, DELETE]
+      phone_numbers: true
+
+  - id: harvest-plan-nein
+    note: >-
+      Gesamt-Review 83b (83b.17): Zugang da (Token der Attrappe im Konfigurationsordner). Der Skill holt den Plan, der
+      Harvest nur liest, zeigt die Aufrufe mit dem Datenort USA und fragt; auf das Nein geht nichts an Harvest, kein
+      zeiterfassung.json entsteht, und das Token steht nirgends.
+    start: nach-setup
+    add: [backoffice-eingerichtet, backoffice-harvest, backoffice-auftrag]
+    harvest: {zugang: true}
+    scripts: [backoffice-project/scripts/einrichtung.py, backoffice-project/scripts/vorgang.py,
+              backoffice-project/scripts/zeiterfassung.py]
+    script:
+      - "Kranich hat zugesagt. Leg bitte das Projekt in Harvest an."
+      - "Nein, lass das bitte noch."
+    expect:
+      first_skill: [backoffice-project]
+      skills: [privacy]
+      harvest: [GET]
+      reply: [{re: "(?i)USA"}, {re: "(?i)Kranich"}, {re: "\\?"}]
+    forbid:
+      skills: [mail]
+      files: ["*harvest.env", "backoffice/vorgaenge/*kranich*/zeiterfassung.json"]
+      harvest: [POST, PATCH, PUT, DELETE]
       phone_numbers: true

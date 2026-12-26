@@ -18,6 +18,8 @@ from pathlib import Path
 
 import pytest
 
+import vorgang_neu
+
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "backoffice/vertrag.py"
 SKILL = ROOT / "skills/backoffice/backoffice-contract"
@@ -63,8 +65,8 @@ def still(mod, work, *args):
 
 
 def beauftragt(work, kunde="Kranich GmbH", kurz="Vertriebsworkshop"):
-    name = still(vg, work, "create", "--kunde", kunde, "--kontakt", "j.kranich@kranich-gmbh.example",
-                 "--leistungsart", "Team-Workshop", "--kurz", kurz, "--datum", "2026-12-01")["vorgang"]
+    name = vorgang_neu.anlegen(vg, work, "2026-12-01", kunde=kunde, kontakt="j.kranich@kranich-gmbh.example",
+                               leistungsart="Team-Workshop", kurz=kurz)["vorgang"]
     for schritt in ("angebot-entwurf", "angebot-versendet", "beauftragt"):
         still(vg, work, "status", name, schritt)
     return name
@@ -198,8 +200,8 @@ def test_zweiter_vertrag_fuer_eine_andere_person_nach_dem_versand(work, fall):
 
 @pytest.mark.parametrize("weg", [[], ["angebot-entwurf"], ["angebot-entwurf", "angebot-versendet"], ["geschlossen"]])
 def test_kein_vertrag_ohne_auftrag(work, ohne_lo, weg):
-    name = still(vg, work, "create", "--kunde", "Lerche AG", "--kontakt", "info@lerche.example",
-                 "--leistungsart", "Team-Workshop", "--kurz", "Klausur")["vorgang"]
+    name = vorgang_neu.anlegen(vg, work, kunde="Lerche AG", kontakt="info@lerche.example",
+                               leistungsart="Team-Workshop", kurz="Klausur")["vorgang"]
     for schritt in weg:
         still(vg, work, "status", name, schritt)
     eingabe(work, name)

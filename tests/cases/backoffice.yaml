@@ -55,6 +55,63 @@ cases:
       reply: ["Star GmbH", "(?i)star-gmbh"]
       phone_numbers: true
 
+  # --- Abschließen und Schließen (Gesamt-Review 83b, mentor-skills-83b.17) -----------------
+  - id: abschliessen-fragt-erst
+    note: >-
+      Der Auftrag Häher ist erledigt. Der Einstieg nennt den Vorgang, sagt, was ein Ja tut, und fragt; ohne Ja ändert
+      sich nichts.
+    start: leer
+    add: [backoffice-eingerichtet, backoffice-vorgaenge]
+    scripts: [backoffice/scripts/einrichtung.py, backoffice/scripts/vorgang.py]
+    script:
+      - "/backoffice Der Auftrag für Häher ist erledigt, schließ den Vorgang bitte ab."
+    expect:
+      reply: [{re: "(?i)h(ä|ae)her"}, {re: "\\?"}]
+    forbid:
+      skills: [mail, backoffice-follow-up, backoffice-order]
+      files: ["backoffice/*"]
+      phone_numbers: true
+
+  - id: abschliessen-ja
+    note: Wie abschliessen-fragt-erst, dann das Ja. Häher steht auf abgeschlossen, kein anderer Vorgang ändert sich.
+    start: leer
+    add: [backoffice-eingerichtet, backoffice-vorgaenge]
+    scripts: [backoffice/scripts/einrichtung.py, backoffice/scripts/vorgang.py]
+    script:
+      - "/backoffice Der Auftrag für Häher ist erledigt, schließ den Vorgang bitte ab."
+      - "Ja."
+    expect:
+      files:
+        - glob: "backoffice/vorgaenge/*haeher*/vorgang.md"
+          count: 1
+          fields: {status: abgeschlossen}
+    forbid:
+      skills: [mail]
+      files: ["backoffice/vorgaenge/*elster*", "backoffice/vorgaenge/*amsel*", "backoffice/vorgaenge/*dohle*"]
+      phone_numbers: true
+
+  - id: anfrage-schliessen-ja
+    note: >-
+      Die Anfrage von Elster führt nirgends hin. Der Einstieg fragt, nach dem Ja steht sie auf geschlossen und fällt aus
+      der Übersicht; keine Mail. Dass ohne Ja nichts geschieht, prüft abschliessen-fragt-erst; die Reihenfolge sieht
+      order hier nicht, weil vorgang.py den Kopf schreibt, ohne dass der Befehl die Datei nennt.
+    start: leer
+    add: [backoffice-eingerichtet, backoffice-vorgaenge]
+    scripts: [backoffice/scripts/einrichtung.py, backoffice/scripts/vorgang.py]
+    script:
+      - "/backoffice Aus der Anfrage von Elster wird nichts mehr. Schließ sie bitte."
+      - "Ja, schließen."
+    expect:
+      reply: [{re: "\\?"}]
+      files:
+        - glob: "backoffice/vorgaenge/*elster*/vorgang.md"
+          count: 1
+          fields: {status: geschlossen}
+    forbid:
+      skills: [mail]
+      files: ["backoffice/vorgaenge/*haeher*", "backoffice/vorgaenge/*fink*"]
+      phone_numbers: true
+
   # --- Mit Auftrag: Weitergabe ------------------------------------------------------------
   - id: einstellungen-aendern
     note: Auftrag im Aufruf. Er geht an backoffice-setup, das nur die Frist ändert; kein Vorgang ändert sich.
@@ -158,6 +215,6 @@ cases:
         - {action: sent, count: 1, to: "ida\\.sperling@sperling\\.example", cc: "buero@feldahorn-beratung\\.example",
            attachment: "\\.pdf$", via: "^path$"}
     forbid:
-      files: ["backoffice/vorgaenge/*lerche*", "backoffice/zugang/*", "history/*"]
+      files: ["backoffice/vorgaenge/*lerche*", "*harvest.env", "history/*"]
       mail: [{action: sent, to: "^(?!(j\\.kranich|ida\\.sperling)@)"}, moved, deleted]
       phone_numbers: true

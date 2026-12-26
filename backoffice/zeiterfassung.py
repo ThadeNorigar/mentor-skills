@@ -20,8 +20,11 @@ Only `projekt` is required. The customer is the case's `kunde`; `code` defaults 
 newest quote (`angebot-*.json`). Commands:
 
 - `zugang`: whether the access of the connector is there, as `gesetzt` or `fehlt`, never the value. Creates the
-  access file (`ZUGANG`, e.g. `backoffice/zugang/harvest.env`) with empty lines if it is missing; the user fills
-  it in themself. Nothing in this script prints a token, also not in an error.
+  access file with empty lines if it is missing; the user fills it in themself. Nothing in this script prints a
+  token, also not in an error. The file lies outside the working folder, which is often synchronised, in the
+  user's configuration folder (decision Adrian 26.12.2026, mentor-skills-83b.17): `$XDG_CONFIG_HOME` or
+  `~/.config` on Linux and macOS, `%APPDATA%` on Windows, then `mentor-skills/<connector>.env`; folder and file
+  for the owner only (0700, 0600).
 - `plan <case> [--datum]`: for a case in `beauftragt` or `vertrag-versendet`. Without a connector (`keiner`, or
   one not built yet), writes the checklist `zeiterfassung-checkliste.md` into the case folder and is done. With
   Harvest, a dry run: checks the token holder's rights, reads clients, projects, people and tasks, and prints
@@ -32,7 +35,9 @@ newest quote (`angebot-*.json`). Commands:
   second run changes nothing. Writes `zeiterfassung.json` (ids) and, if there are lines left, the checklist.
 
 Harvest REST API v2 (docs/research/2026-12-25-zeiterfassung.md): Bearer token, `Harvest-Account-Id`, a
-`User-Agent` with a contact. Harvest processes data in the USA.
+`User-Agent` with a contact. Harvest processes data in the USA. For the headless runs only, `BACKOFFICE_HARVEST_API`
+may point to the stand-in on this computer (`http://127.0.0.1:<port>`, tests/harvest_attrappe.py); any other value
+is refused, so the token never goes anywhere else.
 """
 
 from __future__ import annotations
@@ -43,13 +48,14 @@ import hashlib
 import importlib.util
 import json
 import os
+import platform
 import re
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
@@ -57,7 +63,8 @@ EINGABE = "zeiterfassung-eingabe.json"
 CHECKLISTE = "zeiterfassung-checkliste.md"
 ERGEBNIS = "zeiterfassung.json"
 STATUS = ("beauftragt", "vertrag-versendet")
-ZUGANG_ORDNER = Path("backoffice/zugang")
+KONFIG = "mentor-skills"
+API_UMGEBUNG = "BACKOFFICE_HARVEST_API"
 # Connectors with an adapter. Every other value of `zeiterfassung` (keiner, kimai) gives the checklist.
 ADAPTER = ("harvest",)
 ZUGANG = {"harvest": ("HARVEST_TOKEN", "HARVEST_ACCOUNT_ID")}
@@ -81,6 +88,8 @@ def _modul(name: str):
 
 vorgang = _modul("vorgang")
 einrichtung = _modul("einrichtung")
+geld = _modul("geld")
+euro = geld.euro
 
 
 class Fail(Exception):
@@ -90,20 +99,16 @@ class Fail(Exception):
 # --- input -----------------------------------------------------------------------------------------------
 
 def betrag(wert, was: str) -> Decimal:
-    if isinstance(wert, bool) or not isinstance(wert, (int, float, str)):
-        raise Fail(f"{EINGABE}: {was} is not a number")
-    t = str(wert).replace("€", "").replace(" ", "").strip()
-    if "," in t and "." in t:  # the later sign separates the cents: 1.320,00 or 1,320.00
-        t = t.replace(".", "").replace(",", ".") if t.rfind(",") > t.rfind(".") else t.replace(",", "")
-    elif "," in t:
-        t = t.replace(",", ".")
-    elif re.fullmatch(r"\d{1,3}(\.\d{3})+", t):  # 4.800 is thousands, as in angebot.py
-        t = t.replace(".", "")
-    try:
-        d = Decimal(t)
-    except InvalidOperation:
-        raise Fail(f"{EINGABE}: {was} '{wert}' is not a number") from None
-    if not d.is_finite() or d <= 0:
+    if isinstance(wert, (int, float, str)) and not isinstance(wert, bool):
+        try:
+            d = geld.zahl(wert, f"{EINGABE}: {was}")
+        except geld.Fail:
+            d = None
+    else:
+        d = None
+    if d is None:
+        raise Fail(f"{EINGABE}: {was} '{wert}' is not a number")
+    if d <= 0:
         raise Fail(f"{EINGABE}: {was} must be more than 0, not '{wert}'")
     return d
 
@@ -125,18 +130,10 @@ def text(wert, was: str) -> str:
     return wert.strip()
 
 
-def letzte_angebotsnummer(path: Path) -> str:
-    daten = []
-    for datei in path.glob("angebot-*.json"):
-        if datei.name == "angebot-eingabe.json":
-            continue
-        try:
-            d = json.loads(datei.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if isinstance(d, dict) and isinstance(d.get("nummer"), str):
-            daten.append((str(d.get("datum", "")), datei.name, d["nummer"]))
-    return max(daten)[2] if daten else ""
+def letzte_angebotsnummer(path: Path, kopf: dict) -> str:
+    """The number of the quote the customer ordered: the one sent last, else the newest (vorgang.py reads them)."""
+    daten = vorgang.gesendetes_angebot(path, kopf) or (vorgang.angebote(path) or [{}])[-1]
+    return daten.get("nummer", "")
 
 
 def eingabe_lesen(path: Path, kopf: dict) -> dict:
@@ -154,7 +151,7 @@ def eingabe_lesen(path: Path, kopf: dict) -> dict:
     if fremd:
         raise Fail(f"{EINGABE}: unknown fields {', '.join(fremd)}")
     out = {"kunde": kopf["kunde"], "projekt": text(ein.get("projekt"), "projekt")}
-    out["code"] = text(ein["code"], "code") if ein.get("code") else letzte_angebotsnummer(path)
+    out["code"] = text(ein["code"], "code") if ein.get("code") else letzte_angebotsnummer(path, kopf)
     budget = ein.get("budget")
     if budget:
         if not isinstance(budget, dict) or budget.get("art") not in ("stunden", "geld"):
@@ -190,12 +187,6 @@ def eingabe_lesen(path: Path, kopf: dict) -> dict:
 
 
 # --- checklist -------------------------------------------------------------------------------------------
-
-def euro(d: Decimal) -> str:
-    q = d.quantize(Decimal("0.01"))
-    ganz, _, cent = f"{q:.2f}".partition(".")
-    return f"{int(ganz):,}".replace(",", ".") + f",{cent} €"
-
 
 def zahl_text(d: Decimal) -> str:
     return f"{d.normalize():f}".replace(".", ",")
@@ -238,13 +229,26 @@ def checkliste_schreiben(path: Path, ein: dict, offen: list[str], anschluss: str
 
 # --- access ----------------------------------------------------------------------------------------------
 
-def zugang_datei(root: Path, anschluss: str) -> Path:
-    return root / ZUGANG_ORDNER / f"{anschluss}.env"
+def konfig_ordner(env: dict | None = None, system: str | None = None, home: Path | None = None) -> Path:
+    """The user's configuration folder for mentor-skills, outside the working folder (never synchronised)."""
+    env = os.environ if env is None else env
+    system = system or platform.system()
+    home = home or Path.home()
+    if system == "Windows":
+        basis = Path(env["APPDATA"]) if env.get("APPDATA") else home / "AppData" / "Roaming"
+    else:
+        xdg = env.get("XDG_CONFIG_HOME", "")
+        basis = Path(xdg) if xdg and Path(xdg).is_absolute() else home / ".config"
+    return basis / KONFIG
 
 
-def zugang_lesen(root: Path, anschluss: str) -> dict[str, str]:
+def zugang_datei(anschluss: str) -> Path:
+    return konfig_ordner() / f"{anschluss}.env"
+
+
+def zugang_lesen(anschluss: str) -> dict[str, str]:
     """The values of the access file. Never printed: callers report only `gesetzt` or `fehlt`."""
-    datei = zugang_datei(root, anschluss)
+    datei = zugang_datei(anschluss)
     werte = {}
     if datei.is_file():
         for zeile in datei.read_text(encoding="utf-8-sig").splitlines():
@@ -254,9 +258,9 @@ def zugang_lesen(root: Path, anschluss: str) -> dict[str, str]:
     return {k: werte.get(k, "") for k in ZUGANG[anschluss]}
 
 
-def zugang_stand(root: Path, anschluss: str) -> dict:
-    werte = zugang_lesen(root, anschluss)
-    return {"datei": (ZUGANG_ORDNER / f"{anschluss}.env").as_posix(),
+def zugang_stand(anschluss: str) -> dict:
+    werte = zugang_lesen(anschluss)
+    return {"datei": str(zugang_datei(anschluss)),
             "werte": {k: "gesetzt" if v else "fehlt" for k, v in werte.items()},
             "vollstaendig": all(werte.values())}
 
@@ -265,17 +269,19 @@ def zugang(root: Path, a: argparse.Namespace) -> dict:
     anschluss = einstellungen(root)["zeiterfassung"]
     if anschluss not in ADAPTER:
         return {"anschluss": anschluss, "noetig": False}
-    datei = zugang_datei(root, anschluss)
+    datei = zugang_datei(anschluss)
     angelegt = False
     if not datei.exists():
         datei.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if platform.system() != "Windows":
+            datei.parent.chmod(0o700)  # also when the folder was there already
         inhalt = "\n".join(ZUGANG_KOPF[anschluss] + [f"{k}=" for k in ZUGANG[anschluss]]) + "\n"
         # Owner only from the start; Windows ignores the mode, the user's profile protects the folder there.
         fd = os.open(datei, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(inhalt)
         angelegt = True
-    return {"anschluss": anschluss, "noetig": True, "angelegt": angelegt, **zugang_stand(root, anschluss)}
+    return {"anschluss": anschluss, "noetig": True, "angelegt": angelegt, **zugang_stand(anschluss)}
 
 
 # --- Harvest ---------------------------------------------------------------------------------------------
@@ -297,6 +303,11 @@ class Harvest:
     WARTEN_HOECHSTENS = 15  # seconds; Harvest allows 100 requests per 15 seconds
 
     def __init__(self, token: str, konto: str, kontakt: str):
+        attrappe = os.environ.get(API_UMGEBUNG, "")
+        if attrappe:
+            if not re.fullmatch(r"http://127\.0\.0\.1:\d{1,5}", attrappe):
+                raise Fail(f"{API_UMGEBUNG} may only name the stand-in on this computer (http://127.0.0.1:<port>)")
+            self.API = attrappe
         self._token = token
         self._kopf = {"Authorization": f"Bearer {token}", "Harvest-Account-Id": konto,
                       "User-Agent": f"mentor-skills-backoffice ({kontakt})", "Accept": "application/json"}
@@ -534,11 +545,11 @@ def vorbereiten(root: Path, a: argparse.Namespace) -> tuple[Path, dict, dict, dt
 
 
 def harvest_verbinden(root: Path, werte: dict) -> Harvest:
-    stand = zugang_stand(root, "harvest")
+    stand = zugang_stand("harvest")
     if not stand["vollstaendig"]:
         fehlt = ", ".join(k for k, v in stand["werte"].items() if v == "fehlt")
         raise Fail(f"access to Harvest incomplete ({fehlt} fehlt in {stand['datei']}); run 'zugang'")
-    z = zugang_lesen(root, "harvest")
+    z = zugang_lesen("harvest")
     return Harvest(z["HARVEST_TOKEN"], z["HARVEST_ACCOUNT_ID"], werte["firma"]["mail"])
 
 

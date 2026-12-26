@@ -73,9 +73,15 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   Frist neu (`vorgang.py rueckfrage`, Kopfzeile `rueckfrage`; fehlt sie in einem älteren Vorgang, gilt sie als leer).
   Projekt anlegen (83b.12): nur `backoffice/zeiterfassung.py` (Standardbibliothek), Skill `backoffice-project`. Ohne Anschluss
   (`keiner`, `kimai` bis zu seinem Adapter) schreibt `plan` die Checkliste in den Vorgang; mit Harvest ist `plan` ein Trockenlauf über
-  die REST-API v2 mit Plan-ID, `anlegen --plan <id>` schreibt nur bei gleicher ID und nur, was fehlt. Der Zugang liegt in
-  `backoffice/zugang/<anschluss>.env` im Arbeitsordner (0600), nur das Skript liest ihn und meldet `gesetzt`/`fehlt`. Tests nur gegen
-  die Attrappe `tests/harvest_attrappe.py` (`Harvest.API` umgebogen); einen echten Lauf gegen ein Harvest-Konto gab es nicht.
+  die REST-API v2 mit Plan-ID, `anlegen --plan <id>` schreibt nur bei gleicher ID und nur, was fehlt. Der Zugang liegt außerhalb
+  des Arbeitsordners in `<Konfigurationsordner>/mentor-skills/<anschluss>.env` (`zeiterfassung.konfig_ordner`: XDG_CONFIG_HOME,
+  ~/.config, Windows %APPDATA%; 0700/0600, Entscheidung Adrian 26.12.2026), nur das Skript liest ihn und meldet `gesetzt`/`fehlt`;
+  `tests/conftest.py` biegt den Ordner für jeden Test um. Tests nur gegen die Attrappe `tests/harvest_attrappe.py` (`Harvest.API`
+  umgebogen, im Lauf über `BACKOFFICE_HARVEST_API`, nur `http://127.0.0.1:<port>`); einen echten Lauf gegen ein Harvest-Konto gab es nicht.
+  Werte aus Mails nie auf die Befehlszeile (83b.17): `vorgang.py create` liest `backoffice/vorgang-eingabe.json`, `mailtext.py`
+  `nachfrage-eingabe.json` bzw. `follow-up-eingabe.json` im Vorgang. Angebotsdateien eines Vorgangs liest nur `vorgang.angebote`
+  (`unversendet`, `gesendetes_angebot`); jeder Versand zählt die Kopfzeile `versand_nr` hoch, jedes Angebot merkt sich `versand_davor`. Geld (lesen, runden kaufmännisch, Euro) nur in
+  `backoffice/geld.py`; wer `angebot.py` oder `zeiterfassung.py` verlinkt, verlinkt es mit.
   Vertrag für freie Mitarbeitende (83b.13): nur `backoffice/vertrag.py`, Skill `backoffice-contract`. Angaben aus `vertrag-eingabe.json`
   im Vorgang; Füllen, PDF und Prüfungen nimmt es aus `angebot.py` (der Skill verlinkt beide samt `vorgang.py`, `einrichtung.py`,
   `beispielfirma`). Das Skript setzt keinen Status; `vertrag-versendet` setzt der Skill nach dem Versand über `vorgang.py`.

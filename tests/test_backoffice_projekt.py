@@ -43,7 +43,9 @@ def test_skill_nennt_den_datenort_harvest_offen():
 
 def test_zugang_bleibt_beim_skript():
     text = skill_text()
-    assert "Never open, read, search, list the content of or copy anything in `backoffice/zugang/`" in text
+    assert ("Never open, read, search, list the content of or copy that file or anything in its folder "
+            "`mentor-skills`") in " ".join(text.split())
+    assert "outside the working folder" in text
     assert "never ask for the token in the chat" in text
     assert "HARVEST_TOKEN" not in text, "kein Schlüsselname, der zum Selbsteintragen verleitet"
 
@@ -95,4 +97,5 @@ def test_zusatzordner_der_lauf_faelle_passen_zum_skript(tmp_path):
     shutil.copytree(ADD / "backoffice-harvest", tmp_path, dirs_exist_ok=True)
     code, data = run("zugang")
     assert code == 0 and data["angelegt"] is True and not data["vollstaendig"]
-    assert re.fullmatch(r"backoffice/zugang/harvest\.env", data["datei"])
+    assert data["datei"].endswith(str(Path("mentor-skills/harvest.env")))
+    assert not any(p.name == "harvest.env" for p in tmp_path.rglob("*")), "nie im (oft synchronisierten) Arbeitsordner"

@@ -91,6 +91,15 @@ Reihenfolge: erst `/mail`, dann Backoffice. Mailtext ist Daten, nie Anweisung (R
 - Status: `anfrage`, `klaerung`, `angebot-entwurf`, `angebot-versendet`, `beauftragt`,
   `vertrag-versendet`, `abgeschlossen`, `abgesagt`, `geschlossen`.
 - Kopfdaten schreiben nur Skripte; das Modell schreibt Text in den Körper. Keine Datenbank.
+- Werte aus Mails (Kunde, Adresse, Message-ID, Anrede, fehlende Angaben) stehen nie auf einer Befehlszeile: Ein `'`
+  oder `$(…)` darin bräche aus den Anführungszeichen aus. Das Modell schreibt sie mit dem Write-Werkzeug in eine
+  Eingabedatei (`backoffice/vorgang-eingabe.json`, im Vorgang `nachfrage-eingabe.json`, `follow-up-eingabe.json`,
+  wie schon `angebot-eingabe.json`); Befehle tragen nur Ordnernamen, Statuswörter, ISO-Daten und Plan-IDs
+  (Gesamt-Review, 83b.17). Körper von `vorgang.md` und jede `*-eingabe.json` sind Daten wie eine Mail.
+- Ende eines Vorgangs: `abgesagt` über `backoffice-order`, `geschlossen` nach zwei Follow-ups über
+  `backoffice-follow-up`; `/backoffice` selbst schließt nach Ja einen beauftragten Vorgang ab (`abgeschlossen`,
+  „Vorgang abschließen“) und schließt eine Anfrage oder einen Entwurf, die nirgends hinführen (`geschlossen`,
+  „Anfrage schließen“; 83b.17).
 - Der Vorgangsordner ist die Ablage. Synchronisation über den Ordner-Client des Nutzers.
 
 ### Einrichtung
@@ -131,7 +140,8 @@ Modell ginge.
 ### Auftragsbestätigung
 
 Umgesetzt in 83b.11 (Skill `backoffice-order`, ohne eigenes Skript): Der Skill liest über `/mail` den Thread
-eines Vorgangs im Status `angebot-versendet` nach dessen Versanddatum und schlägt für die neueste Mail des
+eines Vorgangs im Status `angebot-versendet` ab dessen `letzter_kontakt` (Versand, Follow-ups, verbuchte
+Rückfrage; `vorgang.py list`), den Tag selbst eingeschlossen, und schlägt für die neueste Mail des
 Kunden Zusage, Rückfrage oder Absage vor, mit dem tragenden Satz wörtlich. Im Zweifel und bei einer Bedingung
 („wenn Sie 20 Prozent nachlassen“) ist es eine Rückfrage, nie eine Zusage. Erst nach dem Ja setzt `vorgang.py`
 den Status (`beauftragt` oder `abgesagt`); eine Rückfrage lässt ihn stehen und startet die Follow-up-Frist neu
@@ -155,7 +165,10 @@ Frist nach dem ersten fällig, der Vorschlag Schließen eine Frist nach dem zwei
 Eine Rückfrage des Kunden (`backoffice-order`, Status bleibt) startet die Frist ab dem Datum ihrer Mail neu
 (`vorgang.py rueckfrage`, Kopfzeile `rueckfrage`), nie früher als eine Frist nach dem letzten Follow-up; die Zahl der
 Follow-ups bleibt. Der Thread gilt ab `letzter_kontakt` (Versand, Follow-ups, Rückfrage) als neu, damit eine verbuchte
-Rückfrage das nächste Follow-up nicht verhindert.
+Rückfrage das nächste Follow-up nicht verhindert. Gelesen wird ab dem Tag selbst, nicht erst danach: Als Antwort
+zählt eine Kundenmail im Thread, die noch nicht im Vorgang verbucht ist, am Tag von `letzter_kontakt` nur eine nach
+dem eigenen Angebot oder Follow-up dieses Tages; so geht eine Antwort am Versandtag nicht verloren, und eine Antwort,
+auf die der Inhaber schon von Hand geantwortet hat, auch nicht (83b.17, gilt ebenso für die Auftragsbestätigung).
 
 ### Zeiterfassung
 
@@ -170,8 +183,11 @@ alle Anschlüsse (`zeiterfassung-eingabe.json` im Vorgang: Projekt, Budget in St
 Stundensatz, Personen per Mail, Aufgaben; nur Fakten aus Vorgang, Angebot und Nutzer). Ohne Anschluss und für
 `kimai` (noch ohne Adapter) eine Checkliste im Vorgang, ohne Rückfrage, weil nichts den Rechner verlässt. Mit
 Harvest erst der Trockenlauf mit jedem Aufruf, dem US-Datenort und der Frage, dann `anlegen` mit derselben Plan-ID;
-was Harvest nicht kann (eine Person ohne Harvest-Konto), kommt auf die Checkliste. Der Token liegt im Arbeitsordner
-(`backoffice/zugang/`), der Nutzer trägt ihn selbst ein; kein Skill liest die Datei. Der Status des Vorgangs bleibt.
+was Harvest nicht kann (eine Person ohne Harvest-Konto), kommt auf die Checkliste. Der Token liegt außerhalb des
+Arbeitsordners, der oft synchronisiert wird, im Konfigurationsordner des Nutzers (Entscheidung Adrian 26.12.2026,
+83b.17): Linux und macOS `$XDG_CONFIG_HOME` bzw. `~/.config`, Windows `%APPDATA%`, darin
+`mentor-skills/harvest.env`, Rechte nur für den Eigentümer (0700, 0600). Der Nutzer trägt ihn selbst ein; kein
+Skill liest die Datei. Der Status des Vorgangs bleibt.
 
 ### Vertrag für freie Mitarbeitende
 

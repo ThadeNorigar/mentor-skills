@@ -33,15 +33,25 @@ def work(tmp_path):
     return tmp_path
 
 
+def eingabe(work, **werte):
+    """Die Eingabe eines neuen Vorgangs, wie sie der Skill mit Write schreibt (83b.17: nie auf die Befehlszeile)."""
+    datei = work / "backoffice/vorgang-eingabe.json"
+    datei.parent.mkdir(parents=True, exist_ok=True)
+    datei.write_text(json.dumps({k: v for k, v in werte.items() if v is not None}, ensure_ascii=False),
+                     encoding="utf-8")
+    return datei
+
+
+def create(work, datum=None, **werte):
+    eingabe(work, **werte)
+    return run(work, "create", *(["--datum", datum] if datum else []))
+
+
 def anlegen(work, **extra):
     werte = {"kunde": "Kranich & Söhne GmbH", "kontakt": "lena.mohn@kranich-beispiel.de",
              "leistungsart": "workshop", "kurz": "Teamtag Frühjahr", "datum": "2026-12-01"}
     werte.update(extra)
-    args = ["create"]
-    for k, v in werte.items():
-        if v is not None:
-            args += [f"--{k}", v]
-    code, data = run(work, *args)
+    code, data = create(work, **werte)
     assert code == 0, data
     return data["vorgang"]
 
@@ -64,11 +74,10 @@ def test_anlegen_legt_ordner_an_und_lesen_liefert_kopfdaten(work):
 
 @pytest.mark.parametrize("fehlt", ["kunde", "kontakt", "leistungsart", "kurz"])
 def test_anlegen_ohne_pflichtangabe_wird_abgelehnt(work, fehlt):
-    args = ["create", "--kunde", "Kranich GmbH", "--kontakt", "info@kranich-beispiel.de",
-            "--leistungsart", "coaching", "--kurz", "Führung"]
-    i = args.index(f"--{fehlt}")
-    del args[i:i + 2]
-    code, data = run(work, *args)
+    werte = {"kunde": "Kranich GmbH", "kontakt": "info@kranich-beispiel.de", "leistungsart": "coaching",
+             "kurz": "Führung"}
+    del werte[fehlt]
+    code, data = create(work, **werte)
     assert code == 1 and data["ok"] is False
     assert fehlt in data["error"]
     assert not (work / "backoffice/vorgaenge").exists() or not any((work / "backoffice/vorgaenge").iterdir())
@@ -299,9 +308,8 @@ def test_liste_ohne_ablage_ist_leer(work):
 
 
 def test_kommandozeile_mit_json(work):
-    proc = subprocess.run([sys.executable, str(SCRIPT), "--root", str(work), "create", "--kunde",
-                           "Kranich GmbH", "--kontakt", "info@kranich-beispiel.de", "--leistungsart",
-                           "coaching", "--kurz", "Führung", "--datum", "2026-12-01"],
+    eingabe(work, kunde="Kranich GmbH", kontakt="info@kranich-beispiel.de", leistungsart="coaching", kurz="Führung")
+    proc = subprocess.run([sys.executable, str(SCRIPT), "--root", str(work), "create", "--datum", "2026-12-01"],
                           capture_output=True, text=True)
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["vorgang"] == "2026-12-01-kranich-gmbh-fuehrung"
@@ -312,20 +320,24 @@ def test_kommandozeile_mit_json(work):
 
 def test_doppelter_vorgang_wird_nicht_ueberschrieben(work):
     anlegen(work)
-    code, data = run(work, "create", "--kunde", "Kranich & Söhne GmbH", "--kontakt", "x@kranich-beispiel.de",
-                     "--leistungsart", "workshop", "--kurz", "Teamtag Frühjahr", "--datum", "2026-12-01")
+    code, data = create(work, kunde="Kranich & Söhne GmbH", kontakt="x@kranich-beispiel.de",
+                        leistungsart="workshop", kurz="Teamtag Frühjahr", datum="2026-12-01")
     assert code == 1 and "exists" in data["error"]
+    # Review 83b.17: die Eingabe gilt einmal, auch beim Fehler; ein späteres create nimmt nie diese Kundendaten
+    assert not (work / "backoffice/vorgang-eingabe.json").exists()
+    code, data = run(work, "create", "--datum", "2026-12-02")
+    assert code == 1 and "vorgang-eingabe.json missing" in data["error"]
 
 
 def test_mehrzeiliger_wert_wird_abgelehnt(work):
-    code, data = run(work, "create", "--kunde", "Kranich\nstatus: beauftragt", "--kontakt", "x@kranich-beispiel.de",
-                     "--leistungsart", "workshop", "--kurz", "Teamtag")
+    code, data = create(work, kunde="Kranich\nstatus: beauftragt", kontakt="x@kranich-beispiel.de",
+                        leistungsart="workshop", kurz="Teamtag")
     assert code == 1 and "single line" in data["error"]
 
 
 def test_falsches_datum_wird_abgelehnt(work):
-    code, data = run(work, "create", "--kunde", "Kranich GmbH", "--kontakt", "x@kranich-beispiel.de",
-                     "--leistungsart", "workshop", "--kurz", "Teamtag", "--datum", "1.12.2026")
+    code, data = create(work, kunde="Kranich GmbH", kontakt="x@kranich-beispiel.de", leistungsart="workshop",
+                        kurz="Teamtag", datum="1.12.2026")
     assert code == 1 and "ISO" in data["error"]
 
 
@@ -337,8 +349,8 @@ def test_bedienfehler_kommt_als_json(work):
 
 
 def test_abgekuerzte_option_gilt_nicht(work):
-    code, data = run(work, "create", "--kun", "Kranich GmbH", "--kontakt", "x@kranich-beispiel.de",
-                     "--leistungsart", "workshop", "--kurz", "Teamtag")
+    eingabe(work, kunde="Kranich GmbH", kontakt="x@kranich-beispiel.de", leistungsart="workshop", kurz="Teamtag")
+    code, data = run(work, "create", "--dat", "2026-12-01")
     assert code == 1 and "usage" in data["error"]
 
 
@@ -376,8 +388,8 @@ def test_doppelter_oder_fremder_kopfschluessel_ist_kaputt(work, zusatz):
 
 @pytest.mark.parametrize("zeichen", ["\x0b", "\x0c", " ", "\x1c"])
 def test_wert_mit_zeilentrenner_wird_abgelehnt(work, zeichen):
-    code, data = run(work, "create", "--kunde", f"Kranich{zeichen}GmbH", "--kontakt", "x@kranich-beispiel.de",
-                     "--leistungsart", "workshop", "--kurz", "Teamtag")
+    code, data = create(work, kunde=f"Kranich{zeichen}GmbH", kontakt="x@kranich-beispiel.de",
+                        leistungsart="workshop", kurz="Teamtag")
     assert code == 1 and "single line" in data["error"]
 
 
@@ -397,8 +409,8 @@ def test_versendet_ohne_frist_steht_unter_fehler(work):
 
 
 def test_kunde_und_kurz_ohne_buchstaben_werden_abgelehnt(work):
-    code, data = run(work, "create", "--kunde", "!!!", "--kontakt", "x@kranich-beispiel.de",
-                     "--leistungsart", "workshop", "--kurz", "???", "--datum", "2026-12-01")
+    code, data = create(work, kunde="!!!", kontakt="x@kranich-beispiel.de", leistungsart="workshop", kurz="???",
+                        datum="2026-12-01")
     assert code == 1 and "name" in data["error"]
 
 
@@ -624,3 +636,123 @@ def test_vorgang_ohne_zeile_rueckfrage_bleibt_lesbar(work):
     assert data["kopfdaten"]["rueckfrage"] == ""
     run(work, "rueckfrage", name, "--datum", "2026-12-20")
     assert "rueckfrage: 2026-12-20\n" in (work / "backoffice/vorgaenge" / name / "vorgang.md").read_text(encoding="utf-8")
+
+
+# --- Gesamt-Review 83b (mentor-skills-83b.17) -----------------------------------------------------
+
+def test_werte_aus_der_mail_brechen_nicht_aus_der_befehlszeile_aus(work):
+    """Befund 1: O'Reilly, $(…) und Backticks kommen über die Eingabedatei; der Befehl des Skills trägt sie nicht."""
+    kunde = "O'Reilly & Co. $(touch gehackt) `touch gehackt2`"
+    eingabe(work, kunde=kunde, kontakt="o'reilly@oreilly.example", leistungsart="workshop", kurz="Tag $(id)",
+            thread="<a'1$(touch gehackt3)@oreilly.example>")
+    befehl = f"'{sys.executable}' '{SCRIPT}' create --datum '2026-12-01'"  # die Form aus dem Skill, mit Shell
+    proc = subprocess.run(befehl, shell=True, cwd=work, capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    data = json.loads(proc.stdout)
+    assert data["kopfdaten"]["kunde"] == kunde
+    assert data["kopfdaten"]["thread"] == "<a'1$(touch gehackt3)@oreilly.example>"
+    assert not list(work.glob("gehackt*"))
+    ordner = work / "backoffice/vorgaenge" / data["vorgang"]
+    assert (ordner / "vorgang-eingabe.json").is_file() and not (work / "backoffice/vorgang-eingabe.json").exists()
+
+
+@pytest.mark.parametrize("option", ["--kunde", "--kontakt", "--leistungsart", "--kurz", "--thread"])
+def test_werte_auf_der_befehlszeile_gibt_es_nicht_mehr(work, option):
+    eingabe(work, kunde="Kranich GmbH", kontakt="x@kranich-beispiel.de", leistungsart="workshop", kurz="Teamtag")
+    code, data = run(work, "create", option, "Kranich")
+    assert code == 1 and "usage" in data["error"]
+
+
+def test_create_ohne_eingabedatei_nennt_sie(work):
+    code, data = run(work, "create")
+    assert code == 1 and "backoffice/vorgang-eingabe.json" in data["error"]
+
+
+@pytest.mark.parametrize("inhalt,teil", [("[]", "object"), ("{kein json", "JSON"),
+                                         ('{"kunde": 3, "kontakt": "x@y.de", "leistungsart": "a", "kurz": "b"}', "text"),
+                                         ('{"kunde": "A", "kontakt": "x@y.de", "leistungsart": "a", "kurz": "b", '
+                                          '"status": "beauftragt"}', "unknown")])
+def test_kaputte_eingabe_wird_abgelehnt(work, inhalt, teil):
+    datei = work / "backoffice/vorgang-eingabe.json"
+    datei.parent.mkdir(parents=True)
+    datei.write_text(inhalt, encoding="utf-8")
+    code, data = run(work, "create")
+    assert code == 1 and teil in data["error"]
+
+
+def test_rueckfrage_mit_datum_in_der_zukunft_wird_abgelehnt(work, monkeypatch):
+    """Befund 6."""
+    name = versendet(work, "2026-12-01")
+    monkeypatch.setattr(vg, "heute", lambda: vg.dt.date(2026, 12, 10))
+    code, data = run(work, "rueckfrage", name, "--datum", "2026-12-11")
+    assert code == 1 and "future" in data["error"]
+    code, data = run(work, "rueckfrage", name, "--datum", "2026-12-10")
+    assert code == 0 and data["kopfdaten"]["rueckfrage"] == "2026-12-10"
+
+
+def test_versendet_ohne_versanddatum_landet_unter_fehler_und_stand_laeuft(work):
+    """Befund 7: max() über eine leere Folge brach due und stand ab."""
+    kaputt = versendet(work, "2026-11-01")
+    kopf_ersetzen(work, kaputt, "versendet: 2026-11-01", "versendet:")
+    heil = versendet(work, "2026-11-02", kurz="Zweiter Tag")
+    data = run(work, "due", "--datum", "2026-12-24")[1]
+    assert [f["vorgang"] for f in data["fehler"]] == [kaputt]
+    assert [f["vorgang"] for f in data["follow_up"]] == [heil]
+    code, data = run(work, "stand", "--datum", "2026-12-24")
+    assert code == 0 and data["zahlen"]["fehler"] == 1 and data["vorgaenge"]["follow_up"] == [heil]
+    code, data = run(work, "list")
+    assert code == 0 and "letzter_kontakt" not in next(v for v in data["vorgaenge"] if v["vorgang"] == kaputt)
+    for befehl in ("follow-up", "rueckfrage"):
+        code, data = run(work, befehl, kaputt, "--datum", "2026-12-01")
+        assert code == 1 and "without versendet" in data["error"]
+
+
+def test_list_und_read_nennen_den_letzten_kontakt_eines_versendeten_angebots(work):
+    """Befund 5: backoffice-order liest den Thread ab letzter_kontakt, wie das Follow-up."""
+    name = versendet(work, "2026-11-01")
+    run(work, "rueckfrage", name, "--datum", "2026-11-20")
+    offen = anlegen(work, kurz="Offen")
+    data = run(work, "list")[1]
+    nach_name = {v["vorgang"]: v for v in data["vorgaenge"]}
+    assert nach_name[name]["letzter_kontakt"] == "2026-11-20"
+    assert "letzter_kontakt" not in nach_name[offen]
+    assert run(work, "read", name)[1]["letzter_kontakt"] == "2026-11-20"
+
+
+def test_versand_zaehlt_hoch_und_alter_vorgang_ohne_zeile_gilt_als_einmal_versendet(work):
+    name = versendet(work, "2026-12-01")
+    assert run(work, "read", name)[1]["kopfdaten"]["versand_nr"] == "1"
+    run(work, "status", name, "angebot-entwurf")
+    run(work, "status", name, "angebot-versendet", "--datum", "2026-12-01")
+    kopf = run(work, "read", name)[1]["kopfdaten"]
+    assert kopf["versand_nr"] == "2"
+    datei = work / "backoffice/vorgaenge" / name / "vorgang.md"
+    datei.write_text(datei.read_text(encoding="utf-8").replace("versand_nr: 2\n", ""), encoding="utf-8")
+    kopf = run(work, "read", name)[1]["kopfdaten"]
+    assert kopf["versand_nr"] == "" and vg.versand_nr(kopf) == 1
+
+
+def test_angebote_in_der_reihenfolge_ihres_entstehens(work):
+    """Review 83b.17: ein Sortieren nach Namen stellt `-2` vor die erste Fassung und `-10` vor `-2`."""
+    name = anlegen(work)
+    ordner = work / "backoffice/vorgaenge" / name
+    for stamm, nr in (("angebot-2026-12-10-2", "B"), ("angebot-2026-12-10", "A"), ("angebot-2026-12-10-10", "D"),
+                      ("angebot-2026-12-10-3", "C"), ("angebot-2026-12-09", "0")):
+        (ordner / f"{stamm}.json").write_text(json.dumps({"nummer": nr, "datum": stamm[8:18]}), encoding="utf-8")
+    (ordner / "angebot-eingabe.json").write_text("{}", encoding="utf-8")
+    assert [d["nummer"] for d in vg.angebote(ordner)] == ["0", "A", "B", "C", "D"]
+
+
+def test_gesendetes_angebot_ist_das_vor_dem_letzten_versand(work):
+    name = anlegen(work)
+    ordner = work / "backoffice/vorgaenge" / name
+    for stamm, nr, davor in (("angebot-2026-12-10", "01", 0), ("angebot-2026-12-10-2", "02", 1),
+                             ("angebot-2026-12-10-3", "02", 1)):
+        (ordner / f"{stamm}.json").write_text(json.dumps({"nummer": nr, "datum": "2026-12-10", "versand_davor": davor}),
+                                              encoding="utf-8")
+    kopf = dict.fromkeys(vg.KOPF, "")
+    assert vg.gesendetes_angebot(ordner, kopf) is None
+    kopf.update(versendet="2026-12-10", versand_nr="1")
+    assert vg.gesendetes_angebot(ordner, kopf)["nummer"] == "01"
+    kopf["versand_nr"] = "2"
+    assert vg.gesendetes_angebot(ordner, kopf)["nummer"] == "02"
