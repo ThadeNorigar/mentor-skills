@@ -6,6 +6,7 @@ ein Ausdruck, der nie gegen einen bekannten Treffer lief, prüft nichts. Welche 
 steht in der Datei; die Spalte Prüfung nennt den Schlüssel hier oder „Urteil“.
 """
 
+import html as html_lib
 import json
 import re
 from pathlib import Path
@@ -69,7 +70,11 @@ def skript(text: str) -> str:
 
 
 def ohne_tags(s: str) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"\$\{[^}]*\}", " ", s))).strip()
+    s = re.sub(r"<[^>]+>", " ", re.sub(r"\$\{[^}]*\}", " ", s))
+    return re.sub(r"\s+", " ", html_lib.unescape(s)).strip()
+
+
+BLOCK = re.compile(r"</?(?:p|li|ul|ol|h[1-6]|div|section|header|main|footer|aside|template|button|span class=\"kt\")\b[^>]*>")
 
 
 def sichtbare_texte(text: str) -> list[str]:
@@ -79,8 +84,8 @@ def sichtbare_texte(text: str) -> list[str]:
     daten = json.loads(re.search(r'<script type="application/json" id="skills-data">(.*?)</script>', teil,
                                  re.DOTALL).group(1))
     html = re.sub(r"<script.*?</script>", " ", teil, flags=re.DOTALL)
-    texte = [ohne_tags(html)]
-    texte += re.findall(r'(?:aria-label|placeholder)="([^"]+)"', html)
+    texte = [ohne_tags(block) for block in BLOCK.split(html)]
+    texte += [html_lib.unescape(a) for a in re.findall(r'(?:aria-label|placeholder|title|alt)="([^"]+)"', html)]
     for gruppe in daten.values():
         for eintrag in gruppe:
             texte += [v for v in eintrag.values() if isinstance(v, str)]
@@ -145,3 +150,14 @@ def test_regeldatei_nennt_genau_die_geprueften_muster():
     assert "Urteil" in text
     for quelle in ("Anzeichen für KI-generierte Inhalte", "CC BY-SA 4.0", "marmbiz/humanizer-de", "MIT"):
         assert quelle in text, quelle
+
+
+@pytest.mark.parametrize("einschub,name", [
+    ("<h4>Gegenwind</h4><p>Zudem fragt die KI nach.</p>", "satzanfang"),
+    ("<p>Der Coach fragt &mdash; und Sie antworten.</p>", "gedankenstrich"),
+])
+def test_fehlerfall_auslese_je_block_und_mit_entities(einschub, name):
+    """Satzanfang nach einer Überschrift ohne Punkt und ein Gedankenstrich als Entity fallen auf."""
+    text = KARTE.read_text(encoding="utf-8").replace('<template id="t-mitlaeufer">',
+                                                     '<template id="t-mitlaeufer">' + einschub, 1)
+    assert treffer(sichtbare_texte(text), MUSTER[name][0])

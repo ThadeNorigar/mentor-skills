@@ -178,7 +178,7 @@ body{margin:0;background:#f6f3ec}
 /* Detail-Panel */
 .landkarte .scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
 .landkarte .scrim.open{opacity:1;pointer-events:auto}
-.landkarte aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--paper);border-left:1px solid var(--line);z-index:50;transform:translateX(100%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s;overflow-y:auto;box-shadow:-10px 0 40px rgba(0,0,0,.15)}
+.landkarte aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--paper);border-left:1px solid var(--line);z-index:50;transform:translateX(100%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s;overflow-y:auto;overscroll-behavior:contain;box-shadow:-10px 0 40px rgba(0,0,0,.15)}
 .landkarte aside.drawer.open{transform:none;visibility:visible;transition:transform .25s ease,visibility 0s}
 .landkarte .dhead{position:sticky;top:0;background:var(--paper);padding:18px 20px 12px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
 .landkarte .dhead .kt{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
@@ -279,7 +279,7 @@ body{margin:0;background:#f6f3ec}
     <h4>Gegenwind</h4>
     <ul>
       <li>Läuft in jeder Coaching-Sitzung und wenn Folien entstehen.</li>
-      <li>Zuerst fragt der Coach, ob er widersprechen darf. Wie deutlich er widerspricht, ändert sich nur, wenn Belege dafür sprechen.</li>
+      <li>Zuerst fragt die KI, ob sie widersprechen darf. Wie deutlich sie widerspricht, ändert sich nur, wenn Belege dafür sprechen.</li>
       <li>Sie können jederzeit sagen: „Heute nur zuhören.“ Der Spiegel zeigt Ihnen, was Sie selbst gesagt haben.</li>
     </ul>
     <div class="calls"><button type="button" data-sk="pushback">Gegenwind im Einzelnen</button></div>
@@ -788,17 +788,18 @@ function openKatalog(){
 function showDrawer(){
   if(!drawer.classList.contains("open")) lastFocus=document.activeElement;
   drawer.inert=false;drawer.classList.add("open");scrim.classList.add("open");
+  fenster.inert=true; /* liegt der Drawer über dem Wegweiser, ruht das Fenster darunter */
   document.getElementById("dClose").focus({preventScroll:true});
 }
 function closeDrawer(){
-  drawer.classList.remove("open");drawer.inert=true;stapel=[];
+  drawer.classList.remove("open");drawer.inert=true;stapel=[];fenster.inert=false;
   if(fenster.hidden) scrim.classList.remove("open");
   N.forEach(m=>m.el&&m.el.classList.remove("sel"));
   if(lastFocus&&lastFocus.focus&&lastFocus.isConnected) lastFocus.focus({preventScroll:true});
 }
 document.getElementById("dClose").addEventListener("click",closeDrawer);
 document.getElementById("dBack").addEventListener("click",zurueck);
-scrim.addEventListener("click",()=>{if(drawer.classList.contains("open"))closeDrawer();else schliesseWegweiser();});
+scrim.addEventListener("click",closeDrawer);
 
 /* ---------- Wegweiser als Fenster ---------- */
 let wegweiserFokus=null;
@@ -815,6 +816,8 @@ function schliesseWegweiser(zurueckFokus=true){
   if(zurueckFokus&&wegweiserFokus&&wegweiserFokus.focus) wegweiserFokus.focus({preventScroll:true});
 }
 document.getElementById("wClose").addEventListener("click",()=>schliesseWegweiser());
+/* Das Fenster deckt den ganzen Bildschirm; ein Klick neben die Karte des Fensters schließt es. */
+fenster.addEventListener("click",e=>{if(e.target===fenster)schliesseWegweiser();});
 document.getElementById("zumWegweiser").addEventListener("click",oeffneWegweiser);
 document.getElementById("zumKatalog").addEventListener("click",openKatalog);
 
@@ -926,7 +929,7 @@ const ZIELE = {
     warn:"Ob ein Paket für Ihre Daten reicht, entscheidet nicht die KI, sondern Ihr Datenschutzbeauftragter, sonst die Geschäftsführung."},
   talk:{t:"Besser mit der KI reden",nodes:["assistant","f2","talk-to-ai"],s:[
     {s:"talk-to-ai",sag:"„Warum sind deine Antworten so allgemein?“",n:"An Ihrer echten Aufgabe üben: Ziel, Kontext, Format, nachschärfen. Auch: diktieren statt tippen."}],
-    warn:"Ein klares Ziel und ein Beispiel bringen der KI meist mehr als ein längerer Text."},
+    warn:"Ein klares Ziel und ein Beispiel helfen der KI fast immer mehr als ein längerer Text."},
   leitStart:{t:"Leitplanken fürs Team",pfad:"leitplanken",s:[
     {s:"guardrails",n:"Zeigt den Stand und den nächsten Schritt."},
     {s:"team-rules",sag:"„Ich will festlegen, wie mein Team mit KI arbeitet.“",n:"Welche Daten Ihr Team hat, was damit an welche KI darf, was nie erlaubt ist. Jede Regel zeigt, wie fest sie sitzt."},
