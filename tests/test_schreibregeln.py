@@ -51,6 +51,11 @@ MUSTER = {
     "meta_kommentar": (re.compile(r"\b(es ist wichtig zu|wichtig ist(?: es)?, dass|zu beachten ist|"
                                   r"es sei darauf hingewiesen)", I),
                        "Es ist wichtig zu wissen, dass die KI irren kann."),
+    "kunstwoerter": (re.compile(r"\b(Gegenwind\w*|Spiegel\b|Weiche\b|Fremd-Skill\w*|Modellweg\w*|Datenübergang\w*|"
+                                r"KI-Paket\w*|Führungs-Experiment\w*|Mitläufer\w*|Mit KI reden)\b"),
+                     "Der Gegenwind läuft in jeder Sitzung mit."),
+    "doppeldeutig": (re.compile(r"\b(?:Erstes|erstes|ersten|erste) Mal\b"),
+                     "Pille: Erstes Mal"),
     "analyse_anhang": (re.compile(r", was (?:\w+ ){1,3}(?:unterstreicht|verdeutlicht|belegt)\b"),
                        "Das Gateway ersetzt Namen, was seine Stärke unterstreicht."),
 }
@@ -129,7 +134,7 @@ def test_sichtbare_texte_reichen_bis_in_drawer_und_wegweiser():
 
 def test_fehlerfall_ein_eingeschleuster_satz_faellt_auf():
     text = KARTE.read_text(encoding="utf-8").replace(
-        "<p class=\"kurz\">Diese drei Bausteine", "<p class=\"kurz\">Hier finden Sie drei Bausteine. Diese drei Bausteine", 1)
+        "<p class=\"kurz\">Diese drei Skills", "<p class=\"kurz\">Hier finden Sie drei Skills. Diese drei Skills", 1)
     assert treffer(sichtbare_texte(text), MUSTER["ankuendigung"][0])
 
 

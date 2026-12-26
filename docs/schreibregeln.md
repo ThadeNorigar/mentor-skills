@@ -30,7 +30,16 @@ zuverlässig, beim Schreiben und in der Abnahme darauf achten.
 | Gestelzte Formeln | „ohne Ihr Ja“, „nach Ihrem Ja“, „ein Ja je Versand“ | „wenn Sie es freigegeben haben“, „nach Ihrer Freigabe“ | `test:ihr_ja` |
 | Meta-Kommentar | „Es ist wichtig zu …“, „Zu beachten ist“ | die Sache selbst sagen | `test:meta_kommentar` |
 | Angehängte Deutung | „…, was seine Stärke unterstreicht“ | Tatsache stehen lassen, Wertung weg | `test:analyse_anhang` |
+| Kunstwörter und Eigenbezeichnungen | ein Wort, das nur im Projekt so heißt: „Gegenwind“, „Spiegel“, „Weiche“, „Fremd-Skill“, „Modellweg“, „KI-Paket“, „Datenübergang“, „Mit KI reden“ | das sagen, was passiert: „widerspricht“, „Frage“, „Skill von Anthropic“, „Besser fragen“ | `test:kunstwoerter` (Wortliste), sonst Urteil |
+| Doppeldeutige Kurzformen | eine knappe Beschriftung, die man auch anders lesen kann: Pille „Erstes Mal“ | sagen, was man tun will: „Einrichten“ | `test:doppeldeutig` (Wortliste), sonst Urteil |
 | Dreierketten als Stilmittel | drei Adjektive oder drei Satzteile, nur weil drei gut klingt | so viele, wie es wirklich gibt | Urteil |
+
+Der Maßstab für jedes Wort: Würde ein erwachsener Mensch das im Büro so sagen? Fachbegriffe, die
+Führungskräfte kennen (Kanban-Board, Gateway, Check-in), dürfen stehen. Ein Wort, das ein Glossar
+erst erklären muss, gehört nicht auf die Karte, auch wenn es im Repository so heißt; die technischen
+Namen der Skills (pushback, talk-to-ai, /coach) bleiben. Kurze Beschriftungen (Pillen, Kanten,
+Knoten) lesen Sie zusätzlich laut und prüfen, ob sie eine zweite, peinliche Bedeutung haben
+(Adrian, 26.12.2026, mentor-skills-u2y).
 
 Eine aufgezählte Tatsache ist keine Dreierkette: Hat der Datenschutz drei Übergänge, stehen dort
 drei. Dasselbe gilt für eine echte Spanne („von der Anfrage bis zum Vertrag“).
