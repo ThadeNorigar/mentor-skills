@@ -479,23 +479,44 @@ FIND_MUSTER = {"-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename"
                "-ilname"}
 
 
+# Wörter, mit denen ein Befehl eine Variable unsichtbar setzen kann; mit ihnen setzt der Hook keine Werte ein.
+SETZT_VARIABLEN = {"eval", "source", ".", "read", "declare", "typeset", "export", "local", "let", "readonly",
+                   "mapfile", "readarray", "getopts", "printf", "unset", "set", "shift"}
+FIND_HARMLOS = {"rm", "rmdir"}  # Programme, an die find seine Funde weiterreichen darf, ohne sie zu lesen
+FIND_AUSFUEHREN = {"-exec", "-execdir", "-ok", "-okdir"}
+
+
 def _schleifen(befehl: str) -> dict[str, list[str]]:
-    """Variablen aus `for NAME in WERT...; do`, deren Werte fest sind und die sonst nirgends vorkommen (keine
-    Zuweisung NAME=, kein read NAME): nur deren Werte kennt der Hook sicher. Alles andere bleibt unbekannt."""
+    """Die Variable einer einzigen `for NAME in WERT...; do ...; done`, wenn der Hook ihre Werte sicher kennt: feste
+    Werte, die Variable nur zwischen do und done, keine zweite Schleife, kein Wort, das Variablen setzen kann, keine
+    Zuweisung an sie. Sonst leer: Jede Variable bleibt unbekannt und könnte alles sein."""
     woerter = _woerter(EINGEBETTET.sub(ERSATZ, befehl)) or []
-    schleifen: dict[str, list[str]] = {}
-    for i, wort in enumerate(woerter[:-2]):
-        if wort != "for" or woerter[i + 2] != "in":
-            continue
-        name, werte = woerter[i + 1], []
-        for w in woerter[i + 3:]:
-            if w in (";", "\n", "do"):
-                break
-            werte.append(w)
-        vorkommen = sum(w == name or w.startswith(f"{name}=") for w in woerter)
-        if werte and vorkommen == 1 and all(FEST.fullmatch(w) for w in werte):
-            schleifen[name] = werte
-    return schleifen
+    if ERSATZ in " ".join(woerter) or sum(w in ("for", "while", "until", "select") for w in woerter) != 1:
+        return {}
+    if any(w in SETZT_VARIABLEN or "(" in w for w in woerter):
+        return {}
+    try:
+        i = woerter.index("for")
+        name, in_, do, done = woerter[i + 1], woerter[i + 2], woerter.index("do", i), woerter.index("done", i)
+    except (ValueError, IndexError):
+        return {}
+    werte = [w for w in woerter[i + 3:do] if w not in (";", "\n")]
+    if in_ != "in" or not werte or not all(FEST.fullmatch(w) for w in werte) or woerter.count("done") != 1:
+        return {}
+    bezug = re.compile(rf"\$(?:{re.escape(name)}\b|\{{{re.escape(name)}\b)")
+    zuweisung = re.compile(rf"{re.escape(name)}(?:\[[^\]]*\])?\+?=")
+    for k, w in enumerate(woerter):
+        if k != i + 1 and (zuweisung.match(w) or w == name):
+            return {}
+        if bezug.search(w) and not do < k < done:
+            return {}
+    return {name: werte}
+
+
+def _find_harmlos(woerter: list[str]) -> bool:
+    """Reicht find seine Funde an kein Programm weiter, oder nur an rm und rmdir? Dann liest es keinen Inhalt."""
+    return all(_name(woerter[j + 1]) in FIND_HARMLOS for j, w in enumerate(woerter[:-1]) if w in FIND_AUSFUEHREN) \
+        and not any(w in FIND_AUSFUEHREN for w in woerter[-1:])
 
 
 def _einsetzen(wort: str, schleifen: dict[str, list[str]]) -> list[str]:
@@ -526,13 +547,16 @@ def _liest_geheim(aufruf: dict, geheim, frei: set[str], roh: re.Pattern) -> bool
         programm, _ = _programm(woerter)
         if programm in frei:
             continue
+        # find, das nur sucht oder löscht: Muster und {} lesen nichts. Reicht es Funde an ein anderes Programm
+        # weiter (-exec cat {}), gilt jedes Wort wie bisher, das Muster also als möglicher geheimer Pfad.
+        harmlos = programm == "find" and _find_harmlos(woerter)
         # Alle Wörter, nicht nur die hinter dem Programm: Erkennt _programm es falsch, sperrt der Pfad trotzdem.
         for i, w in enumerate(woerter):
             if w.startswith("-") and "/" not in w:
                 continue
-            if programm == "find" and w == "{}":
-                continue  # steht für eine gefundene Datei; welche, entscheiden die Startpfade, die geprüft werden
-            if programm == "find" and i and woerter[i - 1] in FIND_MUSTER:
+            if harmlos and w == "{}":
+                continue
+            if harmlos and i and woerter[i - 1] in FIND_MUSTER:
                 # Ein Suchmuster liest nichts; es sperrt nur, wenn es den Ordner wörtlich nennt.
                 if roh.search(w):
                     return True

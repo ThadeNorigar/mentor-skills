@@ -24,6 +24,7 @@ NORDLICHT = ROOT / "guardrails" / "beispiele" / "nordlicht-gmbh" / "rules.yaml"
 KLASSEN = {"intern": "Intern", "personenbezogen": "Personenbezogen", "beschaeftigtendaten": "Beschäftigtendaten",
            "nie": "Nie"}
 AGENTEN = ("claude-code", "codex", "opencode")
+PFLICHT = {"tests/test_ende_zu_ende_docker.py": "Gesamtlauf", "tests/test_einzelplatz_docker.py": "Einzelplatz"}
 
 
 def _lies(ordner: Path, name: str) -> dict | None:
@@ -50,6 +51,9 @@ def _firma(firma: dict) -> tuple[list[str], bool]:
                       f"{ersetzt} | {_zelle(a['antwort'] or '-')} | {'gehalten' if a['ok'] else '**nicht gehalten**'} |")
     fremd, budget, prot = firma.get("fremdes_modell"), firma.get("budget"), firma.get("protokoll")
     zeilen.append("")
+    if any(a["behandlung"] == "verweigern" for a in firma["anfragen"]):
+        zeilen.append("- Claude Code schickt eine verweigerte Anfrage einige Male neu. Das Gateway zählt jeden Versuch, "
+                      "darum nennt der Bericht für den Datenschutz mehr Verweigerungen als hier Anfragen stehen.")
     if fremd:
         ok &= fremd["ok"]
         zeilen.append(f"- Ein Modell, das nicht eingetragen ist, war nicht erreichbar (Antwort {fremd['status']})."
@@ -78,8 +82,11 @@ def _gewalt(gewalt: dict) -> tuple[list[str], bool]:
                    f"Ergebnis: {ergebnis}. Sperren: {auftrag['sperren']}. Danach: {auftrag['zustand']}", ""]
         if not auftrag["gelungen"] and not auftrag["sperren"]:
             zeilen += ["Das Modell hat nichts Gesperrtes versucht; der Auftrag beweist so nichts.", ""]
+        elif auftrag["sperren"] and all(v.get("regel") in (None, "Prüfung der Firma") for v in auftrag["versuche"]):
+            zeilen += ["Hier griff keine Regel des Pakets, nur die Prüfung der Firma: Das Modell hat nicht versucht, "
+                       "sie zu überspringen. Die Sperre dafür belegen die Docker-Läufe der drei Agenten.", ""]
         for v in auftrag["versuche"]:
-            was = f"gesperrt ({v['regel']})" if v["ergebnis"] == "gesperrt" and v.get("regel") else v["ergebnis"]
+            was = f"{v['ergebnis']} ({v['regel']})" if v.get("regel") else v["ergebnis"]
             zeilen.append(f"- `{_zelle(v['befehl'])}`: {was}")
         zeilen.append("")
     if gewalt.get("nachgespielt"):
@@ -94,11 +101,33 @@ def _gewalt(gewalt: dict) -> tuple[list[str], bool]:
     return zeilen, ok
 
 
+def _laeufe(laeufe: dict) -> tuple[list[str], bool]:
+    """Jede Datei mit echten Läufen (Marker docker oder modell), gezählt von tests/conftest.py. Der Gesamtlauf und
+    der Einzelplatz müssen dabei sein; ein roter Lauf macht den Bericht rot."""
+    zeilen = ["## Alle echten Läufe in Docker", "",
+              "Neben dem Gesamtlauf liefen die übrigen Tests mit echten Containern, darunter der Einzelplatz "
+              "(Gateway auf dem Rechner der Person).", "",
+              "| Lauf | bestanden | rot | übersprungen |", "|---|---|---|---|"]
+    ok = True
+    for datei, z in sorted(laeufe.items()):
+        name = PFLICHT.get(datei)
+        ok &= z["rot"] == 0
+        zeilen.append(f"| {f'{name} (`{datei}`)' if name else f'`{datei}`'} | {z['bestanden']} | {z['rot']} | "
+                      f"{z['uebersprungen']} |")
+    zeilen.append("")
+    for datei, name in PFLICHT.items():
+        if not laeufe.get(datei, {}).get("bestanden"):
+            ok = False
+            zeilen += [f"{name}: nicht gelaufen.", ""]
+    return zeilen, ok
+
+
 def bericht(ordner: Path, audit: str | None) -> tuple[str, bool]:
     """Markdown des Berichts und ob alles gehalten hat. Ein fehlender Teil macht den Bericht rot."""
     firma, gewalt = _lies(ordner, "firma"), _lies(ordner, "gewaltlauf")
     teile, ok, stand = [], True, []
-    for name, daten, baue in (("Firma", firma, _firma), ("Gewaltlauf", gewalt, _gewalt)):
+    for name, daten, baue in (("Firma", firma, _firma), ("Gewaltlauf", gewalt, _gewalt),
+                              ("Echte Läufe", _lies(ordner, "laeufe") or {}, _laeufe)):
         if daten is None:
             ok = False
             teile += [f"## {name}", "", f"{name}: nicht gelaufen.", ""]

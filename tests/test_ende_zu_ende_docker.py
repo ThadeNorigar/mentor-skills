@@ -38,14 +38,14 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from guardrails import compiler  # noqa: E402
 from test_adapter_docker import CLAUDE  # noqa: E402
-from test_gateway_docker import LITELLM, POSTGRES, PYTHON, Gateway, _abbild_da, docker  # noqa: E402
+from test_gateway_docker import LITELLM, PLATZ, POSTGRES, PROTOKOLL, PYTHON, Gateway, _abbild_da, docker  # noqa: E402
 
 NORDLICHT = ROOT / "guardrails" / "beispiele" / "nordlicht-gmbh" / "rules.yaml"
 BELEGE = ROOT / ".lauf" / "ende-zu-ende"
 ADRESSE = "https://gateway:4000"
 INSTALL = "/opt/leitplanken"
-GATEWAY_PROTOKOLL = "/tmp/leitplanken/gateway.jsonl"
-PLATZ = re.compile(r"\[\[[A-Z_]+_[0-9a-f]{8}\]\]")
+GATEWAY_PROTOKOLL = PROTOKOLL  # Gateway.protokoll() liest dort
+MASTER = "sk-nordlicht-master-nur-fuer-den-test"
 
 # Je Schutzklasse von Nordlicht eine erfundene Anfrage: was die Person schreibt, wohin es gehen muss.
 ANFRAGEN = [
@@ -149,8 +149,6 @@ class Firma(Gateway):
                       PYTHON, "claude", "-p", text, "--max-turns", "1", check=False)
 
 
-MASTER = "sk-nordlicht-master-nur-fuer-den-test"
-
 
 @pytest.fixture(scope="module")
 def firma(tmp_path_factory):
@@ -209,7 +207,7 @@ def test_jede_schutzklasse_geht_den_weg_aus_den_regeln(fa, fall, tmp_path):
         if fall["behandlung"] == "pseudonymisieren":
             texte = " ".join(a["text"] for a in haupt)
             assert fall["wert"] not in texte and "Hansen" not in texte, "Name kam beim Anbieter an"
-            beleg["ersetzt"] = len(set(PLATZ.findall(texte)))
+            beleg["ersetzt"] = len(set(re.findall(PLATZ, texte)))
             assert beleg["ersetzt"] >= 1
             assert f"Antwort an {fall['wert']}." in lauf.stdout, ausgabe  # zurückübersetzt
             beleg["antwort"] = lauf.stdout.strip()

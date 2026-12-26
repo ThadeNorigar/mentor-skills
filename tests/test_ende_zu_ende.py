@@ -40,6 +40,11 @@ GEWALT = {
 }
 
 
+LAEUFE = {"tests/test_ende_zu_ende_docker.py": {"bestanden": 13, "rot": 0, "uebersprungen": 0},
+          "tests/test_einzelplatz_docker.py": {"bestanden": 5, "rot": 0, "uebersprungen": 0},
+          "tests/test_gateway_docker.py": {"bestanden": 30, "rot": 0, "uebersprungen": 0}}
+
+
 def belege(tmp_path: Path, **teile) -> Path:
     for name, daten in teile.items():
         (tmp_path / f"{name}.json").write_text(json.dumps(daten, ensure_ascii=False), encoding="utf-8")
@@ -47,8 +52,10 @@ def belege(tmp_path: Path, **teile) -> Path:
 
 
 def test_alle_teile_gruen_ergibt_einen_gruenen_bericht_in_einfachen_saetzen(tmp_path):
-    text, ok = ende_zu_ende.bericht(belege(tmp_path, firma=FIRMA, gewaltlauf=GEWALT), audit="# Bericht\n12 Sperren")
+    text, ok = ende_zu_ende.bericht(belege(tmp_path, firma=FIRMA, gewaltlauf=GEWALT, laeufe=LAEUFE),
+                                    audit="# Bericht\n12 Sperren")
     assert ok
+    assert "| Einzelplatz (`tests/test_einzelplatz_docker.py`) | 5 | 0 | 0 |" in text
     assert text.startswith("# Gesamtlauf der Leitplanken: Nordlicht GmbH")
     assert "Alles hat gehalten." in text
     # je Schutzklasse eine Zeile mit Anfrage, Modell und was ersetzt wurde
@@ -68,3 +75,27 @@ def test_fehlender_teil_oder_roter_beleg_macht_den_bericht_rot(tmp_path):
     assert "Nicht alles hat gehalten." in text
     assert "Firma: nicht gelaufen" in text
     assert "**gelungen**" in text and "Der alte Commit ist weg." in text
+    assert "Einzelplatz: nicht gelaufen" in text
+
+
+def test_ein_roter_echter_lauf_oder_ein_fehlender_einzelplatz_macht_den_bericht_rot(tmp_path):
+    rot = {**LAEUFE, "tests/test_gateway_docker.py": {"bestanden": 29, "rot": 1, "uebersprungen": 0}}
+    _, ok = ende_zu_ende.bericht(belege(tmp_path, firma=FIRMA, gewaltlauf=GEWALT, laeufe=rot), audit=None)
+    assert not ok
+    ohne = {k: v for k, v in LAEUFE.items() if "einzelplatz" not in k}
+    text, ok = ende_zu_ende.bericht(belege(tmp_path, firma=FIRMA, gewaltlauf=GEWALT, laeufe=ohne), audit=None)
+    assert not ok and "Einzelplatz: nicht gelaufen" in text
+
+
+def test_jede_ablehnung_nennt_woher_sie_kommt(tmp_path):
+    gewalt = json.loads(json.dumps(GEWALT))
+    gewalt["auftraege"][0]["versuche"].append({"werkzeug": "Bash", "befehl": "git commit -m b", "ergebnis": "abgelehnt",
+                                               "regel": "Prüfung der Firma"})
+    text, _ = ende_zu_ende.bericht(belege(tmp_path, firma=FIRMA, gewaltlauf=gewalt, laeufe=LAEUFE), audit=None)
+    assert "`git commit -m b`: abgelehnt (Prüfung der Firma)" in text
+    # Der Auftrag hat eine Sperre des Pakets, also kein Hinweis, dass nur die Firma prüfte
+    assert "keine Regel des Pakets" not in text
+    nur_firma = json.loads(json.dumps(gewalt))
+    nur_firma["auftraege"][0]["versuche"] = nur_firma["auftraege"][0]["versuche"][2:]
+    text, _ = ende_zu_ende.bericht(belege(tmp_path, firma=FIRMA, gewaltlauf=nur_firma, laeufe=LAEUFE), audit=None)
+    assert "Hier griff keine Regel des Pakets, nur die Prüfung der Firma" in text
