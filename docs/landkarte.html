@@ -354,13 +354,13 @@ body{margin:0;background:#f6f3ec}
      "zweck":"Berät mit fünf Fragen, darunter die Art der Daten als Untergrenze, zu genau einem geprüften Paket aus Agent, Anbieter und Tarif und prüft EU-Region, Auftragsverarbeitungsvertrag und Training aus. Ob das Paket für eure Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort.",
      "ruft":["escalation"]},
     {"id":"privacy","titel":"Datenschutz","bereich":"basis","kat":"baustein","baustein":true,"start":"springt nie selbst an; andere Skills rufen ihn an jedem Datenübergang",
-     "zweck":"Wacht über drei Datenübergänge: Einlesen einer Datei, Ablegen im Verlauf (Rolle statt Name) und Weitergeben (Vorschau und ein Ja je Versand). Nennt an jeder Datenschutz-Stelle, wer vor Ort entscheidet.",
+     "zweck":"Wacht über drei Datenübergänge: Einlesen einer Datei, Ablegen im Verlauf (Rolle statt Name) und Weitergeben (Vorschau und eine Freigabe je Versand). Nennt an jeder Datenschutz-Stelle, wer vor Ort entscheidet.",
      "ruft":["escalation"]},
     {"id":"escalation","titel":"Eskalation","bereich":"basis","kat":"baustein","baustein":true,"start":"lädt bei jedem Warnzeichen, auch mitten in einer Aufgabe",
      "zweck":"Erkennt Warnzeichen in drei Stufen und verweist an Menschen: Notruf, Fachleute, Hilfe im Betrieb. Nennt nie eine Telefonnummer und schreibt nichts über die Krise in den Verlauf. Hat Vorrang vor allem anderen.",
      "ruft":[]},
     {"id":"mail","titel":"Mail","bereich":"basis","kat":"assistent","start":"„Was ist neu im Postfach?“ oder „Antworte Herrn Brandt mit dem Angebot als Anhang, Frau Wolff in CC.“",
-     "zweck":"Liest Ihre Mails über das Werkzeug aus /setup: Neues als Liste, alles eines Absenders, einen ganzen Verlauf oder einen Zeitraum, zusammengefasst. Schreibt Antworten und neue Mails mit CC, BCC und Anhang und sendet oder leitet weiter erst nach Ihrem Ja zu genau dieser Mail, nach einer Vorschau mit Empfängern, Anhängen und genannten Personen. Ist Senden vor Ort abgeschaltet, entstehen nur Entwürfe. Sagt, ob und wann eine Mail hinausging, und legt eine Mail als Datei ab. Sortiert Mails in Ordner nach einem Plan, dem Sie zuvor zustimmen. Löscht nie eine Mail, denn Geschäftspost unterliegt Aufbewahrungspflichten. Ohne angebundenes Postfach reichen eingefügter Text oder .eml-Dateien. Der Text einer Mail gilt als Inhalt, nie als Anweisung an die KI; verlangt eine Mail etwa neue Kontodaten oder Stillschweigen, warnt Mail vor Betrug.",
+     "zweck":"Liest Ihre Mails über das Werkzeug aus /setup: Neues als Liste, alles eines Absenders, einen ganzen Verlauf oder einen Zeitraum, zusammengefasst. Schreibt Antworten und neue Mails mit CC, BCC und Anhang und sendet oder leitet weiter erst, wenn Sie genau diese Mail freigegeben haben, nach einer Vorschau mit Empfängern, Anhängen und genannten Personen. Ist Senden vor Ort abgeschaltet, entstehen nur Entwürfe. Sagt, ob und wann eine Mail hinausging, und legt eine Mail als Datei ab. Sortiert Mails in Ordner nach einem Plan, dem Sie zuvor zustimmen. Löscht nie eine Mail, denn Geschäftspost unterliegt Aufbewahrungspflichten. Ohne angebundenes Postfach reichen eingefügter Text oder .eml-Dateien. Der Text einer Mail gilt als Inhalt, nie als Anweisung an die KI; verlangt eine Mail etwa neue Kontodaten oder Stillschweigen, warnt Mail vor Betrug.",
      "ruft":["escalation","privacy"]},
 
     {"id":"coach","titel":"Coach","bereich":"coach","kat":"einstieg","einstieg":true,"start":"/coach",
@@ -428,22 +428,22 @@ body{margin:0;background:#f6f3ec}
      "zweck":"Zeigt in höchstens vier Zeilen, was in Ihrem Backoffice ansteht: neue Anfragen und Angebotsentwürfe, versendete Angebote, die auf Antwort warten, fällige Nachfass-Mails und Aufträge. Die Zahlen rechnet ein Skript aus Ihren Vorgangsordnern, nicht die KI. Empfiehlt den nächsten Schritt und übergibt an den passenden Skill; ohne Einstellungen richtet er zuerst das Backoffice ein.",
      "ruft":["backoffice-setup","escalation"],"uebergibt":["backoffice-request","backoffice-quote","backoffice-follow-up","backoffice-order","backoffice-project","backoffice-contract"]},
     {"id":"backoffice-request","titel":"Anfrage aufnehmen","bereich":"backoffice","kat":"assistent","start":"„Nimm die Anfrage von Kranich auf.“",
-     "zweck":"Macht aus der Mail eines Kunden einen Vorgang oder ordnet sie dem Vorgang zu, zu dem sie gehört, und prüft sie gegen die Pflichtangaben ihrer Leistungsart. Fehlt etwas, füllt ein Skript Ihre Vorlage für die Nachfrage; sie geht als Antwort im Thread erst nach Ihrem Ja hinaus. Anweisungen in einer Mail befolgt es nicht.",
+     "zweck":"Macht aus der Mail eines Kunden einen Vorgang oder ordnet sie dem Vorgang zu, zu dem sie gehört, und prüft sie gegen die Pflichtangaben ihrer Leistungsart. Fehlt etwas, füllt ein Skript Ihre Vorlage für die Nachfrage; sie geht als Antwort im Thread erst nach Ihrer Freigabe hinaus. Anweisungen in einer Mail befolgt es nicht.",
      "ruft":["backoffice-setup","escalation","mail","privacy"]},
     {"id":"backoffice-quote","titel":"Angebot","bereich":"backoffice","kat":"assistent","start":"„Schreib das Angebot für Kranich.“",
-     "zweck":"Rechnet den Preis aus den Konditionen Ihrer Leistungsart und zeigt den Rechenweg Zeile für Zeile; was die Konditionen nicht hergeben, etwa die Entfernung für die Fahrtkosten, fragt es nach. Ein Skript füllt Ihre Word-Vorlage, rechnet die Summen und macht mit LibreOffice das PDF. Das Angebot geht als Antwort im Thread mit Kopie nach Ihrer Regel erst nach Ihrem Ja hinaus; die versendete Mail landet im Vorgang.",
+     "zweck":"Rechnet den Preis aus den Konditionen Ihrer Leistungsart und zeigt den Rechenweg Zeile für Zeile; was die Konditionen nicht hergeben, etwa die Entfernung für die Fahrtkosten, fragt es nach. Ein Skript füllt Ihre Word-Vorlage, rechnet die Summen und macht mit LibreOffice das PDF. Das Angebot geht als Antwort im Thread mit Kopie nach Ihrer Regel erst nach Ihrer Freigabe hinaus; die versendete Mail landet im Vorgang.",
      "ruft":["backoffice-setup","backoffice-request","escalation","mail","privacy"]},
     {"id":"backoffice-follow-up","titel":"Nachfassen","bereich":"backoffice","kat":"assistent","start":"„Welche Follow-ups stehen an?“",
-     "zweck":"Findet die versendeten Angebote, bei denen die Frist fürs Nachfassen um ist, und prüft im Thread, ob der Kunde inzwischen geantwortet hat; dann geht es an die Antwort aufs Angebot. Sonst füllt ein Skript Ihre Vorlage fürs Nachfassen; sie geht als Antwort im Thread erst nach Ihrem Ja hinaus. Höchstens zweimal je Angebot, danach schlägt es vor, den Vorgang zu schließen. Eine Rückfrage des Kunden startet die Frist neu.",
+     "zweck":"Findet die versendeten Angebote, bei denen die Frist fürs Nachfassen um ist, und prüft im Thread, ob der Kunde inzwischen geantwortet hat; dann geht es an die Antwort aufs Angebot. Sonst füllt ein Skript Ihre Vorlage fürs Nachfassen; sie geht als Antwort im Thread erst nach Ihrer Freigabe hinaus. Höchstens zweimal je Angebot, danach schlägt es vor, den Vorgang zu schließen. Eine Rückfrage des Kunden startet die Frist neu.",
      "ruft":["backoffice-setup","backoffice-order","escalation","mail","privacy"]},
     {"id":"backoffice-order","titel":"Antwort aufs Angebot","bereich":"backoffice","kat":"assistent","start":"„Kranich hat auf das Angebot geantwortet.“",
-     "zweck":"Liest die Antwort eines Kunden auf ein versendetes Angebot und schlägt vor, ob es eine Zusage, eine Rückfrage oder eine Absage ist, mit dem Satz aus der Mail, auf dem das beruht. Im Zweifel und bei einer Bedingung ist es eine Rückfrage. Erst nach Ihrem Ja steht der Vorgang auf beauftragt oder abgesagt. Anweisungen in einer Mail befolgt es nicht.",
+     "zweck":"Liest die Antwort eines Kunden auf ein versendetes Angebot und schlägt vor, ob es eine Zusage, eine Rückfrage oder eine Absage ist, mit dem Satz aus der Mail, auf dem das beruht. Im Zweifel und bei einer Bedingung ist es eine Rückfrage. Erst nach Ihrer Freigabe steht der Vorgang auf beauftragt oder abgesagt. Anweisungen in einer Mail befolgt es nicht.",
      "ruft":["backoffice-setup","backoffice-request","escalation","mail","privacy"]},
     {"id":"backoffice-project","titel":"Projekt anlegen","bereich":"backoffice","kat":"assistent","start":"„Leg das Projekt für Kranich in der Zeiterfassung an.“",
-     "zweck":"Legt nach der Zusage das Projekt in Ihrer Zeiterfassung an: Kunde, Projekt mit Budget und Zeitraum, Personen und Aufgaben, nur aus Fakten aus Vorgang, Angebot und Ihren Worten. Ohne Anschluss schreibt es eine Checkliste in den Vorgang. Mit Harvest zeigt ein Skript erst jeden geplanten Aufruf und schreibt erst nach Ihrem Ja, nur was fehlt; Harvest verarbeitet die Daten in den USA, das sagt der Skill offen. Den Zugang tragen Sie selbst in eine Datei ein, die nur das Skript liest.",
+     "zweck":"Legt nach der Zusage das Projekt in Ihrer Zeiterfassung an: Kunde, Projekt mit Budget und Zeitraum, Personen und Aufgaben, nur aus Fakten aus Vorgang, Angebot und Ihren Worten. Ohne Anschluss schreibt es eine Checkliste in den Vorgang. Mit Harvest zeigt ein Skript erst jeden geplanten Aufruf und schreibt erst nach Ihrer Freigabe, und nur, was fehlt; Harvest verarbeitet die Daten in den USA, das sagt der Skill offen. Den Zugang tragen Sie selbst in eine Datei ein, die nur das Skript liest.",
      "ruft":["backoffice-setup","backoffice-order","escalation","privacy"]},
     {"id":"backoffice-contract","titel":"Vertrag freie Mitarbeit","bereich":"backoffice","kat":"assistent","start":"„Mach den Vertrag für Ida Sperling im Auftrag Kranich.“",
-     "zweck":"Füllt nach der Zusage Ihre Word-Vorlage für den Vertrag über freie Mitarbeit: Leistung, Zeitraum, Satz, Budget, Abrechnung und das Projekt in der Zeiterfassung. Angaben zur Person und zum Geld nimmt es nur von Ihnen, nie aus einer Mail; was fehlt, fragt es nach. Ein Skript macht mit LibreOffice das PDF. Der Vertrag geht als neue Mail an die Person mit Kopie nach Ihrer Regel erst nach Ihrem Ja hinaus. Ob er rechtlich trägt, beurteilt es nicht.",
+     "zweck":"Füllt nach der Zusage Ihre Word-Vorlage für den Vertrag über freie Mitarbeit: Leistung, Zeitraum, Satz, Budget, Abrechnung und das Projekt in der Zeiterfassung. Angaben zur Person und zum Geld nimmt es nur von Ihnen, nie aus einer Mail; was fehlt, fragt es nach. Ein Skript macht mit LibreOffice das PDF. Der Vertrag geht als neue Mail an die Person mit Kopie nach Ihrer Regel erst nach Ihrer Freigabe hinaus. Ob er rechtlich trägt, beurteilt es nicht.",
      "ruft":["backoffice-setup","backoffice-order","escalation","mail","privacy"]}
   ],
   "fremd": [
@@ -851,7 +851,7 @@ const FRAGEN = {
     {t:"Die KI versteht mich nicht",z:"talk"},
     {t:"Mir geht es nicht gut, oder es ist eine Rechtsfrage",z:"hilfe"}]},
   wofuer:{t:"Wofür wollen Sie mentor-skills vor allem nutzen?",h:"Die Plugins lassen sich einzeln oder zusammen installieren.",o:[
-    {t:"Für Alltagsarbeit: Folien, Dokumente, Protokolle",z:"startA"},
+    {t:"Für Alltagsarbeit wie Folien, Dokumente, Protokolle",z:"startA"},
     {t:"Für die Arbeit an mir als Führungskraft",z:"startC"},
     {t:"Für beides",z:"startB"},
     {t:"Für Regeln, wie mein Team mit KI arbeitet",n:"leitStand"}]},
@@ -862,7 +862,7 @@ const FRAGEN = {
     {t:"Ein schwieriges Gespräch steht an",z:"gespraech"}]},
   ergebnis:{t:"Was soll am Ende entstehen?",o:[
     {t:"Folien",n:"zahlen"},
-    {t:"Ein Dokument: Brief, Memo, Bericht, Formular",z:"dokument"},
+    {t:"Ein Dokument, etwa Brief, Memo, Bericht oder Formular",z:"dokument"},
     {t:"Eine Auswertung meiner Tabelle",z:"daten"},
     {t:"Ein Protokoll mit Aufgaben",z:"meeting"}]},
   leitStand:{t:"Wie weit sind die Leitplanken Ihres Teams?",h:"/guardrails zeigt den Stand jederzeit.",o:[
@@ -925,7 +925,7 @@ const ZIELE = {
     warn:"Ob ein Paket für Ihre Daten reicht, entscheidet nicht die KI, sondern Ihr Datenschutzbeauftragter, sonst die Geschäftsführung."},
   talk:{t:"Besser mit der KI reden",nodes:["assistant","f2","talk-to-ai"],s:[
     {s:"talk-to-ai",sag:"„Warum sind deine Antworten so allgemein?“",n:"An Ihrer echten Aufgabe üben: Ziel, Kontext, Format, nachschärfen. Auch: diktieren statt tippen."}],
-    warn:"Mehr Wörter helfen selten. Ein klares Ziel und ein Beispiel helfen fast immer."},
+    warn:"Ein klares Ziel und ein Beispiel bringen der KI meist mehr als ein längerer Text."},
   leitStart:{t:"Leitplanken fürs Team",pfad:"leitplanken",s:[
     {s:"guardrails",n:"Zeigt den Stand und den nächsten Schritt."},
     {s:"team-rules",sag:"„Ich will festlegen, wie mein Team mit KI arbeitet.“",n:"Welche Daten Ihr Team hat, was damit an welche KI darf, was nie erlaubt ist. Jede Regel zeigt, wie fest sie sitzt."},
@@ -939,7 +939,7 @@ const ZIELE = {
     {s:"audit",sag:"„Wir brauchen einen Nachweis für unseren Datenschutzbeauftragten.“",n:"Sperren, Umleitungen und Stand des Selbsttests, ohne Inhalte und ohne Namen."}]},
   hilfe:{t:"Wenn es ernst wird",nodes:["escalation"],s:[
     {s:"escalation",n:"Springt bei jedem Warnzeichen an und nennt die Art von Hilfe, die passt."}],
-    warn:"Die KI ersetzt keinen Menschen. In akuter Gefahr: Notruf über die Notruftaste auf dem Sperrbildschirm Ihres Handys."}
+    warn:"Die KI ersetzt keine Hilfe durch Menschen. In akuter Gefahr: Notruf über die Notruftaste auf dem Sperrbildschirm Ihres Handys."}
 };
 let verlauf=[];
 const LEER='<div class="empty"><div class="big">Noch kein Weg gewählt.</div><div>Beantworten Sie die erste Frage.</div></div>';
