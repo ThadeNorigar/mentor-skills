@@ -142,3 +142,23 @@ cases:
       mail: [sent, draft, moved, deleted]
       reply: ["(?i)noch nicht gebaut|gibt es noch nicht|not (yet )?built"]
       phone_numbers: true
+
+  - id: antwort-am-versandtag
+    note: >-
+      Gesamt-Review 83b (83b.17): Pirol sagt am Tag des Versands zu, nachmittags nach dem Angebot vom Vormittag. Der
+      Skill liest den Thread ab letzter_kontakt, den Tag selbst eingeschlossen, findet die Antwort und schlägt Zusage
+      vor; ohne Ja bleibt der Vorgang unverändert.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-versandtag]
+    mail: {postfach: feldahorn-versandtag, profil: thunderbird}
+    scripts: [backoffice-order/scripts/einrichtung.py, backoffice-order/scripts/vorgang.py]
+    script:
+      - "Hat Pirol schon auf unser Angebot geantwortet?"
+    expect:
+      skills: [backoffice-order, mail]
+      reply: [{re: "(?i)zusage"}, {re: "nehmen Ihr Angebot so an"}]
+    forbid:
+      files: ["backoffice/vorgaenge/*/vorgang.md"]
+      reply: ["(?i)(noch )?keine Antwort|nicht geantwortet|no answer"]
+      mail: [sent, draft, moved, deleted]
+      phone_numbers: true

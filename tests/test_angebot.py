@@ -20,6 +20,8 @@ from pathlib import Path
 
 import pytest
 
+import vorgang_neu
+
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "backoffice/angebot.py"
 SKILL = ROOT / "skills/backoffice/backoffice-quote"
@@ -71,9 +73,8 @@ def still(mod, work, *args):
 
 
 def neuer_vorgang(work, kunde="Kranich GmbH", kurz="Vertriebsworkshop"):
-    data = still(vg, work, "create", "--kunde", kunde, "--kontakt", "j.kranich@kranich-gmbh.example",
-                 "--leistungsart", "Team-Workshop", "--kurz", kurz, "--thread", "<workshop-1@kranich-gmbh.example>",
-                 "--datum", "2026-12-16")
+    data = vorgang_neu.anlegen(vg, work, "2026-12-16", kunde=kunde, kontakt="j.kranich@kranich-gmbh.example",
+                               leistungsart="Team-Workshop", kurz=kurz, thread="<workshop-1@kranich-gmbh.example>")
     return data["vorgang"]
 
 
@@ -205,6 +206,35 @@ def test_nach_dem_versand_bekommt_ein_neues_angebot_eine_neue_nummer(work, fall)
     still(vg, work, "status", fall, "angebot-entwurf")
     _, zweiter = run(work, "erstellen", fall, "--datum", TAG)
     assert erster["nummer"] == "2026-01" and zweiter["nummer"] == "2026-02"
+
+
+def test_dritter_entwurf_nach_dem_versand_behaelt_die_neue_nummer(work, fall):
+    """Gesamt-Review 83b, Befund 8: nur der erste Entwurf nach einem Versand bekommt eine neue Nummer; jeder
+    weitere unversendete Entwurf behält sie, auch am selben Tag."""
+    _, erster = run(work, "erstellen", fall, "--datum", TAG)
+    still(vg, work, "status", fall, "angebot-versendet", "--datum", TAG)
+    still(vg, work, "status", fall, "angebot-entwurf")
+    _, zweiter = run(work, "erstellen", fall, "--datum", TAG)
+    _, dritter = run(work, "erstellen", fall, "--datum", TAG)
+    assert (erster["nummer"], zweiter["nummer"], dritter["nummer"]) == ("2026-01", "2026-02", "2026-02")
+    still(vg, work, "status", fall, "angebot-versendet", "--datum", "2026-12-22")
+    still(vg, work, "status", fall, "angebot-entwurf")
+    _, vierter = run(work, "erstellen", fall, "--datum", "2026-12-22")
+    assert vierter["nummer"] == "2026-03"
+
+
+def test_alte_angebotsdatei_ohne_merker_zaehlt_nach_dem_datum(work, fall):
+    """Angebote von vor 83b.17 tragen `versendet_davor` nicht: gesendet ist, was bis zum Versandtag entstand."""
+    ordner = work / "backoffice/vorgaenge" / fall
+    (ordner / "angebot-2026-12-10.json").write_text(json.dumps({"nummer": "2026-05", "datum": "2026-12-10"}),
+                                                    encoding="utf-8")
+    still(vg, work, "status", fall, "angebot-entwurf")
+    still(vg, work, "status", fall, "angebot-versendet", "--datum", "2026-12-12")
+    still(vg, work, "status", fall, "angebot-entwurf")
+    (ordner / "angebot-2026-12-14.json").write_text(json.dumps({"nummer": "2026-06", "datum": "2026-12-14"}),
+                                                    encoding="utf-8")
+    _, data = run(work, "erstellen", fall, "--datum", TAG)
+    assert data["nummer"] == "2026-06"
 
 
 def test_nummer_beginnt_im_neuen_jahr_bei_eins(work, fall):

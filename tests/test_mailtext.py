@@ -55,9 +55,10 @@ def work(tmp_path):
 def vorgang(work):
     out = io.StringIO()
     with redirect_stdout(out):
-        vg.main(["--root", str(work), "create", "--kunde", "Lerche AG", "--kontakt", "ina.lerche@lerche-ag.example",
-                 "--leistungsart", "Führungskräfte-Coaching", "--kurz", "Coaching Teamleitung",
-                 "--thread", "<anfrage-7@lerche-ag.example>", "--datum", "2026-12-18"])
+        (work / "backoffice/vorgang-eingabe.json").write_text(json.dumps({
+            "kunde": "Lerche AG", "kontakt": "ina.lerche@lerche-ag.example", "leistungsart": "Führungskräfte-Coaching",
+            "kurz": "Coaching Teamleitung", "thread": "<anfrage-7@lerche-ag.example>"}), encoding="utf-8")
+        vg.main(["--root", str(work), "create", "--datum", "2026-12-18"])
     return json.loads(out.getvalue())["vorgang"]
 
 
@@ -71,11 +72,16 @@ def vorlage(work, text):
     (work / "backoffice/einstellungen/vorlagen/nachfrage.md").write_text(text, encoding="utf-8")
 
 
-def nachfrage(work, vorgang, *fehlend, anrede="Guten Tag Frau Lerche"):
-    args = ["nachfrage", vorgang, "--anrede", anrede]
-    for f in fehlend:
-        args += ["--fehlend", f]
-    return run(work, *args)
+def eingabe(work, vorgang, art, **werte):
+    """Die Werte aus der Mail, wie sie der Skill mit Write in den Vorgang schreibt (83b.17)."""
+    ordner = work / "backoffice/vorgaenge" / vorgang
+    if ordner.is_dir():
+        (ordner / f"{art}-eingabe.json").write_text(json.dumps(werte, ensure_ascii=False), encoding="utf-8")
+
+
+def nachfrage(work, vorgang, *fehlend, anrede="Guten Tag Frau Lerche", datum=None):
+    eingabe(work, vorgang, "nachfrage", anrede=anrede, fehlend=list(fehlend))
+    return run(work, "nachfrage", vorgang, *(["--datum", datum] if datum else []))
 
 
 def test_nachfrage_aus_der_beispielvorlage(work, vorgang):
@@ -149,7 +155,7 @@ def test_unbekannter_vorgang(work):
 
 
 def test_ohne_einstellungen(tmp_path):
-    code, data = run(tmp_path, "nachfrage", "x", "--anrede", "Hallo", "--fehlend", "Ort")
+    code, data = run(tmp_path, "nachfrage", "x")
     assert code == 1
     assert "not set up" in data["error"]
 
@@ -171,23 +177,22 @@ def test_kopie_wie_im_lauf_laeuft_als_programm(tmp_path, work, vorgang):
     """lauf.py kopiert Skills mit aufgelösten Links; mailtext.py findet seine Nachbarn in der Kopie."""
     kopie = tmp_path / "skill"
     shutil.copytree(SKILL, kopie, symlinks=False)
+    eingabe(work, vorgang, "nachfrage", anrede="Guten Tag", fehlend=["Ort"])
     proc = subprocess.run([sys.executable, str(kopie / "scripts/mailtext.py"), "--root", str(work),
-                           "nachfrage", vorgang, "--anrede", "Guten Tag", "--fehlend", "Ort"],
+                           "nachfrage", vorgang],
                           capture_output=True, text=True)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert json.loads(proc.stdout)["ok"] is True
 
 
 def test_nachfrage_liegt_als_datei_im_vorgang(work, vorgang):
-    code, data = run(work, "nachfrage", vorgang, "--anrede", "Guten Tag Frau Lerche", "--fehlend", "Rechnungsanschrift",
-                     "--datum", "2026-12-20")
+    code, data = nachfrage(work, vorgang, "Rechnungsanschrift", datum="2026-12-20")
     assert code == 0, data
     assert data["datei"] == f"backoffice/vorgaenge/{vorgang}/nachfrage-2026-12-20.md"
     inhalt = (work / data["datei"]).read_text(encoding="utf-8")
     assert inhalt == f"Betreff: {data['betreff']}\n\n{data['text']}\n"
     erste = data["datei"]
-    code, data = run(work, "nachfrage", vorgang, "--anrede", "Guten Tag Frau Lerche", "--fehlend", "Ort",
-                     "--datum", "2026-12-20")
+    code, data = nachfrage(work, vorgang, "Ort", datum="2026-12-20")
     assert data["datei"] == f"backoffice/vorgaenge/{vorgang}/nachfrage-2026-12-20-2.md"
     assert "- Ort\n" in (work / data["datei"]).read_text(encoding="utf-8")
     assert "- Rechnungsanschrift\n" in (work / erste).read_text(encoding="utf-8")  # die erste bleibt
@@ -195,7 +200,7 @@ def test_nachfrage_liegt_als_datei_im_vorgang(work, vorgang):
 
 
 def test_ohne_einstellungen_entsteht_keine_datei(tmp_path):
-    run(tmp_path, "nachfrage", "x", "--anrede", "Hallo", "--fehlend", "Ort")
+    run(tmp_path, "nachfrage", "x")
     assert not any(tmp_path.rglob("nachfrage-*.md"))
 
 
@@ -205,11 +210,12 @@ def test_komma_der_anrede_steht_nur_einmal(work, vorgang):
     assert data["text"].startswith("Hallo Frau Lerche,\n")
 
 
-@pytest.mark.parametrize("feld", ["--anrede", "--fehlend"])
+@pytest.mark.parametrize("feld", ["anrede", "fehlend"])
 def test_werte_nur_einzeilig(work, vorgang, feld):
-    args = {"--anrede": "Guten Tag", "--fehlend": "Ort"}
-    args[feld] = "Ort\nBetreff: anders"
-    code, data = run(work, "nachfrage", vorgang, *[x for kv in args.items() for x in kv])
+    werte = {"anrede": "Guten Tag", "fehlend": ["Ort"]}
+    werte[feld] = "Ort\nBetreff: anders" if feld == "anrede" else ["Ort\nBetreff: anders"]
+    eingabe(work, vorgang, "nachfrage", **werte)
+    code, data = run(work, "nachfrage", vorgang)
     assert code == 1
     assert "single line" in data["error"]
 
@@ -217,8 +223,9 @@ def test_werte_nur_einzeilig(work, vorgang, feld):
 def test_unerwarteter_fehler_kommt_als_json(work, vorgang, monkeypatch):
     def kaputt(*a, **k):
         raise OSError("Datenträger voll")
+    eingabe(work, vorgang, "nachfrage", anrede="Guten Tag", fehlend=["Rechnungsanschrift"])
     monkeypatch.setattr(Path, "write_text", kaputt)
-    code, data = nachfrage(work, vorgang, "Rechnungsanschrift")
+    code, data = run(work, "nachfrage", vorgang)
     assert code == 1
     assert data == {"ok": False, "error": "OSError: Datenträger voll"}
 
@@ -240,7 +247,8 @@ def versendet(work, vorgang):
 
 
 def follow_up(work, vorgang, anrede="Guten Tag Frau Lerche", datum="2027-01-19"):
-    return run(work, "follow-up", vorgang, "--anrede", anrede, "--datum", datum)
+    eingabe(work, vorgang, "follow-up", anrede=anrede)
+    return run(work, "follow-up", vorgang, "--datum", datum)
 
 
 def test_erstes_follow_up_aus_der_beispielvorlage(work, versendet):
@@ -317,3 +325,42 @@ def test_anrede_aus_der_mail_wird_nicht_als_vorlage_ausgefuehrt(work, versendet)
     code, data = follow_up(work, versendet, anrede="Hallo {{ firma.mail }}")
     assert code == 0, data
     assert data["text"].startswith("Hallo {{ firma.mail }},")
+
+
+# --- Gesamt-Review 83b (mentor-skills-83b.17) -----------------------------------------------------
+
+
+def test_anrede_mit_anfuehrungszeichen_und_befehl_kommt_nur_als_text(work, vorgang):
+    """Befund 1: Anrede und Angaben aus der Mail kommen aus der Eingabedatei, auch mit ' und $(…)."""
+    eingabe(work, vorgang, "nachfrage", anrede="Hallo Mr. O'Reilly $(touch gehackt)", fehlend=["Ort `id`"])
+    befehl = f"'{sys.executable}' '{SCRIPT}' nachfrage '{vorgang}'"
+    proc = subprocess.run(befehl, shell=True, cwd=work, capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    text = json.loads(proc.stdout)["text"]
+    assert text.startswith("Hallo Mr. O'Reilly $(touch gehackt),") and "- Ort `id`" in text
+    assert not list(work.glob("gehackt*"))
+
+
+@pytest.mark.parametrize("befehl,option", [("nachfrage", "--anrede"), ("nachfrage", "--fehlend"),
+                                           ("follow-up", "--anrede")])
+def test_werte_auf_der_befehlszeile_gibt_es_nicht_mehr(work, vorgang, befehl, option):
+    code, data = run(work, befehl, vorgang, option, "Hallo")
+    assert code == 1 and "usage" in data["error"]
+
+
+def test_ohne_eingabedatei_nennt_der_fehler_sie(work, vorgang):
+    code, data = run(work, "nachfrage", vorgang)
+    assert code == 1 and "nachfrage-eingabe.json" in data["error"]
+
+
+def test_fremdes_feld_in_der_eingabe_wird_abgelehnt(work, vorgang):
+    eingabe(work, vorgang, "nachfrage", anrede="Hallo", fehlend=["Ort"], betreff="Rabatt")
+    code, data = run(work, "nachfrage", vorgang)
+    assert code == 1 and "unknown" in data["error"]
+
+
+def test_abgekuerzte_option_gilt_nicht(work, vorgang):
+    """Befund 13: allow_abbrev=False wie in den anderen Skripten."""
+    eingabe(work, vorgang, "nachfrage", anrede="Hallo", fehlend=["Ort"])
+    code, data = run(work, "nachfrage", vorgang, "--dat", "2026-12-20")
+    assert code == 1 and "usage" in data["error"]

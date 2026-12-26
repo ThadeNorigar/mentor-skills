@@ -12,9 +12,12 @@ A case is a folder `backoffice/vorgaenge/<date>-<customer>-<short>/` with `vorga
 between `---` lines (key: value, one per line) and a free body below. Only this script writes the
 head; the model writes the body. Commands:
 
-- `create --kunde --kontakt --leistungsart --kurz [--thread] [--datum]`: new case, status `anfrage`.
+- `create [--datum]`: new case, status `anfrage`, from `backoffice/vorgang-eingabe.json` (`EINGABE`), which the
+  model writes with its Write tool: `{"kunde": …, "kontakt": …, "leistungsart": …, "kurz": …, "thread": …}`
+  (`thread` optional). Values from a mail never go on a command line, where a quote or `$(…)` in them would
+  break out (mentor-skills-83b.17). On success the file moves into the new case folder.
 - `read <case>`: head and body.
-- `list`: every case with its head.
+- `list`: every case with its head; a sent quote also with `letzter_kontakt`.
 - `status <case> <new> [--datum]`: change status; only the allowed transitions (`ERLAUBT`).
   `angebot-versendet` sets the send date and the first follow-up date.
 - `follow-up <case> [--datum]`: record a follow-up sent (at most `MAX_FOLLOW_UPS`); the next
@@ -22,7 +25,8 @@ head; the model writes the body. Commands:
 - `rueckfrage <case> [--datum]`: record the customer's question on a sent quote (the date of their
   mail); the status stays and the follow-up period starts again from that date (decision Adrian
   26.12.2026), never earlier than one period after the last follow-up. The count of follow-ups stays;
-  the head keeps the date (`rueckfrage`), so the next follow-up looks for mails only after it.
+  the head keeps the date (`rueckfrage`), so the next follow-up looks for mails only after it. A date after
+  today is refused.
 - `due [--datum]`: sent quotes whose date has come: `follow_up` (with its number) or, one period
   after the last follow-up, `schliessen` (suggest closing); each with `letzter_kontakt`. Broken cases land in `fehler`.
 - `stand [--datum]`: the overview for `/backoffice`: open cases per group (`GRUPPEN`) plus `due`'s
@@ -44,6 +48,8 @@ from pathlib import Path
 
 ORDNER = Path("backoffice/vorgaenge")
 DATEI = "vorgang.md"
+EINGABE = Path("backoffice/vorgang-eingabe.json")
+EINGABE_FELDER = ("kunde", "kontakt", "leistungsart", "kurz", "thread")
 FRIST_TAGE = 28
 EINSTELLUNGEN = Path("backoffice/einstellungen/einstellungen.md")
 MAX_FOLLOW_UPS = 2
@@ -86,9 +92,13 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
 
 
+def heute() -> dt.date:
+    return dt.date.today()
+
+
 def datum(raw: str | None, what: str = "date") -> dt.date:
     if not raw:
-        return dt.date.today()
+        return heute()
     try:
         if not ISO.fullmatch(raw):
             raise ValueError
@@ -150,8 +160,31 @@ def schreiben(path: Path, kopf: dict[str, str], body: str) -> None:
     (path / DATEI).write_text(f"---\n{head}\n---\n{body}", encoding="utf-8")
 
 
+def eingabe_lesen(root: Path) -> dict[str, str]:
+    """The head data of a new case from `EINGABE`: one JSON object of single-line texts."""
+    datei = root / EINGABE
+    if not datei.is_file():
+        raise Fail(f"{EINGABE.as_posix()} missing: write the case's details there first (Write tool)")
+    try:
+        daten = json.loads(datei.read_text(encoding="utf-8-sig"))
+    except ValueError as e:
+        raise Fail(f"{EINGABE.as_posix()}: not JSON ({e})") from None
+    if not isinstance(daten, dict):
+        raise Fail(f"{EINGABE.as_posix()}: not a JSON object")
+    fremd = sorted(set(daten) - set(EINGABE_FELDER))
+    if fremd:
+        raise Fail(f"{EINGABE.as_posix()}: unknown fields {', '.join(fremd)}")
+    werte = {}
+    for k in EINGABE_FELDER:
+        wert = daten.get(k)
+        if wert is not None and not isinstance(wert, str):
+            raise Fail(f"{EINGABE.as_posix()}: {k} must be text")
+        werte[k] = einzeilig(wert or "", k)
+    return werte
+
+
 def create(root: Path, a: argparse.Namespace) -> dict:
-    werte = {k: einzeilig(getattr(a, k) or "", k) for k in ("kunde", "kontakt", "leistungsart", "kurz", "thread")}
+    werte = eingabe_lesen(root)
     fehlt = [k for k in ("kunde", "kontakt", "leistungsart", "kurz") if not werte[k]]
     if fehlt:
         raise Fail(f"head data missing: {', '.join(fehlt)}")
@@ -168,13 +201,14 @@ def create(root: Path, a: argparse.Namespace) -> dict:
     kopf.update(status="anfrage", kunde=werte["kunde"], kontakt=werte["kontakt"],
                 leistungsart=werte["leistungsart"], thread=werte["thread"], angelegt=tag.isoformat())
     schreiben(path, kopf, "")
+    (root / EINGABE).replace(path / EINGABE.name)
     return {"vorgang": name, "pfad": str(path), "kopfdaten": kopf}
 
 
 def read(root: Path, a: argparse.Namespace) -> dict:
     path = ordner(root, a.vorgang)
     kopf, body = lesen(path)
-    return {"vorgang": path.name, "pfad": str(path), "kopfdaten": kopf, "text": body}
+    return {"vorgang": path.name, "pfad": str(path), "kopfdaten": kopf, **kontakt_feld(kopf), "text": body}
 
 
 def faellig_ab(start: dt.date, frist: int) -> str:
@@ -214,8 +248,35 @@ def follow_ups(kopf: dict[str, str]) -> list[str]:
 
 
 def letzter_kontakt(kopf: dict[str, str]) -> str:
-    """The newest of sending, follow-ups and the customer's question: mails after it are news."""
-    return max(d for d in (kopf["versendet"], *follow_ups(kopf), kopf["rueckfrage"]) if d)
+    """The newest of sending, follow-ups and the customer's question: the thread is read from this day on.
+    Empty when nothing was sent; a sent quote without `versendet` is broken (`kaputt`)."""
+    return max((d for d in (kopf["versendet"], *follow_ups(kopf), kopf["rueckfrage"]) if d), default="")
+
+
+def kaputt(kopf: dict[str, str]) -> str:
+    """Why a sent quote's head cannot be worked with, or empty."""
+    if kopf["status"] != "angebot-versendet":
+        return ""
+    if not kopf["versendet"]:
+        return "angebot-versendet without versendet"
+    if not kopf["follow_up_faellig"]:
+        return "angebot-versendet without follow_up_faellig"
+    return ""
+
+
+def kontakt_feld(kopf: dict[str, str]) -> dict:
+    """`letzter_kontakt` for a sent quote, so the skills read the thread from the same day as `due`."""
+    if kopf["status"] != "angebot-versendet" or kaputt(kopf):
+        return {}
+    return {"letzter_kontakt": letzter_kontakt(kopf)}
+
+
+def gesendet_pruefen(path: Path, kopf: dict[str, str]) -> None:
+    if kopf["status"] != "angebot-versendet":
+        return
+    grund = kaputt(kopf)
+    if grund:
+        raise Fail(f"{path.name}/{DATEI}: {grund}")
 
 
 def status(root: Path, a: argparse.Namespace) -> dict:
@@ -243,6 +304,7 @@ def follow_up(root: Path, a: argparse.Namespace) -> dict:
     kopf, body = lesen(path)
     if kopf["status"] != "angebot-versendet":
         raise Fail(f"follow-up only for status angebot-versendet, case is {kopf['status']}")
+    gesendet_pruefen(path, kopf)
     bisher = follow_ups(kopf)
     if len(bisher) >= MAX_FOLLOW_UPS:
         raise Fail(f"already {MAX_FOLLOW_UPS} follow-ups; suggest closing the case instead")
@@ -261,7 +323,10 @@ def rueckfrage(root: Path, a: argparse.Namespace) -> dict:
     kopf, body = lesen(path)
     if kopf["status"] != "angebot-versendet":
         raise Fail(f"a question on the quote only for status angebot-versendet, case is {kopf['status']}")
+    gesendet_pruefen(path, kopf)
     tag = datum(a.datum)
+    if tag > heute():
+        raise Fail(f"date of the question {tag.isoformat()} lies in the future; take the date of the customer's mail")
     if tag.isoformat() < kopf["versendet"]:
         raise Fail(f"date of the question {tag.isoformat()} is before the quote was sent {kopf['versendet']}")
     kopf["rueckfrage"] = max(tag.isoformat(), kopf["rueckfrage"])
@@ -280,7 +345,7 @@ def alle(root: Path) -> tuple[list[dict], list[dict]]:
         except (Fail, OSError, UnicodeDecodeError) as e:
             fehler.append({"vorgang": path.name, "error": str(e)})
             continue
-        gut.append({"vorgang": path.name, "kopfdaten": kopf})
+        gut.append({"vorgang": path.name, "kopfdaten": kopf, **kontakt_feld(kopf)})
     return gut, fehler
 
 
@@ -303,8 +368,8 @@ def faellige(gut: list[dict], fehler: list[dict], heute: str) -> dict:
         seit = kopf["follow_up_faellig"]
         if kopf["status"] != "angebot-versendet":
             continue
-        if not seit:
-            fehler.append({"vorgang": v["vorgang"], "error": "angebot-versendet without follow_up_faellig"})
+        if kaputt(kopf):
+            fehler.append({"vorgang": v["vorgang"], "error": kaputt(kopf)})
             continue
         if seit > heute:
             continue
@@ -354,8 +419,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", default=".", help="working folder (default: current folder)")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("create")
-    for k in ("kunde", "kontakt", "leistungsart", "kurz", "thread", "datum"):
-        p.add_argument(f"--{k}")
+    p.add_argument("--datum")
     p = sub.add_parser("read")
     p.add_argument("vorgang")
     p = sub.add_parser("status")

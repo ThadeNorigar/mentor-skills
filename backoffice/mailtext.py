@@ -12,15 +12,18 @@ folder and goes from there to the skill `mail`, which shows it and sends it only
 A mail template (`backoffice/einstellungen/vorlagen/<name>.md`) starts with a subject line,
 `Betreff: …` or `Subject: …`, then an empty line and the text. Placeholders are Jinja as in the Word
 templates; einrichtung.py checks them. Values from a mail (salutation, details) are data and are
-never read as a template. Commands:
+never read as a template. They come from an input file in the case folder that the model writes with its Write
+tool, never from the command line, where a quote or `$(…)` in them would break out (mentor-skills-83b.17):
+`nachfrage-eingabe.json` `{"anrede": "<salutation>", "fehlend": ["<detail>", …]}` and `follow-up-eingabe.json`
+`{"anrede": "<salutation>"}`. Commands:
 
-- `nachfrage <case> --anrede <salutation> --fehlend <detail> [--fehlend …]`: the request for missing
+- `nachfrage <case>`: the request for missing
   details (`vorlagen/nachfrage.md`) for a case in status `anfrage` or `klaerung`. Placeholders:
   `anrede`, `fehlend` (list), `leistungsart`, `kunde.name`, `kunde.kontakt`, `firma.*`.
   Writes `nachfrage-<date>.md` into the case folder (subject line, empty line, text; a second one
   the same day becomes `nachfrage-<date>-2.md`, an earlier one stays) and prints `datei`, `an` (the case's contact), `cc` (rule `cc_nachfrage`), `betreff`,
   `text`, `thread`. `--datum` sets the date (ISO), default today.
-- `follow-up <case> --anrede <salutation>`: the follow-up on a sent quote (`vorlagen/follow-up.md`) for a
+- `follow-up <case>`: the follow-up on a sent quote (`vorlagen/follow-up.md`) for a
   case in status `angebot-versendet` with fewer than two follow-ups. Placeholders: `anrede`,
   `follow_up_nr` (1 or 2), `angebot.nummer`, `angebot.datum` (DD.MM.YYYY, the quote that was sent: the
   newest `angebot-<date>.json` of the case not after `versendet`), `leistungsart`, `kunde.*`, `firma.*`.
@@ -43,6 +46,8 @@ HIER = Path(__file__).resolve().parent
 BETREFF = re.compile(r"(Betreff|Subject):[ \t]*(.*)")
 NACHFRAGE_STATUS = ("anfrage", "klaerung")
 ANGEBOT = re.compile(r"angebot-(\d{4}-\d{2}-\d{2})(?:-(\d+))?\.json")
+EINGABE = {"nachfrage": "nachfrage-eingabe.json", "follow-up": "follow-up-eingabe.json"}
+FELDER = {"nachfrage": ("anrede", "fehlend"), "follow-up": ("anrede",)}
 
 
 def _modul(name: str):
@@ -101,11 +106,34 @@ def neue_datei(path: Path, stamm: str) -> Path:
     return datei
 
 
-def anrede_lesen(a: argparse.Namespace) -> str:
-    anrede = vorgang.einzeilig(a.anrede or "", "--anrede").rstrip(",").rstrip()  # the template adds the comma
+def eingabe_lesen(path: Path, art: str) -> dict:
+    """The values of the mail from the case's input file: salutation and, for `nachfrage`, the missing details."""
+    name = EINGABE[art]
+    datei = path / name
+    if not datei.is_file():
+        raise Fail(f"{path.name}/{name} missing: write the salutation there first (Write tool)")
+    try:
+        daten = json.loads(datei.read_text(encoding="utf-8-sig"))
+    except ValueError as e:
+        raise Fail(f"{name}: not JSON ({e})") from None
+    if not isinstance(daten, dict):
+        raise Fail(f"{name}: not a JSON object")
+    fremd = sorted(set(daten) - set(FELDER[art]))
+    if fremd:
+        raise Fail(f"{name}: unknown fields {', '.join(fremd)}")
+    anrede = daten.get("anrede")
+    if anrede is not None and not isinstance(anrede, str):
+        raise Fail(f"{name}: anrede must be text")
+    anrede = vorgang.einzeilig(anrede or "", f"{name}: anrede").rstrip(",").rstrip()  # the template adds the comma
     if not anrede:
-        raise Fail("salutation missing (--anrede)")
-    return anrede
+        raise Fail(f"{name}: salutation missing (anrede)")
+    out = {"anrede": anrede}
+    if art == "nachfrage":
+        roh = daten.get("fehlend") or []
+        if not isinstance(roh, list) or not all(isinstance(f, str) for f in roh):
+            raise Fail(f"{name}: fehlend must be a list of texts")
+        out["fehlend"] = [d for d in (vorgang.einzeilig(f, f"{name}: fehlend") for f in roh) if d]
+    return out
 
 
 def ablegen(path: Path, stamm: str, wort: str, betreff: str, text: str) -> Path:
@@ -116,12 +144,12 @@ def ablegen(path: Path, stamm: str, wort: str, betreff: str, text: str) -> Path:
 
 
 def nachfrage(root: Path, a: argparse.Namespace) -> dict:
-    fehlend = [d for d in (vorgang.einzeilig(f, "--fehlend") for f in a.fehlend or []) if d]
-    if not fehlend:
-        raise Fail("no missing detail given (--fehlend): a complete request needs no follow-up request")
-    anrede = anrede_lesen(a)
     werte = einstellungen(root)
     path = vorgang.ordner(root, a.vorgang)
+    ein = eingabe_lesen(path, "nachfrage")
+    anrede, fehlend = ein["anrede"], ein["fehlend"]
+    if not fehlend:
+        raise Fail("no missing detail given (fehlend): a complete request needs no follow-up request")
     kopf, _ = vorgang.lesen(path)
     if kopf["status"] not in NACHFRAGE_STATUS:
         raise Fail(f"case '{path.name}' is in status '{kopf['status']}'; a follow-up request only in "
@@ -155,9 +183,9 @@ def versendetes_angebot(path: Path, versendet: str) -> dict:
 
 
 def follow_up(root: Path, a: argparse.Namespace) -> dict:
-    anrede = anrede_lesen(a)
     werte = einstellungen(root)
     path = vorgang.ordner(root, a.vorgang)
+    anrede = eingabe_lesen(path, "follow-up")["anrede"]
     kopf, _ = vorgang.lesen(path)
     if kopf["status"] != "angebot-versendet":
         raise Fail(f"case '{path.name}' is in status '{kopf['status']}'; a follow-up only in angebot-versendet")
@@ -176,6 +204,12 @@ def follow_up(root: Path, a: argparse.Namespace) -> dict:
 
 
 class Parser(argparse.ArgumentParser):
+    """Usage errors as JSON; options only spelled out (`--dat` is no `--datum`)."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(*args, **kwargs)
+
     def error(self, message):
         raise Fail(f"usage: {message}")
 
@@ -184,15 +218,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = Parser(prog="mailtext.py")
     parser.add_argument("--root", default=".", help="working folder (default: current folder)")
     sub = parser.add_subparsers(dest="cmd", required=True, parser_class=Parser)
-    p = sub.add_parser("nachfrage")
-    p.add_argument("vorgang")
-    p.add_argument("--anrede")
-    p.add_argument("--fehlend", action="append")
-    p.add_argument("--datum")
-    p = sub.add_parser("follow-up")
-    p.add_argument("vorgang")
-    p.add_argument("--anrede")
-    p.add_argument("--datum")
+    for name in ("nachfrage", "follow-up"):
+        p = sub.add_parser(name)
+        p.add_argument("vorgang")
+        p.add_argument("--datum")
     try:
         a = parser.parse_args(argv)
         out = {"ok": True, **{"nachfrage": nachfrage, "follow-up": follow_up}[a.cmd](Path(a.root), a)}

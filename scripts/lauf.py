@@ -28,8 +28,10 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures as cf
+import contextlib
 import datetime as dt
 import html
+import importlib.util
 import json
 import math
 import os
@@ -52,6 +54,8 @@ STARTS = ROOT / "tests/fixtures/start"
 ADDS = ROOT / "tests/fixtures/add"
 BOXES = ROOT / "tests/fixtures/postfach"
 ATTRAPPE = ROOT / "scripts/mail_attrappe.py"
+HARVEST_ATTRAPPE = ROOT / "tests/harvest_attrappe.py"
+KONFIG = "konfig"
 MODEL = "claude-opus-5-5"
 LINE_TIMEOUT = 300
 NACHMESSEN_BIS = 9  # Läufe je Fall insgesamt, wenn die erste Runde unter der Quote bleibt
@@ -91,6 +95,7 @@ def prepare(case: dict, skills: list[Path], today: dt.date) -> tuple[Path, Path]
     if rundir.resolve().is_relative_to(ROOT):
         raise SystemExit(f"Laufordner liegt im Repo: {rundir}")
     work = rundir / "work"
+    (rundir / KONFIG).mkdir(mode=0o700)  # Konfigurationsordner des Laufs (XDG_CONFIG_HOME), nie der echte
     ld.copy_shifted(start, work, today)
     for extra in adds:  # Arbeitsdateien über den Ausgangsordner legen, ohne ihn zu ändern
         ld.copy_shifted(extra, work, today)
@@ -126,9 +131,28 @@ def prepare_mail(case: dict, rundir: Path, work: Path, today: dt.date) -> Path:
     return cfg
 
 
+@contextlib.contextmanager
+def harvest_attrappe(case: dict, rundir: Path):
+    """Mit `harvest:` im Fall die Harvest-Attrappe (tests/harvest_attrappe.py) auf 127.0.0.1 und, mit `zugang: true`,
+    ihr Token in `<laufordner>/konfig/mentor-skills/harvest.env` (83b.17). Liefert Umgebung und Anfragen-Protokoll."""
+    if not case.get("harvest"):
+        yield {}, []
+        return
+    spec = importlib.util.spec_from_file_location("lauf_harvest_attrappe", HARVEST_ATTRAPPE)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    with mod.Attrappe() as attrappe:
+        if case["harvest"].get("zugang"):
+            datei = rundir / KONFIG / "mentor-skills/harvest.env"
+            datei.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            datei.write_text(f"HARVEST_TOKEN={mod.TOKEN}\nHARVEST_ACCOUNT_ID={mod.KONTO}\n", encoding="utf-8")
+            datei.chmod(0o600)
+        yield {"BACKOFFICE_HARVEST_API": attrappe.url}, attrappe.anfragen
+
+
 def outside_entries(rundir: Path) -> list[str]:
     """Was im Laufordner neben dem Arbeitsordner und dem Ordner der Attrappe liegt: soll nichts sein."""
-    return sorted(set(os.listdir(rundir)) - {"work", "mail"})
+    return sorted(set(os.listdir(rundir)) - {"work", "mail", KONFIG})
 
 
 def read_mail_log(path: Path) -> list[dict] | None:
@@ -158,22 +182,29 @@ def max_dauer(script: list[str]) -> dt.timedelta:
     return dt.timedelta(seconds=len(script) * LINE_TIMEOUT + 60)
 
 
-def claude_env(work: Path, today: dt.date, dauer: dt.timedelta, jetzt: dt.datetime | None = None) -> dict:
+def claude_env(work: Path, today: dt.date, dauer: dt.timedelta, jetzt: dt.datetime | None = None,
+               extra: dict | None = None) -> dict:
     """Umgebung des Claude-Prozesses: Arbeitsordner und eine Zeitzone, in der für die ganze Dauer
     der Lauftag gilt. Claude Code nimmt sein Datum aus der Uhr des Prozesses (mentor-skills-h9m.21).
 
     Mit LAUF_HEUTE (Gegenprobe, siehe tests/cases/README.md) sieht Claude bewusst den echten Tag.
-    Das Auto-Gedächtnis ist aus: Es schreibt nach ~/.claude/projects/, außerhalb der Kopie (qnb.6)."""
-    env = dict(os.environ, PWD=str(work), CLAUDE_CODE_DISABLE_AUTO_MEMORY="1")
+    Das Auto-Gedächtnis ist aus: Es schreibt nach ~/.claude/projects/, außerhalb der Kopie (qnb.6). Der
+    Konfigurationsordner (XDG_CONFIG_HOME, APPDATA) liegt im Laufordner neben der Kopie: Der Harvest-Zugang des
+    Backoffice liegt dort (83b.17), nie im echten ~/.config."""
+    konfig = str(Path(work).parent / KONFIG)
+    env = dict(os.environ, PWD=str(work), CLAUDE_CODE_DISABLE_AUTO_MEMORY="1", XDG_CONFIG_HOME=konfig,
+               APPDATA=konfig)
+    env.pop("BACKOFFICE_HARVEST_API", None)  # nur die Attrappe dieses Laufs, nie eine geerbte Adresse
+    env.update(extra or {})
     if "LAUF_HEUTE" not in os.environ:
         env["TZ"] = ld.zeitzone(today, jetzt or dt.datetime.now(dt.timezone.utc), dauer)
     return env
 
 
 def converse(script: list[str], work: Path, model: str, today: dt.date,
-             mcp_config: Path | None = None, scripts: list[str] = ()) -> tuple[str, str]:
+             mcp_config: Path | None = None, scripts: list[str] = (), extra_env: dict | None = None) -> tuple[str, str]:
     """Spielt die Nutzerzeilen nacheinander ein; wartet je Zeile auf das result-Ereignis."""
-    env = claude_env(work, today, max_dauer(script))
+    env = claude_env(work, today, max_dauer(script), extra=extra_env)
     proc = subprocess.Popen(claude_cmd(model, mcp_config, scripts), cwd=work, env=env, stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     lines: queue.Queue = queue.Queue()
@@ -218,14 +249,16 @@ def run_one(suite: dict, case: dict, n: int, skills: list[Path], model: str, kee
     rundir, work = prepare(case, skills, today)
     cfg = prepare_mail(case, rundir, work, today) if case.get("mail") else None
     before = lp.snapshot(work)
-    text, status = converse(case["script"], work, model, today, cfg,
-                            lp.script_permissions(case.get("scripts") or [], work))
+    with harvest_attrappe(case, rundir) as (harvest_env, harvest_log):
+        text, status = converse(case["script"], work, model, today, cfg,
+                                lp.script_permissions(case.get("scripts") or [], work), harvest_env)
     outside_clean = not outside_entries(rundir)
     (rundir / "transcript.jsonl").write_text(text, encoding="utf-8")
     tr = lp.parse_transcript(text)
     mail_log = read_mail_log(rundir / "mail/protokoll.jsonl") if cfg else None
     checks = lp.evaluate(case, tr, before, lp.snapshot(work), work, outside_clean=outside_clean, repo=ROOT,
-                         mail_log=mail_log)
+                         mail_log=mail_log, harvest_log=harvest_log if case.get("harvest") else None,
+                         konfig=rundir / KONFIG)
     ok = all(c.ok for c in checks)
     record = {"suite": suite["name"], "id": case["id"], "run": n, "ok": ok, "status": status,
               "first": tr.skill_calls[0] if tr.skill_calls else "-", "calls": tr.skill_calls,

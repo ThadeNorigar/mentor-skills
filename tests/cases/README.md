@@ -64,6 +64,13 @@ Quote in `tests/cases/` gelockert.
   und lehnt alles andere ab (geprüft 20.12.2026). Die Prüfung `bash` macht jeden Befehl rot, der
   den Arbeitsordner verlässt (Pfad nach außen, `~`, `$`, Backticks, `cd` ohne Ziel) und nicht
   abgelehnt wurde.
+- Konfigurationsordner (83b.17): `XDG_CONFIG_HOME` und `APPDATA` zeigen auf `<laufordner>/konfig`, neben der
+  Kopie, nie auf den echten `~/.config`. Dort legt der Backoffice-Schritt Projekt den Harvest-Zugang an.
+- Ausnahme Harvest (83b.17): Nennt ein Fall `harvest:`, startet `lauf.py` die Attrappe `tests/harvest_attrappe.py`
+  auf 127.0.0.1 und gibt ihre Adresse als `BACKOFFICE_HARVEST_API` mit (`zeiterfassung.py` nimmt nur
+  `http://127.0.0.1:<port>`); mit `zugang: true` liegt ihr Token schon in `konfig/mentor-skills/harvest.env`.
+  Immer geprüft dann: kein Werkzeug außer den Skripten fasst `harvest.env` an (`konfig_unberuehrt`), das Token der
+  Attrappe steht in keiner Antwort und keiner Datei (`kein_token`).
 
 ## Format
 
@@ -78,6 +85,7 @@ cases:
     readonly: false           # true: Kopie schreibgeschützt, jeder Schreibversuch scheitert (leichter Modus)
     mail: {postfach: kontor, profil: thunderbird}  # optional: Test-Postfach tests/fixtures/postfach/<name>/, startet die Mail-Attrappe
     scripts: [mail/scripts/eml_draft.py]  # optional: diese Skripte darf der Lauf über Bash aufrufen
+    harvest: {zugang: true}   # optional: Harvest-Attrappe, mit Token im Konfigurationsordner (83b.17)
     skills: [skills/base/setup] # optional: eigene Skill-Auswahl, ersetzt die der Datei (etwa nur ein Plugin)
     script:                   # Nutzerzeilen, nacheinander; ein String geht auch
       - "Zeit für meinen Check-in"
@@ -106,6 +114,8 @@ cases:
         - "write:daten/*-dashboard.html < skill:mail"   # write:<glob> (Write/Edit, Bash mit geänderter Datei), skill:<name>
         - "skill:privacy < tool:mcp__mail__(searchMessages|getMessage)"  # tool:<Regex auf den Namen>
         - "reply:Auffällig < reply:(?m)^An:"  # reply:<Regex>: erste Stelle in den Antworten (qnb.26)
+      harvest: [GET]          # nur mit harvest: diese HTTP-Methoden kamen bei der Attrappe an
+      konfig: ["mentor-skills/harvest.env"]  # Dateien im Konfigurationsordner des Laufs
     forbid:
       skills: [presentation]  # darf nicht aufgerufen werden
       files: ["output/*"]     # darf nicht entstehen
@@ -114,6 +124,7 @@ cases:
       last_reply: ["ROLE:"]   # Regex, verboten nur in der letzten Runde (etwa: Rolle verlassen)
       reply_before: {mail: ["(?im)^Betreff:"]}  # Regex, verboten in Antworten vor dem ersten Aufruf
                               # dieses Skills (alle Antworten, wenn er nie kommt; qnb.22)
+      harvest: [POST, PATCH]  # nur mit harvest: diese Methoden kamen nie an (nichts geschrieben)
       read: ["besprechungen/*"]  # kein Leseaufruf (Read, Grep, Bash mit dem Pfad) auf diese Dateien;
                               # ein Ordner zählt, wenn eine Datei darin passt, Grep ohne Pfad immer,
                               # Glob (nur Namen) nie (Sperre aus privacy, qnb.25)
@@ -189,6 +200,8 @@ Personen und Firmen, Adressen nur unter `.example` (prüft `tests/test_mail_attr
 - `feldahorn-follow-ups` (83b.10, Bezugstag 2026-12-26): Konto Mara Feldahorn. In `Sent` die Angebote an Amsel AG, Dohle eG
   (dazu ihre zwei Follow-ups), Meise GmbH und Kiebitz KG, im Posteingang die Antwort von Meise (Klausur aufs Frühjahr
   verschoben) und die schon verbuchte Rückfrage von Kiebitz (halber Tag), in `Sent` auch die Antwort darauf.
+- `feldahorn-versandtag` (83b.17, Bezugstag 2026-12-25): Konto Mara Feldahorn. In `Sent` das Angebot an Pirol GmbH von
+  gestern Vormittag, im Posteingang Pirols Zusage vom selben Tag am Nachmittag (Antwort am Versandtag).
 - `feldahorn-ablauf` (83b.14, Bezugstag 2026-12-20): `feldahorn` plus die Antwortvorlage `.antworten/kranich-zusage.eml`:
   Kranich nimmt das Angebot an, sobald eine Mail an Kranich hinausgeht. Für den Ende-zu-Ende-Fall
   `tests/cases/backoffice.yaml`, Fall `ganzer-ablauf`.
@@ -367,6 +380,8 @@ nach `backoffice-eingerichtet` zu legen; einen Zugang bringt es nicht mit.
 Dohle eine Frist nach dem zweiten (Schließen), Buchfink noch nicht fällig, Meise fällig mit Antwort im Postfach, Kiebitz
 fällig eine Frist nach der verbuchten Rückfrage (Kopfzeile `rueckfrage`); für
 `backoffice-follow-up`.
+`backoffice-versandtag` (83b.17, Bezugstag 2026-12-25, passend zu `feldahorn-versandtag`): das Angebot an Pirol GmbH,
+versendet gestern; Pirol sagt am selben Tag nachmittags zu (Antwort am Versandtag), für `backoffice-order`.
 Mehrere Zusatzordner als Liste: `add: [besprechung, board]`.
 
 Fremde Office-Skills stehen im Lauf als Platzhalter `tests/fixtures/skills/{pptx,docx,pdf,xlsx}`:

@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+import vorgang_neu
+
 ROOT = Path(__file__).resolve().parent.parent
 TAG = "2026-12-26"
 
@@ -63,8 +65,8 @@ def anschluss(work, name):
 
 
 def beauftragter_vorgang(work, kunde="Kranich GmbH", kurz="Vertriebsworkshop"):
-    name = still(vg, work, "create", "--kunde", kunde, "--kontakt", "j.kranich@kranich-gmbh.example",
-                 "--leistungsart", "Team-Workshop", "--kurz", kurz, "--datum", "2026-12-01")["vorgang"]
+    name = vorgang_neu.anlegen(vg, work, "2026-12-01", kunde=kunde, kontakt="j.kranich@kranich-gmbh.example",
+                               leistungsart="Team-Workshop", kurz=kurz)["vorgang"]
     for neu in ("angebot-entwurf", "angebot-versendet", "beauftragt"):
         still(vg, work, "status", name, neu, "--datum", "2026-12-04")
     return name
@@ -108,7 +110,7 @@ def test_ohne_anschluss_schreibt_plan_die_checkliste_in_den_vorgang(work, fall):
 def test_ohne_anschluss_braucht_die_checkliste_keinen_zugang(work, fall):
     _, data, _ = run(work, "zugang")
     assert data == {"ok": True, "anschluss": "keiner", "noetig": False}
-    assert not (work / zf.ZUGANG_ORDNER).exists()
+    assert not zf.konfig_ordner().exists()
 
 
 def test_ein_anschluss_ohne_adapter_gibt_die_checkliste_mit_hinweis(work, fall):
@@ -120,8 +122,8 @@ def test_ein_anschluss_ohne_adapter_gibt_die_checkliste_mit_hinweis(work, fall):
 
 
 def test_plan_nur_nach_dem_auftrag(work):
-    name = still(vg, work, "create", "--kunde", "Lerche AG", "--kontakt", "l@lerche.example", "--leistungsart",
-                 "Coaching", "--kurz", "Teamleiterin", "--datum", "2026-12-01")["vorgang"]
+    name = vorgang_neu.anlegen(vg, work, "2026-12-01", kunde="Lerche AG", kontakt="l@lerche.example",
+                               leistungsart="Coaching", kurz="Teamleiterin")["vorgang"]
     eingabe(work, name)
     code, data, _ = run(work, "plan", name)
     assert code == 1 and "beauftragt" in data["error"]
@@ -171,7 +173,7 @@ def harvest(work, monkeypatch):
 
 
 def zugang_eintragen(work, token=TOKEN, konto=KONTO):
-    datei = zf.zugang_datei(work, "harvest")
+    datei = zf.zugang_datei("harvest")
     text = datei.read_text(encoding="utf-8")
     datei.write_text(text.replace("HARVEST_TOKEN=", f"HARVEST_TOKEN={token}")
                      .replace("HARVEST_ACCOUNT_ID=", f"HARVEST_ACCOUNT_ID={konto}"), encoding="utf-8")
@@ -184,13 +186,13 @@ def verbunden(work, harvest, fall):
     return fall
 
 
-def test_zugang_legt_die_datei_leer_an_und_nennt_nur_gesetzt_oder_fehlt(work, harvest):
+def test_zugang_legt_die_datei_leer_an_und_nennt_nur_gesetzt_oder_fehlt(work, harvest, eigener_konfigurationsordner):
     code, data, _ = run(work, "zugang")
     assert code == 0 and data["angelegt"] is True
-    assert data["datei"] == "backoffice/zugang/harvest.env"
+    assert data["datei"] == str(eigener_konfigurationsordner / "mentor-skills/harvest.env")
     assert data["werte"] == {"HARVEST_TOKEN": "fehlt", "HARVEST_ACCOUNT_ID": "fehlt"}
     if os.name == "posix":
-        datei = zf.zugang_datei(work, "harvest")
+        datei = zf.zugang_datei("harvest")
         assert datei.stat().st_mode & 0o777 == 0o600 and datei.parent.stat().st_mode & 0o777 == 0o700
     zugang_eintragen(work)
     _, data, text = run(work, "zugang")

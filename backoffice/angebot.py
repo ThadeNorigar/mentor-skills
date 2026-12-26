@@ -48,7 +48,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
@@ -57,7 +57,6 @@ STATUS = ("anfrage", "klaerung", "angebot-entwurf")
 KUNDE_FELDER = ("kontakt", "strasse", "plz_ort")
 UMGEBUNG = "BACKOFFICE_LIBREOFFICE"
 ZEIT = 180  # seconds for one conversion; the first start with a new profile took one second
-CENT = Decimal("0.01")
 # Office fonts and their metric twins, which LibreOffice brings along: no shifted line breaks.
 ZWILLINGE = {"calibri": "carlito", "cambria": "caladea", "arial": "liberationsans", "helvetica": "liberationsans",
              "timesnewroman": "liberationserif", "couriernew": "liberationmono"}
@@ -72,6 +71,7 @@ def _modul(name: str):
 
 vorgang = _modul("vorgang")
 einrichtung = _modul("einrichtung")
+geld = _modul("geld")
 
 
 class Fail(Exception):
@@ -81,36 +81,14 @@ class Fail(Exception):
 # --- numbers ---------------------------------------------------------------------------------------------
 
 def zahl(wert, was: str) -> Decimal:
-    """A number from the input: JSON number, or text like `1320`, `1.320,00` or `0,40`."""
-    if isinstance(wert, bool) or wert is None:
-        raise Fail(f"{was}: a number is missing")
-    if isinstance(wert, (int, float)):
-        d = Decimal(str(wert))
-    elif isinstance(wert, str):
-        t = wert.strip().replace("€", "").replace(" ", "")
-        if "," in t and "." in t:  # the later sign separates the cents: 1.320,00 or 1,320.00
-            t = t.replace(".", "").replace(",", ".") if t.rfind(",") > t.rfind(".") else t.replace(",", "")
-        elif "," in t:
-            t = t.replace(",", ".")
-        elif re.fullmatch(r"\d{1,3}(\.\d{3})+", t):  # 1.650 is thousands, not 1,65
-            t = t.replace(".", "")
-        try:
-            d = Decimal(t)
-        except InvalidOperation:
-            raise Fail(f"{was}: '{wert}' is not a number") from None
-    else:
-        raise Fail(f"{was}: '{wert}' is not a number")
-    if not d.is_finite():
-        raise Fail(f"{was}: '{wert}' is not a number")
-    return d
+    """A number from the input: JSON number, or text like `1320`, `1.320,00` or `0,40` (geld.py)."""
+    try:
+        return geld.zahl(wert, was)
+    except geld.Fail as e:
+        raise Fail(str(e)) from None
 
 
-def euro(betrag: Decimal) -> str:
-    """German money format: 1.650,00 €."""
-    q = betrag.quantize(CENT, rounding=ROUND_HALF_UP)
-    ganz, _, cent = f"{abs(q):.2f}".partition(".")
-    ganz = f"{int(ganz):,}".replace(",", ".")
-    return f"{'-' if q < 0 else ''}{ganz},{cent} €"
+euro = geld.euro
 
 
 def menge_text(menge: Decimal) -> str:
@@ -141,7 +119,7 @@ class Posten:
 
     @property
     def betrag(self) -> Decimal:
-        return (self.menge * self.preis).quantize(CENT, rounding=ROUND_HALF_UP)
+        return geld.runden(self.menge * self.preis)
 
 
 def eingabe_lesen(path: Path) -> dict:
@@ -190,25 +168,40 @@ def stamm_waehlen(path: Path, tag: dt.date) -> str:
     return stamm
 
 
+FASSUNG = re.compile(r"angebot-(\d{4}-\d{2}-\d{2})(?:-(\d+))?\.json")
+
+
 def fruehere_angebote(path: Path) -> list[dict]:
+    """The quotes of a case in the order they were made: by date, then `-2`, `-3` (a name sort puts `-2` first)."""
     out = []
-    for datei in sorted(path.glob("angebot-*.json")):
-        if datei.name == EINGABE:
+    for datei in path.glob("angebot-*.json"):
+        m = FASSUNG.fullmatch(datei.name)
+        if not m:
             continue
         try:
             daten = json.loads(datei.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
         if isinstance(daten, dict) and isinstance(daten.get("nummer"), str):
-            out.append(daten)
-    return out
+            out.append(((m.group(1), int(m.group(2) or 1)), daten))
+    return [d for _, d in sorted(out, key=lambda f: f[0])]
 
 
-def nummer(root: Path, path: Path, tag: dt.date, versendet: bool) -> str:
-    """The earlier number of an unsent draft, else `<year>-<NN>`: one more than the highest of that year in any
-    case. After a sent quote a new one gets a new number, so two different quotes never share one."""
+def unversendet(daten: dict, versendet: str) -> bool:
+    """Whether a quote of the case has not gone out yet. Each quote keeps the head's `versendet` from the moment it
+    was made (`versendet_davor`): unchanged since, nothing was sent after it. Older files without it: sent when
+    made on or before `versendet`."""
+    if "versendet_davor" in daten:
+        return daten["versendet_davor"] == versendet
+    return not versendet or str(daten.get("datum", "")) > versendet
+
+
+def nummer(root: Path, path: Path, tag: dt.date, versendet: str) -> str:
+    """The number of the case's newest quote while it is an unsent draft, also the third or fourth draft after a
+    sent quote; else `<year>-<NN>`: one more than the highest of that year in any case. So two different quotes
+    that went out never share a number (mentor-skills-83b.17)."""
     eigene = fruehere_angebote(path)
-    if eigene and not versendet:
+    if eigene and unversendet(eigene[-1], versendet):
         return eigene[-1]["nummer"]
     hoechste = 0
     for anderer in sorted((root / vorgang.ORDNER).iterdir()):
@@ -467,10 +460,10 @@ def erstellen(root: Path, a: argparse.Namespace) -> dict:
     tag = vorgang.datum(a.datum)
     satz = prozent(werte["ust_satz"])
     netto = sum((p.betrag for p in ein["posten"]), Decimal(0))
-    ust = (netto * satz / 100).quantize(CENT, rounding=ROUND_HALF_UP)
+    ust = geld.runden(netto * satz / 100)
     satz_text = f"{menge_text(satz)} %"
     summe = {"netto": euro(netto), "ust_satz": satz_text, "ust": euro(ust), "brutto": euro(netto + ust)}
-    nr = nummer(root, path, tag, bool(kopf["versendet"]))
+    nr = nummer(root, path, tag, kopf["versendet"])
     kunde = {"name": ein["kunde"].get("name", kopf["kunde"]), **{k: ein["kunde"][k] for k in KUNDE_FELDER}}
     posten = [{"text": p.text, "menge": menge_text(p.menge), "einheit": p.einheit, "preis": euro(p.preis),
                "betrag": euro(p.betrag)} for p in ein["posten"]]
@@ -490,7 +483,7 @@ def erstellen(root: Path, a: argparse.Namespace) -> dict:
     docx, pdf = path / f"{stamm}.docx", path / f"{stamm}.pdf"
     ergebnis = fuellen_und_pdf(root, "angebot", kontext, docx, pdf, werte)
     (path / f"{stamm}.json").write_text(json.dumps({
-        "nummer": nr, "datum": tag.isoformat(), "kunde": kunde, "einleitung": ein["einleitung"],
+        "nummer": nr, "datum": tag.isoformat(), "versendet_davor": kopf["versendet"], "kunde": kunde, "einleitung": ein["einleitung"],
         "posten": [{**q, "herleitung": p.herleitung} for q, p in zip(posten, ein["posten"])],
         "summe": summe, "rechenweg": rechenweg}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if kopf["status"] != "angebot-entwurf":

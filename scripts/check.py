@@ -210,6 +210,32 @@ def check_fallbacks(root: Path, skills: dict[str, list[Path]]) -> list[str]:
     return errs
 
 
+BACKOFFICE_ENTRY = "backoffice"
+
+
+def check_backoffice_privacy(root: Path, skills: dict[str, list[Path]]) -> list[str]:
+    """Jeder Backoffice-Schritt liest Kundendaten: er ruft privacy (und trägt damit dessen Rückfall samt der Zeile zu
+    data_kind classified), der Einstieg, der nur zählt, trägt wenigstens die Zeile zu classified (ADR 0014, 83b.17)."""
+    errs, erste = [], None
+    for folder in skills.get("backoffice", []):
+        skill_md = folder / "SKILL.md"
+        if not skill_md.is_file():
+            continue
+        text = skill_md.read_text(encoding="utf-8")
+        rel = f"skills/backoffice/{folder.name}/SKILL.md"
+        if folder.name != BACKOFFICE_ENTRY and not re.search(r'Skill\s+tool\s+with\s+"privacy"', text):
+            errs.append(f"{rel}: reads customers' data but never calls the Skill tool with \"privacy\" (ADR 0014)")
+        if erste is None:
+            doc = (root / FALLBACK_DOC).read_text(encoding="utf-8") if (root / FALLBACK_DOC).is_file() else ""
+            m = re.search(r"<!-- fallback:privacy(?: [^>]*)? -->\s*```[a-z]*\n(.*?)\n", doc)
+            if not m:
+                return errs + [f"{FALLBACK_DOC}: block <!-- fallback:privacy --> missing, but {rel} needs its first line"]
+            erste = _flat(m.group(1))
+        if erste not in _flat(text):
+            errs.append(f"{rel}: lacks the line on data_kind classified from {FALLBACK_DOC} word for word")
+    return errs
+
+
 HANDOVER_DOC = Path("docs/agents/mail-handover.md")
 # Ein Absatz, der mit **Mail:** beginnt, auch als Listenpunkt oder Zitat; er endet an einer Leerzeile.
 MAIL_PARAGRAPH = re.compile(r"^[ \t]*(?:[-*+>][ \t]*)?\*\*Mail:\*\*.*?(?=\n[ \t]*\n|\Z)", re.MULTILINE | re.DOTALL)
@@ -442,6 +468,7 @@ def check(root: Path) -> list[str]:
     errs += check_text(root)
     errs += check_cases(root, skills)
     errs += check_fallbacks(root, skills)
+    errs += check_backoffice_privacy(root, skills)
     errs += check_who_decides(root, skills)
     errs += check_catalog(root)
     errs += check_mail_tools(root)

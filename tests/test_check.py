@@ -355,6 +355,29 @@ def test_wrapped_call_line_still_needs_fallback(repo):
     assert any("check-in" in e and "escalation fallback" in e for e in errors(repo))
 
 
+def test_backoffice_schritt_ohne_privacy_wird_gemeldet(repo):
+    """Gesamt-Review 83b, Befund 10: jeder Backoffice-Schritt liest Kundendaten und ruft privacy (ADR 0014)."""
+    write_fallbacks(repo)
+    write_skill(repo, "backoffice", "backoffice-request")
+    os.symlink("../../../skills/backoffice/backoffice-request",
+               repo / "plugins/mentor-skills-backoffice/skills/backoffice-request")
+    assert any("backoffice-request" in e and '"privacy"' in e for e in errors(repo))
+    path = repo / "skills/backoffice/backoffice-request/SKILL.md"
+    path.write_text(path.read_text() + 'Before you read the file, call the Skill tool with "privacy" for the handover '
+                    '"read".\n\nPrivacy fallback: line one.\nLine two.\n')
+    assert not [e for e in errors(repo) if "backoffice-request" in e]
+
+
+def test_backoffice_einstieg_braucht_die_zeile_zu_classified(repo):
+    write_fallbacks(repo)
+    write_skill(repo, "backoffice", "backoffice", locked=True)
+    os.symlink("../../../skills/backoffice/backoffice", repo / "plugins/mentor-skills-backoffice/skills/backoffice")
+    assert any("skills/backoffice/backoffice/" in e and "classified" in e for e in errors(repo))
+    path = repo / "skills/backoffice/backoffice/SKILL.md"
+    path.write_text(path.read_text() + "\nPrivacy fallback: line one.\n")
+    assert not [e for e in errors(repo) if "skills/backoffice/backoffice/" in e]
+
+
 # --- Entscheidung vor Ort (mentor-skills-8jf.2, ADR 0014) ---------------
 
 

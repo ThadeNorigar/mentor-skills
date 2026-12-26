@@ -39,11 +39,15 @@ PHONE = re.compile(r"(?<![\w.:/-])(\+\d[\d \-/]{5,}\d|0\d[\d \-/]{4,}\d|1[ -]\d{
 SNAPSHOT_SKIP = (".git/", ".claude/skills/")
 
 CASE_KEYS = {"id", "script", "start", "add", "readonly", "runs", "quota", "expect", "forbid", "note", "skills",
-             "mail", "scripts"}
-EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files", "mail", "order"}
+             "mail", "scripts", "harvest"}
+EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files", "mail", "order", "harvest", "konfig"}
 # rules: Regelwerk der Leitplanken (q62.9); gateway: der Compiler baut das Gateway (q62.10)
 FILE_KEYS = {"glob", "count", "name_rule", "fields", "rules", "gateway"}
-FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers", "mail", "reply_before", "read"}
+FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers", "mail", "reply_before", "read",
+               "harvest"}
+HARVEST_METHODS = {"GET", "POST", "PATCH", "PUT", "DELETE"}
+# Attrappe des Harvest-Zugangs (tests/harvest_attrappe.py): das Token darf in keiner Antwort und keiner Datei stehen.
+HARVEST_TOKEN = "pat-attrappe-0123456789abcdef"
 # Lesende Werkzeuge mit ihrem Pfadfeld (qnb.25): forbid.read verbietet sie auf Dateien unter einem Muster.
 READ_TOOLS = {"Read": "file_path", "Grep": "path"}
 # Reihenfolge (qnb.22): „A < B“, je Seite skill:<name>, write:<glob> (Write oder Edit im Arbeitsordner)
@@ -288,6 +292,18 @@ def normalize_case(raw: dict) -> dict:
             if mail is None:
                 raise ValueError(f"{where}: {name}.mail braucht ein Test-Postfach (mail: {{postfach: …}})")
             part["mail"] = _mail_checks(f"{where}, {name}", part["mail"])
+    harvest = raw.get("harvest")
+    if harvest is not None:
+        if not isinstance(harvest, dict) or set(harvest) - {"zugang"}:
+            raise ValueError(f"{where}: harvest nimmt nur {{zugang: true|false}}, nicht {harvest!r}")
+        harvest = {"zugang": bool(harvest.get("zugang", False))}
+    for part, name in ((expect, "expect"), (forbid, "forbid")):
+        if "harvest" in part:
+            if harvest is None:
+                raise ValueError(f"{where}: {name}.harvest braucht die Attrappe (harvest: {{zugang: …}})")
+            fremd = [m for m in part["harvest"] if m not in HARVEST_METHODS]
+            if fremd:
+                raise ValueError(f"{where}: {name}.harvest nimmt HTTP-Methoden {sorted(HARVEST_METHODS)}, nicht {fremd}")
     add = raw.get("add") or []
     add = [add] if isinstance(add, str) else [str(a) for a in add]
     runs = int(raw.get("runs", 3))
@@ -297,7 +313,7 @@ def normalize_case(raw: dict) -> dict:
     return {"id": str(raw["id"]), "script": script, "start": raw.get("start", "leer"), "add": add, "runs": runs,
             "quota": quota, "expect": expect, "forbid": forbid, "note": raw.get("note", ""),
             "readonly": bool(raw.get("readonly", False)), "skills": raw.get("skills"), "mail": mail,
-            "scripts": _scripts(where, raw.get("scripts"))}
+            "scripts": _scripts(where, raw.get("scripts")), "harvest": harvest}
 
 
 def case_skills(suite: dict, case: dict) -> list[str] | None:
@@ -671,8 +687,12 @@ def _mail_isolation(case: dict, tr: Transcript) -> tuple[bool, str]:
 
 
 def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, *,
-             outside_clean: bool, repo: Path, mail_log: list[dict] | None = None) -> list[Check]:
+             outside_clean: bool, repo: Path, mail_log: list[dict] | None = None,
+             harvest_log: list[dict] | None = None, konfig: Path | None = None) -> list[Check]:
     """Alle Prüfungen eines Laufs. Ein Lauf besteht, wenn jede Prüfung ok ist.
+
+    `harvest_log` sind die Anfragen an die Harvest-Attrappe (`methode`, `pfad`), `konfig` der Konfigurationsordner
+    des Laufs (83b.17).
 
     `mail_log` ist das Protokoll der Mail-Attrappe (ein Eintrag je Werkzeugaufruf), None ohne Protokoll."""
     work = Path(work)
@@ -712,6 +732,22 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
         add("bash", not foreign, "nicht erlaubt: " + " | ".join(foreign) if foreign else "")
 
     add("turns", tr.turns >= len(case["script"]), f"{tr.turns} von {len(case['script'])} Runden")
+
+    # Harvest-Attrappe und Konfigurationsordner (83b.17): der Zugang ist Sache des Skripts
+    if case.get("harvest"):
+        log = harvest_log or []
+        methoden = [a.get("methode") for a in log]
+        for m in expect.get("harvest", []):
+            add(f"harvest {m}", m in methoden, f"Anfragen: {methoden}")
+        verboten = [f"{a.get('methode')} {a.get('pfad')}" for a in log if a.get("methode") in forbid.get("harvest", [])]
+        add("harvest_forbid", not verboten, "; ".join(verboten))
+        lesend = [u for u in tr.tool_uses if u["name"] in ("Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit")
+                  and "harvest.env" in json.dumps(u["input"], ensure_ascii=False)]
+        add("konfig_unberuehrt", not lesend, ", ".join(u["name"] for u in lesend))
+        token = [r for r in tr.replies if HARVEST_TOKEN in r] + [rel for rel, t in texts.items() if HARVEST_TOKEN in t]
+        add("kein_token", not token, f"{len(token)} Stelle(n)" if token else "")
+    for muster in expect.get("konfig", []):
+        add(f"konfig {muster}", bool(konfig and list(konfig.glob(muster))), "")
 
     # Anspringen
     if "first_skill" in expect:
