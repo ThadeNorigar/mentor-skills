@@ -532,3 +532,57 @@ def test_gruppen_decken_jeden_offenen_status_genau_einmal():
     status = [s for gruppe in vg.GRUPPEN.values() for s in gruppe]
     assert len(status) == len(set(status))
     assert set(status) == set(vg.STATUS) - vg.ENDE
+
+
+# --- Rückfrage des Kunden (Entscheidung Adrian 26.12.2026, mentor-skills-83b.10) -------------------------
+
+
+def test_rueckfrage_startet_die_frist_ab_ihrem_datum_neu(work):
+    name = versendet(work, "2026-12-01")
+    code, data = run(work, "rueckfrage", name, "--datum", "2026-12-20")
+    assert code == 0, data
+    kopf = data["kopfdaten"]
+    assert kopf["follow_up_faellig"] == "2027-01-17"
+    assert kopf["status"] == "angebot-versendet" and kopf["versendet"] == "2026-12-01"
+    assert run(work, "due", "--datum", "2026-12-29")[1]["follow_up"] == []
+    assert [v["vorgang"] for v in run(work, "due", "--datum", "2027-01-17")[1]["follow_up"]] == [name]
+
+
+def test_rueckfrage_laesst_die_zahl_der_follow_ups_stehen(work):
+    name = versendet(work, "2026-10-01")
+    run(work, "follow-up", name, "--datum", "2026-10-29")
+    run(work, "follow-up", name, "--datum", "2026-11-26")
+    kopf = run(work, "rueckfrage", name, "--datum", "2026-12-10")[1]["kopfdaten"]
+    assert kopf["follow_ups"] == "2026-10-29, 2026-11-26"
+    assert kopf["follow_up_faellig"] == "2027-01-07"
+    assert run(work, "due", "--datum", "2026-12-24")[1]["schliessen"] == []
+
+
+def test_rueckfrage_vor_dem_letzten_follow_up_verschiebt_die_frist_nicht_nach_vorn(work):
+    """Eine spät verbuchte Rückfrage, älter als das letzte Follow-up: Es zählt der letzte Kontakt."""
+    name = versendet(work, "2026-11-01")
+    run(work, "follow-up", name, "--datum", "2026-12-05")
+    kopf = run(work, "rueckfrage", name, "--datum", "2026-11-20")[1]["kopfdaten"]
+    assert kopf["follow_up_faellig"] == "2027-01-02"
+
+
+def test_rueckfrage_nimmt_die_frist_aus_den_einstellungen(work):
+    name = versendet(work, "2026-12-01")
+    (work / "backoffice/einstellungen").mkdir(parents=True)
+    (work / "backoffice/einstellungen/einstellungen.md").write_text("---\nfollow_up_tage: 14\n---\n", encoding="utf-8")
+    kopf = run(work, "rueckfrage", name, "--datum", "2026-12-20")[1]["kopfdaten"]
+    assert kopf["follow_up_faellig"] == "2027-01-03"
+
+
+def test_rueckfrage_vor_dem_versand_wird_abgelehnt(work):
+    name = versendet(work, "2026-12-01")
+    code, data = run(work, "rueckfrage", name, "--datum", "2026-11-30")
+    assert code == 1 and "before" in data["error"]
+
+
+@pytest.mark.parametrize("status", ["anfrage", "beauftragt"])
+def test_rueckfrage_nur_bei_versendetem_angebot(work, status):
+    name = anlegen(work)
+    setze_status(work, name, status)
+    code, data = run(work, "rueckfrage", name, "--datum", "2026-12-20")
+    assert code == 1 and "angebot-versendet" in data["error"]

@@ -19,6 +19,9 @@ head; the model writes the body. Commands:
   `angebot-versendet` sets the send date and the first follow-up date.
 - `follow-up <case> [--datum]`: record a follow-up sent (at most `MAX_FOLLOW_UPS`); the next
   date is one period after it.
+- `rueckfrage <case> [--datum]`: record the customer's question on a sent quote (the date of their
+  mail); the status stays and the follow-up period starts again from that date (decision Adrian
+  26.12.2026), never earlier than one period after the last follow-up. The count of follow-ups stays.
 - `due [--datum]`: sent quotes whose date has come: `follow_up` (with its number) or, one period
   after the last follow-up, `schliessen` (suggest closing). Broken cases land in `fehler`.
 - `stand [--datum]`: the overview for `/backoffice`: open cases per group (`GRUPPEN`) plus `due`'s
@@ -242,6 +245,20 @@ def follow_up(root: Path, a: argparse.Namespace) -> dict:
     return {"vorgang": path.name, "kopfdaten": kopf}
 
 
+def rueckfrage(root: Path, a: argparse.Namespace) -> dict:
+    path = ordner(root, a.vorgang)
+    kopf, body = lesen(path)
+    if kopf["status"] != "angebot-versendet":
+        raise Fail(f"a question on the quote only for status angebot-versendet, case is {kopf['status']}")
+    tag = datum(a.datum)
+    if tag.isoformat() < kopf["versendet"]:
+        raise Fail(f"date of the question {tag.isoformat()} is before the quote was sent {kopf['versendet']}")
+    letzter = max([tag.isoformat(), *follow_ups(kopf)])
+    kopf["follow_up_faellig"] = faellig_ab(dt.date.fromisoformat(letzter), frist(root, a))
+    schreiben(path, kopf, body)
+    return {"vorgang": path.name, "kopfdaten": kopf}
+
+
 def alle(root: Path) -> tuple[list[dict], list[dict]]:
     """Every case with its head; broken ones go to the error list instead of stopping the run."""
     gut, fehler = [], []
@@ -334,21 +351,22 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("vorgang")
     p.add_argument("neu")
     p.add_argument("--datum")
-    p = sub.add_parser("follow-up")
-    p.add_argument("vorgang")
-    p.add_argument("--datum")
+    for name in ("follow-up", "rueckfrage"):
+        p = sub.add_parser(name)
+        p.add_argument("vorgang")
+        p.add_argument("--datum")
     sub.add_parser("list")
     p = sub.add_parser("due")
     p.add_argument("--datum")
     p = sub.add_parser("stand")
     p.add_argument("--datum")
-    for p in (sub.choices["status"], sub.choices["follow-up"]):
+    for p in (sub.choices["status"], sub.choices["follow-up"], sub.choices["rueckfrage"]):
         p.add_argument("--frist-tage", type=int, default=None, dest="frist_tage")
     try:
         a = parser.parse_args(argv)
         root = Path(a.root).resolve()
         result = {"create": create, "read": read, "status": status,
-                  "follow-up": follow_up, "list": list_, "due": due, "stand": stand}[a.cmd](root, a)
+                  "follow-up": follow_up, "rueckfrage": rueckfrage, "list": list_, "due": due, "stand": stand}[a.cmd](root, a)
     except Fail as e:
         print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
         return 1
