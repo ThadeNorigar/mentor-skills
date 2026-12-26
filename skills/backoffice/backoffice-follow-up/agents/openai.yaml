@@ -1,0 +1,3 @@
+interface:
+  display_name: "Backoffice: follow-up"
+  short_description: "Follow up on quotes without an answer, at most twice, then suggest closing the case"

@@ -134,12 +134,26 @@ Umgesetzt in 83b.11 (Skill `backoffice-order`, ohne eigenes Skript): Der Skill l
 eines Vorgangs im Status `angebot-versendet` nach dessen Versanddatum und schlägt für die neueste Mail des
 Kunden Zusage, Rückfrage oder Absage vor, mit dem tragenden Satz wörtlich. Im Zweifel und bei einer Bedingung
 („wenn Sie 20 Prozent nachlassen“) ist es eine Rückfrage, nie eine Zusage. Erst nach dem Ja setzt `vorgang.py`
-den Status (`beauftragt` oder `abgesagt`); eine Rückfrage lässt ihn stehen. Der Skill schreibt eine Zeile
+den Status (`beauftragt` oder `abgesagt`); eine Rückfrage lässt ihn stehen und startet die Follow-up-Frist neu
+(83b.10). Der Skill schreibt eine Zeile
 „Antwort <Datum>: <Art> („<Satz>“)“ in den Vorgang.
 
 Die Stand-Übersicht zählt keine Zusagen: Ob eine Antwort da ist, steht nur im Postfach, und `/backoffice`
 liest keine Mail. Sie zeigt die versendeten Angebote, die auf Antwort warten, und schlägt am Ende das Prüfen
 der Antworten vor (`backoffice-order`); verbuchte Zusagen stehen danach unter „Aufträge“.
+
+### Follow-up
+
+Umgesetzt in 83b.10 (Skill `backoffice-follow-up`, Entscheidungen Adrian 26.12.2026): Fällig ist ein Vorgang in
+`angebot-versendet`, dessen `follow_up_faellig` erreicht ist (`vorgang.py due`). Vor dem Text liest der Skill über
+`/mail` den Thread seit dem letzten Kontakt; hat der Kunde geschrieben, ist es eine Angebotsantwort und geht an
+`backoffice-order`. Sonst füllt `mailtext.py follow-up` die Markdown-Vorlage `vorlagen/follow-up.md` (Nummer und Datum
+des versendeten Angebots, `follow_up_nr`), die Mail geht als Antwort im Thread nach Ja über `/mail`. Gezählt wird nach
+dem Ja, auch wenn `/mail` sie nur im Mailprogramm geöffnet hat, wie bei der Nachfrage. Das zweite Follow-up ist eine
+Frist nach dem ersten fällig, der Vorschlag Schließen eine Frist nach dem zweiten; Schließen setzt nach Ja
+`geschlossen`, ohne Mail. Ein neuer Versand nach Änderungswunsch setzt Zähler und Frist zurück (zwei je Versand).
+Eine Rückfrage des Kunden (`backoffice-order`, Status bleibt) startet die Frist ab dem Datum ihrer Mail neu
+(`vorgang.py rueckfrage`), nie früher als eine Frist nach dem letzten Follow-up; die Zahl der Follow-ups bleibt.
 
 ### Zeiterfassung
 

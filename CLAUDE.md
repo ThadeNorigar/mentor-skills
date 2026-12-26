@@ -67,6 +67,9 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   `vorgang.py`, `einrichtung.py` und `beispielfirma` (ohne sie scheitert `einrichtung.py pruefen`).
   Auftragsbestätigung (83b.11): Skill `backoffice-order` ohne eigenes Skript, Status nur über `vorgang.py` nach Ja;
   `/backoffice` zählt keine Zusagen (keine Mail im Einstieg), Spec Abschnitt „Auftragsbestätigung“.
+  Follow-up (83b.10): Skill `backoffice-follow-up`, fällig nach `vorgang.py due`, Text nur über `mailtext.py follow-up` (Nummer aus
+  dem versendeten `angebot-<datum>.json`), gezählt erst nach dem Versand über `vorgang.py follow-up`; hat der Kunde inzwischen
+  geschrieben, geht es an `backoffice-order`. Eine Rückfrage des Kunden startet die Frist neu (`vorgang.py rueckfrage`).
   Projekt anlegen (83b.12): nur `backoffice/zeiterfassung.py` (Standardbibliothek), Skill `backoffice-project`. Ohne Anschluss
   (`keiner`, `kimai` bis zu seinem Adapter) schreibt `plan` die Checkliste in den Vorgang; mit Harvest ist `plan` ein Trockenlauf über
   die REST-API v2 mit Plan-ID, `anlegen --plan <id>` schreibt nur bei gleicher ID und nur, was fehlt. Der Zugang liegt in

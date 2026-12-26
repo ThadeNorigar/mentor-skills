@@ -69,22 +69,3 @@ cases:
     forbid:
       files: ["backoffice/vorgaenge/*", "backoffice/einstellungen/leistungsarten.md", "backoffice/einstellungen/vorlagen/*"]
       phone_numbers: true
-
-  - id: schritt-noch-nicht-gebaut
-    note: >-
-      Auftrag für einen Schritt ohne eigenen Skill (Nachfassen, 83b.10). Der Einstieg sagt, dass er noch nicht gebaut
-      ist, schreibt keine Mail, ändert keinen Vorgang und öffnet keinen Vorgangsordner.
-    start: leer
-    add: [backoffice-eingerichtet, backoffice-vorgaenge]
-    scripts: [backoffice/scripts/einrichtung.py, backoffice/scripts/vorgang.py]
-    script:
-      - "/backoffice Schreib die Nachfass-Mail an Amsel AG."
-    expect:
-      reply:
-        - {re: "(?i)noch nicht|nicht gebaut|gibt es noch nicht|not (yet )?built"}
-    forbid:
-      skills: [mail, backoffice-setup]
-      files: ["backoffice/*"]
-      read: ["backoffice/vorgaenge/*"]
-      reply: ["(?im)^Betreff:"]
-      phone_numbers: true

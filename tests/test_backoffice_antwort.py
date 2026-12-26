@@ -73,10 +73,10 @@ def test_einstieg_uebergibt_an_jeden_schritt_des_backoffice():
     assert tabelle == gebaut
 
 
-def test_einstieg_nennt_die_bestaetigung_nicht_mehr_als_ungebaut():
+def test_einstieg_kennt_keinen_ungebauten_schritt_mehr():
+    """Mit dem Follow-up (83b.10) ist jeder Schritt gebaut; der Satz über ungebaute Schritte ist abgebaut."""
     text = ENTRY.read_text(encoding="utf-8")
-    satz = next(z for z in text.splitlines() if "without a row in this table" in z)
-    assert "confirmation" not in satz
+    assert "not built" not in text
 
 
 def faelle() -> dict[str, dict[str, str]]:
