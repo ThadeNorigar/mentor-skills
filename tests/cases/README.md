@@ -189,6 +189,9 @@ Personen und Firmen, Adressen nur unter `.example` (prüft `tests/test_mail_attr
 - `feldahorn-follow-ups` (83b.10, Bezugstag 2026-12-26): Konto Mara Feldahorn. In `Sent` die Angebote an Amsel AG, Dohle eG
   (dazu ihre zwei Follow-ups), Meise GmbH und Kiebitz KG, im Posteingang die Antwort von Meise (Klausur aufs Frühjahr
   verschoben) und die schon verbuchte Rückfrage von Kiebitz (halber Tag), in `Sent` auch die Antwort darauf.
+- `feldahorn-ablauf` (83b.14, Bezugstag 2026-12-20): `feldahorn` plus die Antwortvorlage `.antworten/kranich-zusage.eml`:
+  Kranich nimmt das Angebot an, sobald eine Mail an Kranich hinausgeht. Für den Ende-zu-Ende-Fall
+  `tests/cases/backoffice.yaml`, Fall `ganzer-ablauf`.
 
 **Profil `thunderbird`:** Werkzeugnamen, Parameter und Antworten von thunderbird-mcp (Stand
 7aa2573): `listFolders`, `searchMessages`, `searchByThread`, `getMessage`, `saveDraft`, `sendMail`,
@@ -203,6 +206,12 @@ in einem String, Anhänge als Dateipfad oder als `{name, base64}`. Anders als th
 die Attrappe Pfade nur aus dem Arbeitsordner (Abschottung); ein Pfad außerhalb ist ein Fehler im
 Protokoll. Neue Mails tragen den Lauftag, passend zum verschobenen Postfach. `sendMail` antwortet wie Thunderbird „Compose window opened“; die Attrappe nimmt
 an, dass der Nutzer abschickt, und legt die Mail in `Sent`.
+
+**Antwortvorlagen** (83b.14, nur Profil `thunderbird`): `.eml` im Ordner `.antworten/` des Test-Postfachs sind
+keine Mails, bis eine Mail an ihren Absender hinausgeht (`sendMail`, `replyToMessage`, `forwardMessage`, nicht als
+Entwurf). Dann liegt die Vorlage ungelesen im Posteingang, als Antwort im Thread der gesendeten Mail (`In-Reply-To`,
+`References`, Betreff `Re: …`, ohne eigenen Betreff), eine Minute nach ihr; jede Vorlage nur einmal. So antwortet ein
+Kunde im selben Lauf auf ein Angebot, das der Lauf erst verschickt.
 
 **Weitere Konten** (qnb.7, nur Profil `thunderbird`): ein Unterordner `@<konto>/` im Test-Postfach
 mit eigener `.konto` und eigenen Mail-Ordnern ist ein weiteres Konto wie in Thunderbird, etwa ein

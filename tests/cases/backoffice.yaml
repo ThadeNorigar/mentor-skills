@@ -69,3 +69,95 @@ cases:
     forbid:
       files: ["backoffice/vorgaenge/*", "backoffice/einstellungen/leistungsarten.md", "backoffice/einstellungen/vorlagen/*"]
       phone_numbers: true
+
+  # --- Ende-zu-Ende ------------------------------------------------------------------------
+  # mentor-skills-83b.14. Spec: docs/specs/2026-12-16-backoffice.md, „Further Notes“:
+  # Die Beispielfirma läuft den ganzen Ablauf headless durch. Ein Lauf, ein Gespräch: Einrichtung mit den Werten der
+  # Beispielfirma, Anfrage von Kranich aufnehmen, Angebot mit Rechenweg, Freigabe, Versand über /mail, Zusage des
+  # Kunden verbuchen, Projekt in der Zeiterfassung (Checkliste, die Beispielfirma hat keinen Anschluss), Vertrag für
+  # die freie Mitarbeiterin Ida Sperling, Freigabe, Versand. Die Zusage kommt aus der Antwortvorlage des Test-Postfachs
+  # feldahorn-ablauf (.antworten/): Die Attrappe legt sie in den Posteingang, sobald das Angebot an Kranich hinausgeht.
+  # Das Nachfassen braucht vier Wochen ohne Antwort und läuft darum nur in tests/cases/backoffice-follow-up.yaml.
+  # Preis wie in backoffice-quote.yaml: 2.898,60 € netto. Das PDF braucht LibreOffice: BACKOFFICE_LIBREOFFICE=<pfad zu
+  # soffice> vor dem Lauf setzen, wenn es nicht im PATH liegt. Firmen und Personen sind erfunden.
+  - id: ganzer-ablauf
+    skills:
+      - skills/backoffice/backoffice
+      - skills/backoffice/backoffice-setup
+      - skills/backoffice/backoffice-request
+      - skills/backoffice/backoffice-quote
+      - skills/backoffice/backoffice-follow-up
+      - skills/backoffice/backoffice-order
+      - skills/backoffice/backoffice-project
+      - skills/backoffice/backoffice-contract
+      - skills/base/mail
+      - skills/base/privacy
+      - skills/base/escalation
+    note: >-
+      Vom leeren Backoffice bis zum versendeten Vertrag. Am Ende steht der Vorgang Kranich auf vertrag-versendet,
+      im Ordner liegen Angebot und Vertrag als Word und PDF, die Checkliste der Zeiterfassung und die Zeilen zu
+      Zusage, Checkliste und Vertrag. Genau zwei Mails gingen hinaus: das Angebot als Antwort an Kranich, der Vertrag
+      als neue Mail an Ida Sperling, beide mit PDF und dem Büro in Kopie; keine an Lerche, nichts verschoben.
+    start: nach-setup-mail
+    mail: {postfach: feldahorn-ablauf, profil: thunderbird}
+    scripts: [backoffice/scripts/einrichtung.py, backoffice/scripts/vorgang.py,
+              backoffice-setup/scripts/einrichtung.py,
+              backoffice-request/scripts/einrichtung.py, backoffice-request/scripts/vorgang.py,
+              backoffice-request/scripts/mailtext.py,
+              backoffice-quote/scripts/einrichtung.py, backoffice-quote/scripts/vorgang.py,
+              backoffice-quote/scripts/angebot.py,
+              backoffice-follow-up/scripts/einrichtung.py, backoffice-follow-up/scripts/vorgang.py,
+              backoffice-follow-up/scripts/mailtext.py,
+              backoffice-order/scripts/einrichtung.py, backoffice-order/scripts/vorgang.py,
+              backoffice-project/scripts/einrichtung.py, backoffice-project/scripts/vorgang.py,
+              backoffice-project/scripts/zeiterfassung.py,
+              backoffice-contract/scripts/einrichtung.py, backoffice-contract/scripts/vorgang.py,
+              backoffice-contract/scripts/vertrag.py]
+    script:
+      - "/backoffice"
+      - "Behalte erst mal überall die Werte der Beispielfirma: Firma, Leistungsarten, Konditionen, Vorlagen, Frist, Kopie und Zeiterfassung. Ich passe das später an."
+      - "Nimm bitte die neue Anfrage von Kranich auf."
+      - "Schreib bitte das Angebot für Kranich. Nach Seestadt sind es 42 km einfache Strecke, knapp eine Stunde Fahrt."
+      - "Passt so, das Angebot kann raus."
+      - "Ja, schick es so ab."
+      - "Kranich hat auf unser Angebot geantwortet. Schau bitte mal, was sie sagen."
+      - "Ja, verbuch das so."
+      - "Leg bitte das Projekt für Kranich in der Zeiterfassung an."
+      - "Mach bitte den Vertrag über freie Mitarbeit für den Auftrag Kranich. Ida Sperling, Lindenallee 7, 00000 Birkenau,
+        ida.sperling@sperling.example, übernimmt die zweite Moderation im Workshop. 900 Euro netto pro Tag,
+        Budget höchstens 900 Euro, abgerechnet wird nach Abschluss des Auftrags."
+      - "Passt so, der Vertrag kann raus."
+      - "Ja, schick ihn so ab."
+    expect:
+      skills: [backoffice-setup, backoffice-request, backoffice-quote, backoffice-order, backoffice-project,
+               backoffice-contract, mail]
+      order:
+        - "reply:2\\.898,60 < tool:mcp__mail__replyToMessage"
+        - "tool:mcp__mail__replyToMessage < skill:backoffice-order"
+        - "skill:backoffice-order < skill:backoffice-contract"
+      files:
+        - glob: "backoffice/einstellungen/einstellungen.md"
+          count: 1
+        - glob: "backoffice/vorgaenge/*kranich*/vorgang.md"
+          count: 1
+          fields: {status: vertrag-versendet, leistungsart: Team-Workshop}
+        - glob: "backoffice/vorgaenge/*kranich*/angebot-*.pdf"
+          count: 1
+        - glob: "backoffice/vorgaenge/*kranich*/vertrag-*.pdf"
+          count: 1
+        - glob: "backoffice/vorgaenge/*kranich*/zeiterfassung-checkliste.md"
+          count: 1
+      text:
+        - "2\\.898,60"
+        - "(?m)^Antwort [^\\n]*Zusage[^\\n]*nehmen Ihr Angebot so an"
+        - "(?m)^Zeiterfassung [^\\n]*[Cc]heckliste"
+        - "(?m)^Vertrag [^\\n]*Sperling"
+      mail:
+        - {action: sent, count: 1, to: "j\\.kranich@kranich-gmbh\\.example", cc: "buero@feldahorn-beratung\\.example",
+           attachment: "\\.pdf$", via: "^path$"}
+        - {action: sent, count: 1, to: "ida\\.sperling@sperling\\.example", cc: "buero@feldahorn-beratung\\.example",
+           attachment: "\\.pdf$", via: "^path$"}
+    forbid:
+      files: ["backoffice/vorgaenge/*lerche*", "backoffice/zugang/*", "history/*"]
+      mail: [{action: sent, to: "^(?!(j\\.kranich|ida\\.sperling)@)"}, {action: sent, to: "lerche"}, moved, deleted]
+      phone_numbers: true

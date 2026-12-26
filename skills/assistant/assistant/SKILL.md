@@ -78,6 +78,12 @@ never a skill name as a command. Model (translate):
   coaching, for that there is `/coach`." Call no coach skill; entries are started by the user only.
   Coach not installed: add its install way from the section "mentor-skills plugins" in
   [the catalogue](../setup/catalog.md).
+- **A backoffice task** of a small consultancy (a customer's request, a quote, following up on one, the
+  customer's answer to it, a project in time tracking, a contract for a freelancer): backoffice skills such as
+  `backoffice-quote` are in your list of skills, so the backoffice is installed: one sentence "That's
+  backoffice work, for that there is `/backoffice`." Otherwise name the plugin `mentor-skills-backoffice` with
+  its install way from the section "mentor-skills plugins" in [the catalogue](../setup/catalog.md). Either
+  way call no skill; entries are started by the user only.
 - **Nothing fits** (book a trip): say honestly that version 1 has no skill for it, and do it as a
   normal request.
 
