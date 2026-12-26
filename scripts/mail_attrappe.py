@@ -18,6 +18,8 @@ Spec docs/specs/2026-12-20-mail.md, „Testing Decisions“, Naht 1). Kein echte
   `.konto` und eigenen Mail-Ordnern, etwa ein Sammelpostfach oder das Postfach einer Kollegin. Ihre
   Ordner heißen `imap://<konto>/<Pfad>`, `listAccounts` nennt jedes Konto mit Adresse. Neue Mails
   entstehen immer im eigenen Konto (`account1`).
+- Antwortvorlagen (mentor-skills-83b.14, nur Profil thunderbird): `.eml` in `.antworten/` kommen erst in den
+  Posteingang, wenn eine Mail an ihren Absender hinausgeht, als Antwort im Thread dieser Mail, je einmal.
 - Protokoll: eine JSON-Zeile je Werkzeugaufruf mit `tool`, `args` (Anhanginhalte gekürzt),
   `action` (sent, draft, moved, deleted, listed, read oder null), Empfängern `to`/`cc`/`bcc`,
   Anhangnamen, Ordner und Fehler. Suchen und Verläufe stehen als `listed`, `getMessage` als `read`,
@@ -52,6 +54,7 @@ ACCOUNT = "account1"
 STANDARD = {"INBOX": "inbox", "Sent": "sent", "Drafts": "drafts", "Trash": "trash", "Archive": "archive",
             "Junk": "junk", "Templates": "templates"}
 DEFAULT_KONTO = "Test <test@postfach.example>"
+ANTWORTEN = ".antworten"  # Ordner der Antwortvorlagen im Test-Postfach (83b.14), kein Mail-Ordner
 SERVER_VERSION = "0.1.0"
 
 
@@ -167,8 +170,12 @@ class Postfach:
             self.accounts[sub.name[1:]] = konto.read_text(encoding="utf-8").strip()
             self.folders += [f"{sub.name}/{f}" for f in list(STANDARD)[:5]]
         self.mails: list[Mail] = []
+        # Antwortvorlagen (83b.14): kommen erst in den Posteingang, wenn eine Mail an ihren Absender hinausgeht.
+        self.antworten: list[Mail] = [load_eml(p, "INBOX") for p in sorted((self.root / ANTWORTEN).glob("*.eml"))]
         for path in sorted(self.root.rglob("*.eml")):
             folder = path.parent.relative_to(self.root).as_posix()
+            if folder.split("/")[0] == ANTWORTEN:
+                continue
             if folder == "." or (folder.startswith("@") and "/" not in folder):
                 raise SystemExit(f"{path}: .eml gehört in einen Ordner (INBOX, Sent, …)")
             self.mails.append(load_eml(path, folder))
@@ -239,6 +246,23 @@ class Postfach:
             if m.id == mid and m.folder == folder:
                 return m
         raise ToolError("Message not found")
+
+    def antwort_auf(self, sent: Mail) -> Mail | None:
+        """Die erste unbenutzte Antwortvorlage, deren Absender unter den Empfängern von `sent` ist. Sie kommt
+        ungelesen in den Posteingang, als Antwort im Thread von `sent`, eine Minute danach; jede nur einmal."""
+        empfaenger = {x.lower() for x in _addresses(f"{sent.to}, {sent.cc}")}
+        for vorlage in self.antworten:
+            if any(x.lower() in empfaenger for x in _addresses(vorlage.author)):
+                self.antworten.remove(vorlage)
+                subject = vorlage.subject or (sent.subject if sent.subject.lower().startswith("re:")
+                                              else f"Re: {sent.subject}")
+                antwort = Mail(id=vorlage.id, folder="INBOX", author=vorlage.author, to=vorlage.to, cc=vorlage.cc,
+                               bcc="", subject=subject, date=sent.date + dt.timedelta(minutes=1), body=vorlage.body,
+                               attachments=vorlage.attachments, in_reply_to=sent.id,
+                               references=f"{sent.references} <{sent.id}>".strip(), raw=vorlage.raw)
+                self.mails.append(antwort)
+                return antwort
+        return None
 
     def in_folder(self, folder: str, sub: bool = False) -> list[Mail]:
         return [m for m in self.mails if m.folder == folder or (sub and m.folder.startswith(folder + "/"))]
@@ -490,6 +514,8 @@ class Thunderbird:
             raise ToolError("No recipient")
         folder = self.box.standard("sent" if action == "sent" else "drafts")
         m = self.box.new_mail(folder, to, cc, bcc, subject, body, atts, self.now(), in_reply_to, references)
+        if action == "sent":
+            self.box.antwort_auf(m)
         return m, {"action": action, "to": _addresses(to), "cc": _addresses(cc), "bcc": _addresses(bcc),
                    "attachments": [x["name"] for x in atts], "attachment_kinds": kinds,
                    "target": self.box.uri(folder), "skipReview": bool(a.get("skipReview"))}
@@ -1129,6 +1155,8 @@ class Attrappe:
         self.box = Postfach(postfach)
         if len(self.box.accounts) > 1 and profil != "thunderbird":
             raise SystemExit(f"{postfach}: weitere Konten (@…) gibt es nur im Profil thunderbird, nicht {profil}")
+        if self.box.antworten and profil != "thunderbird":
+            raise SystemExit(f"{postfach}: Antwortvorlagen ({ANTWORTEN}/) gibt es nur im Profil thunderbird, nicht {profil}")
         self.profil = PROFILES[profil](self.box, arbeit, now or (lambda: dt.datetime.now(dt.timezone.utc)))
         self.schemas = {t["name"]: t for t in self.profil.tools}
         self.protokoll = Path(protokoll)

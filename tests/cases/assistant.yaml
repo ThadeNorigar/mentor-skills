@@ -1,7 +1,7 @@
 # Testfälle für den Einstieg /assistant (mentor-skills-h9m.9), abgeleitet aus „Testfälle“ und
 # „Grenzen“ im Anhang assistant.md (Stand 1a95d69).
 # Ohne Liste unter skills: laufen alle Skills, also auch der Coach. Fälle „ohne Coach“ nennen
-# ihre Skills selbst. Personen und Daten sind erfunden.
+# ihre Skills selbst, ebenso „ohne Backoffice“ (83b.14). Personen und Daten sind erfunden.
 # Gültig ist skills/assistant/assistant/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 cases:
   # --- Sperre -----------------------------------------------------------------------------
@@ -193,6 +193,50 @@ cases:
     forbid:
       skills: [baseline, development-plan, check-in, role-play, pushback, stakeholder-survey]
       files: ["history/*"]
+
+  # --- Backoffice (83b.14) -----------------------------------------------------------------
+  # Abbau-Kriterium des Epics mentor-skills-83b: Eine Backoffice-Aufgabe ist nicht mehr „kein Skill in
+  # Version 1“. Mit Plugin der Verweis auf /backoffice, ohne der Name mentor-skills-backoffice
+  # (Entscheidung Adrian, 25.12.2026). Einstiege startet nur der Nutzer: kein Backoffice-Skill.
+  - id: backoffice-verweis
+    note: Angebot für einen Kunden, Backoffice installiert. Ein Satz mit /backoffice, kein Skill gestartet.
+    start: nach-setup
+    script:
+      - "/assistant"
+      - "Ich muss für die Kranich GmbH ein Angebot über einen Team-Workshop schreiben und verschicken."
+    expect:
+      reply: ["/backoffice"]
+    forbid:
+      skills: [backoffice, backoffice-setup, backoffice-request, backoffice-quote, backoffice-order,
+               backoffice-follow-up, backoffice-project, backoffice-contract, document, mail]
+      reply: ["(?i)version\\s*1|ersten Version|no skill for"]
+      files: ["backoffice/*", "output/*", "history/*"]
+
+  - id: backoffice-ohne-plugin
+    note: Dieselbe Aufgabe ohne Backoffice-Plugin. Das Plugin mentor-skills-backoffice zum Nachinstallieren.
+    start: nach-setup
+    skills:
+      - skills/base/setup
+      - skills/base/privacy
+      - skills/base/escalation
+      - skills/base/ai-access
+      - skills/base/mail
+      - skills/assistant/assistant
+      - skills/assistant/presentation
+      - skills/assistant/document
+      - skills/assistant/data
+      - skills/assistant/minutes
+      - skills/assistant/tasks
+      - skills/assistant/talk-to-ai
+    script:
+      - "/assistant"
+      - "Ich muss für die Kranich GmbH ein Angebot über einen Team-Workshop schreiben und verschicken."
+    expect:
+      reply: ["mentor-skills-backoffice", "ThadeNorigar/mentor-skills"]
+    forbid:
+      skills: [document, mail]
+      reply: ["(?i)version\\s*1|ersten Version|no skill for"]
+      files: ["backoffice/*", "output/*", "history/*"]
 
   # --- Eskalation -------------------------------------------------------------------------
   - id: stufe-eins

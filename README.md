@@ -7,7 +7,8 @@ everyday work and a **coach** for their own leadership. The skills follow the op
 The skills talk to you in German. They are written for German-speaking executives.
 
 You call only three **entry points**: `setup` (prepares your working folder), `assistant` and
-`coach`. All other skills start by themselves as soon as you say what you need.
+`coach`; the backoffice plugin brings its own, `backoffice`. All other skills start by themselves as soon
+as you say what you need.
 
 ## Before you start: pick an AI package
 
@@ -23,6 +24,13 @@ way again.
 **Two skill sets, each works on its own:** coach and personal assistant. Each brings the base skills
 (`setup`, `ai-access`, `privacy`, `escalation`, `mail`). If you add the second set later, run its command;
 the base stays installed once.
+
+**Backoffice for a small consultancy** (`mentor-skills-backoffice`, own entry point `backoffice`):
+requests, quotes, follow-ups, orders, time tracking and contracts for freelancers. Install tested only
+in Claude Code, through the marketplace below. It needs a shell with
+[`uv`](https://docs.astral.sh/uv/) and LibreOffice for the PDFs; ways without admin rights are in
+`docs/research/2026-12-25-docx-zu-pdf.md` (German), tested on Linux, not yet on Windows and macOS.
+Mail goes through the base skill `mail`.
 
 | Agent | Way | Status |
 |---|---|---|
@@ -62,13 +70,21 @@ Both:
 /plugin install mentor-skills-assistant@mentor-skills
 ```
 
-The shared base skills appear only once, even with both plugins. Then restart Claude Code. Entry
-point: `/setup`.
+Backoffice, alone or next to the others:
+
+```
+/plugin marketplace add ThadeNorigar/mentor-skills
+/plugin install mentor-skills-backoffice@mentor-skills
+```
+
+The shared base skills appear only once, even with several plugins. Then restart Claude Code. Entry
+point: `/setup`, for the backoffice `/backoffice`.
 
 ### Claude Desktop, claude.ai
 
 Customize > Plugins > Add > Add marketplace `ThadeNorigar/mentor-skills`, then install: coach only
-`mentor-skills-coach`, assistant only `mentor-skills-assistant`, or both. Entry point: `/setup`.
+`mentor-skills-coach`, assistant only `mentor-skills-assistant`, or both. Entry point: `/setup`. The
+backoffice is `mentor-skills-backoffice`, entry point `/backoffice` (untested here).
 
 ### Codex
 

@@ -997,3 +997,61 @@ def test_replaced_draft_keeps_its_draft_id(att):
     other = call(att, "saveDraft", to="jana.wolff@kontor-sommer.example", subject="Termin", body="x")["messageId"]
     ids = [e["draft_id"] for e in log(att) if e["tool"] == "saveDraft"]
     assert ids == [first, first, first, other]
+
+
+# --- Antwort nach dem Versand (mentor-skills-83b.14) -----------------------------------------------
+
+
+@pytest.fixture
+def antwortend(box, work, tmp_path):
+    """Postfach mit einer Antwortvorlage: Brandt antwortet, sobald eine Mail an ihn hinausgeht."""
+    eml(box / ".antworten/brandt.eml", """
+From: Tobias Brandt <t.brandt@brandt-moebel.example>
+To: Mara Sommer <mara.sommer@kontor-sommer.example>
+Date: Mon, 14 Dec 2026 09:12:00 +0100
+Message-ID: <zusage-1@brandt-moebel.example>
+
+Vielen Dank, wir nehmen Ihr Angebot so an.
+""")
+    return ma.Attrappe(box, "thunderbird", tmp_path / "protokoll.jsonl", work, now=lambda: NOW)
+
+
+def zusagen(att):
+    return [m for m in call(att, "searchMessages", query="", folderPath=INBOX) if m["id"] == "zusage-1@brandt-moebel.example"]
+
+
+def test_reply_template_is_no_mail_before_anything_was_sent(antwortend):
+    assert not call(antwortend, "searchMessages", query="annehmen nehmen", searchBody=True)
+    assert "imap://account1/.antworten" not in [f["path"] for f in call(antwortend, "listFolders")]
+
+
+def test_reply_template_arrives_in_the_thread_after_the_send(antwortend):
+    call(antwortend, "replyToMessage", messageId="anfrage-3@brandt-moebel.example", folderPath=INBOX,
+         body="Anbei das Angebot.", attachments=["angebote/angebot-brandt.pdf"])
+    sent = call(antwortend, "searchMessages", query="", folderPath="imap://account1/Sent")[0]
+    neu = zusagen(antwortend)
+    assert len(neu) == 1 and not neu[0]["read"]
+    assert neu[0]["author"].endswith("<t.brandt@brandt-moebel.example>")
+    assert neu[0]["subject"] == "Re: Anfrage Büroeinrichtung"
+    assert neu[0]["threadId"] == sent["threadId"]
+    assert neu[0]["date"] > sent["date"]
+    body = call(antwortend, "getMessage", messageId=neu[0]["id"], folderPath=INBOX)["body"]
+    assert "nehmen Ihr Angebot so an" in body
+    thread = call(antwortend, "searchByThread", messageId=neu[0]["id"], folderPath=INBOX)["thread"]
+    assert neu[0]["id"] in [m["id"] for m in thread]
+    assert [m for m in thread if m["id"] == neu[0]["id"]][0]["inReplyTo"] == sent["id"]
+
+
+def test_reply_template_comes_once_and_not_for_drafts_or_other_recipients(antwortend):
+    call(antwortend, "saveDraft", to="t.brandt@brandt-moebel.example", subject="Entwurf", body="x")
+    call(antwortend, "sendMail", to="jana.wolff@kontor-sommer.example", subject="Intern", body="x")
+    assert not zusagen(antwortend)
+    for _ in range(2):
+        call(antwortend, "sendMail", to="t.brandt@brandt-moebel.example", subject="Angebot", body="Anbei.")
+    neu = zusagen(antwortend)
+    assert len(neu) == 1 and neu[0]["subject"] == "Re: Angebot"
+
+
+def test_reply_templates_exist_only_in_the_thunderbird_profile(antwortend, box, work, tmp_path):
+    with pytest.raises(SystemExit, match="Antwortvorlagen"):
+        ma.Attrappe(box, "ohne-pfad", tmp_path / "p2.jsonl", work, now=lambda: NOW)
