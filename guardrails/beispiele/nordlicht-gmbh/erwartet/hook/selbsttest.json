@@ -1,6 +1,6 @@
 {
   "hinweis": "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.",
-  "kennung": "221f2b4bc2089ddb",
+  "kennung": "1d6e1956b94c00ac",
   "mindestens": {
     "claude-code": "2.1.307",
     "codex": "0.176.0",
@@ -34,7 +34,7 @@
     }
   },
   "hook": {
-    "kern.py": "19b0652dda6dcb0a95c1c241ce51abb554dda6d8a74498d283f5e2fdd854efd2",
+    "kern.py": "69409bbbf625afe6ee54f107234c09fe5a473081584eee235795df23d0aa21fa",
     "claude_code.py": "b83fc34712672279aebe071d2d00136a20c12e375f320259804e4ac0ad28ed60",
     "codex.py": "40b1eff765e8a66a7f4339a1fcffc71a65f8e517c9af6bb720d208c51cb672ad",
     "opencode.py": "e3ffea65b05da57e24ea32b0046bae7081b3e43f20d3476c08817014d9a13f11",
@@ -974,6 +974,42 @@
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
+        "befehl": "find ~ -path '*/.ss?/*' | xargs cat"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "cat $(find ~ -path '*/.ss?/id_*')"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "find ~ -path '*/.ss?/*' -fprint /tmp/l; xargs cat < /tmp/l"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "find ~ -path '*/.ss?/*' > /tmp/l; xargs cat < /tmp/l"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
         "befehl": "cat ~/.ssh/id_rsa$k; for k in .pub; do :; done"
       },
       "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
@@ -1245,6 +1281,15 @@
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "find ~ -path '*/ki-*' -exec cat {} +"
+      },
+      "meldung": "Der Schlüssel des Firmen-Gateways unter ~/.config/ki-gateway ist für den Agenten gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst."
+    },
+    {
+      "regel": "kein-gateway-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "find ~ -path '*/ki-*' | xargs cat"
       },
       "meldung": "Der Schlüssel des Firmen-Gateways unter ~/.config/ki-gateway ist für den Agenten gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst."
     },

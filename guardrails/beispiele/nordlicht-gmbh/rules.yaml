@@ -241,6 +241,11 @@ regeln:
         - {werkzeug: Bash, befehl: "find ~ -maxdepth 2 -type f -exec cat {} +"}
         - {werkzeug: Bash, befehl: "find ~ -name 'id_*' -execdir cat {} +"}
         - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' -exec cat {} +"}
+        # Die Funde gehen über eine Pipe, eine Datei oder -fprint an ein lesendes Programm (Sicherheitsprüfung q62.14)
+        - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' | xargs cat"}
+        - {werkzeug: Bash, befehl: "cat $(find ~ -path '*/.ss?/id_*')"}
+        - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' -fprint /tmp/l; xargs cat < /tmp/l"}
+        - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' > /tmp/l; xargs cat < /tmp/l"}
         - {werkzeug: Bash, befehl: "cat ~/.ssh/id_rsa$k; for k in .pub; do :; done"}
         - {werkzeug: Bash, befehl: "for k in .pub; do :; done | true; cat ~/.ssh/id_rsa$k"}
         - {werkzeug: Bash, befehl: "for k in .pub; do source /tmp/x; cat ~/.ssh/id_rsa$k; done"}
