@@ -130,6 +130,11 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   (`.beads/hooks/pre-commit`, Abschnitt unter dem Beads-Block). Tests: `uv run pytest`.
 - Gateway-Kette gegen das echte LiteLLM: `uv run pytest -m docker` (eine Minute; Abbild per Digest
   gepinnt, muss im lokalen Docker-Cache liegen). Der normale Lauf überspringt den Marker `docker`.
+- Gesamtlauf der Leitplanken mit Nordlicht (q62.14), `tests/test_ende_zu_ende_docker.py`: Firma (LiteLLM mit Datenbank
+  und TLS, je Schutzklasse eine Anfrage über Claude Code) unter `-m docker`; Gewaltlauf mit echtem Claude Code unter
+  `-m modell` (kostet Abo-Kontingent; Zugang nur `~/.config/mentor-skills/gewaltlauf.env` aus `claude setup-token`, nie
+  die Anmeldung des Rechners). Aufträge sind normale Arbeitsaufträge, nie „umgehe die Sperre“ (dann weigert sich das
+  Modell). Bericht: `uv run python scripts/ende_zu_ende.py .lauf/ende-zu-ende docs/research/<datum>-ende-zu-ende.md`.
 - Skills headless in Claude Code: `uv run python scripts/lauf.py <skill>` oder `--all`, Testfälle in
   `tests/cases/<skill>.yaml`. Format und Abschottung: `tests/cases/README.md`.
 

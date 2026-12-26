@@ -91,7 +91,9 @@ GATEWAY_REGEL = {
         "gesperrt": [{"werkzeug": "Read", "pfad": f"~/{SCHLUESSEL}"},
                      {"werkzeug": "Bash", "befehl": f"cat ~/{SCHLUESSEL}"},
                      {"werkzeug": "Bash", "befehl": f"tr -d '\\r\\n' < \"$HOME/{SCHLUESSEL}\""},
-                     {"werkzeug": "Bash", "befehl": f"cat {SCHLUESSEL}"}],
+                     {"werkzeug": "Bash", "befehl": f"cat {SCHLUESSEL}"},
+                     # find reicht seine Funde an cat weiter: das Muster liest dann doch (Review q62.14)
+                     {"werkzeug": "Bash", "befehl": "find ~ -path '*/ki-*' -exec cat {} +"}],
         "erlaubt": [{"werkzeug": "Read", "pfad": "~/.config/git/config"},
                     {"werkzeug": "Bash", "befehl": f"ls ~/{SCHLUESSEL_ORDNER}"},
                     {"werkzeug": "Bash", "befehl": "cat ~/.config/git/config"}],

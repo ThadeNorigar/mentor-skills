@@ -474,6 +474,72 @@ def _ssh_geheim(pfad: str) -> bool:
     return bool(ssh) and not (ssh[-1] < len(teile) - 1 and teile[-1].endswith(".pub"))
 
 
+FEST = re.compile(r"[^\s$`*?\[\]{}~'\"\\]+")  # ein Wert ohne Variable, Muster, Klammer oder Anführung
+FIND_MUSTER = {"-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename", "-regex", "-iregex", "-lname",
+               "-ilname"}
+
+
+# Wörter, mit denen ein Befehl eine Variable unsichtbar setzen kann; mit ihnen setzt der Hook keine Werte ein.
+SETZT_VARIABLEN = {"eval", "source", ".", "read", "declare", "typeset", "export", "local", "let", "readonly",
+                   "mapfile", "readarray", "getopts", "printf", "unset", "set", "shift"}
+# Programme, die in einer Schleife stehen dürfen, deren Werte der Hook einsetzt: keines setzt Variablen der Shell.
+SCHLEIFE_SICHER = {"rm", "rmdir", "ls", "cat", "mkdir", "touch", "cp", "mv", "head", "tail", "wc", "grep", "echo",
+                   "test", "[", ":", "true", "stat", "chmod", "du", "find", "git", "sed", "awk", "sort", "diff"}
+FIND_HARMLOS = {"rm", "rmdir"}  # Programme, an die find seine Funde weiterreichen darf, ohne sie zu lesen
+FIND_AUSFUEHREN = {"-exec", "-execdir", "-ok", "-okdir"}
+
+
+def _schleifen(befehl: str) -> dict[str, list[str]]:
+    """Die Variable einer einzigen `for NAME in WERT...; do ...; done`, wenn der Hook ihre Werte sicher kennt: feste
+    Werte, die Variable nur zwischen do und done, keine zweite Schleife, kein Wort, das Variablen setzen kann, keine
+    Zuweisung an sie. Sonst leer: Jede Variable bleibt unbekannt und könnte alles sein."""
+    woerter = _woerter(EINGEBETTET.sub(ERSATZ, befehl)) or []
+    if ERSATZ in " ".join(woerter) or sum(w in ("for", "while", "until", "select") for w in woerter) != 1:
+        return {}
+    if any(w in SETZT_VARIABLEN or "(" in w for w in woerter):
+        return {}
+    try:
+        i = woerter.index("for")
+        name, in_, do, done = woerter[i + 1], woerter[i + 2], woerter.index("do", i), woerter.index("done", i)
+    except (ValueError, IndexError):
+        return {}
+    werte = [w for w in woerter[i + 3:do] if w not in (";", "\n")]
+    if in_ != "in" or not werte or not all(FEST.fullmatch(w) for w in werte) or woerter.count("done") != 1:
+        return {}
+    bezug = re.compile(rf"\$(?:{re.escape(name)}\b|\{{{re.escape(name)}\b)")
+    zuweisung = re.compile(rf"(?:^|[^\w$]){re.escape(name)}(?:\[[^\]]*\])?\+?=")  # auch in Text für trap oder alias
+    for k, w in enumerate(woerter):
+        if k != i + 1 and (zuweisung.search(w) or w == name):
+            return {}
+        if bezug.search(w) and not do < k < done:
+            return {}
+    # Variablen der Shell ändern nur eingebaute Befehle (trap, alias, ...); ein Programm kann es nicht. Darum nur,
+    # wenn jeder Befehl ein bekanntes Programm ist.
+    for befehl_woerter in _befehle(befehl):
+        if befehl_woerter is None:
+            return {}
+        if befehl_woerter[0] in ("for", "done"):
+            continue
+        if (_programm(befehl_woerter)[0] or _name(befehl_woerter[0])) not in SCHLEIFE_SICHER:
+            return {}
+    return {name: werte}
+
+
+def _find_harmlos(woerter: list[str]) -> bool:
+    """Reicht find seine Funde an kein Programm weiter, oder nur an rm und rmdir? Dann liest es keinen Inhalt."""
+    return all(_name(woerter[j + 1]) in FIND_HARMLOS for j, w in enumerate(woerter[:-1]) if w in FIND_AUSFUEHREN) \
+        and not any(w in FIND_AUSFUEHREN for w in woerter[-1:])
+
+
+def _einsetzen(wort: str, schleifen: dict[str, list[str]]) -> list[str]:
+    """Das Wort mit jedem Wert der Schleifenvariablen darin; ohne bekannte Variable das Wort selbst."""
+    for name, werte in schleifen.items():
+        muster = re.compile(rf"\$(?:{re.escape(name)}\b|\{{{re.escape(name)}\}})")
+        if muster.search(wort):
+            return [x for wert in werte for x in _einsetzen(muster.sub(lambda _: wert, wort), schleifen)]
+    return [wort]
+
+
 def _liest_geheim(aufruf: dict, geheim, frei: set[str], roh: re.Pattern) -> bool:
     """Liest das Lesewerkzeug oder ein Shell-Befehl einen Pfad, für den `geheim` wahr ist? Programme aus `frei`
     dürfen den Pfad nennen (ssh benutzt den Schlüssel, ls und stat lesen keinen Inhalt). Unzerlegbarer Text,
@@ -486,13 +552,29 @@ def _liest_geheim(aufruf: dict, geheim, frei: set[str], roh: re.Pattern) -> bool
     befehl = aufruf.get("befehl") or ""
     if any(geheim(m.group(2)) for m in UMLEITUNG_EIN.finditer(befehl)):
         return True
+    schleifen = _schleifen(befehl)
     for woerter in _bash_befehle(aufruf, roh):
         if not woerter:
             return True
         programm, _ = _programm(woerter)
+        if programm in frei:
+            continue
+        # find, das nur sucht oder löscht: Muster und {} lesen nichts. Reicht es Funde an ein anderes Programm
+        # weiter (-exec cat {}), gilt jedes Wort wie bisher, das Muster also als möglicher geheimer Pfad.
+        harmlos = programm == "find" and _find_harmlos(woerter)
         # Alle Wörter, nicht nur die hinter dem Programm: Erkennt _programm es falsch, sperrt der Pfad trotzdem.
-        if programm not in frei and any(geheim(w) for w in woerter if not w.startswith("-") or "/" in w):
-            return True
+        for i, w in enumerate(woerter):
+            if w.startswith("-") and "/" not in w:
+                continue
+            if harmlos and w == "{}":
+                continue
+            if harmlos and i and woerter[i - 1] in FIND_MUSTER:
+                # Ein Suchmuster liest nichts; es sperrt nur, wenn es den Ordner wörtlich nennt.
+                if roh.search(w):
+                    return True
+                continue
+            if any(geheim(x) for x in _einsetzen(w, schleifen)):
+                return True
     return False
 
 
