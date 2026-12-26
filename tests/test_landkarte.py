@@ -219,3 +219,93 @@ def test_mail_auf_der_karte_beschreibt_den_gebauten_skill():
     zweck = {s["id"]: s for s in karte()["skills"]}["mail"]["zweck"]
     fehlt = [teil for teil, wort in MAIL_TEILE.items() if wort.lower() not in zweck.lower()]
     assert fehlt == []
+
+
+# --- Nur Kopf und Karte (mentor-skills-z1b, Entscheidungen Adrian 26.12.2026) -----------------
+
+def seitenfluss(text: str) -> str:
+    """Der Inhalt von <main>: das, was beim Laden ohne Klick auf der Seite steht."""
+    return text.split('<main', 1)[1].split("</main>", 1)[0]
+
+
+def test_seite_zeigt_nur_kopf_und_karte():
+    text = KARTE.read_text(encoding="utf-8")
+    main = seitenfluss(text)
+    assert re.findall(r'<section[^>]*\bid="([a-z-]+)"', main) == ["kopf", "landkarte"]
+    assert main.count("<section") == 2
+
+
+@pytest.mark.parametrize("abgebaut", ['class="hero"', 'id="wegweiser"', 'id="mitlaeufer"', 'id="leitplanken"',
+                                      'id="katalog"', 'nav class="toc"', 'class="facts"', "Was immer mitläuft",
+                                      "Ein Weg nach draußen", "Ehrlich, wie fest", "Firma oder Einzelplatz"])
+def test_abgebaute_abschnitte_fehlen(abgebaut):
+    """Abbau: Wegweiser, Mitläufer, Leitplanken und Katalog gibt es nur noch als Fenster und Drawer."""
+    assert abgebaut not in KARTE.read_text(encoding="utf-8")
+
+
+KOPF_FREIGEGEBEN = [
+    "Landkarte der mentor-skills",
+    "Die mentor-skills sind Anleitungen für Ihr KI-Programm, etwa Claude Code oder Codex. Sie coachen "
+    "Führungskräfte, nehmen ihnen Büroarbeit ab und regeln, welche Daten aus dem Team an welche KI gehen dürfen.",
+    "Für Sie als Führungskraft:",
+    "Ihr Coaching-Verlauf liegt in einem Ordner, den Sie selbst wählen. Dort stehen Rollen statt Namen. Eine Mail "
+    "oder ein Dokument verschickt die KI erst, wenn Sie es gesehen und freigegeben haben.",
+    "Für Ihr Team:",
+    "Jede Anfrage an die KI läuft über eine Prüfstelle. Sie ersetzt Mailadressen, Kontonummern und Namen aus Ihrer "
+    "Liste, bevor etwas das Haus verlässt. Wer im Team arbeitet, muss nicht überlegen, welche KI gerade erlaubt ist.",
+    "Ob eine KI für Ihre Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung bei Ihnen.",
+]
+
+
+def sichtbar(html: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html))
+
+
+def test_kopf_traegt_die_freigegebenen_texte_woertlich():
+    main = seitenfluss(KARTE.read_text(encoding="utf-8"))
+    kopf = sichtbar(main.split('id="kopf"', 1)[1].split("</section>", 1)[0])
+    for satz in KOPF_FREIGEGEBEN:
+        assert satz in kopf, satz
+
+
+def test_kopf_oeffnet_wegweiser_und_katalog():
+    main = seitenfluss(KARTE.read_text(encoding="utf-8"))
+    kopf = main.split('id="kopf"', 1)[1].split("</section>", 1)[0]
+    assert re.search(r'<button[^>]*id="zumWegweiser"[^>]*>Wegweiser</button>', kopf)
+    assert re.search(r'<button[^>]*id="zumKatalog"[^>]*>Alle Skills</button>', kopf)
+
+
+def test_fenster_und_drawer_sind_dialoge():
+    """Wegweiser als Modal, Katalog, Mitläufer und Plugins im Drawer; beide außerhalb des Seitenflusses
+    und vor dem Ende des eingebetteten Teils, damit Mentor sie mitnimmt."""
+    text = KARTE.read_text(encoding="utf-8")
+    eingebettet = text.split("<!-- landkarte:anfang -->", 1)[1].split("<!-- landkarte:ende -->", 1)[0]
+    for id_, titel in (("wegweiserFenster", "wTitle"), ("drawer", "dTitle")):
+        m = re.search(r'<(?:div|aside)[^>]*\bid="%s"[^>]*>' % id_, eingebettet)
+        assert m, id_
+        tag = m.group(0)
+        assert 'role="dialog"' in tag and 'aria-modal="true"' in tag and f'aria-labelledby="{titel}"' in tag, tag
+        assert tag not in seitenfluss(text), f"{id_} steht im Seitenfluss"
+
+
+def test_leitplanken_drawer_mit_den_neuen_titeln():
+    text = KARTE.read_text(encoding="utf-8")
+    vorlage = text.split('<template id="t-plugin-leitplanken">', 1)[1].split("</template>", 1)[0]
+    titel = re.findall(r"<h4>([^<]+)</h4>", vorlage)
+    assert titel == ["Jede Anfrage läuft über eine Prüfstelle", "Woran Sie sehen, ob eine Regel greift",
+                     "Mit eigener IT oder allein am Rechner"]
+
+
+def test_jeder_plugin_rahmen_hat_eine_beschreibung():
+    """Ein Klick auf den Titel eines Rahmens öffnet den Drawer mit der Vorlage des Plugins."""
+    text = KARTE.read_text(encoding="utf-8")
+    for bereich in bereiche(text):
+        assert text.count(f'<template id="t-plugin-{bereich}">') == 1, bereich
+
+
+def test_mitlaeufer_als_element_auf_der_karte():
+    text = KARTE.read_text(encoding="utf-8")
+    assert 'titel:"Gegenwind, Datenschutz, Eskalation"' in text
+    vorlage = text.split('<template id="t-mitlaeufer">', 1)[1].split("</template>", 1)[0]
+    for sid in ("pushback", "privacy", "escalation"):
+        assert f'data-sk="{sid}"' in vorlage, sid
