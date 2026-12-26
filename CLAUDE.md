@@ -72,6 +72,9 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   die REST-API v2 mit Plan-ID, `anlegen --plan <id>` schreibt nur bei gleicher ID und nur, was fehlt. Der Zugang liegt in
   `backoffice/zugang/<anschluss>.env` im Arbeitsordner (0600), nur das Skript liest ihn und meldet `gesetzt`/`fehlt`. Tests nur gegen
   die Attrappe `tests/harvest_attrappe.py` (`Harvest.API` umgebogen); einen echten Lauf gegen ein Harvest-Konto gab es nicht.
+  Vertrag für freie Mitarbeitende (83b.13): nur `backoffice/vertrag.py`, Skill `backoffice-contract`. Angaben aus `vertrag-eingabe.json`
+  im Vorgang; Füllen, PDF und Prüfungen nimmt es aus `angebot.py` (der Skill verlinkt beide samt `vorgang.py`, `einrichtung.py`,
+  `beispielfirma`). Das Skript setzt keinen Status; `vertrag-versendet` setzt der Skill nach dem Versand über `vorgang.py`.
 - Matrix Modellweg × Datenart × Paket (q62.4): `skills/base/ai-access/matrix.md`, einzige Quelle der
   Untergrenzen und des Modellwegs je Paket; `advice.md` und die Leitplanken-Skills verweisen nur
   darauf. Neues Paket in `plans.md`: Zeile in der Tabelle Plans (`tests/test_matrix.py`).

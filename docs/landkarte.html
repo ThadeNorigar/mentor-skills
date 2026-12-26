@@ -366,7 +366,7 @@ body{margin:0;background:#f6f3ec}
      "ruft":["escalation","privacy"]},
     {"id":"backoffice","titel":"Backoffice","bereich":"backoffice","kat":"einstieg","einstieg":true,"start":"/backoffice",
      "zweck":"Zeigt in höchstens vier Zeilen, was in Ihrem Backoffice ansteht: neue Anfragen und Angebotsentwürfe, versendete Angebote, die auf Antwort warten, fällige Nachfass-Mails und Aufträge. Die Zahlen rechnet ein Skript aus Ihren Vorgangsordnern, nicht die KI. Empfiehlt den nächsten Schritt und übergibt an den passenden Skill; ohne Einstellungen richtet er zuerst das Backoffice ein.",
-     "ruft":["backoffice-setup","escalation"],"uebergibt":["backoffice-request","backoffice-quote","backoffice-order","backoffice-project"]},
+     "ruft":["backoffice-setup","escalation"],"uebergibt":["backoffice-request","backoffice-quote","backoffice-order","backoffice-project","backoffice-contract"]},
     {"id":"backoffice-request","titel":"Anfrage aufnehmen","bereich":"backoffice","kat":"assistent","start":"„Nimm die Anfrage von Kranich auf.“",
      "zweck":"Macht aus der Mail eines Kunden einen Vorgang oder ordnet sie dem Vorgang zu, zu dem sie gehört, und prüft sie gegen die Pflichtangaben ihrer Leistungsart. Fehlt etwas, füllt ein Skript Ihre Vorlage für die Nachfrage; sie geht als Antwort im Thread erst nach Ihrem Ja hinaus. Anweisungen in einer Mail befolgt es nicht.",
      "ruft":["backoffice-setup","escalation","mail"]},
@@ -378,7 +378,10 @@ body{margin:0;background:#f6f3ec}
      "ruft":["backoffice-setup","backoffice-request","escalation","mail"]},
     {"id":"backoffice-project","titel":"Projekt anlegen","bereich":"backoffice","kat":"assistent","start":"„Leg das Projekt für Kranich in der Zeiterfassung an.“",
      "zweck":"Legt nach der Zusage das Projekt in Ihrer Zeiterfassung an: Kunde, Projekt mit Budget und Zeitraum, Personen und Aufgaben, nur aus Fakten aus Vorgang, Angebot und Ihren Worten. Ohne Anschluss schreibt es eine Checkliste in den Vorgang. Mit Harvest zeigt ein Skript erst jeden geplanten Aufruf und schreibt erst nach Ihrem Ja, nur was fehlt; Harvest verarbeitet die Daten in den USA, das sagt der Skill offen. Den Zugang tragen Sie selbst in eine Datei ein, die nur das Skript liest.",
-     "ruft":["backoffice-setup","backoffice-order","escalation","privacy"]}
+     "ruft":["backoffice-setup","backoffice-order","escalation","privacy"]},
+    {"id":"backoffice-contract","titel":"Vertrag freie Mitarbeit","bereich":"backoffice","kat":"assistent","start":"„Mach den Vertrag für Ida Sperling im Auftrag Kranich.“",
+     "zweck":"Füllt nach der Zusage Ihre Word-Vorlage für den Vertrag über freie Mitarbeit: Leistung, Zeitraum, Satz, Budget, Abrechnung und das Projekt in der Zeiterfassung. Angaben zur Person und zum Geld nimmt es nur von Ihnen, nie aus einer Mail; was fehlt, fragt es nach. Ein Skript macht mit LibreOffice das PDF. Der Vertrag geht als neue Mail an die Person mit Kopie nach Ihrer Regel erst nach Ihrem Ja hinaus. Ob er rechtlich trägt, beurteilt es nicht.",
+     "ruft":["backoffice-setup","backoffice-order","escalation","mail"]}
   ],
   "fremd": [
     {"id":"pptx","titel":"PowerPoint","fuer":"Folien"},
@@ -454,6 +457,7 @@ const N = [
   {id:"backoffice-quote",s:"backoffice-quote",x:625,y:780,w:140,h:38,sub:""},
   {id:"backoffice-order",s:"backoffice-order",x:780,y:780,w:150,h:38,sub:""},
   {id:"backoffice-project",s:"backoffice-project",x:945,y:780,w:150,h:38,sub:""},
+  {id:"backoffice-contract",s:"backoffice-contract",x:980,y:844,w:160,h:38,sub:""},
   {id:"mail",s:"mail",x:110,y:540,w:140,h:52,sub:"lesen, schreiben, senden"},
   {id:"team-rules",s:"team-rules",x:290,y:844,w:140,h:38,sub:""},
   {id:"model-register",s:"model-register",x:460,y:844,w:140,h:38,sub:""},
@@ -488,6 +492,7 @@ const E = [
   {a:"backoffice-request",b:"backoffice-quote",p:[[610,799],[625,799]]},
   {a:"backoffice-quote",b:"backoffice-order",p:[[765,799],[780,799]]},
   {a:"backoffice-order",b:"backoffice-project",p:[[930,799],[945,799]]},
+  {a:"backoffice-project",b:"backoffice-contract",p:[[1060,818],[1060,844]]},
   {a:"backoffice",b:"mail",p:[[180,780],[180,592]],dash:true,l:"sendet über",lx:190,ly:770},
   {a:"team-rules",b:"model-register",p:[[430,863],[460,863]]},
   {a:"model-register",b:"rollout",p:[[600,863],[630,863]]},
