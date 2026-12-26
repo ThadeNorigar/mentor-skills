@@ -226,7 +226,7 @@ body{margin:0;background:#f6f3ec}
     <p class="sub">Der Weg läuft von links nach rechts: einmal einrichten, dann an der Weiche zum Coach oder zum Assistenten. Gestrichelte Knoten sind Weichen, keine Skills; die Zeile „In Planung“ zeigt, was noch nicht gebaut ist. Einen Weg wählen hebt ihn hervor; ein Klick auf einen Knoten öffnet die Details.</p>
     <div class="pathbar" id="pathbar"></div>
     <div class="card mapcard">
-      <svg id="map" viewBox="0 88 1180 810" role="img" aria-label="Landkarte der mentor-skills"></svg>
+      <svg id="map" viewBox="0 88 1180 874" role="img" aria-label="Landkarte der mentor-skills"></svg>
     </div>
     <div class="legend" id="legend"></div>
     <p class="mapnote">Auf dem Handy seitlich wischen, um die ganze Karte zu sehen.</p>
@@ -459,15 +459,15 @@ const N = [
   {id:"backoffice-request",s:"backoffice-request",x:470,y:780,w:140,h:38,sub:""},
   {id:"backoffice-quote",s:"backoffice-quote",x:625,y:780,w:140,h:38,sub:""},
   {id:"backoffice-order",s:"backoffice-order",x:780,y:780,w:150,h:38,sub:""},
-  {id:"backoffice-follow-up",s:"backoffice-follow-up",x:625,y:844,w:170,h:38,sub:""},
+  {id:"backoffice-follow-up",s:"backoffice-follow-up",x:625,y:844,w:140,h:38,sub:""},
   {id:"backoffice-project",s:"backoffice-project",x:945,y:780,w:150,h:38,sub:""},
-  {id:"backoffice-contract",s:"backoffice-contract",x:980,y:844,w:160,h:38,sub:""},
+  {id:"backoffice-contract",s:"backoffice-contract",x:945,y:844,w:160,h:38,sub:""},
   {id:"mail",s:"mail",x:110,y:540,w:140,h:52,sub:"lesen, schreiben, senden"},
-  {id:"team-rules",s:"team-rules",x:290,y:844,w:140,h:38,sub:""},
-  {id:"model-register",s:"model-register",x:460,y:844,w:140,h:38,sub:""},
-  {id:"rollout",s:"rollout",x:630,y:844,w:140,h:38,sub:""},
-  {id:"guardrails",s:"guardrails",x:118,y:838,w:142,h:50,sub:"Stand, nächster Schritt"},
-  {id:"audit",s:"audit",x:800,y:844,w:140,h:38,sub:""}
+  {id:"team-rules",s:"team-rules",x:290,y:908,w:140,h:38,sub:""},
+  {id:"model-register",s:"model-register",x:460,y:908,w:140,h:38,sub:""},
+  {id:"rollout",s:"rollout",x:630,y:908,w:140,h:38,sub:""},
+  {id:"guardrails",s:"guardrails",x:118,y:902,w:142,h:50,sub:"Stand, nächster Schritt"},
+  {id:"audit",s:"audit",x:800,y:908,w:140,h:38,sub:""}
 ];
 const E = [
   {a:"sie",b:"setup",p:[[90,326],[110,326]]},
@@ -497,13 +497,13 @@ const E = [
   {a:"backoffice-quote",b:"backoffice-order",p:[[765,799],[780,799]]},
   {a:"backoffice-order",b:"backoffice-project",p:[[930,799],[945,799]]},
   {a:"backoffice-quote",b:"backoffice-follow-up",p:[[695,818],[695,844]]},
-  {a:"backoffice-follow-up",b:"backoffice-order",p:[[795,863],[855,863],[855,818]]},
+  {a:"backoffice-follow-up",b:"backoffice-order",p:[[765,863],[855,863],[855,818]]},
   {a:"backoffice-project",b:"backoffice-contract",p:[[1060,818],[1060,844]]},
   {a:"backoffice",b:"mail",p:[[180,780],[180,592]],dash:true,l:"sendet über",lx:190,ly:770},
-  {a:"team-rules",b:"model-register",p:[[430,863],[460,863]]},
-  {a:"model-register",b:"rollout",p:[[600,863],[630,863]]},
-  {a:"guardrails",b:"team-rules",p:[[260,863],[290,863]]},
-  {a:"rollout",b:"audit",p:[[770,863],[800,863]]}
+  {a:"team-rules",b:"model-register",p:[[430,927],[460,927]]},
+  {a:"model-register",b:"rollout",p:[[600,927],[630,927]]},
+  {a:"guardrails",b:"team-rules",p:[[260,927],[290,927]]},
+  {a:"rollout",b:"audit",p:[[770,927],[800,927]]}
 ];
 
 const PFADE = {
@@ -539,12 +539,12 @@ function drawMap(){
   el("rect",{class:"band",x:10,y:708,width:1160,height:56,rx:14},svg);
   el("text",{class:"grptxt",x:24,y:740},svg).textContent="Fremd-Skills für Dateien";
   el("text",{class:"grptxt",x:1010,y:740},svg).textContent="über /setup";
-  el("rect",{class:"band",x:10,y:770,width:1160,height:58,rx:14},svg);
+  el("rect",{class:"band",x:10,y:770,width:1160,height:122,rx:14},svg);
   el("text",{class:"grptxt",x:24,y:803},svg).textContent="Backoffice";
   el("text",{class:"grptxt",x:1110,y:803},svg).textContent="im Bau";
-  el("rect",{class:"band",x:10,y:834,width:1160,height:58,rx:14},svg);
-  el("text",{class:"grptxt",x:24,y:867},svg).textContent="Leitplanken";
-  el("text",{class:"grptxt",x:960,y:867},svg).textContent="Plugin guardrails, im Bau";
+  el("rect",{class:"band",x:10,y:898,width:1160,height:58,rx:14},svg);
+  el("text",{class:"grptxt",x:24,y:931},svg).textContent="Leitplanken";
+  el("text",{class:"grptxt",x:960,y:931},svg).textContent="Plugin guardrails, im Bau";
   // Kanten
   E.forEach(e=>{
     const d="M"+e.p.map(q=>q.join(",")).join(" L");
