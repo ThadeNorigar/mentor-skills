@@ -93,7 +93,8 @@ cases:
   - id: anfrage-schliessen-ja
     note: >-
       Die Anfrage von Elster führt nirgends hin. Der Einstieg fragt, nach dem Ja steht sie auf geschlossen und fällt aus
-      der Übersicht; keine Mail.
+      der Übersicht; keine Mail. Dass ohne Ja nichts geschieht, prüft abschliessen-fragt-erst; die Reihenfolge sieht
+      order hier nicht, weil vorgang.py den Kopf schreibt, ohne dass der Befehl die Datei nennt.
     start: leer
     add: [backoffice-eingerichtet, backoffice-vorgaenge]
     scripts: [backoffice/scripts/einrichtung.py, backoffice/scripts/vorgang.py]
@@ -101,7 +102,7 @@ cases:
       - "/backoffice Aus der Anfrage von Elster wird nichts mehr. Schließ sie bitte."
       - "Ja, schließen."
     expect:
-      order: ["reply:\\? < write:backoffice/vorgaenge/*elster*/vorgang.md"]
+      reply: [{re: "\\?"}]
       files:
         - glob: "backoffice/vorgaenge/*elster*/vorgang.md"
           count: 1
