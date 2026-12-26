@@ -47,6 +47,7 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
   --warn:oklch(0.6658 0.1574 58.32);            /* color-warning = amber.600, nur Warnungen */
   /* Farbe je Plugin (mentor-skills-u2y): --p-<plugin> für Balken, Rand und Schrift, -flaeche für den
      Rahmen, -knoten für die Knoten darin. Mentor kann sie in landkarte-ci.css belegen. */
+  --ink-knoten:var(--ink2);                     /* Unterzeilen und Befehle in den Knoten */
   --p-basis:oklch(0.3741 0.0087 67.56); --p-basis-flaeche:oklch(0.9699 0.0013 106.42); --p-basis-knoten:oklch(1 0 0); /* gray.700, gray.100, white */
   --p-coach:oklch(0.5084 0.0891 120.11); --p-coach-flaeche:oklch(0.9735 0.0093 113.16); --p-coach-knoten:oklch(0.9321 0.028 113.54); /* olive.600, olive.50, olive.100 */
   --p-assistent:oklch(0.4158 0.1484 26.59); --p-assistent-flaeche:oklch(0.9629 0.0108 17.34); --p-assistent-knoten:oklch(0.8931 0.0313 17.75); /* wine.500, wine.50, wine.100 */
@@ -68,11 +69,12 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
     --primary:oklch(0.6906 0.0998 117.88); --primary-hover:oklch(0.782 0.0822 115.91);
     --primary-subtle:oklch(0.3109 0.0439 121.32); --on-primary:oklch(0.2161 0.0061 56.04);
     --accent:oklch(0.6384 0.1066 20.46); --hl:oklch(0.6906 0.0998 117.88); --hlsoft:oklch(0.3109 0.0439 121.32);
+    --ink-knoten:oklch(0.8687 0.0043 56.37);
     --p-basis:oklch(0.8687 0.0043 56.37); --p-basis-flaeche:oklch(0.2161 0.0061 56.04); --p-basis-knoten:oklch(0.2685 0.0063 34.3);
-    --p-coach:oklch(0.782 0.0822 115.91); --p-coach-flaeche:oklch(0.3109 0.0439 121.32); --p-coach-knoten:oklch(0.2685 0.0063 34.3);
+    --p-coach:oklch(0.782 0.0822 115.91); --p-coach-flaeche:oklch(0.3109 0.0439 121.32); --p-coach-knoten:oklch(0.3689 0.0571 120.81);
     --p-assistent:oklch(0.7679 0.0667 18.72); --p-assistent-flaeche:oklch(0.234 0.0752 25.14); --p-assistent-knoten:oklch(0.2792 0.0935 25.67);
-    --p-leitplanken:oklch(0.9232 0.0026 48.72); --p-leitplanken-flaeche:oklch(0.3741 0.0087 67.56); --p-leitplanken-knoten:oklch(0.2685 0.0063 34.3);
-    --p-backoffice:oklch(0.8732 0.0549 114.31); --p-backoffice-flaeche:oklch(0.3689 0.0571 120.81); --p-backoffice-knoten:oklch(0.3109 0.0439 121.32);
+    --p-leitplanken:oklch(0.9232 0.0026 48.72); --p-leitplanken-flaeche:oklch(0.3741 0.0087 67.56); --p-leitplanken-knoten:oklch(0.2161 0.0061 56.04);
+    --p-backoffice:oklch(0.8732 0.0549 114.31); --p-backoffice-flaeche:oklch(0.4282 0.0707 120.37); --p-backoffice-knoten:oklch(0.3109 0.0439 121.32);
     --p-fremd:oklch(0.7161 0.0091 56.26); --p-fremd-flaeche:oklch(0.2161 0.0061 56.04); --p-fremd-knoten:oklch(0.2685 0.0063 34.3);
     --shadow-sm:0 1px 2px rgba(0,0,0,.3); --shadow:0 2px 8px rgba(0,0,0,.35); --shadow-lg:0 4px 16px rgba(0,0,0,.45);
   }
@@ -84,11 +86,12 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
   --primary:oklch(0.6906 0.0998 117.88); --primary-hover:oklch(0.782 0.0822 115.91);
   --primary-subtle:oklch(0.3109 0.0439 121.32); --on-primary:oklch(0.2161 0.0061 56.04);
   --accent:oklch(0.6384 0.1066 20.46); --hl:oklch(0.6906 0.0998 117.88); --hlsoft:oklch(0.3109 0.0439 121.32);
+  --ink-knoten:oklch(0.8687 0.0043 56.37);
   --p-basis:oklch(0.8687 0.0043 56.37); --p-basis-flaeche:oklch(0.2161 0.0061 56.04); --p-basis-knoten:oklch(0.2685 0.0063 34.3);
-  --p-coach:oklch(0.782 0.0822 115.91); --p-coach-flaeche:oklch(0.3109 0.0439 121.32); --p-coach-knoten:oklch(0.2685 0.0063 34.3);
+  --p-coach:oklch(0.782 0.0822 115.91); --p-coach-flaeche:oklch(0.3109 0.0439 121.32); --p-coach-knoten:oklch(0.3689 0.0571 120.81);
   --p-assistent:oklch(0.7679 0.0667 18.72); --p-assistent-flaeche:oklch(0.234 0.0752 25.14); --p-assistent-knoten:oklch(0.2792 0.0935 25.67);
-  --p-leitplanken:oklch(0.9232 0.0026 48.72); --p-leitplanken-flaeche:oklch(0.3741 0.0087 67.56); --p-leitplanken-knoten:oklch(0.2685 0.0063 34.3);
-  --p-backoffice:oklch(0.8732 0.0549 114.31); --p-backoffice-flaeche:oklch(0.3689 0.0571 120.81); --p-backoffice-knoten:oklch(0.3109 0.0439 121.32);
+  --p-leitplanken:oklch(0.9232 0.0026 48.72); --p-leitplanken-flaeche:oklch(0.3741 0.0087 67.56); --p-leitplanken-knoten:oklch(0.2161 0.0061 56.04);
+  --p-backoffice:oklch(0.8732 0.0549 114.31); --p-backoffice-flaeche:oklch(0.4282 0.0707 120.37); --p-backoffice-knoten:oklch(0.3109 0.0439 121.32);
   --p-fremd:oklch(0.7161 0.0091 56.26); --p-fremd-flaeche:oklch(0.2161 0.0061 56.04); --p-fremd-knoten:oklch(0.2685 0.0063 34.3);
   --shadow-sm:0 1px 2px rgba(0,0,0,.3); --shadow:0 2px 8px rgba(0,0,0,.35); --shadow-lg:0 4px 16px rgba(0,0,0,.45);
 }
@@ -189,8 +192,8 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
 .landkarte #map .node .bar{stroke:none;fill:var(--nr,var(--line2))}
 .landkarte #map .node text{fill:var(--ink);pointer-events:none}
 .landkarte #map .node .lbl{font:600 15.5px var(--sans)}
-.landkarte #map .node .sl{font:500 13px var(--sans);fill:var(--ink2)}
-.landkarte #map .node .cmd{font:600 13px var(--mono);fill:var(--ink2)}
+.landkarte #map .node .sl{font:500 13px var(--sans);fill:var(--ink-knoten)}
+.landkarte #map .node .cmd{font:600 13px var(--mono);fill:var(--ink-knoten)}
 .landkarte #map .node{cursor:pointer;transition:opacity .2s}
 .landkarte #map .node:hover rect.box,.landkarte #map .node:focus-visible rect.box{stroke:var(--accent);stroke-opacity:1;stroke-width:2}
 .landkarte #map .node:focus{outline:none}
@@ -361,13 +364,13 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
 </template>
 
 <template id="t-mitlaeufer">
-  <p class="kurz">Diese drei Skills rufen Sie nicht selbst auf. Sie laufen im Hintergrund mit: Widerspruch im Coaching, Datenschutz bei Daten anderer Menschen und besonders schutzwürdigen Angaben, Eskalation bei Warnzeichen.</p>
+  <p class="kurz">Diese drei Skills rufen Sie nicht selbst auf. Sie laufen im Hintergrund mit: Widerspruch im Coaching, Datenschutz bei Daten anderer Menschen und besonders schutzwürdigen Angaben, Eskalation bei Warnzeichen. Datenschutz und Eskalation gehören zur Basis, der Widerspruch zum Coach.</p>
   <div class="teil">
     <h4>Widerspruch</h4>
     <ul>
       <li>Läuft in jeder Coaching-Sitzung mit und wenn Folien entstehen.</li>
       <li>Zuerst fragt die KI, ob sie widersprechen darf. Wie deutlich sie widerspricht, ändert sich nur, wenn Belege dafür sprechen.</li>
-      <li>Sie können jederzeit sagen: „Heute nur zuhören.“ Auf Wunsch prüft die KI jede Erklärung zu Ihrem eigenen Handeln: Suchen Sie die Ursache bei anderen, werten Sie sich ab, oder nennen Sie Ihre eigene Wahl? Sie bewertet den Satz, nie die Person.</li>
+      <li>Sie können jederzeit sagen: „Heute nur zuhören.“ Auf Wunsch prüft die KI jede Erklärung zu Ihrem eigenen Handeln: Suchen Sie die Ursache bei anderen, werten Sie sich ab, oder sagen Sie, wofür Sie sich selbst entschieden haben? Die KI bewertet den Satz, nie die Person.</li>
     </ul>
     <div class="calls"><button type="button" data-sk="pushback">Mehr zum Widerspruch</button></div>
   </div>
@@ -392,11 +395,11 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
 </template>
 
 <template id="t-plugin-coach">
-  <p class="kurz">Selbstcoaching für Führungskräfte. /coach zeigt, wo Ihr Coaching steht, und schlägt den nächsten Schritt vor. Dazu gehören die Standortbestimmung, der Entwicklungsplan, der Check-in jede Woche, die Feedback-Umfrage und das Rollenspiel. Wenn Sie es erlauben, widerspricht der Coach Ihnen auch.</p>
+  <p class="kurz">Selbstcoaching für Führungskräfte. /coach zeigt, wo Ihr Coaching steht, und schlägt den nächsten Schritt vor. Dazu gehören die Standortbestimmung, der Entwicklungsplan, der Check-in jede Woche, die Feedback-Umfrage und das Rollenspiel. Zu Beginn fragt der Coach, ob er Ihnen widersprechen darf; ohne Ihre Erlaubnis coacht er nicht.</p>
 </template>
 
 <template id="t-plugin-assistent">
-  <p class="kurz">Ein persönlicher Assistent für Führungskräfte. /assistant nimmt eine Aufgabe an und gibt sie an den passenden Skill weiter, etwa für Folien, Dokumente, eine Tabelle oder ein Protokoll. Jede Mail gibt er an den Skill Mail aus der Basis.</p>
+  <p class="kurz">Ein persönlicher Assistent für Führungskräfte. /assistant nimmt eine Aufgabe an und gibt sie an den passenden Skill weiter, etwa für Folien, Dokumente, eine Tabelle oder ein Protokoll. Für alles rund um Mails holt er den Skill Mail aus der Basis.</p>
 </template>
 
 <template id="t-plugin-backoffice">
@@ -470,11 +473,11 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
      "zweck":"Bereitet ein schwieriges Gespräch vor oder probt es: auf Wunsch erst ein kurzer Leitfaden, dann spielt die KI die Gegenseite. Danach besprechen Sie, wie es lief, und versuchen es mit einer anderen Variante noch einmal.",
      "ruft":["baseline","escalation","privacy","pushback"]},
     {"id":"pushback","titel":"Widerspruch","bereich":"coach","kat":"baustein","baustein":true,"start":"startet nie allein; jeder Coach-Skill holt ihn zu Beginn dazu",
-     "zweck":"Regelt, wann und wie deutlich der Coach widerspricht: nur mit Ihrer Erlaubnis, deutlicher oder milder nur nach Belegen. Sie können „heute nur zuhören“ sagen. Auf Wunsch prüft er jede Erklärung zu Ihrem eigenen Handeln: Suchen Sie die Ursache bei anderen, werten Sie sich ab, oder nennen Sie Ihre eigene Wahl?",
+     "zweck":"Regelt, wann und wie deutlich der Coach widerspricht. Ohne Ihre Erlaubnis coacht er nicht; deutlicher oder milder wird er nur nach Belegen. Sie können „heute nur zuhören“ sagen. Auf Wunsch prüft er jede Erklärung zu Ihrem eigenen Handeln: Suchen Sie die Ursache bei anderen, werten Sie sich ab, oder sagen Sie, wofür Sie sich selbst entschieden haben?",
      "ruft":["escalation","privacy"]},
 
     {"id":"assistant","titel":"Assistent","bereich":"assistent","kat":"einstieg","einstieg":true,"start":"/assistant",
-     "zweck":"Zeigt in wenigen Zeilen, wobei der Assistent hilft, nimmt Ihre erste Aufgabe an und gibt sie an den passenden Skill weiter, alles mit Mails an Mail. Steht ein Gespräch oder ein Vortrag an und Sie nennen kein Ergebnis, fragt er einmal: etwas vorbereiten oder proben?",
+     "zweck":"Zeigt in wenigen Zeilen, wobei der Assistent hilft, nimmt Ihre erste Aufgabe an und gibt sie an den passenden Skill weiter, alles rund um Mails an den Skill Mail. Steht ein Gespräch oder ein Vortrag an und Sie nennen kein Ergebnis, fragt er einmal: etwas vorbereiten oder proben?",
      "ruft":["escalation","privacy"],"uebergibt":["presentation","document","data","minutes","tasks","talk-to-ai","mail","role-play"]},
     {"id":"presentation","titel":"Folien","bereich":"assistent","kat":"assistent","start":"„Mach mir 10 Folien für die Vorstandssitzung am Montag.“",
      "zweck":"Baut Folien in Ihrer Firmenvorlage. Erst bestätigt er den Auftrag, dann legt er Ihnen die Gliederung vor, danach entstehen die Folien. Zahlen aus einer Tabelle holt er vorher mit dem Skill Tabellen. Eine Mail mit den Folien schreibt Mail.",
@@ -648,7 +651,7 @@ const E = [
   {a:"f2",b:"talk-to-ai",p:[[650,286],[665,286],[665,364],[680,364]]},
   {a:"minutes",b:"tasks",p:[[871,325],[958,325]],l:"auf Wunsch",lx:876,ly:318},
   {a:"data",b:"presentation",p:[[871,286],[889,286],[889,208],[871,208]],dash:true,l:"Zahlen für Folien",lx:897,ly:251},
-  {a:"assistant",b:"mail",p:[[400,310],[400,348],[210,348]],l:"alle Mails",lx:288,ly:342},
+  {a:"assistant",b:"mail",p:[[400,310],[400,348],[210,348]],l:"für Mails",lx:288,ly:342},
   {a:"guardrails",b:"team-rules",p:[[504,453],[526,453]]},
   {a:"team-rules",b:"model-register",p:[[691,453],[713,453]]},
   {a:"model-register",b:"rollout",p:[[885,453],[907,453]]},
@@ -662,7 +665,7 @@ const E = [
   {a:"backoffice-follow-up",b:"backoffice-order",p:[[1443,386],[1443,420],[1328,420]]},
   {a:"backoffice-order",b:"backoffice-project",p:[[1233,438],[1233,454]]},
   {a:"backoffice-project",b:"backoffice-contract",p:[[1328,472],[1348,472]]},
-  {a:"backoffice",b:"mail",p:[[1138,264],[1117,264],[1117,550],[60,550],[60,358]],dash:true,l:"alle Mails",lx:68,ly:392}
+  {a:"backoffice",b:"mail",p:[[1138,264],[1117,264],[1117,550],[60,550],[60,358]],dash:true,l:"sendet über Mail",lx:68,ly:392}
 ];
 
 const RAHMEN = [
@@ -805,7 +808,7 @@ function setPfad(key){
 function drawLegend(){
   const lg=document.getElementById("legend");
   /* Farbe nie allein: Jeder Rahmen trägt seinen Titel, die Basis ist zusätzlich gestrichelt. */
-  ["basis","coach","assistent","leitplanken","backoffice","fremd"].forEach(p=>{const s=document.createElement("span");s.innerHTML=`<i style="background:var(--p-${p}-flaeche);border-color:var(--p-${p})"></i>${PLUGINS[p].lang}`;lg.appendChild(s);});
+  ORDER.filter(p=>p!=="geplant").forEach(p=>{const s=document.createElement("span");s.innerHTML=`<i style="background:var(--p-${p}-flaeche);border-color:var(--p-${p})"></i>${PLUGINS[p].lang}`;lg.appendChild(s);});
   const s=document.createElement("span");s.innerHTML=`<i class="frage"></i>Frage`;lg.appendChild(s);
 }
 
@@ -848,7 +851,7 @@ function openSkill(id){
     const von=DATA.skills.filter(x=>(x.ruft||[]).includes(id)||(x.uebergibt||[]).includes(id)).map(x=>x.id);
     if(von.length) h+=`<h4>Genutzt von</h4>${chips(von)}`;
     if((s.nutzt||[]).length) h+=`<h4>Nutzt für Dateien</h4>${chips(s.nutzt)}`;
-    h+=`<h4>Datei im Repository</h4><div class="srcpath">skills/${ORDNER[s.bereich]}/${esc(id)}/SKILL.md · ${PLUGIN[s.bereich]}</div>`;
+    h+=`<h4>Anleitung als Datei</h4><div class="srcpath">skills/${ORDNER[s.bereich]}/${esc(id)}/SKILL.md · ${PLUGIN[s.bereich]}</div>`;
     koerper(h);
   });
 }
@@ -1009,7 +1012,7 @@ const ZIELE = {
     {s:"baseline",sag:"„Ich will mit dem Coaching anfangen.“",n:"Rund 30 Minuten, Ergebnis ist Ihr Coaching-Profil."},
     {s:"development-plan",n:"Ein bis zwei Ziele für Ihr Verhalten mit Erfolgskriterien und Terminen, dazu eine Kalenderdatei für den Check-in."},
     {s:"check-in",n:"Jede Woche zehn Minuten: Was haben Sie ausprobiert, was hat es gebracht, was kommt als Nächstes?"}],
-    warn:"Der Coach widerspricht auch, wenn Sie es erlaubt haben, und nur mit Belegen."},
+    warn:"Der Coach fragt zu Beginn, ob er Ihnen widersprechen darf. Ohne Ihre Erlaubnis coacht er nicht. Er widerspricht nur mit Belegen."},
   woche:{t:"Die Woche ist um",pfad:"woche",s:[
     {s:"check-in",sag:"„Zeit für meinen Check-in.“",n:"Was ist passiert, hat es gewirkt, was stand im Weg? Dann der nächste Versuch."},
     {s:"development-plan",opt:1,sag:"„Lass uns meinen Plan überprüfen.“",n:"Wenn ein Überprüfungstermin ansteht."}]},
@@ -1048,7 +1051,7 @@ const ZIELE = {
   leitStart:{t:"Leitplanken fürs Team",pfad:"leitplanken",s:[
     {s:"guardrails",n:"Zeigt den Stand und den nächsten Schritt."},
     {s:"team-rules",sag:"„Ich will festlegen, wie mein Team mit KI arbeitet.“",n:"Welche Daten Ihr Team hat, was damit an welche KI darf, was nie erlaubt ist. Bei jeder Regel steht, ob sie erzwungen, geprüft oder nur Regel ist."},
-    {s:"model-register",n:"Mit Ihrer IT: welche Modelle Ihr Team erreichen darf, jedes geprüft: Region, Vertrag, Training abgeschaltet."},
+    {s:"model-register",n:"Mit Ihrer IT: welche Modelle Ihr Team erreichen darf, jedes geprüft auf Region, Vertrag und abgeschaltetes Training."},
     {s:"rollout",n:"Mit Ihrer IT oder allein auf Ihrem Rechner: das Regelpaket einspielen, danach ein Selbsttest, der die Sperren prüft."}],
     warn:"Bei Gesundheitsdaten, Sozialdaten und Berufsgeheimnis entscheiden Datenschutzbeauftragte oder Geschäftsführung bei Ihnen, nicht das Regelpaket."},
   leitRollout:{t:"Regeln auf die Rechner",nodes:["guardrails","rollout"],s:[

@@ -509,10 +509,11 @@ def kontrast_paare(v: dict[str, str]) -> list[tuple[str, str]]:
     Unterzeile (--ink, --ink2) im Knoten, Farbe des Plugins als Schrift im Drawer und im Katalog."""
     paare = []
     for p in PLUGIN_FARBEN:
-        paare += [("--ink", f"--p-{p}-knoten"), ("--ink2", f"--p-{p}-knoten"), (f"--p-{p}", "--paper")]
+        paare += [("--ink", f"--p-{p}-knoten"), ("--ink-knoten", f"--p-{p}-knoten"), (f"--p-{p}", "--paper")]
         if p != "fremd":
             paare += [("--ink", f"--p-{p}-flaeche")]
-    return paare + [("--on-primary", "--primary"), ("--ink2", "--paper"), ("--ink2", "--bg")]
+    # Bänder der rechten Spalte (Titel in --ink auf --bg) und Seite.
+    return paare + [("--on-primary", "--primary"), ("--ink2", "--paper"), ("--ink2", "--bg"), ("--ink", "--bg")]
 
 
 def test_jedes_plugin_hat_farbe_flaeche_und_knoten_in_jedem_modus():
@@ -523,7 +524,8 @@ def test_jedes_plugin_hat_farbe_flaeche_und_knoten_in_jedem_modus():
         flaechen = [wert(v, f"--p-{p}-flaeche") for p in PLUGIN_FARBEN if p != "fremd"]
         assert len(set(flaechen)) == len(flaechen), (modus, "zwei Plugins mit derselben Fläche")
         knoten = [wert(v, f"--p-{p}-knoten") for p in PLUGIN_FARBEN if p != "fremd"]
-        assert len(set(zip(flaechen, knoten))) == len(flaechen), modus
+        assert len(set(knoten)) == len(knoten), (modus, "Knoten zweier Plugins in derselben Stufe")
+        assert all(f != k for f, k in zip(flaechen, knoten)), (modus, "Knoten wie die Fläche")
 
 
 def test_kontrast_text_zu_flaeche_mindestens_4_5():

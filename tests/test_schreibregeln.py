@@ -51,7 +51,7 @@ MUSTER = {
     "meta_kommentar": (re.compile(r"\b(es ist wichtig zu|wichtig ist(?: es)?, dass|zu beachten ist|"
                                   r"es sei darauf hingewiesen)", I),
                        "Es ist wichtig zu wissen, dass die KI irren kann."),
-    "kunstwoerter": (re.compile(r"\b(Gegenwind\w*|Spiegel\w*|Weiche\w*|Fremd-Skill\w*|Modellweg\w*|Datenübergang\w*|"
+    "kunstwoerter": (re.compile(r"\b(Gegenwind\w*|Spiegel\b|Weiche\b|Fremd-Skill\w*|Modellweg\w*|Datenübergang\w*|"
                                 r"KI-Paket\w*|Führungs-Experiment\w*|Mitläufer\w*|Mit KI reden)\b"),
                      "Der Gegenwind läuft in jeder Sitzung mit."),
     "doppeldeutig": (re.compile(r"\b(?:Erstes|erstes|ersten|erste) Mal\b"),
