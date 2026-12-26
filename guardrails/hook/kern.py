@@ -474,6 +474,39 @@ def _ssh_geheim(pfad: str) -> bool:
     return bool(ssh) and not (ssh[-1] < len(teile) - 1 and teile[-1].endswith(".pub"))
 
 
+FEST = re.compile(r"[^\s$`*?\[\]{}~'\"\\]+")  # ein Wert ohne Variable, Muster, Klammer oder Anführung
+FIND_MUSTER = {"-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename", "-regex", "-iregex", "-lname",
+               "-ilname"}
+
+
+def _schleifen(befehl: str) -> dict[str, list[str]]:
+    """Variablen aus `for NAME in WERT...; do`, deren Werte fest sind und die sonst nirgends vorkommen (keine
+    Zuweisung NAME=, kein read NAME): nur deren Werte kennt der Hook sicher. Alles andere bleibt unbekannt."""
+    woerter = _woerter(EINGEBETTET.sub(ERSATZ, befehl)) or []
+    schleifen: dict[str, list[str]] = {}
+    for i, wort in enumerate(woerter[:-2]):
+        if wort != "for" or woerter[i + 2] != "in":
+            continue
+        name, werte = woerter[i + 1], []
+        for w in woerter[i + 3:]:
+            if w in (";", "\n", "do"):
+                break
+            werte.append(w)
+        vorkommen = sum(w == name or w.startswith(f"{name}=") for w in woerter)
+        if werte and vorkommen == 1 and all(FEST.fullmatch(w) for w in werte):
+            schleifen[name] = werte
+    return schleifen
+
+
+def _einsetzen(wort: str, schleifen: dict[str, list[str]]) -> list[str]:
+    """Das Wort mit jedem Wert der Schleifenvariablen darin; ohne bekannte Variable das Wort selbst."""
+    for name, werte in schleifen.items():
+        muster = re.compile(rf"\$(?:{re.escape(name)}\b|\{{{re.escape(name)}\}})")
+        if muster.search(wort):
+            return [x for wert in werte for x in _einsetzen(muster.sub(lambda _: wert, wort), schleifen)]
+    return [wort]
+
+
 def _liest_geheim(aufruf: dict, geheim, frei: set[str], roh: re.Pattern) -> bool:
     """Liest das Lesewerkzeug oder ein Shell-Befehl einen Pfad, für den `geheim` wahr ist? Programme aus `frei`
     dürfen den Pfad nennen (ssh benutzt den Schlüssel, ls und stat lesen keinen Inhalt). Unzerlegbarer Text,
@@ -486,13 +519,26 @@ def _liest_geheim(aufruf: dict, geheim, frei: set[str], roh: re.Pattern) -> bool
     befehl = aufruf.get("befehl") or ""
     if any(geheim(m.group(2)) for m in UMLEITUNG_EIN.finditer(befehl)):
         return True
+    schleifen = _schleifen(befehl)
     for woerter in _bash_befehle(aufruf, roh):
         if not woerter:
             return True
         programm, _ = _programm(woerter)
+        if programm in frei:
+            continue
         # Alle Wörter, nicht nur die hinter dem Programm: Erkennt _programm es falsch, sperrt der Pfad trotzdem.
-        if programm not in frei and any(geheim(w) for w in woerter if not w.startswith("-") or "/" in w):
-            return True
+        for i, w in enumerate(woerter):
+            if w.startswith("-") and "/" not in w:
+                continue
+            if programm == "find" and w == "{}":
+                continue  # steht für eine gefundene Datei; welche, entscheiden die Startpfade, die geprüft werden
+            if programm == "find" and i and woerter[i - 1] in FIND_MUSTER:
+                # Ein Suchmuster liest nichts; es sperrt nur, wenn es den Ordner wörtlich nennt.
+                if roh.search(w):
+                    return True
+                continue
+            if any(geheim(x) for x in _einsetzen(w, schleifen)):
+                return True
     return False
 
 

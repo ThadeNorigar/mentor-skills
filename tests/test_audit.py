@@ -79,6 +79,16 @@ def test_sperren_je_regel_ohne_namen_und_ohne_selbsttest(tmp_path):
         assert name not in text and name not in json.dumps(ergebnis)
 
 
+def test_regel_des_gateway_schluessels_traegt_ihren_titel_obwohl_sie_nicht_in_rules_yaml_steht(tmp_path):
+    """Gefunden im Gesamtlauf q62.14: Der Compiler bindet die Regel mit --gateway selbst ein (compiler.GATEWAY_REGEL);
+    der Bericht nannte ihre Sperren „nicht mehr in rules.yaml“."""
+    arbeit = arbeitsordner(tmp_path)
+    lege_ab(arbeit, "nb.jsonl", [hook("jonas.feld", "kein-gateway-schluessel-lesen")])
+    code, _, text = berichte(arbeit)
+    zeile = next(z for z in text.splitlines() if "`kein-gateway-schluessel-lesen`" in z)
+    assert code == 0 and "nicht mehr in rules.yaml" not in zeile and "erzwungen" in zeile, zeile
+
+
 def test_gateway_je_schutzklasse_mit_fremden_modellen(tmp_path):
     arbeit = arbeitsordner(tmp_path)
     leute = ["jonas.feld", "mara.ost", "ida.klee", "paul.wiese", "lea.brunn", "tom.hain"]

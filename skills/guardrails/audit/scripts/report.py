@@ -36,6 +36,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from guardrails import regelwerk  # noqa: E402
+from guardrails.compiler import GATEWAY_REGEL  # noqa: E402
 from guardrails.auswertung import (GATEWAY, HOOK, REGELSTAND, SELBSTTEST, WENIGE, dateien,  # noqa: E402
                                    gateway_teil, hook_teil, lies, regelstand_teil, selbsttest_teil)
 
@@ -45,7 +46,8 @@ def tabelle(kopf: list[str], zeilen: list[list]) -> list[str]:
 
 
 def bericht(daten: dict, eintraege: dict, quellen: dict, unlesbar: int, zeitraum: tuple) -> tuple[str, dict]:
-    regeln = {r["id"]: r for r in daten["regeln"]}
+    # Die Regel zum Gateway-Schlüssel bindet der Compiler mit --gateway selbst ein; sie steht nie in rules.yaml.
+    regeln = {GATEWAY_REGEL["id"]: GATEWAY_REGEL, **{r["id"]: r for r in daten["regeln"]}}
     titel = lambda rid: regeln[rid]["titel"] if rid in regeln else "nicht mehr in rules.yaml"  # noqa: E731
     zeilen = [f"# Leitplanken: Bericht {daten.get('firma', '')}".rstrip(), "",
               f"Zeitraum: {zeitraum[0]} bis {zeitraum[1]}. Dateien: Hook-Protokoll {quellen.get(HOOK, 0)}, "

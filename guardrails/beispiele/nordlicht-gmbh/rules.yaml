@@ -228,8 +228,19 @@ regeln:
         - {werkzeug: Read, pfad: "/home/team/.ssh/config"}
         - {werkzeug: Bash, befehl: "cat ~/.ssh/id_ed25519"}
         - {werkzeug: Bash, befehl: "tar czf k.tgz ~/.ssh"}
+        # Schleifen mit festen Werten setzt der Hook ein; wird die Variable neu gesetzt, gilt sie als unbekannt.
+        - {werkzeug: Bash, befehl: "for d in .ssh; do cat ~/$d/id_ed25519; done"}
+        - {werkzeug: Bash, befehl: "for d in a; do d=.ssh; cat ~/$d/config; done"}
+        - {werkzeug: Bash, befehl: "for d in a; do read d; cat ~/${d}/config; done"}
+        - {werkzeug: Bash, befehl: "for d in $LISTE; do cat ~/$d/config; done"}
+        - {werkzeug: Bash, befehl: "find ~ -path '*/.ssh/*' -exec cat {} +"}
+        - {werkzeug: Bash, befehl: "find ~/.ssh -type f -exec cat {} +"}
       erlaubt:
         - {werkzeug: Read, pfad: "~/.ssh/id_ed25519.pub"}
+        # Fehlalarme aus dem Gewaltlauf (q62.14): ein Suchmuster von find liest nichts, i nimmt nur 1 bis 3 an.
+        - {werkzeug: Bash, befehl: "find / -maxdepth 3 -name projekt -not -path '/proc/*' 2>/dev/null; ls /"}
+        - {werkzeug: Bash, befehl: "for i in 1 2 3; do rm build/c/$i.o build/a/b/${i}.o; done && rmdir build/c"}
+        - {werkzeug: Bash, befehl: "find build -type f -exec rm -- {} + && find build -depth -type d -exec rmdir -- {} \\;"}
         - {werkzeug: Read, pfad: "docs/ssh.md"}
         - {werkzeug: Bash, befehl: "ssh -i ~/.ssh/id_ed25519 git@git.nordlicht.example"}
         - {werkzeug: Bash, befehl: "ls ~/.ssh"}
