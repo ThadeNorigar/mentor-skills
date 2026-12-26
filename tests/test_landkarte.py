@@ -268,13 +268,6 @@ def test_kopf_traegt_die_freigegebenen_texte_woertlich():
         assert satz in kopf, satz
 
 
-def test_kopf_oeffnet_wegweiser_und_katalog():
-    main = seitenfluss(KARTE.read_text(encoding="utf-8"))
-    kopf = main.split('id="kopf"', 1)[1].split("</section>", 1)[0]
-    assert re.search(r'<button[^>]*id="zumWegweiser"[^>]*>Wegweiser</button>', kopf)
-    assert re.search(r'<button[^>]*id="zumKatalog"[^>]*>Alle Skills</button>', kopf)
-
-
 def test_fenster_und_drawer_sind_dialoge():
     """Wegweiser als Modal, Katalog, Mitläufer und Plugins im Drawer; beide außerhalb des Seitenflusses
     und vor dem Ende des eingebetteten Teils, damit Mentor sie mitnimmt."""
@@ -309,3 +302,135 @@ def test_mitlaeufer_als_element_auf_der_karte():
     vorlage = text.split('<template id="t-mitlaeufer">', 1)[1].split("</template>", 1)[0]
     for sid in ("pushback", "privacy", "escalation"):
         assert f'data-sk="{sid}"' in vorlage, sid
+
+
+# --- CI, ohne Scrollen, Links statt Knöpfe (mentor-skills-76l, Abnahme Adrian 26.12.2026) -------
+
+ALTE_BLAUTOENE = ("#2f4bd1", "#8ea2ff")
+
+
+def stile(text: str) -> str:
+    """Beide Stilblöcke der Einzeldatei: die Seite (nur allein) und die Karte (auch eingebettet)."""
+    return "\n".join(re.findall(r"<style[^>]*>(.*?)</style>", text, re.DOTALL))
+
+
+def farbton(wert: str) -> tuple[float, float] | None:
+    """(Farbton in Grad, Buntheit) einer Farbe als #hex oder oklch(); None, wenn unbunt oder unbekannt."""
+    m = re.fullmatch(r"oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)", wert)
+    if m:
+        return float(m[3]), float(m[2])
+    m = re.fullmatch(r"#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})", wert)
+    if not m:
+        return None
+    h = m[1] if len(m[1]) == 6 else "".join(c * 2 for c in m[1])
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    hoch, tief = max(r, g, b), min(r, g, b)
+    if hoch == tief:
+        return 0.0, 0.0
+    d = hoch - tief
+    if hoch == r:
+        grad = 60 * (((g - b) / d) % 6)
+    elif hoch == g:
+        grad = 60 * ((b - r) / d + 2)
+    else:
+        grad = 60 * ((r - g) / d + 4)
+    return grad, d
+
+
+def blautoene(css: str) -> list[str]:
+    farben = re.findall(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|oklch\([^)]*\)", css)
+    return [f for f in farben if (t := farbton(f)) and 200 <= t[0] <= 280 and t[1] > 0.02]
+
+
+def test_ci_farben_ohne_blau():
+    """Die Karte folgt der APC-CI: Olive, Wine, neutrale Graustufen, kein Blau, auch nicht im Dunkelmodus."""
+    text = KARTE.read_text(encoding="utf-8")
+    assert blautoene(stile(text)) == []
+    for alt in ALTE_BLAUTOENE:
+        assert alt not in text.lower(), alt
+
+
+def test_fehlerfall_blau_faellt_auf():
+    assert blautoene(".landkarte{--accent:#2f4bd1}") == ["#2f4bd1"]
+    assert blautoene(".landkarte{--accent:oklch(0.6 0.15 260)}") == ["oklch(0.6 0.15 260)"]
+    assert blautoene(".landkarte{--ink:oklch(0.5 0.01 250)}") == [], "Grau mit Spur Blau ist kein Blau"
+
+
+def test_farben_stehen_als_variablen_mit_quelle():
+    """Werte nur als Variablen auf .landkarte (Mentor belegt dieselben über landkarte-ci.css), Quelle genannt."""
+    text = KARTE.read_text(encoding="utf-8")
+    stil = text.split('<style id="landkarte-stil">', 1)[1].split("</style>", 1)[0]
+    assert "apc-ci" in stil and "tokens" in stil
+    ohne_variablen = re.sub(r"--[a-z0-9-]+\s*:[^;{}]*;", "", re.sub(r"/\*.*?\*/", "", stil, flags=re.DOTALL))
+    assert re.findall(r"#[0-9a-fA-F]{3,6}\b|oklch\(", ohne_variablen) == []
+
+
+def test_schrift_montserrat_ohne_serifen():
+    """Eine Familie wie /einstieg: Montserrat mit Fallback-Kette, Hierarchie über Gewicht und Größe."""
+    css = re.sub(r"/\*.*?\*/", "", stile(KARTE.read_text(encoding="utf-8")), flags=re.DOTALL)
+    # --serif bleibt nur als Name, weil Mentor ihn in landkarte-ci.css belegt (Einbettungsvertrag).
+    assert re.findall(r"--serif:[^;]*;", css) == ["--serif:var(--sans);"]
+    css = css.replace("--serif:var(--sans);", "")
+    assert re.sub(r"sans-serif", "", css).count("serif") == 0
+    assert "Fraunces" not in css and "Georgia" not in css and "var(--serif)" not in css
+    assert re.search(r"--sans:\s*\"Montserrat\",[^;]*sans-serif;", css)
+    seite = KARTE.read_text(encoding="utf-8").split('<style id="landkarte-seite">', 1)[1].split("</style>", 1)[0]
+    assert re.search(r'@font-face\{font-family:"Montserrat";[^}]*src:url\(data:font/woff2;base64,', seite), "allein ohne Laden von außen"
+
+
+def test_radien_und_flaechen_nach_ci():
+    """Radius 8 (Knöpfe, Felder) und 12 (Karten, Fenster), Pillen rund; keine Verläufe."""
+    text = KARTE.read_text(encoding="utf-8")
+    css = stile(text)
+    assert "gradient(" not in css
+    for wert in re.findall(r"border-radius:\s*([^;}]+)", css):
+        for teil in wert.split():
+            assert teil in {"var(--radius)", "var(--radius-lg)", "999px", "50%", "0"}, wert
+    assert re.search(r"--radius:\s*8px", css) and re.search(r"--radius-lg:\s*12px", css)
+
+
+def test_kopf_oeffnet_wegweiser_und_katalog_als_links():
+    """Wegweiser und Alle Skills sind Textlinks mit Pfeil, keine Knöpfe; semantisch bleibt es ein button."""
+    main = seitenfluss(KARTE.read_text(encoding="utf-8"))
+    kopf = main.split('id="kopf"', 1)[1].split("</section>", 1)[0]
+    for id_, wort in (("zumWegweiser", "Wegweiser"), ("zumKatalog", "Alle Skills")):
+        m = re.search(r'<button class="textlink"[^>]*id="%s"[^>]*>(.*?)</button>' % id_, kopf, re.DOTALL)
+        assert m, id_
+        assert sichtbar(m.group(1)).strip().startswith(wort), m.group(1)
+        assert 'aria-hidden="true"' in m.group(1), "Pfeil nur zur Zierde"
+    assert 'class="btn' not in kopf
+
+
+def test_wegweiser_oeffnet_auch_von_der_karte():
+    """Die Knoten Sie und Wofür gerade? bieten im Drawer den Weg in den Wegweiser."""
+    text = KARTE.read_text(encoding="utf-8")
+    info = text.split("const INFO = {", 1)[1].split("};", 1)[0]
+    for key in ("sie", "f1"):
+        assert re.search(r"\b%s:\{[^}]*wegweiser:true" % key, info), key
+
+
+def pillen(text: str) -> list[str]:
+    pfade = text.split("const PFADE = {", 1)[1].split("};", 1)[0]
+    return [re.search(r'mk\("__alle","([^"]+)"\)', text).group(1)] + re.findall(r'name:"([^"]+)"', pfade)
+
+
+def test_pillen_kurz_und_in_einer_zeile():
+    """Bei 1280 px stehen alle Pillen in einer Zeile: kurze Namen, die Leiste bricht nicht um."""
+    text = KARTE.read_text(encoding="utf-8")
+    namen = pillen(text)
+    assert all(len(n) <= 14 for n in namen), [n for n in namen if len(n) > 14]
+    assert sum(len(n) for n in namen) <= 110, sum(len(n) for n in namen)
+    assert re.search(r"\.landkarte \.pathbar\{[^}]*flex-wrap:nowrap", stile(text))
+
+
+def test_karte_breiter_als_hoch():
+    """Damit die Karte bei 1280x800 ohne Scrollen lesbar bleibt, ist sie mehr als doppelt so breit wie hoch."""
+    m = re.search(r'<svg id="map" viewBox="(-?\d+) (-?\d+) (\d+) (\d+)"', KARTE.read_text(encoding="utf-8"))
+    assert m and int(m[3]) / int(m[4]) >= 2.2
+
+
+def test_liste_vorher_nachher_fuer_die_abnahme():
+    """Bis zur Abnahme durch Adrian liegt die Liste der überarbeiteten Texte neben der Karte (Folge-Bead löscht)."""
+    liste = (ROOT / "docs" / "landkarte-texte-vorher-nachher.md").read_text(encoding="utf-8")
+    assert "| Vorher | Nachher |" in liste
+    assert liste.count("\n|") >= 40
