@@ -144,6 +144,7 @@ body{margin:0;background:#f6f3ec}
 .landkarte .cols ul{margin:8px 0 0;padding-left:18px}
 .landkarte .cols li{margin-bottom:6px}
 .landkarte .cols .card .mono{color:var(--ink2);font-size:12.5px}
+.landkarte #leitplanken .cols .card{border-top-color:var(--k-leitplanken)}
 /* Katalog */
 .landkarte .filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}
 .landkarte .search{flex:1 1 220px;min-width:0;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 12px;font:15px var(--sans)}
@@ -191,6 +192,7 @@ body{margin:0;background:#f6f3ec}
       <a href="#wegweiser">Wegweiser</a>
       <a href="#landkarte">Landkarte</a>
       <a href="#mitlaeufer">Was immer mitläuft</a>
+      <a href="#leitplanken">Leitplanken</a>
       <a href="#katalog">Katalog</a>
     </nav>
     <button class="themebtn" id="themeBtn" type="button">Hell / Dunkel</button>
@@ -206,6 +208,7 @@ body{margin:0;background:#f6f3ec}
     <div class="facts">
       <div class="fact"><b>Fünf Einstiege, der Rest springt an</b><span>Einmal <code>/setup</code>, danach <code>/coach</code> oder <code>/assistant</code>, für die Leitplanken Ihres Teams <code>/guardrails</code>, für Anfragen und Angebote <code>/backoffice</code>. Später genügt ein Satz wie „Zeit für meinen Check-in.“</span></div>
       <div class="fact"><b>Ein Coach mit Gegenwind</b><span>Er hinterfragt Ihr Selbstbild, mit Ihrer Erlaubnis und nur mit Belegen. Jede Woche ein kleines Führungs-Experiment.</span></div>
+      <div class="fact"><b>Regeln, an die sich die KI halten muss</b><span>Sie legen fest, welche Daten Ihres Teams an welche KI dürfen. Ein Regelpaket setzt das technisch durch, nicht nur auf Papier.</span></div>
       <div class="fact"><b>Nichts geht ohne Ihr Ja hinaus</b><span>Vor jedem Versand eine Vorschau. Ob Ihre KI für die Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort.</span></div>
     </div>
   </section>
@@ -223,10 +226,10 @@ body{margin:0;background:#f6f3ec}
 
   <section class="block" id="landkarte">
     <h2>Landkarte</h2>
-    <p class="sub">Der Weg läuft von links nach rechts: einmal einrichten, dann an der Weiche zum Coach oder zum Assistenten. Gestrichelte Knoten sind Weichen, keine Skills; die Zeile „In Planung“ zeigt, was noch nicht gebaut ist. Einen Weg wählen hebt ihn hervor; ein Klick auf einen Knoten öffnet die Details.</p>
+    <p class="sub">Der Weg läuft von links nach rechts: einmal einrichten, dann an der Weiche zum Coach, zum Assistenten oder zu den Leitplanken für Ihr Team. Jeder Rahmen ist ein Plugin, das Sie einzeln installieren können. Gestrichelte Knoten sind Weichen, keine Skills. Einen Weg wählen hebt ihn hervor; ein Klick auf einen Knoten öffnet die Details.</p>
     <div class="pathbar" id="pathbar"></div>
     <div class="card mapcard">
-      <svg id="map" viewBox="0 88 1180 874" role="img" aria-label="Landkarte der mentor-skills"></svg>
+      <svg id="map" viewBox="0 88 1180 982" role="img" aria-label="Landkarte der mentor-skills"></svg>
     </div>
     <div class="legend" id="legend"></div>
     <p class="mapnote">Auf dem Handy seitlich wischen, um die ganze Karte zu sehen.</p>
@@ -263,6 +266,38 @@ body{margin:0;background:#f6f3ec}
     </div>
   </section>
 
+  <section class="block" id="leitplanken">
+    <h2>Leitplanken für die KI-Arbeit Ihres Teams</h2>
+    <p class="sub">Eine KI-Richtlinie als Text prüft niemand. Mit den Leitplanken legen Sie im Gespräch fest, welche Daten an welche KI dürfen, und daraus entsteht ein Regelpaket, das die KI-Programme Ihres Teams einhalten müssen. Wer im Team arbeitet, merkt davon wenig und muss nicht überlegen, welches Modell gerade erlaubt ist.</p>
+    <div class="cols">
+      <div class="card">
+        <h3>Ein Weg nach draußen</h3>
+        <ul>
+          <li>Claude Code, OpenCode und Codex schicken jede Anfrage über eine Prüfstelle, das Gateway. Dafür sorgen Einstellungen auf den Rechnern, die im Team niemand abschalten kann.</li>
+          <li>Das Gateway erkennt Mailadressen, Kontonummern, Steuer- und Sozialversicherungsnummern und die Namen, die Sie in eine Personenliste eintragen, bevor etwas das Haus verlässt. Es ersetzt sie, leitet zu einem strengeren Modell um oder lehnt ab, je nachdem, was Sie festgelegt haben.</li>
+          <li>Nur Modelle, die Sie eingetragen haben, sind erreichbar.</li>
+          <li>Damit auch andere Programme nicht am Gateway vorbeikommen, braucht es eine Sperre am Netzausgang (Firewall) durch Ihre IT. Bis dahin gilt das nur als Regel.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Ehrlich, wie fest eine Regel sitzt</h3>
+        <ul>
+          <li>Jede Regel zeigt ihre Wirkung: <b>erzwungen</b> (technisch verhindert, ein Test belegt das), <b>geprüft</b> (es wird festgehalten, aber nicht verhindert) oder <b>nur Regel</b> (ein Satz mit Begründung).</li>
+          <li>Die Wirkung rechnet der Code aus, nicht die KI.</li>
+          <li>Der Nachweis zählt Sperren und Umleitungen, ohne Inhalte und ohne Namen.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Firma oder Einzelplatz</h3>
+        <ul>
+          <li>Mit IT: Das Gateway läuft auf einem Server der Firma, das Regelpaket kommt auf jeden Rechner im Team.</li>
+          <li>Allein: Das Gateway läuft auf Ihrem eigenen Rechner. Sie sind dann Ihre eigene IT und können jede Regel auch abschalten.</li>
+          <li>Ob ein Modell für Ihre Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <section class="block" id="katalog">
     <h2>Katalog</h2>
     <p class="sub">Alle 28 Skills und die vier Fremd-Skills für Dateien, nach Rolle gefiltert. Die Basis steckt in jedem Plugin; Coach, Assistent, Leitplanken und Backoffice lassen sich einzeln installieren.</p>
@@ -272,7 +307,7 @@ body{margin:0;background:#f6f3ec}
 </main>
 
 <footer class="wrap">
-  Stand: Version 1, 20.12.2026. Die Karte folgt den Skills im offenen Repository <a href="https://github.com/ThadeNorigar/mentor-skills">ThadeNorigar/mentor-skills</a>; im Zweifel gilt die jeweilige SKILL.md.
+  Stand: Version 1, 26.12.2026. Die Karte folgt den Skills im offenen Repository <a href="https://github.com/ThadeNorigar/mentor-skills">ThadeNorigar/mentor-skills</a>; im Zweifel gilt die jeweilige SKILL.md.
 </footer>
 
 <div class="scrim" id="scrim"></div>
@@ -353,7 +388,7 @@ body{margin:0;background:#f6f3ec}
      "zweck":"Mit Ihnen und Ihrer IT: welche Modelle das Gateway erreichen darf, je Schutzklasse eines auf dem nötigen Modellweg. Jedes Modell wird geprüft wie beim KI-Paket: Region, AV-Vertrag, Training aus. Zugangsschlüssel stehen nie in der Datei, nur der Name der Variablen auf dem Server. Ein Modell, das nicht eingetragen ist, erreicht Ihr Team nicht.",
      "ruft":["escalation","team-rules"]},
     {"id":"rollout","titel":"Regeln ausrollen","bereich":"leitplanken","kat":"leitplanken","start":"„Bring unsere Leitplanken auf die Rechner des Teams.“",
-     "zweck":"Mit Ihrer IT: baut aus dem Regelwerk das Regelpaket mit der Adresse Ihres Gateways und dem Budget je Schlüssel, sagt, welcher Teil auf welchen Rechner gehört, und liefert einen Selbsttest. Der versucht auf jedem Rechner jede gesperrte Aktion in Claude Code, OpenCode und Codex und belegt die Sperre. Dazu die Anleitung für die Firewall und auf Wunsch die strenge Stufe mit eigener Umgebung. Ohne eingetragene Modelle baut er kein Paket.",
+     "zweck":"Mit Ihrer IT oder allein: fragt zuerst, ob das Gateway auf einem Server der Firma läuft oder auf Ihrem eigenen Rechner (Einzelplatz). Baut aus dem Regelwerk das Regelpaket mit der Adresse Ihres Gateways und dem Budget je Schlüssel, sagt, welcher Teil auf welchen Rechner gehört, und liefert einen Selbsttest. Der versucht auf jedem Rechner jede gesperrte Aktion in Claude Code, OpenCode und Codex und belegt die Sperre. Dazu die Anleitung für die Sperre am Netzausgang (Firewall) und auf Wunsch eine abgeschottete eigene Umgebung. Ohne eingetragene Modelle baut er kein Paket.",
      "ruft":["escalation","model-register","team-rules"]},
     {"id":"guardrails","titel":"Leitplanken","bereich":"leitplanken","kat":"einstieg","einstieg":true,"start":"/guardrails",
      "zweck":"Zeigt in höchstens vier Zeilen, wo die Leitplanken Ihres Teams stehen: Regeln nach Wirkung, eingetragene Modelle, ob das Regelpaket zum Regelwerk passt, Selbsttest der Rechner und Sperren der letzten 30 Tage. Empfiehlt den nächsten Schritt und übergibt an den passenden Skill.",
@@ -419,8 +454,8 @@ const ORDNER = {basis:"base", coach:"coach", assistent:"assistant", leitplanken:
 const PLUGIN = {basis:"in allen Plugins", coach:"Plugin mentor-skills-coach", assistent:"Plugin mentor-skills-assistant", leitplanken:"Plugin mentor-skills-guardrails", backoffice:"Plugin mentor-skills-backoffice"};
 
 const INFO = {
-  sie:{titel:"Sie",kat:"Start",text:"Sie öffnen Ihr KI-Programm im Arbeitsordner. Beim ersten Mal richtet /setup alles ein; danach starten Sie mit /coach oder /assistant, oder Sie sagen in eigenen Worten, was Sie brauchen."},
-  f1:{titel:"Weiche: wofür gerade?",kat:"Weiche",text:"Für die Arbeit an Ihnen als Führungskraft geht es zum Coach, für Alltagsarbeit zum Assistenten. Beide Plugins lassen sich einzeln oder zusammen installieren."},
+  sie:{titel:"Sie",kat:"Start",text:"Sie öffnen Ihr KI-Programm im Arbeitsordner. Beim ersten Mal richtet /setup alles ein; danach starten Sie mit /coach, /assistant, /guardrails oder /backoffice, oder Sie sagen in eigenen Worten, was Sie brauchen."},
+  f1:{titel:"Weiche: wofür gerade?",kat:"Weiche",text:"Für die Arbeit an Ihnen als Führungskraft geht es zum Coach, für Alltagsarbeit zum Assistenten, für die Regeln, nach denen Ihr Team mit KI arbeitet, zu den Leitplanken. Die Plugins lassen sich einzeln oder zusammen installieren."},
   f2:{titel:"Weiche: was soll entstehen?",kat:"Weiche",text:"Folien, ein Dokument, eine Auswertung, ein Protokoll oder bessere Antworten der KI. Der Assistent gibt die Aufgabe an den passenden Skill. Sagen Sie es direkt, springt der Skill auch ohne /assistant an."}
 };
 
@@ -447,27 +482,28 @@ const N = [
   {id:"talk-to-ai",s:"talk-to-ai",x:770,y:572,w:150,h:44,sub:"besser fragen, diktieren"},
   {id:"tasks",s:"tasks",x:1000,y:518,w:160,h:44,sub:"Kanban im Arbeitsordner"},
 
-  {id:"pushback",s:"pushback",x:330,y:654,w:150,h:38,sub:""},
-  {id:"privacy",s:"privacy",x:500,y:654,w:150,h:38,sub:""},
-  {id:"escalation",s:"escalation",x:670,y:654,w:150,h:38,sub:""},
-  {id:"pptx",f:"pptx",x:330,y:716,w:150,h:38},
-  {id:"docx",f:"docx",x:500,y:716,w:150,h:38},
-  {id:"pdf",f:"pdf",x:670,y:716,w:150,h:38},
-  {id:"xlsx",f:"xlsx",x:840,y:716,w:150,h:38},
-  {id:"backoffice",s:"backoffice",x:130,y:780,w:140,h:38,sub:""},
-  {id:"backoffice-setup",s:"backoffice-setup",x:285,y:780,w:170,h:38,sub:""},
-  {id:"backoffice-request",s:"backoffice-request",x:470,y:780,w:140,h:38,sub:""},
-  {id:"backoffice-quote",s:"backoffice-quote",x:625,y:780,w:140,h:38,sub:""},
-  {id:"backoffice-order",s:"backoffice-order",x:780,y:780,w:150,h:38,sub:""},
-  {id:"backoffice-follow-up",s:"backoffice-follow-up",x:625,y:844,w:140,h:38,sub:""},
-  {id:"backoffice-project",s:"backoffice-project",x:945,y:780,w:150,h:38,sub:""},
-  {id:"backoffice-contract",s:"backoffice-contract",x:945,y:844,w:160,h:38,sub:""},
+  {id:"pushback",s:"pushback",x:330,y:826,w:150,h:38,sub:""},
+  {id:"privacy",s:"privacy",x:500,y:826,w:150,h:38,sub:""},
+  {id:"escalation",s:"escalation",x:670,y:826,w:150,h:38,sub:""},
+  {id:"pptx",f:"pptx",x:330,y:888,w:150,h:38},
+  {id:"docx",f:"docx",x:500,y:888,w:150,h:38},
+  {id:"pdf",f:"pdf",x:670,y:888,w:150,h:38},
+  {id:"xlsx",f:"xlsx",x:840,y:888,w:150,h:38},
+  {id:"backoffice",s:"backoffice",x:130,y:952,w:140,h:38,sub:""},
+  {id:"backoffice-setup",s:"backoffice-setup",x:285,y:952,w:170,h:38,sub:""},
+  {id:"backoffice-request",s:"backoffice-request",x:470,y:952,w:140,h:38,sub:""},
+  {id:"backoffice-quote",s:"backoffice-quote",x:625,y:952,w:140,h:38,sub:""},
+  {id:"backoffice-order",s:"backoffice-order",x:780,y:952,w:150,h:38,sub:""},
+  {id:"backoffice-follow-up",s:"backoffice-follow-up",x:625,y:1016,w:140,h:38,sub:""},
+  {id:"backoffice-project",s:"backoffice-project",x:945,y:952,w:150,h:38,sub:""},
+  {id:"backoffice-contract",s:"backoffice-contract",x:945,y:1016,w:160,h:38,sub:""},
   {id:"mail",s:"mail",x:110,y:540,w:140,h:52,sub:"lesen, schreiben, senden"},
-  {id:"team-rules",s:"team-rules",x:290,y:908,w:140,h:38,sub:""},
-  {id:"model-register",s:"model-register",x:460,y:908,w:140,h:38,sub:""},
-  {id:"rollout",s:"rollout",x:630,y:908,w:140,h:38,sub:""},
-  {id:"guardrails",s:"guardrails",x:118,y:902,w:142,h:50,sub:"Stand, nächster Schritt"},
-  {id:"audit",s:"audit",x:800,y:908,w:140,h:38,sub:""}
+
+  {id:"guardrails",s:"guardrails",x:440,y:676,w:130,h:52,sub:"Stand, nächster Schritt"},
+  {id:"team-rules",s:"team-rules",x:600,y:676,w:150,h:52,sub:"welche Daten wohin"},
+  {id:"model-register",s:"model-register",x:780,y:676,w:150,h:52,sub:"geprüfte Modelle"},
+  {id:"rollout",s:"rollout",x:960,y:676,w:190,h:52,sub:"Firma oder Einzelplatz"},
+  {id:"audit",s:"audit",x:960,y:756,w:190,h:44,sub:"Bericht ohne Inhalte"}
 ];
 const E = [
   {a:"sie",b:"setup",p:[[90,326],[110,326]]},
@@ -491,19 +527,28 @@ const E = [
   {a:"minutes",b:"tasks",p:[[920,540],[1000,540]],l:"auf Wunsch",lx:930,ly:532},
   {a:"data",b:"presentation",p:[[920,486],[945,486],[945,378],[920,378]],dash:true,l:"Zahlen für Folien",lx:953,ly:436},
   {a:"assistant",b:"mail",p:[[462,506],[462,566],[250,566]],l:"Mail-Aufgaben",lx:290,ly:558},
-  {a:"backoffice",b:"backoffice-setup",p:[[270,799],[285,799]]},
-  {a:"backoffice",b:"backoffice-request",p:[[200,818],[200,824],[540,824],[540,818]]},
-  {a:"backoffice-request",b:"backoffice-quote",p:[[610,799],[625,799]]},
-  {a:"backoffice-quote",b:"backoffice-order",p:[[765,799],[780,799]]},
-  {a:"backoffice-order",b:"backoffice-project",p:[[930,799],[945,799]]},
-  {a:"backoffice-quote",b:"backoffice-follow-up",p:[[695,818],[695,844]]},
-  {a:"backoffice-follow-up",b:"backoffice-order",p:[[765,863],[855,863],[855,818]]},
-  {a:"backoffice-project",b:"backoffice-contract",p:[[1060,818],[1060,844]]},
-  {a:"backoffice",b:"mail",p:[[180,780],[180,592]],dash:true,l:"sendet über",lx:190,ly:770},
-  {a:"team-rules",b:"model-register",p:[[430,927],[460,927]]},
-  {a:"model-register",b:"rollout",p:[[600,927],[630,927]]},
-  {a:"guardrails",b:"team-rules",p:[[260,927],[290,927]]},
-  {a:"rollout",b:"audit",p:[[770,927],[800,927]]}
+  {a:"backoffice",b:"backoffice-setup",p:[[270,971],[285,971]]},
+  {a:"backoffice",b:"backoffice-request",p:[[200,990],[200,996],[540,996],[540,990]]},
+  {a:"backoffice-request",b:"backoffice-quote",p:[[610,971],[625,971]]},
+  {a:"backoffice-quote",b:"backoffice-order",p:[[765,971],[780,971]]},
+  {a:"backoffice-order",b:"backoffice-project",p:[[930,971],[945,971]]},
+  {a:"backoffice-quote",b:"backoffice-follow-up",p:[[695,990],[695,1016]]},
+  {a:"backoffice-follow-up",b:"backoffice-order",p:[[765,1035],[855,1035],[855,990]]},
+  {a:"backoffice-project",b:"backoffice-contract",p:[[1060,990],[1060,1016]]},
+  {a:"backoffice",b:"mail",p:[[180,952],[180,592]],dash:true,l:"sendet über",lx:190,ly:942},
+  {a:"f1",b:"guardrails",p:[[332,352],[332,702],[440,702]],l:"Regeln fürs Team",lx:340,ly:694},
+  {a:"guardrails",b:"team-rules",p:[[570,702],[600,702]]},
+  {a:"team-rules",b:"model-register",p:[[750,702],[780,702]]},
+  {a:"model-register",b:"rollout",p:[[930,702],[960,702]]},
+  {a:"rollout",b:"audit",p:[[1055,728],[1055,756]],l:"danach",lx:1063,ly:746},
+  {a:"ai-access",b:"model-register",p:[[250,446],[270,446],[270,788],[855,788],[855,728]],dash:true,l:"prüft Modelle wie KI-Zugang die Pakete",lx:290,ly:780}
+];
+
+const RAHMEN = [
+  {bereich:"coach",plugin:"mentor-skills-coach",titel:"Coach",x:420,y:96,w:748,h:206},
+  {bereich:"assistent",plugin:"mentor-skills-assistant",titel:"Assistent",x:420,y:330,w:748,h:300},
+  {bereich:"leitplanken",plugin:"mentor-skills-guardrails",titel:"Leitplanken",x:420,y:646,w:748,h:162},
+  {bereich:"backoffice",plugin:"mentor-skills-backoffice",titel:"Backoffice",x:10,y:942,w:1160,h:122,band:true}
 ];
 
 const PFADE = {
@@ -514,7 +559,9 @@ const PFADE = {
   gespraech:{name:"Schwieriges Gespräch",n:["coach","role-play"]},
   folien:{name:"Folien mit Zahlen",n:["assistant","f2","data","presentation","pptx","xlsx"]},
   dokument:{name:"Dokument",n:["assistant","f2","document","docx","pdf"]},
-  meeting:{name:"Nach dem Meeting",n:["assistant","f2","minutes","tasks"]}
+  meeting:{name:"Nach dem Meeting",n:["assistant","f2","minutes","tasks"]},
+  leitplanken:{name:"Regeln fürs Team",n:["sie","setup","f1","guardrails","team-rules","model-register","rollout"]},
+  nachweis:{name:"Nachweis",n:["guardrails","rollout","audit"]}
 };
 
 const NS="http://www.w3.org/2000/svg";
@@ -527,24 +574,21 @@ function drawMap(){
   const defs=el("defs",{},svg);
   const mk=(id,col)=>{const m=el("marker",{id,viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"7",markerHeight:"7",orient:"auto-start-reverse"},defs);el("path",{d:"M0,0 L10,5 L0,10 z",fill:col},m);};
   mk("ah","var(--ink2)");mk("ahOn","var(--hl)");
-  // Bereiche
-  el("rect",{class:"lane",x:420,y:96,width:748,height:206,rx:14},svg);
-  el("text",{class:"grptxt",x:436,y:120},svg).textContent="Coach · Plugin mentor-skills-coach";
-  el("rect",{class:"lane",x:420,y:330,width:748,height:300,rx:14},svg);
-  el("text",{class:"grptxt",x:436,y:354},svg).textContent="Assistent · Plugin mentor-skills-assistant";
+  // Bereiche: ein Rahmen je Plugin
+  RAHMEN.forEach(b=>{
+    el("rect",{class:b.band?"band":"lane",x:b.x,y:b.y,width:b.w,height:b.h,rx:14},svg);
+    if(b.band){
+      el("text",{class:"grptxt",x:b.x+14,y:b.y+33},svg).textContent=b.titel;
+      el("text",{class:"grptxt",x:b.x+14,y:b.y+b.h-16},svg).textContent="Plugin "+b.plugin;
+    } else el("text",{class:"grptxt",x:b.x+16,y:b.y+24},svg).textContent=b.titel+" · Plugin "+b.plugin;
+  });
   el("text",{class:"grptxt",x:20,y:280},svg).textContent="Basis · in jedem Plugin";
-  el("rect",{class:"band",x:10,y:644,width:1160,height:58,rx:14},svg);
-  el("text",{class:"grptxt",x:24,y:677},svg).textContent="Bausteine darunter";
-  el("text",{class:"grptxt",x:840,y:677},svg).textContent="laufen in vielen Skills mit";
-  el("rect",{class:"band",x:10,y:708,width:1160,height:56,rx:14},svg);
-  el("text",{class:"grptxt",x:24,y:740},svg).textContent="Fremd-Skills für Dateien";
-  el("text",{class:"grptxt",x:1010,y:740},svg).textContent="über /setup";
-  el("rect",{class:"band",x:10,y:770,width:1160,height:122,rx:14},svg);
-  el("text",{class:"grptxt",x:24,y:803},svg).textContent="Backoffice";
-  el("text",{class:"grptxt",x:1110,y:803},svg).textContent="im Bau";
-  el("rect",{class:"band",x:10,y:898,width:1160,height:58,rx:14},svg);
-  el("text",{class:"grptxt",x:24,y:931},svg).textContent="Leitplanken";
-  el("text",{class:"grptxt",x:960,y:931},svg).textContent="Plugin guardrails, im Bau";
+  el("rect",{class:"band",x:10,y:816,width:1160,height:58,rx:14},svg);
+  el("text",{class:"grptxt",x:24,y:849},svg).textContent="Bausteine darunter";
+  el("text",{class:"grptxt",x:840,y:849},svg).textContent="laufen in vielen Skills mit";
+  el("rect",{class:"band",x:10,y:880,width:1160,height:56,rx:14},svg);
+  el("text",{class:"grptxt",x:24,y:912},svg).textContent="Fremd-Skills für Dateien";
+  el("text",{class:"grptxt",x:1010,y:912},svg).textContent="über /setup";
   // Kanten
   E.forEach(e=>{
     const d="M"+e.p.map(q=>q.join(",")).join(" L");
@@ -692,12 +736,14 @@ const FRAGEN = {
     {t:"Ich hatte gerade ein Meeting",z:"meeting"},
     {t:"Ein schwieriges Gespräch steht an",z:"gespraech"},
     {t:"Ist meine KI datenschutzkonform?",z:"ki"},
+    {t:"Ich will festlegen, wie mein Team mit KI arbeitet",n:"leitStand"},
     {t:"Die KI versteht mich nicht",z:"talk"},
     {t:"Mir geht es nicht gut, oder es ist eine Rechtsfrage",z:"hilfe"}]},
-  wofuer:{t:"Wofür wollen Sie mentor-skills vor allem nutzen?",h:"Coach und Assistent lassen sich einzeln oder zusammen installieren.",o:[
+  wofuer:{t:"Wofür wollen Sie mentor-skills vor allem nutzen?",h:"Die Plugins lassen sich einzeln oder zusammen installieren.",o:[
     {t:"Für Alltagsarbeit: Folien, Dokumente, Protokolle",z:"startA"},
     {t:"Für die Arbeit an mir als Führungskraft",z:"startC"},
-    {t:"Für beides",z:"startB"}]},
+    {t:"Für beides",z:"startB"},
+    {t:"Für Regeln, wie mein Team mit KI arbeitet",n:"leitStand"}]},
   coachStand:{t:"Wo stehen Sie im Coaching?",h:"Der Coach merkt sich den Stand im Arbeitsordner; /coach zeigt ihn jederzeit.",o:[
     {t:"Ganz am Anfang",z:"coaching"},
     {t:"Ich habe einen Plan, eine Woche ist um",z:"woche"},
@@ -708,6 +754,10 @@ const FRAGEN = {
     {t:"Ein Dokument: Brief, Memo, Bericht, Formular",z:"dokument"},
     {t:"Eine Auswertung meiner Tabelle",z:"daten"},
     {t:"Ein Protokoll mit Aufgaben",z:"meeting"}]},
+  leitStand:{t:"Wie weit sind die Leitplanken Ihres Teams?",h:"/guardrails zeigt den Stand jederzeit.",o:[
+    {t:"Noch nichts festgelegt",z:"leitStart"},
+    {t:"Die Regeln stehen, sie sollen auf die Rechner",z:"leitRollout"},
+    {t:"Es läuft, ich brauche einen Nachweis",z:"leitNachweis"}]},
   zahlen:{t:"Bauen die Folien auf Zahlen aus einer Tabelle auf?",o:[
     {t:"Ja",z:"folienZahlen"},
     {t:"Nein",z:"folien"}]}
@@ -765,6 +815,17 @@ const ZIELE = {
   talk:{t:"Besser mit der KI reden",nodes:["assistant","f2","talk-to-ai"],s:[
     {s:"talk-to-ai",sag:"„Warum sind deine Antworten so allgemein?“",n:"An Ihrer echten Aufgabe üben: Ziel, Kontext, Format, nachschärfen. Auch: diktieren statt tippen."}],
     warn:"Mehr Wörter helfen selten. Ein klares Ziel und ein Beispiel helfen fast immer."},
+  leitStart:{t:"Leitplanken fürs Team",pfad:"leitplanken",s:[
+    {s:"guardrails",n:"Zeigt den Stand und den nächsten Schritt."},
+    {s:"team-rules",sag:"„Ich will festlegen, wie mein Team mit KI arbeitet.“",n:"Welche Daten Ihr Team hat, was damit an welche KI darf, was nie erlaubt ist. Jede Regel zeigt, wie fest sie sitzt."},
+    {s:"model-register",n:"Mit Ihrer IT: welche Modelle Ihr Team erreichen darf, jedes geprüft auf Region, Vertrag und Training aus."},
+    {s:"rollout",n:"Mit Ihrer IT oder allein auf Ihrem Rechner: das Regelpaket einspielen, danach ein Selbsttest, der die Sperren prüft."}],
+    warn:"Bei Gesundheitsdaten, Sozialdaten und Berufsgeheimnis entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort, nicht das Regelpaket."},
+  leitRollout:{t:"Regeln auf die Rechner",nodes:["guardrails","rollout"],s:[
+    {s:"rollout",sag:"„Bring unsere Leitplanken auf die Rechner des Teams.“",n:"Für eine Firma mit Server oder für Sie allein auf Ihrem Rechner. Danach versucht ein Selbsttest jede gesperrte Aktion."}],
+    warn:"Erst wenn die Sperre am Netzausgang (Firewall) nur das Gateway hinauslässt, kommt kein anderes KI-Programm an Ihren Regeln vorbei. Die Anleitung dafür bekommt Ihre IT, der Selbsttest prüft es."},
+  leitNachweis:{t:"Ein Nachweis",pfad:"nachweis",s:[
+    {s:"audit",sag:"„Wir brauchen einen Nachweis für unseren Datenschutzbeauftragten.“",n:"Sperren, Umleitungen und Stand des Selbsttests, ohne Inhalte und ohne Namen."}]},
   hilfe:{t:"Wenn es ernst wird",nodes:["escalation"],s:[
     {s:"escalation",n:"Springt bei jedem Warnzeichen an und nennt die Art von Hilfe, die passt."}],
     warn:"Die KI ersetzt keinen Menschen. In akuter Gefahr: Notruf über die Notruftaste auf dem Sperrbildschirm Ihres Handys."}
@@ -819,7 +880,7 @@ function zeigeZiel(key){
 
 /* ---------- Katalog ---------- */
 let filterKat="alle";
-const ORDER=["einrichtung","einstieg","coach","assistent","baustein","fremd","geplant"];
+const ORDER=["einrichtung","einstieg","coach","assistent","leitplanken","baustein","fremd","geplant"];
 function eintraege(){
   const sk=DATA.skills.map(s=>({id:s.id,kat:s.kat,titel:s.titel,text:s.zweck,such:[s.id,s.titel,s.zweck,s.start].join(" ")}));
   const fr=DATA.fremd.map(f=>({id:f.id,kat:"fremd",titel:f.titel,text:`Für ${f.fuer}. Anthropic, Apache 2.0; /setup installiert ihn nach Ihrem Ja.`,such:[f.id,f.titel,f.fuer].join(" ")}));

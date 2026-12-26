@@ -129,6 +129,73 @@ def test_stil_wirkt_nur_unter_landkarte():
             assert teil.strip().startswith(".landkarte"), teil.strip()
 
 
+BEREICH = re.compile(r'\{bereich:"([a-z]+)",plugin:"([a-z-]+)",titel:"[^"]*",x:(\d+),y:(\d+),w:(\d+),h:(\d+)')
+KNOTEN = re.compile(r'\{id:"([a-z-]+)",s:"[a-z-]+",x:(\d+),y:(\d+),w:(\d+),h:(\d+)')
+
+
+def bereiche(text: str) -> dict[str, tuple]:
+    """Rahmen der Plugins auf der Karte (Array RAHMEN im Skript): bereich -> (plugin, x, y, w, h)."""
+    return {m[0]: (m[1], *map(int, m[2:])) for m in BEREICH.findall(text)}
+
+
+def ausserhalb(text: str) -> list[str]:
+    """Skills eines Plugins, deren Knoten nicht im Rahmen ihres Bereichs liegt. Bausteine stehen im
+    eigenen Band darunter, die Basis links ohne Rahmen."""
+    rahmen = bereiche(text)
+    skills = {s["id"]: s for s in karte()["skills"]}
+    falsch = []
+    for sid, *zahlen in KNOTEN.findall(text):
+        s = skills[sid]
+        if s["bereich"] == "basis" or s["kat"] == "baustein":
+            continue
+        x, y, w, h = map(int, zahlen)
+        if s["bereich"] not in rahmen:
+            falsch.append(sid)
+            continue
+        _, bx, by, bw, bh = rahmen[s["bereich"]]
+        if not (bx <= x and x + w <= bx + bw and by <= y and y + h <= by + bh):
+            falsch.append(sid)
+    return falsch
+
+
+def test_jedes_plugin_hat_seinen_bereich_auf_der_karte():
+    """Vier Plugins im Marketplace, vier Rahmen auf der Karte, jeder mit dem Namen seines Plugins."""
+    text = KARTE.read_text(encoding="utf-8")
+    plugins = {p["name"] for p in json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))["plugins"]}
+    rahmen = bereiche(text)
+    assert {r[0] for r in rahmen.values()} == plugins
+    assert rahmen["leitplanken"][0] == "mentor-skills-guardrails"
+
+
+def test_jeder_skill_liegt_im_rahmen_seines_plugins():
+    assert ausserhalb(KARTE.read_text(encoding="utf-8")) == []
+
+
+def test_skill_ausserhalb_seines_rahmens_faellt_auf():
+    """Fehlerfall: Rutscht der Knoten Nachweis aus dem Rahmen Leitplanken, meldet die Prüfung ihn."""
+    text = KARTE.read_text(encoding="utf-8")
+    m = re.search(r'\{id:"audit",s:"audit",x:\d+,y:(\d+)', text)
+    assert m
+    verschoben = text[:m.start(1)] + "300" + text[m.end(1):]
+    assert ausserhalb(verschoben) == ["audit"]
+
+
+def test_nichts_mehr_im_bau_und_kein_entwurf():
+    """Alle vier Plugins sind gebaut. Der Entwurf der Leitplanken ist in die Karte übernommen und weg."""
+    text = KARTE.read_text(encoding="utf-8")
+    assert "im Bau" not in text
+    assert "In Planung" not in text
+    assert not (ROOT / "docs" / "entwurf" / "landkarte-leitplanken.html").exists()
+
+
+def test_katalog_sortiert_jede_rolle_ein():
+    """Jede Rolle der Karte steht in der Reihenfolge des Katalogs (ORDER), sonst rutscht sie nach vorn."""
+    text = KARTE.read_text(encoding="utf-8")
+    order = json.loads(re.search(r"const ORDER=(\[[^\]]*\]);", text).group(1))
+    kat = set(re.findall(r"^  ([a-z]+):\{name:", text.split("const KAT = {", 1)[1].split("};", 1)[0], re.MULTILINE))
+    assert kat <= set(order), kat - set(order)
+
+
 # Teil des Skills mail -> Wort, an dem die Karte ihn nennt (mentor-skills-qnb.14). Die Abschnitte
 # 3, 5, 6 und 7 der SKILL.md sind das, was mail für den Nutzer tut; dazu zwei Grenzen.
 MAIL_TEILE = {

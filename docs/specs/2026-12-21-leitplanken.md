@@ -3,8 +3,8 @@
 **Stand:** geschärft mit Adrian am 21.12.2026 (Sitzung „Entwicklerumgebung als Skillset“, Grilling
 in vier Runden). **Epic:** `mentor-skills-q62`; Demos in Mentor als eigene Beads. **Vorbild:** das Muster einer internen Entwicklerumgebung mit verwalteten
 Agenten-Einstellungen, Sperrliste, Hooks und Gateway. Nur das Muster in eigenen Worten, keine
-Adressen, Skripte oder Inhalte fremder Firmen. **Vorschau der Landkarte:**
-`docs/entwurf/landkarte-leitplanken.html`.
+Adressen, Skripte oder Inhalte fremder Firmen. **Landkarte:** Bereich Leitplanken
+in `docs/landkarte.html` (q62.13; der frühere Entwurf ist darin aufgegangen und gelöscht).
 
 ## Problem Statement
 
