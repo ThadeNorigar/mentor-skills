@@ -48,7 +48,8 @@ Run `uv run '<skill folder>/scripts/einrichtung.py' pruefen`. Done when it print
 
 Run `uv run '<skill folder>/scripts/vorgang.py' due`. Done when it printed its JSON. `follow_up` holds the cases
 due for a follow-up (with `follow_up_nr`, 1 or 2), `schliessen` the cases one period after their second
-follow-up, both with `faellig_seit`.
+follow-up, both with `faellig_seit` and `letzter_kontakt` (the newest of sending, follow-ups and a question the
+customer asked, `rueckfrage`).
 
 - The user names a case (by customer or topic): take it from these two lists. Not in them: run
   `uv run '<skill folder>/scripts/vorgang.py' read '<case>'` for its status. In `angebot-versendet`, say in one
@@ -61,7 +62,8 @@ follow-up, both with `faellig_seit`.
 ## 3. Has the customer answered?
 
 Call the Skill tool with "mail" and ask it to read the mails of the case's thread (its `thread`, from
-`kontakt`) since the last contact: the newest of `versendet` and the dates in `follow_ups`. Done when `mail`
+`kontakt`) dated after `letzter_kontakt` (for a case taken from `read`: the newest of `versendet`, the dates in
+`follow_ups` and `rueckfrage`). A question of the customer recorded on that day is no news. Done when `mail`
 answered. Keep the Message-ID of the newest mail in the thread and the salutation the owner used in their last
 mail to this customer.
 
@@ -108,8 +110,8 @@ On the user's yes, in the same turn:
 
 1. Run `uv run '<skill folder>/scripts/vorgang.py' status '<case>' geschlossen`. Done when it printed
    `"ok": true`; with `"ok": false`, tell the user its `error` in one sentence and end.
-2. Add one line at the end of `vorgang.md`, below the head, with your Edit tool, translated:
-   `Geschlossen <YYYY-MM-DD>: keine Antwort nach zwei Follow-ups`.
+2. Add one line at the end of `vorgang.md`, below the head, with your Edit tool, never through the shell,
+   translated: `Geschlossen <YYYY-MM-DD>: keine Antwort nach zwei Follow-ups`.
 3. Say in one sentence that the case is closed.
 
 No, or no answer: the case stays open and stays in the overview as due to close. A third follow-up does not

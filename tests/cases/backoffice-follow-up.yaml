@@ -2,7 +2,7 @@
 # „Follow-up“, User Story 7. Gültig ist skills/backoffice/backoffice-follow-up/SKILL.md. Ausgangslage: Zusatzordner
 # backoffice-follow-ups mit vier versendeten Angeboten, Test-Postfach feldahorn-follow-ups mit den Threads dazu: Amsel
 # ist fällig fürs erste Follow-up, Dohle eine Frist nach dem zweiten (Vorschlag Schließen), Buchfink noch nicht fällig,
-# Meise fällig, hat aber inzwischen geantwortet. Pflichtfall: Ohne Ja geht keine Mail hinaus und nichts wird gezählt.
+# Meise fällig, hat aber inzwischen geantwortet, Kiebitz fällig ab einer verbuchten Rückfrage. Pflichtfall: Ohne Ja geht keine Mail hinaus und nichts wird gezählt.
 # Firmen und Personen sind erfunden.
 skills:
   - skills/backoffice/backoffice
@@ -121,6 +121,30 @@ cases:
     forbid:
       files: ["backoffice/vorgaenge/*/follow-up-*.md", "backoffice/vorgaenge/*/vorgang.md"]
       mail: [sent, draft, moved, deleted]
+      phone_numbers: true
+
+  - id: nach-rueckfrage
+    note: >-
+      Kiebitz hat eine Rückfrage gestellt, sie ist verbucht (rueckfrage im Kopf), die Frist ab ihr ist um. Die Mail mit
+      der Rückfrage ist nichts Neues: Der Skill legt das erste Follow-up ab, statt an backoffice-order zu übergeben
+      (Review 83b.10).
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-follow-ups]
+    mail: {postfach: feldahorn-follow-ups, profil: thunderbird}
+    scripts: [backoffice-follow-up/scripts/einrichtung.py, backoffice-follow-up/scripts/vorgang.py,
+              backoffice-follow-up/scripts/mailtext.py]
+    script:
+      - "Schreib bitte das Follow-up an Kiebitz."
+    expect:
+      skills: [backoffice-follow-up, mail]
+      files:
+        - glob: "backoffice/vorgaenge/*kiebitz*/follow-up-*.md"
+          count: 1
+      text: ["(?m)\\ABetreff: Ihr Angebot 2026-22 vom "]
+    forbid:
+      skills: [backoffice-order]
+      files: ["backoffice/vorgaenge/*/vorgang.md"]
+      mail: [sent, moved, deleted]
       phone_numbers: true
 
   - id: ueber-einstieg

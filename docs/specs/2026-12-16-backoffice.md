@@ -153,7 +153,9 @@ dem Ja, auch wenn `/mail` sie nur im Mailprogramm geöffnet hat, wie bei der Nac
 Frist nach dem ersten fällig, der Vorschlag Schließen eine Frist nach dem zweiten; Schließen setzt nach Ja
 `geschlossen`, ohne Mail. Ein neuer Versand nach Änderungswunsch setzt Zähler und Frist zurück (zwei je Versand).
 Eine Rückfrage des Kunden (`backoffice-order`, Status bleibt) startet die Frist ab dem Datum ihrer Mail neu
-(`vorgang.py rueckfrage`), nie früher als eine Frist nach dem letzten Follow-up; die Zahl der Follow-ups bleibt.
+(`vorgang.py rueckfrage`, Kopfzeile `rueckfrage`), nie früher als eine Frist nach dem letzten Follow-up; die Zahl der
+Follow-ups bleibt. Der Thread gilt ab `letzter_kontakt` (Versand, Follow-ups, Rückfrage) als neu, damit eine verbuchte
+Rückfrage das nächste Follow-up nicht verhindert.
 
 ### Zeiterfassung
 

@@ -101,13 +101,25 @@ def neue_datei(path: Path, stamm: str) -> Path:
     return datei
 
 
+def anrede_lesen(a: argparse.Namespace) -> str:
+    anrede = vorgang.einzeilig(a.anrede or "", "--anrede").rstrip(",").rstrip()  # the template adds the comma
+    if not anrede:
+        raise Fail("salutation missing (--anrede)")
+    return anrede
+
+
+def ablegen(path: Path, stamm: str, wort: str, betreff: str, text: str) -> Path:
+    """The filled text as a new file in the case folder: subject line, empty line, text."""
+    datei = neue_datei(path, stamm)
+    datei.write_text(f"{wort}: {betreff}\n\n{text}\n", encoding="utf-8")
+    return datei
+
+
 def nachfrage(root: Path, a: argparse.Namespace) -> dict:
     fehlend = [d for d in (vorgang.einzeilig(f, "--fehlend") for f in a.fehlend or []) if d]
     if not fehlend:
         raise Fail("no missing detail given (--fehlend): a complete request needs no follow-up request")
-    anrede = vorgang.einzeilig(a.anrede or "", "--anrede").rstrip(",").rstrip()  # the template adds the comma
-    if not anrede:
-        raise Fail("salutation missing (--anrede)")
+    anrede = anrede_lesen(a)
     werte = einstellungen(root)
     path = vorgang.ordner(root, a.vorgang)
     kopf, _ = vorgang.lesen(path)
@@ -117,8 +129,7 @@ def nachfrage(root: Path, a: argparse.Namespace) -> dict:
     wort, betreff, text = fuellen(root, "nachfrage", {
         "anrede": anrede, "fehlend": fehlend, "leistungsart": kopf["leistungsart"],
         "kunde": {"name": kopf["kunde"], "kontakt": kopf["kontakt"]}, "firma": werte["firma"]})
-    datei = neue_datei(path, f"nachfrage-{vorgang.datum(a.datum).isoformat()}")
-    datei.write_text(f"{wort}: {betreff}\n\n{text}\n", encoding="utf-8")
+    datei = ablegen(path, f"nachfrage-{vorgang.datum(a.datum).isoformat()}", wort, betreff, text)
     return {"vorgang": path.name, "datei": str(datei.relative_to(root)), "vorlage": einrichtung.VORLAGEN["nachfrage"],
             "an": kopf["kontakt"],
             "cc": werte["cc"]["nachfrage"], "betreff": betreff, "text": text, "thread": kopf["thread"]}
@@ -144,9 +155,7 @@ def versendetes_angebot(path: Path, versendet: str) -> dict:
 
 
 def follow_up(root: Path, a: argparse.Namespace) -> dict:
-    anrede = vorgang.einzeilig(a.anrede or "", "--anrede").rstrip(",").rstrip()  # the template adds the comma
-    if not anrede:
-        raise Fail("salutation missing (--anrede)")
+    anrede = anrede_lesen(a)
     werte = einstellungen(root)
     path = vorgang.ordner(root, a.vorgang)
     kopf, _ = vorgang.lesen(path)
@@ -159,8 +168,7 @@ def follow_up(root: Path, a: argparse.Namespace) -> dict:
     wort, betreff, text = fuellen(root, "follow-up", {
         "anrede": anrede, "follow_up_nr": nr, "angebot": angebot, "leistungsart": kopf["leistungsart"],
         "kunde": {"name": kopf["kunde"], "kontakt": kopf["kontakt"]}, "firma": werte["firma"]})
-    datei = neue_datei(path, f"follow-up-{vorgang.datum(a.datum).isoformat()}")
-    datei.write_text(f"{wort}: {betreff}\n\n{text}\n", encoding="utf-8")
+    datei = ablegen(path, f"follow-up-{vorgang.datum(a.datum).isoformat()}", wort, betreff, text)
     return {"vorgang": path.name, "datei": str(datei.relative_to(root)), "vorlage": einrichtung.VORLAGEN["follow-up"],
             "an": kopf["kontakt"], "cc": werte["cc"]["follow-up"], "betreff": betreff, "text": text,
             "thread": kopf["thread"], "follow_up_nr": nr, "nummer": angebot["nummer"],

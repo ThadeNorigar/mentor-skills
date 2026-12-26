@@ -586,3 +586,41 @@ def test_rueckfrage_nur_bei_versendetem_angebot(work, status):
     setze_status(work, name, status)
     code, data = run(work, "rueckfrage", name, "--datum", "2026-12-20")
     assert code == 1 and "angebot-versendet" in data["error"]
+
+
+def test_rueckfrage_steht_im_kopf_und_due_nennt_den_letzten_kontakt(work):
+    """Review 83b.10: Der Skill liest den Thread ab dem letzten Kontakt; die Rückfrage gehört dazu, sonst fände er
+    sie bei jeder Fälligkeit wieder und fasste nie nach."""
+    name = versendet(work, "2026-12-01")
+    kopf = run(work, "rueckfrage", name, "--datum", "2026-12-20")[1]["kopfdaten"]
+    assert kopf["rueckfrage"] == "2026-12-20"
+    eintrag = run(work, "due", "--datum", "2027-01-17")[1]["follow_up"][0]
+    assert eintrag["letzter_kontakt"] == "2026-12-20"
+    kopf = run(work, "follow-up", name, "--datum", "2027-01-18")[1]["kopfdaten"]
+    assert run(work, "due", "--datum", "2027-02-15")[1]["follow_up"][0]["letzter_kontakt"] == "2027-01-18"
+
+
+def test_follow_up_vor_der_rueckfrage_wird_abgelehnt(work):
+    name = versendet(work, "2026-12-01")
+    run(work, "rueckfrage", name, "--datum", "2026-12-20")
+    code, data = run(work, "follow-up", name, "--datum", "2026-12-19")
+    assert code == 1 and "before" in data["error"]
+
+
+def test_neuer_versand_vergisst_die_rueckfrage(work):
+    name = versendet(work, "2026-12-01")
+    run(work, "rueckfrage", name, "--datum", "2026-12-20")
+    run(work, "status", name, "angebot-entwurf")
+    kopf = run(work, "status", name, "angebot-versendet", "--datum", "2026-12-22")[1]["kopfdaten"]
+    assert kopf["rueckfrage"] == "" and kopf["follow_up_faellig"] == "2027-01-19"
+
+
+def test_vorgang_ohne_zeile_rueckfrage_bleibt_lesbar(work):
+    """Vorgänge von vor 83b.10 haben die Kopfzeile nicht; geschrieben wird sie beim nächsten Wechsel."""
+    name = versendet(work, "2026-12-01")
+    kopf_ersetzen(work, name, "rueckfrage: \n", "")
+    code, data = run(work, "read", name)
+    assert code == 0, data
+    assert data["kopfdaten"]["rueckfrage"] == ""
+    run(work, "rueckfrage", name, "--datum", "2026-12-20")
+    assert "rueckfrage: 2026-12-20\n" in (work / "backoffice/vorgaenge" / name / "vorgang.md").read_text(encoding="utf-8")

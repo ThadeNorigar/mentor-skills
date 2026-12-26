@@ -110,7 +110,7 @@ def due() -> dict:
 def test_am_bezugstag_faellig_wie_in_den_faellen_beschrieben():
     data = due()
     nachfassen = {v["vorgang"].split("-")[3]: v["follow_up_nr"] for v in data["follow_up"]}
-    assert nachfassen == {"amsel": 1, "meise": 1}
+    assert nachfassen == {"amsel": 1, "meise": 1, "kiebitz": 1}
     assert [v["vorgang"].split("-")[3] for v in data["schliessen"]] == ["dohle"]
     assert data["fehler"] == []
 
@@ -131,20 +131,24 @@ def test_gesendete_mails_bilden_die_threads_der_vorgaenge():
         if name.split("-")[3] == "buchfink":
             assert eigene == []
             continue
+        eigene = [m for m in eigene if re.match(r"<(angebot|follow-up)-", m["Message-ID"])]  # ohne Antworten auf Rückfragen
         tage = sorted(email.utils.parsedate_to_datetime(m["Date"]).date().isoformat() for m in eigene)
         assert tage == [k["versendet"], *vg.follow_ups(k)], name
         assert all(email.utils.parseaddr(m["To"])[1] == k["kontakt"] for m in eigene), name
 
 
-def test_nur_meise_hat_geantwortet_und_zwar_nach_dem_versand():
-    kopf = {k["kunde"]: k for k in faelle().values()}
-    antworten = mails("INBOX")
-    assert len(antworten) == 1
-    m = antworten[0]
-    k = kopf["Meise GmbH"]
-    assert email.utils.parseaddr(m["From"])[1] == k["kontakt"]
-    assert k["thread"] in m["References"]
-    assert email.utils.parsedate_to_datetime(m["Date"]).date().isoformat() > k["versendet"]
+def test_neues_vom_kunden_seit_dem_letzten_kontakt_nur_bei_meise():
+    """Meise schrieb nach dem letzten Kontakt (an backoffice-order); die Rückfrage von Kiebitz ist verbucht
+    (`rueckfrage` im Kopf), also nichts Neues: Kiebitz bekommt das Follow-up."""
+    eintraege = {v["kopfdaten"]["kunde"]: v for v in due()["follow_up"]}
+    neu = {}
+    for m in mails("INBOX"):
+        absender = email.utils.parseaddr(m["From"])[1]
+        kunde = next(k for k, v in eintraege.items() if v["kopfdaten"]["kontakt"] == absender)
+        assert eintraege[kunde]["kopfdaten"]["thread"] in m["References"]
+        tag = email.utils.parsedate_to_datetime(m["Date"]).date().isoformat()
+        neu[kunde] = tag > eintraege[kunde]["letzter_kontakt"]
+    assert neu == {"Meise GmbH": True, "Kiebitz KG": False}
 
 
 @pytest.mark.parametrize("ordner", [ADD, POSTFACH])
