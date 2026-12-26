@@ -361,8 +361,24 @@ def test_farben_stehen_als_variablen_mit_quelle():
     text = KARTE.read_text(encoding="utf-8")
     stil = text.split('<style id="landkarte-stil">', 1)[1].split("</style>", 1)[0]
     assert "apc-ci" in stil and "tokens" in stil
+    assert feste_farben(stil) == []
+
+
+def feste_farben(stil: str) -> list[str]:
+    """Farbwerte außerhalb einer Variablen-Deklaration: die belegt Mentor nicht um."""
     ohne_variablen = re.sub(r"--[a-z0-9-]+\s*:[^;{}]*;", "", re.sub(r"/\*.*?\*/", "", stil, flags=re.DOTALL))
-    assert re.findall(r"#[0-9a-fA-F]{3,6}\b|oklch\(", ohne_variablen) == []
+    return re.findall(r"#[0-9a-fA-F]{3,6}\b|oklch\([^)]*\)", ohne_variablen)
+
+
+def falsche_radien(css: str) -> list[str]:
+    erlaubt = {"var(--radius)", "var(--radius-lg)", "999px", "50%", "0"}
+    return [w for w in re.findall(r"border-radius:\s*([^;}]+)", css) if not set(w.split()) <= erlaubt]
+
+
+def test_fehlerfall_fester_farbwert_und_freier_radius_fallen_auf():
+    assert feste_farben(".landkarte{--accent:#8b1a1a;}.landkarte a{color:#fff;}") == ["#fff"]
+    assert feste_farben(".landkarte .x{background:oklch(0.5 0.1 120)}") == ["oklch(0.5 0.1 120)"]
+    assert falsche_radien(".landkarte .x{border-radius:16px}.landkarte .y{border-radius:var(--radius)}") == ["16px"]
 
 
 def test_schrift_montserrat_ohne_serifen():
@@ -383,9 +399,7 @@ def test_radien_und_flaechen_nach_ci():
     text = KARTE.read_text(encoding="utf-8")
     css = stile(text)
     assert "gradient(" not in css
-    for wert in re.findall(r"border-radius:\s*([^;}]+)", css):
-        for teil in wert.split():
-            assert teil in {"var(--radius)", "var(--radius-lg)", "999px", "50%", "0"}, wert
+    assert falsche_radien(css) == []
     assert re.search(r"--radius:\s*8px", css) and re.search(r"--radius-lg:\s*12px", css)
 
 
@@ -434,3 +448,11 @@ def test_liste_vorher_nachher_fuer_die_abnahme():
     liste = (ROOT / "docs" / "landkarte-texte-vorher-nachher.md").read_text(encoding="utf-8")
     assert "| Vorher | Nachher |" in liste
     assert liste.count("\n|") >= 40
+
+
+def test_amber_nur_fuer_die_warnung_im_notfall():
+    """Amber (--warn) zeigt nur eine Warnung: den Hinweis „Wenn es ernst wird“; andere Hinweise sind Olive."""
+    text = KARTE.read_text(encoding="utf-8")
+    assert re.search(r"\.landkarte \.warnline\.warnung\{border-left-color:var\(--warn\)\}", stile(text))
+    ziele = text.split("const ZIELE = {", 1)[1].split("\n};", 1)[0]
+    assert re.findall(r"^  (\w+):\{(?:(?!^  \w+:\{).)*?warnung:true", ziele, re.MULTILINE | re.DOTALL) == ["hilfe"]

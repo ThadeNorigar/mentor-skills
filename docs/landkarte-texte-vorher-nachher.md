@@ -2,7 +2,7 @@
 
 Für Adrians Abnahme der überarbeiteten Texte in `docs/landkarte.html`. Geprüft gegen
 `docs/schreibregeln.md` und den Musterkatalog von humanizer-de im Modus sachlich. Fakten
-bleiben, außer der Zahl der Skills im Katalog (28 statt 32, mit dem Backoffice veraltet).
+bleiben. Korrigiert ist nur die Zahl der Skills im Katalog: vorher 28, seit dem Backoffice sind es 32.
 Unverändert: Kopf, die drei Titel im Drawer Leitplanken und „Gegenwind, Datenschutz,
 Eskalation“. Diese Datei wird nach der Abnahme gelöscht (Folge-Bead).
 
@@ -21,7 +21,7 @@ Eskalation“. Diese Datei wird nach der Abnahme gelöscht (Folge-Bead).
 | Wegweiser, Einleitung | Beantworten Sie ein paar Fragen. Am Ende steht die Abfolge der Skills für Ihre Lage, mit dem Satz, der sie startet | Nach ein bis drei Fragen sehen Sie, welche Skills Sie in welcher Reihenfolge nutzen und mit welchem Satz Sie jeden starten |
 | Katalog, Einleitung | Alle 28 Skills und die vier Fremd-Skills für Dateien. Die Basis steckt in jedem Plugin; Coach, Assistent, Leitplanken und Backoffice lassen sich einzeln installieren | 32 Skills und vier Fremd-Skills für Dateien. Die Basis kommt mit jedem Plugin. Coach, Assistent, Leitplanken und Backoffice installieren Sie einzeln oder zusammen |
 | Katalog, Fremd-Skill | Für (Zweck). Von Anthropic, Apache 2.0; /setup installiert ihn, wenn Sie zustimmen | Für (Zweck), von Anthropic (Apache 2.0). /setup installiert ihn, wenn Sie zustimmen |
-| Drawer Gegenwind, Datenschutz, Eskalation | Diese drei Bausteine starten nie von selbst. Andere Skills laden sie an den Stellen, an denen es darauf ankommt | Diese drei Bausteine starten Sie nicht selbst. Andere Skills laden sie: Gegenwind im Coaching, Datenschutz bei Daten anderer Menschen, Eskalation bei Warnzeichen |
+| Drawer Gegenwind, Datenschutz, Eskalation | Diese drei Bausteine starten nie von selbst. Andere Skills laden sie an den Stellen, an denen es darauf ankommt | Diese drei Bausteine rufen Sie nicht selbst auf. Sie laufen mit: Gegenwind im Coaching, Datenschutz bei Daten anderer Menschen und besonders schutzwürdigen Angaben, Eskalation bei Warnzeichen |
 | Drawer Gegenwind | Läuft in jeder Coaching-Sitzung und wenn Folien entstehen | Läuft in jeder Coaching-Sitzung mit und wenn Folien entstehen |
 | Drawer Gegenwind | Gegenwind im Einzelnen | Mehr zu Gegenwind |
 | Drawer Datenschutz | Greift, wenn eine Datei eingelesen wird, wenn etwas in den Verlauf kommt und wenn etwas weitergeht | Prüft an drei Stellen: wenn die KI eine Datei liest, wenn sie etwas in den Verlauf schreibt und wenn Sie etwas weitergeben |
@@ -30,8 +30,8 @@ Eskalation“. Diese Datei wird nach der Abnahme gelöscht (Folge-Bead).
 | Drawer Eskalation | Eskalation im Einzelnen | Mehr zu Eskalation |
 | Drawer Plugin Assistent | Mails schreibt Mail aus der Basis | Mails schreibt der Skill Mail aus der Basis |
 | Drawer Plugin Backoffice | Jede Mail geht über Mail aus der Basis hinaus | Jede Mail verschickt der Skill Mail aus der Basis |
-| Drawer Plugin Leitplanken | Eine KI-Richtlinie, die nur auf Papier steht, prüft niemand. Mit den Leitplanken legen Sie im Gespräch fest, welche Daten an welche KI dürfen. Daraus entsteht ein Regelpaket, an das sich die KI-Programme Ihres Teams halten müssen | Mit den Leitplanken legen Sie im Gespräch fest, welche Daten an welche KI dürfen. Daraus entsteht ein Regelpaket für die Rechner Ihres Teams. Die KI-Programme dort halten sich daran, auch wenn niemand eine Richtlinie gelesen hat |
-| Drawer Plugin Leitplanken | braucht es eine Sperre am Netzausgang (Firewall) durch Ihre IT. Bis dahin gilt das nur als Regel | richtet Ihre IT eine Sperre am Netzausgang (Firewall) ein. Bis dahin ist das nur eine Regel |
+| Drawer Plugin Leitplanken | Eine KI-Richtlinie, die nur auf Papier steht, prüft niemand. Mit den Leitplanken legen Sie im Gespräch fest, welche Daten an welche KI dürfen. Daraus entsteht ein Regelpaket, an das sich die KI-Programme Ihres Teams halten müssen | Mit den Leitplanken legen Sie im Gespräch fest, welche Daten an welche KI dürfen. Daraus entsteht ein Regelpaket, an das sich die KI-Programme Ihres Teams halten müssen |
+| Drawer Plugin Leitplanken | braucht es eine Sperre am Netzausgang (Firewall) durch Ihre IT. Bis dahin gilt das nur als Regel | braucht Ihre IT eine Sperre am Netzausgang (Firewall). Bis dahin ist das nur eine Regel |
 | Drawer Plugin Leitplanken | Jede Regel zeigt ihre Wirkung: erzwungen heißt technisch verhindert, ein Test belegt es. Geprüft heißt, es wird festgehalten, aber nicht verhindert. Nur Regel ist ein Satz mit Begründung | Bei jeder Regel steht ihre Wirkung. Erzwungen: Die Technik verhindert den Verstoß, ein Test belegt es. Geprüft: Ein Verstoß wird festgehalten, aber nicht verhindert. Nur Regel: ein Satz mit Begründung |
 | Drawer jedes Plugins, Installation | Einzeln oder zusammen mit den anderen Plugins, jeweils mit der Basis: Einrichten, KI-Zugang, Mail, Datenschutz und Eskalation | Einzeln oder zusammen mit den anderen Plugins. Die Basis kommt immer mit: Einrichten, KI-Zugang, Mail, Datenschutz und Eskalation |
 | Drawer Skill, Zwischentitel | Wann | Wann er läuft |
@@ -45,7 +45,7 @@ Eskalation“. Diese Datei wird nach der Abnahme gelöscht (Folge-Bead).
 | Kante Umfrage zum Plan | Antworten: Plan überprüfen | mit den Antworten den Plan prüfen |
 | Kante KI-Zugang zu Modelle eintragen | prüft Modelle wie KI-Zugang die Pakete | prüft Modelle wie KI-Zugang |
 | Rahmentitel, Bildschirmleser | Plugin Coach: Details | Details zu Plugin Coach |
-| Wegweiser, erste Frage | Ich brauche ein Arbeitsergebnis | Ich brauche Folien, ein Dokument oder eine Auswertung |
+| Wegweiser, erste Frage | Ich brauche ein Arbeitsergebnis | Ich brauche Folien, ein Dokument, eine Auswertung oder ein Protokoll |
 | Wegweiser, erste Frage | Ist meine KI datenschutzkonform? | Ich will wissen, ob meine KI für meine Daten reicht |
 | Wegweiser, Wofür | Die Plugins lassen sich einzeln oder zusammen installieren | Sie installieren die Plugins einzeln oder zusammen |
 | Wegweiser, Coaching | Der Coach merkt sich den Stand im Arbeitsordner; /coach zeigt ihn jederzeit | Der Coach hält den Stand im Arbeitsordner fest, /coach zeigt ihn jederzeit |
@@ -62,3 +62,4 @@ Eskalation“. Diese Datei wird nach der Abnahme gelöscht (Folge-Bead).
 | Drawer Sie und Wofür gerade? | (neu) | Im Wegweiser den passenden Weg finden |
 | Kopf | Knöpfe „Wegweiser“ und „Alle Skills“ | Textlinks „Wegweiser →“ und „Alle Skills →“, Wortlaut gleich |
 | Band Bausteine | laufen in vielen Skills mit | (entfällt, steht im Drawer) |
+| Wegweiser, KI prüfen | …, sondern Ihr Datenschutzbeauftragter, sonst die Geschäftsführung | …, sondern Datenschutzbeauftragte bei Ihnen, sonst die Geschäftsführung |
