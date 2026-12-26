@@ -445,13 +445,6 @@ def test_karte_breiter_als_hoch():
     assert m and int(m[3]) / int(m[4]) >= 2.2
 
 
-def test_liste_vorher_nachher_fuer_die_abnahme():
-    """Bis zur Abnahme durch Adrian liegt die Liste der überarbeiteten Texte neben der Karte (Folge-Bead löscht)."""
-    liste = (ROOT / "docs" / "landkarte-texte-vorher-nachher.md").read_text(encoding="utf-8")
-    assert "| Vorher | Nachher |" in liste
-    assert liste.count("\n|") >= 40
-
-
 def test_amber_nur_fuer_die_warnung_im_notfall():
     """Amber (--warn) zeigt nur eine Warnung: den Hinweis „Wenn es ernst wird“; andere Hinweise sind Olive."""
     text = KARTE.read_text(encoding="utf-8")
