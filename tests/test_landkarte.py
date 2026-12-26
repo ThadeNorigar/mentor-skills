@@ -188,12 +188,14 @@ def test_nichts_mehr_im_bau_und_kein_entwurf():
     assert not (ROOT / "docs" / "entwurf" / "landkarte-leitplanken.html").exists()
 
 
-def test_katalog_sortiert_jede_rolle_ein():
-    """Jede Rolle der Karte steht in der Reihenfolge des Katalogs (ORDER), sonst rutscht sie nach vorn."""
+def test_katalog_sortiert_jedes_plugin_ein():
+    """Katalog und Karte ordnen nach Plugin (mentor-skills-u2y): Jedes Plugin der Karte steht in der
+    Reihenfolge des Katalogs (ORDER), sonst rutscht es nach vorn; jeder Bereich hat ein Plugin."""
     text = KARTE.read_text(encoding="utf-8")
     order = json.loads(re.search(r"const ORDER=(\[[^\]]*\]);", text).group(1))
-    kat = set(re.findall(r"^  ([a-z]+):\{name:", text.split("const KAT = {", 1)[1].split("};", 1)[0], re.MULTILINE))
-    assert kat <= set(order), kat - set(order)
+    plugins = set(re.findall(r"^  ([a-z]+):\{name:", text.split("const PLUGINS = {", 1)[1].split("};", 1)[0], re.MULTILINE))
+    assert plugins <= set(order), plugins - set(order)
+    assert {s["bereich"] for s in karte()["skills"]} | {"fremd"} <= plugins
 
 
 # Teil des Skills mail -> Wort, an dem die Karte ihn nennt (mentor-skills-qnb.14). Die Abschnitte
@@ -298,7 +300,7 @@ def test_jeder_plugin_rahmen_hat_eine_beschreibung():
 
 def test_mitlaeufer_als_element_auf_der_karte():
     text = KARTE.read_text(encoding="utf-8")
-    assert 'titel:"Gegenwind, Datenschutz, Eskalation"' in text
+    assert 'titel:"Widerspruch, Datenschutz, Eskalation"' in text
     vorlage = text.split('<template id="t-mitlaeufer">', 1)[1].split("</template>", 1)[0]
     for sid in ("pushback", "privacy", "escalation"):
         assert f'data-sk="{sid}"' in vorlage, sid
@@ -456,3 +458,142 @@ def test_amber_nur_fuer_die_warnung_im_notfall():
     assert re.search(r"\.landkarte \.warnline\.warnung\{border-left-color:var\(--warn\)\}", stile(text))
     ziele = text.split("const ZIELE = {", 1)[1].split("\n};", 1)[0]
     assert re.findall(r"^  (\w+):\{(?:(?!^  \w+:\{).)*?warnung:true", ziele, re.MULTILINE | re.DOTALL) == ["hilfe"]
+
+
+# --- Farben je Plugin, Mail in der Basis, Schrift (mentor-skills-u2y, Abnahme Adrian 26.12.2026) --
+
+PLUGIN_FARBEN = ("basis", "coach", "assistent", "leitplanken", "backoffice", "fremd")
+
+
+def variablen(block: str) -> dict[str, str]:
+    return dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*([^;{}]+?)\s*;", re.sub(r"/\*.*?\*/", "", block, flags=re.DOTALL)))
+
+
+def modi(text: str) -> dict[str, dict[str, str]]:
+    """Variablen der Karte je Modus: hell (.landkarte), dunkel nach System und dunkel per Knopf."""
+    stil = text.split('<style id="landkarte-stil">', 1)[1].split("</style>", 1)[0]
+    hell = variablen(re.search(r"^\.landkarte\{(.*?)^\}", stil, re.DOTALL | re.MULTILINE).group(1))
+    system = re.search(r'\.landkarte:not\(\[data-theme="light"\]\)\{(.*?)\}', stil, re.DOTALL).group(1)
+    knopf = re.search(r'\.landkarte\[data-theme="dark"\]\{(.*?)\}', stil, re.DOTALL).group(1)
+    return {"hell": hell, "dunkel": {**hell, **variablen(system)}, "dunkel per Knopf": {**hell, **variablen(knopf)}}
+
+
+def srgb(wert: str) -> tuple[float, float, float]:
+    """Lineares sRGB einer oklch()-Farbe (Björn Ottosson, OKLab)."""
+    import math
+    L, C, H = map(float, re.fullmatch(r"oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)", wert).groups())
+    a, b = C * math.cos(math.radians(H)), C * math.sin(math.radians(H))
+    l_, m_, s_ = L + 0.3963377774 * a + 0.2158037573 * b, L - 0.1055613458 * a - 0.0638541728 * b, L - 0.0894841775 * a - 1.2914855480 * b
+    l, m, s = l_ ** 3, m_ ** 3, s_ ** 3
+    rgb = (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+           -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+    return tuple(min(1.0, max(0.0, x)) for x in rgb)
+
+
+def kontrast(a: str, b: str) -> float:
+    """Kontrast nach WCAG 2 zwischen zwei oklch()-Farben."""
+    la, lb = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] for c in (srgb(a), srgb(b)))
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def wert(v: dict[str, str], name: str) -> str:
+    """Löst var(--x) innerhalb desselben Modus auf."""
+    w = v[name]
+    while w.startswith("var("):
+        w = v[w[4:-1]]
+    return w
+
+
+def kontrast_paare(v: dict[str, str]) -> list[tuple[str, str]]:
+    """Text auf Fläche, wie die Karte ihn zeichnet: Titel und Kanten (--ink) auf dem Rahmen, Titel und
+    Unterzeile (--ink, --ink2) im Knoten, Farbe des Plugins als Schrift im Drawer und im Katalog."""
+    paare = []
+    for p in PLUGIN_FARBEN:
+        paare += [("--ink", f"--p-{p}-knoten"), ("--ink2", f"--p-{p}-knoten"), (f"--p-{p}", "--paper")]
+        if p != "fremd":
+            paare += [("--ink", f"--p-{p}-flaeche")]
+    return paare + [("--on-primary", "--primary"), ("--ink2", "--paper"), ("--ink2", "--bg")]
+
+
+def test_jedes_plugin_hat_farbe_flaeche_und_knoten_in_jedem_modus():
+    for modus, v in modi(KARTE.read_text(encoding="utf-8")).items():
+        for p in PLUGIN_FARBEN:
+            for teil in ("", "-flaeche", "-knoten"):
+                assert f"--p-{p}{teil}" in v, (modus, p, teil)
+        flaechen = [wert(v, f"--p-{p}-flaeche") for p in PLUGIN_FARBEN if p != "fremd"]
+        assert len(set(flaechen)) == len(flaechen), (modus, "zwei Plugins mit derselben Fläche")
+        knoten = [wert(v, f"--p-{p}-knoten") for p in PLUGIN_FARBEN if p != "fremd"]
+        assert len(set(zip(flaechen, knoten))) == len(flaechen), modus
+
+
+def test_kontrast_text_zu_flaeche_mindestens_4_5():
+    zu_wenig = []
+    for modus, v in modi(KARTE.read_text(encoding="utf-8")).items():
+        for schrift, flaeche in kontrast_paare(v):
+            k = kontrast(wert(v, schrift), wert(v, flaeche))
+            if k < 4.5:
+                zu_wenig.append(f"{modus}: {schrift} auf {flaeche} {k:.2f}")
+    assert zu_wenig == []
+
+
+def test_fehlerfall_kontrast_misst_richtig():
+    weiss, schwarz = "oklch(1 0 0)", "oklch(0 0 0)"
+    assert round(kontrast(weiss, schwarz), 1) == 21.0
+    assert kontrast("oklch(0.7161 0.0091 56.26)", weiss) < 4.5, "gray.400 auf Weiß reicht nicht"
+    assert kontrast("oklch(0.4444 0.0096 73.64)", weiss) > 4.5, "gray.600 auf Weiß reicht"
+
+
+def test_altes_farbschema_nach_rolle_ist_abgebaut():
+    """Abbau: Die Farben je Rolle (--k-*) und das Objekt KAT gibt es nicht mehr, nur Farben je Plugin."""
+    text = KARTE.read_text(encoding="utf-8")
+    assert re.findall(r"--k-[a-z]+", text) == []
+    assert "const KAT" not in text and "KAT[" not in text
+
+
+def test_rahmen_und_knoten_tragen_die_farbe_ihres_plugins():
+    """Rahmen und Knoten nehmen die Farbe aus dem Plugin, nicht aus der Rolle des Skills."""
+    skript = KARTE.read_text(encoding="utf-8").split('<script id="landkarte-skript">', 1)[1]
+    assert re.search(r"--p-\$\{[^}]+\}-flaeche", skript), "Rahmen"
+    assert re.search(r"--p-\$\{[^}]+\}-knoten", skript), "Knoten"
+
+
+BASIS = re.compile(r"const BASIS = \{x:(\d+),y:(\d+),w:(\d+),h:(\d+)")
+
+
+def im_basisrahmen(text: str) -> set[str]:
+    bx, by, bw, bh = map(int, BASIS.search(text).groups())
+    return {sid for sid, x, y, w, h in KNOTEN.findall(text)
+            if bx <= int(x) and int(x) + int(w) <= bx + bw and by <= int(y) and int(y) + int(h) <= by + bh}
+
+
+def test_mail_steht_in_der_basis_und_assistent_und_backoffice_fuehren_hin():
+    """Mail liegt in skills/base und steckt in jedem Plugin. Die Karte zeigt es: Mail im Rahmen der
+    Basis, beschriftete Kanten von Assistent und Backoffice zu Mail."""
+    text = KARTE.read_text(encoding="utf-8")
+    assert (ROOT / "skills" / "base" / "mail" / "SKILL.md").exists()
+    assert im_basisrahmen(text) == {"setup", "ai-access", "mail"}
+    for von in ("assistant", "backoffice"):
+        assert re.search(r'\{a:"%s",b:"mail",[^}]*\bl:"[^"]+"' % von, text), von
+
+
+def test_fehlerfall_mail_ausserhalb_der_basis_faellt_auf():
+    text = KARTE.read_text(encoding="utf-8")
+    m = re.search(r'\{id:"mail",s:"mail",x:(\d+)', text)
+    assert "mail" not in im_basisrahmen(text[:m.start(1)] + "1300" + text[m.end(1):])
+
+
+def svg_schrift(text: str, klasse: str) -> float:
+    m = re.search(r"\.landkarte #map \.node \.%s\{font:\d+ ([\d.]+)px" % klasse, stile(text))
+    return float(m.group(1))
+
+
+def test_unterzeilen_bei_1280_mindestens_10_px():
+    """Bei 1280x800 ist die Karte 1230 px breit (gemessen, Bericht am Bead). Die Breite des viewBox
+    bestimmt den Maßstab; Unterzeilen und Befehle bleiben damit bei mindestens 10 px, und fitTexts
+    verkleinert sie nicht. Die Höhe misst der Browser-Lauf am Bead."""
+    text = KARTE.read_text(encoding="utf-8")
+    breite = int(re.search(r'<svg id="map" viewBox="0 0 (\d+) \d+"', text).group(1))
+    for klasse in ("sl", "cmd"):
+        assert svg_schrift(text, klasse) * 1230 / breite >= 10, klasse
+    assert re.search(r"const KLEINSTE=\{lbl:[\d.]+,sl:%s,cmd:%s\}" % (f'{svg_schrift(text, "sl"):g}', f'{svg_schrift(text, "cmd"):g}'), text), \
+        "fitTexts hält Unterzeilen und Befehle auf ihrer Größe"
