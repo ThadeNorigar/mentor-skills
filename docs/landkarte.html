@@ -164,6 +164,7 @@ body{margin:0;background:#f6f3ec}
 .landkarte .fenster{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);width:min(1000px,100%);padding-bottom:20px}
 .landkarte .fkopf{display:flex;align-items:center;gap:12px;padding:16px 20px 8px}
 .landkarte .fkopf h2{margin:0}
+.landkarte .fkopf .x{margin-left:auto;flex:none}
 .landkarte .fenster > .sub{margin:0 20px 16px}
 .landkarte .fenster .guide{padding:0 20px}
 .landkarte .fenster .opt,.landkarte .fenster .steps li{background:var(--bg)}
@@ -177,8 +178,8 @@ body{margin:0;background:#f6f3ec}
 /* Detail-Panel */
 .landkarte .scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
 .landkarte .scrim.open{opacity:1;pointer-events:auto}
-.landkarte aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--paper);border-left:1px solid var(--line);z-index:50;transform:translateX(100%);transition:transform .25s ease;overflow-y:auto;box-shadow:-10px 0 40px rgba(0,0,0,.15)}
-.landkarte aside.drawer.open{transform:none}
+.landkarte aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--paper);border-left:1px solid var(--line);z-index:50;transform:translateX(100%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s;overflow-y:auto;box-shadow:-10px 0 40px rgba(0,0,0,.15)}
+.landkarte aside.drawer.open{transform:none;visibility:visible;transition:transform .25s ease,visibility 0s}
 .landkarte .dhead{position:sticky;top:0;background:var(--paper);padding:18px 20px 12px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
 .landkarte .dhead .kt{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
 .landkarte .dhead h3{font:700 22px var(--serif);margin:4px 0 0}
