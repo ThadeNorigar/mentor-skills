@@ -134,7 +134,7 @@ KNOTEN = re.compile(r'\{id:"([a-z-]+)",s:"[a-z-]+",x:(\d+),y:(\d+),w:(\d+),h:(\d
 
 
 def bereiche(text: str) -> dict[str, tuple]:
-    """Rahmen der Plugins auf der Karte (Array B im Skript): bereich -> (plugin, x, y, w, h)."""
+    """Rahmen der Plugins auf der Karte (Array RAHMEN im Skript): bereich -> (plugin, x, y, w, h)."""
     return {m[0]: (m[1], *map(int, m[2:])) for m in BEREICH.findall(text)}
 
 

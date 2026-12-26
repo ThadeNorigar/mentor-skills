@@ -208,7 +208,7 @@ body{margin:0;background:#f6f3ec}
     <div class="facts">
       <div class="fact"><b>Fünf Einstiege, der Rest springt an</b><span>Einmal <code>/setup</code>, danach <code>/coach</code> oder <code>/assistant</code>, für die Leitplanken Ihres Teams <code>/guardrails</code>, für Anfragen und Angebote <code>/backoffice</code>. Später genügt ein Satz wie „Zeit für meinen Check-in.“</span></div>
       <div class="fact"><b>Ein Coach mit Gegenwind</b><span>Er hinterfragt Ihr Selbstbild, mit Ihrer Erlaubnis und nur mit Belegen. Jede Woche ein kleines Führungs-Experiment.</span></div>
-      <div class="fact"><b>Regeln, an die sich die KI halten muss</b><span>Sie legen fest, welche Daten Ihres Teams an welche KI dürfen. Ein Regelpaket setzt das auf den Rechnern durch, nicht nur auf Papier.</span></div>
+      <div class="fact"><b>Regeln, an die sich die KI halten muss</b><span>Sie legen fest, welche Daten Ihres Teams an welche KI dürfen. Ein Regelpaket setzt das technisch durch, nicht nur auf Papier.</span></div>
       <div class="fact"><b>Nichts geht ohne Ihr Ja hinaus</b><span>Vor jedem Versand eine Vorschau. Ob Ihre KI für die Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort.</span></div>
     </div>
   </section>
@@ -273,15 +273,16 @@ body{margin:0;background:#f6f3ec}
       <div class="card">
         <h3>Ein Weg nach draußen</h3>
         <ul>
-          <li>Claude Code, OpenCode und Codex schicken jede Anfrage über eine Prüfstelle, das Gateway. Die Einstellungen auf den Rechnern lassen keinen anderen Weg zu.</li>
-          <li>Das Gateway erkennt Namen, Kontonummern und ähnliche Daten, bevor etwas das Haus verlässt. Es ersetzt sie, leitet zu einem strengeren Modell um oder lehnt ab, je nachdem, was Sie festgelegt haben.</li>
+          <li>Claude Code, OpenCode und Codex schicken jede Anfrage über eine Prüfstelle, das Gateway. Dafür sorgen Einstellungen auf den Rechnern, die im Team niemand abschalten kann.</li>
+          <li>Das Gateway erkennt Mailadressen, Kontonummern, Steuer- und Sozialversicherungsnummern und die Namen, die Sie in eine Personenliste eintragen, bevor etwas das Haus verlässt. Es ersetzt sie, leitet zu einem strengeren Modell um oder lehnt ab, je nachdem, was Sie festgelegt haben.</li>
           <li>Nur Modelle, die Sie eingetragen haben, sind erreichbar.</li>
+          <li>Damit auch andere Programme nicht am Gateway vorbeikommen, braucht es eine Sperre am Netzausgang (Firewall) durch Ihre IT. Bis dahin gilt das nur als Regel.</li>
         </ul>
       </div>
       <div class="card">
         <h3>Ehrlich, wie fest eine Regel sitzt</h3>
         <ul>
-          <li>Jede Regel zeigt ihre Wirkung: <b>erzwungen</b> (der Rechner verhindert es, ein Test belegt das), <b>geprüft</b> (es wird festgehalten, aber nicht verhindert) oder <b>nur Regel</b> (ein Satz mit Begründung).</li>
+          <li>Jede Regel zeigt ihre Wirkung: <b>erzwungen</b> (technisch verhindert, ein Test belegt das), <b>geprüft</b> (es wird festgehalten, aber nicht verhindert) oder <b>nur Regel</b> (ein Satz mit Begründung).</li>
           <li>Die Wirkung rechnet der Code aus, nicht die KI.</li>
           <li>Der Nachweis zählt Sperren und Umleitungen, ohne Inhalte und ohne Namen.</li>
         </ul>
@@ -387,7 +388,7 @@ body{margin:0;background:#f6f3ec}
      "zweck":"Mit Ihnen und Ihrer IT: welche Modelle das Gateway erreichen darf, je Schutzklasse eines auf dem nötigen Modellweg. Jedes Modell wird geprüft wie beim KI-Paket: Region, AV-Vertrag, Training aus. Zugangsschlüssel stehen nie in der Datei, nur der Name der Variablen auf dem Server. Ein Modell, das nicht eingetragen ist, erreicht Ihr Team nicht.",
      "ruft":["escalation","team-rules"]},
     {"id":"rollout","titel":"Regeln ausrollen","bereich":"leitplanken","kat":"leitplanken","start":"„Bring unsere Leitplanken auf die Rechner des Teams.“",
-     "zweck":"Mit Ihrer IT oder allein: fragt zuerst, ob das Gateway auf einem Server der Firma läuft oder auf Ihrem eigenen Rechner (Einzelplatz). Baut aus dem Regelwerk das Regelpaket mit der Adresse Ihres Gateways und dem Budget je Schlüssel, sagt, welcher Teil auf welchen Rechner gehört, und liefert einen Selbsttest. Der versucht auf jedem Rechner jede gesperrte Aktion in Claude Code, OpenCode und Codex und belegt die Sperre. Dazu die Anleitung für die Firewall und auf Wunsch die strenge Stufe mit eigener Umgebung. Ohne eingetragene Modelle baut er kein Paket.",
+     "zweck":"Mit Ihrer IT oder allein: fragt zuerst, ob das Gateway auf einem Server der Firma läuft oder auf Ihrem eigenen Rechner (Einzelplatz). Baut aus dem Regelwerk das Regelpaket mit der Adresse Ihres Gateways und dem Budget je Schlüssel, sagt, welcher Teil auf welchen Rechner gehört, und liefert einen Selbsttest. Der versucht auf jedem Rechner jede gesperrte Aktion in Claude Code, OpenCode und Codex und belegt die Sperre. Dazu die Anleitung für die Sperre am Netzausgang (Firewall) und auf Wunsch eine abgeschottete eigene Umgebung. Ohne eingetragene Modelle baut er kein Paket.",
      "ruft":["escalation","model-register","team-rules"]},
     {"id":"guardrails","titel":"Leitplanken","bereich":"leitplanken","kat":"einstieg","einstieg":true,"start":"/guardrails",
      "zweck":"Zeigt in höchstens vier Zeilen, wo die Leitplanken Ihres Teams stehen: Regeln nach Wirkung, eingetragene Modelle, ob das Regelpaket zum Regelwerk passt, Selbsttest der Rechner und Sperren der letzten 30 Tage. Empfiehlt den nächsten Schritt und übergibt an den passenden Skill.",
@@ -543,7 +544,7 @@ const E = [
   {a:"ai-access",b:"model-register",p:[[250,446],[270,446],[270,788],[855,788],[855,728]],dash:true,l:"prüft Modelle wie KI-Zugang die Pakete",lx:290,ly:780}
 ];
 
-const B = [
+const RAHMEN = [
   {bereich:"coach",plugin:"mentor-skills-coach",titel:"Coach",x:420,y:96,w:748,h:206},
   {bereich:"assistent",plugin:"mentor-skills-assistant",titel:"Assistent",x:420,y:330,w:748,h:300},
   {bereich:"leitplanken",plugin:"mentor-skills-guardrails",titel:"Leitplanken",x:420,y:646,w:748,h:162},
@@ -573,8 +574,8 @@ function drawMap(){
   const defs=el("defs",{},svg);
   const mk=(id,col)=>{const m=el("marker",{id,viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"7",markerHeight:"7",orient:"auto-start-reverse"},defs);el("path",{d:"M0,0 L10,5 L0,10 z",fill:col},m);};
   mk("ah","var(--ink2)");mk("ahOn","var(--hl)");
-  // Bereiche: ein Rahmen je Plugin (Array B)
-  B.forEach(b=>{
+  // Bereiche: ein Rahmen je Plugin
+  RAHMEN.forEach(b=>{
     el("rect",{class:b.band?"band":"lane",x:b.x,y:b.y,width:b.w,height:b.h,rx:14},svg);
     if(b.band){
       el("text",{class:"grptxt",x:b.x+14,y:b.y+33},svg).textContent=b.titel;
@@ -738,10 +739,11 @@ const FRAGEN = {
     {t:"Ich will festlegen, wie mein Team mit KI arbeitet",n:"leitStand"},
     {t:"Die KI versteht mich nicht",z:"talk"},
     {t:"Mir geht es nicht gut, oder es ist eine Rechtsfrage",z:"hilfe"}]},
-  wofuer:{t:"Wofür wollen Sie mentor-skills vor allem nutzen?",h:"Coach und Assistent lassen sich einzeln oder zusammen installieren.",o:[
+  wofuer:{t:"Wofür wollen Sie mentor-skills vor allem nutzen?",h:"Die Plugins lassen sich einzeln oder zusammen installieren.",o:[
     {t:"Für Alltagsarbeit: Folien, Dokumente, Protokolle",z:"startA"},
     {t:"Für die Arbeit an mir als Führungskraft",z:"startC"},
-    {t:"Für beides",z:"startB"}]},
+    {t:"Für beides",z:"startB"},
+    {t:"Für Regeln, wie mein Team mit KI arbeitet",n:"leitStand"}]},
   coachStand:{t:"Wo stehen Sie im Coaching?",h:"Der Coach merkt sich den Stand im Arbeitsordner; /coach zeigt ihn jederzeit.",o:[
     {t:"Ganz am Anfang",z:"coaching"},
     {t:"Ich habe einen Plan, eine Woche ist um",z:"woche"},
@@ -817,11 +819,11 @@ const ZIELE = {
     {s:"guardrails",n:"Zeigt den Stand und den nächsten Schritt."},
     {s:"team-rules",sag:"„Ich will festlegen, wie mein Team mit KI arbeitet.“",n:"Welche Daten Ihr Team hat, was damit an welche KI darf, was nie erlaubt ist. Jede Regel zeigt, wie fest sie sitzt."},
     {s:"model-register",n:"Mit Ihrer IT: welche Modelle Ihr Team erreichen darf, jedes geprüft auf Region, Vertrag und Training aus."},
-    {s:"rollout",n:"Mit Ihrer IT: das Regelpaket auf die Rechner, danach ein Selbsttest, der jede Sperre belegt."}],
-    warn:"Bei Gesundheitsdaten, Sozialdaten und Berufsgeheimnis entscheidet Ihr Datenschutzbeauftragter, nicht das Regelpaket."},
+    {s:"rollout",n:"Mit Ihrer IT oder allein auf Ihrem Rechner: das Regelpaket einspielen, danach ein Selbsttest, der die Sperren prüft."}],
+    warn:"Bei Gesundheitsdaten, Sozialdaten und Berufsgeheimnis entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort, nicht das Regelpaket."},
   leitRollout:{t:"Regeln auf die Rechner",nodes:["guardrails","rollout"],s:[
     {s:"rollout",sag:"„Bring unsere Leitplanken auf die Rechner des Teams.“",n:"Für eine Firma mit Server oder für Sie allein auf Ihrem Rechner. Danach versucht ein Selbsttest jede gesperrte Aktion."}],
-    warn:"Erst wenn die Firewall nur das Gateway hinauslässt, fällt ein neues KI-Programm auf, das daran vorbei will. Die Anleitung dafür bekommt Ihre IT."},
+    warn:"Erst wenn die Sperre am Netzausgang (Firewall) nur das Gateway hinauslässt, kommt kein anderes KI-Programm an Ihren Regeln vorbei. Die Anleitung dafür bekommt Ihre IT, der Selbsttest prüft es."},
   leitNachweis:{t:"Ein Nachweis",pfad:"nachweis",s:[
     {s:"audit",sag:"„Wir brauchen einen Nachweis für unseren Datenschutzbeauftragten.“",n:"Sperren, Umleitungen und Stand des Selbsttests, ohne Inhalte und ohne Namen."}]},
   hilfe:{t:"Wenn es ernst wird",nodes:["escalation"],s:[
