@@ -323,7 +323,10 @@ def test_doppelter_vorgang_wird_nicht_ueberschrieben(work):
     code, data = create(work, kunde="Kranich & Söhne GmbH", kontakt="x@kranich-beispiel.de",
                         leistungsart="workshop", kurz="Teamtag Frühjahr", datum="2026-12-01")
     assert code == 1 and "exists" in data["error"]
-    assert (work / "backoffice/vorgang-eingabe.json").is_file()  # nichts angelegt, die Eingabe bleibt
+    # Review 83b.17: die Eingabe gilt einmal, auch beim Fehler; ein späteres create nimmt nie diese Kundendaten
+    assert not (work / "backoffice/vorgang-eingabe.json").exists()
+    code, data = run(work, "create", "--datum", "2026-12-02")
+    assert code == 1 and "vorgang-eingabe.json missing" in data["error"]
 
 
 def test_mehrzeiliger_wert_wird_abgelehnt(work):
@@ -714,3 +717,42 @@ def test_list_und_read_nennen_den_letzten_kontakt_eines_versendeten_angebots(wor
     assert nach_name[name]["letzter_kontakt"] == "2026-11-20"
     assert "letzter_kontakt" not in nach_name[offen]
     assert run(work, "read", name)[1]["letzter_kontakt"] == "2026-11-20"
+
+
+def test_versand_zaehlt_hoch_und_alter_vorgang_ohne_zeile_gilt_als_einmal_versendet(work):
+    name = versendet(work, "2026-12-01")
+    assert run(work, "read", name)[1]["kopfdaten"]["versand_nr"] == "1"
+    run(work, "status", name, "angebot-entwurf")
+    run(work, "status", name, "angebot-versendet", "--datum", "2026-12-01")
+    kopf = run(work, "read", name)[1]["kopfdaten"]
+    assert kopf["versand_nr"] == "2"
+    datei = work / "backoffice/vorgaenge" / name / "vorgang.md"
+    datei.write_text(datei.read_text(encoding="utf-8").replace("versand_nr: 2\n", ""), encoding="utf-8")
+    kopf = run(work, "read", name)[1]["kopfdaten"]
+    assert kopf["versand_nr"] == "" and vg.versand_nr(kopf) == 1
+
+
+def test_angebote_in_der_reihenfolge_ihres_entstehens(work):
+    """Review 83b.17: ein Sortieren nach Namen stellt `-2` vor die erste Fassung und `-10` vor `-2`."""
+    name = anlegen(work)
+    ordner = work / "backoffice/vorgaenge" / name
+    for stamm, nr in (("angebot-2026-12-10-2", "B"), ("angebot-2026-12-10", "A"), ("angebot-2026-12-10-10", "D"),
+                      ("angebot-2026-12-10-3", "C"), ("angebot-2026-12-09", "0")):
+        (ordner / f"{stamm}.json").write_text(json.dumps({"nummer": nr, "datum": stamm[8:18]}), encoding="utf-8")
+    (ordner / "angebot-eingabe.json").write_text("{}", encoding="utf-8")
+    assert [d["nummer"] for d in vg.angebote(ordner)] == ["0", "A", "B", "C", "D"]
+
+
+def test_gesendetes_angebot_ist_das_vor_dem_letzten_versand(work):
+    name = anlegen(work)
+    ordner = work / "backoffice/vorgaenge" / name
+    for stamm, nr, davor in (("angebot-2026-12-10", "01", 0), ("angebot-2026-12-10-2", "02", 1),
+                             ("angebot-2026-12-10-3", "02", 1)):
+        (ordner / f"{stamm}.json").write_text(json.dumps({"nummer": nr, "datum": "2026-12-10", "versand_davor": davor}),
+                                              encoding="utf-8")
+    kopf = dict.fromkeys(vg.KOPF, "")
+    assert vg.gesendetes_angebot(ordner, kopf) is None
+    kopf.update(versendet="2026-12-10", versand_nr="1")
+    assert vg.gesendetes_angebot(ordner, kopf)["nummer"] == "01"
+    kopf["versand_nr"] = "2"
+    assert vg.gesendetes_angebot(ordner, kopf)["nummer"] == "02"

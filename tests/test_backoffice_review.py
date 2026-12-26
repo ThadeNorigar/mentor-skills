@@ -121,7 +121,7 @@ def test_einstieg_schliesst_ab_und_schliesst_nach_ja():
 def test_thread_ab_dem_tag_selbst_und_nach_der_letzten_eigenen_mail(name):
     t = flach(text(name))
     assert "**on or after** " in t and "letzter_kontakt" in t
-    assert "after the owner's last mail in the thread" in t
+    assert "not recorded yet" in t and "after the owner's quote or follow-up sent that day (by time)" in t
     assert "that came after its `versendet` date" not in t and "dated after `letzter_kontakt`" not in t
 
 

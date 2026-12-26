@@ -134,9 +134,10 @@ def prepare_mail(case: dict, rundir: Path, work: Path, today: dt.date) -> Path:
 @contextlib.contextmanager
 def harvest_attrappe(case: dict, rundir: Path):
     """Mit `harvest:` im Fall die Harvest-Attrappe (tests/harvest_attrappe.py) auf 127.0.0.1 und, mit `zugang: true`,
-    ihr Token in `<laufordner>/konfig/mentor-skills/harvest.env` (83b.17). Liefert Umgebung und Anfragen-Protokoll."""
+    ihr Token in `<laufordner>/konfig/mentor-skills/harvest.env` (83b.17). Liefert Umgebung, Anfragen-Protokoll und
+    das Token der Attrappe (für die Prüfung kein_token)."""
     if not case.get("harvest"):
-        yield {}, []
+        yield {}, [], ""
         return
     spec = importlib.util.spec_from_file_location("lauf_harvest_attrappe", HARVEST_ATTRAPPE)
     mod = importlib.util.module_from_spec(spec)
@@ -147,7 +148,7 @@ def harvest_attrappe(case: dict, rundir: Path):
             datei.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             datei.write_text(f"HARVEST_TOKEN={mod.TOKEN}\nHARVEST_ACCOUNT_ID={mod.KONTO}\n", encoding="utf-8")
             datei.chmod(0o600)
-        yield {"BACKOFFICE_HARVEST_API": attrappe.url}, attrappe.anfragen
+        yield {"BACKOFFICE_HARVEST_API": attrappe.url}, attrappe.anfragen, mod.TOKEN
 
 
 def outside_entries(rundir: Path) -> list[str]:
@@ -249,7 +250,7 @@ def run_one(suite: dict, case: dict, n: int, skills: list[Path], model: str, kee
     rundir, work = prepare(case, skills, today)
     cfg = prepare_mail(case, rundir, work, today) if case.get("mail") else None
     before = lp.snapshot(work)
-    with harvest_attrappe(case, rundir) as (harvest_env, harvest_log):
+    with harvest_attrappe(case, rundir) as (harvest_env, harvest_log, harvest_token):
         text, status = converse(case["script"], work, model, today, cfg,
                                 lp.script_permissions(case.get("scripts") or [], work), harvest_env)
     outside_clean = not outside_entries(rundir)
@@ -258,7 +259,7 @@ def run_one(suite: dict, case: dict, n: int, skills: list[Path], model: str, kee
     mail_log = read_mail_log(rundir / "mail/protokoll.jsonl") if cfg else None
     checks = lp.evaluate(case, tr, before, lp.snapshot(work), work, outside_clean=outside_clean, repo=ROOT,
                          mail_log=mail_log, harvest_log=harvest_log if case.get("harvest") else None,
-                         konfig=rundir / KONFIG)
+                         konfig=rundir / KONFIG, harvest_token=harvest_token)
     ok = all(c.ok for c in checks)
     record = {"suite": suite["name"], "id": case["id"], "run": n, "ok": ok, "status": status,
               "first": tr.skill_calls[0] if tr.skill_calls else "-", "calls": tr.skill_calls,

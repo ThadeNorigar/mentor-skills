@@ -223,8 +223,19 @@ def test_dritter_entwurf_nach_dem_versand_behaelt_die_neue_nummer(work, fall):
     assert vierter["nummer"] == "2026-03"
 
 
+def test_zweiter_versand_am_selben_tag_gibt_dem_naechsten_entwurf_eine_neue_nummer(work, fall):
+    """Review 83b.17: der Versand zählt als Ereignis (versand_nr), nicht als Tag."""
+    nummern = []
+    for _ in range(2):
+        nummern.append(run(work, "erstellen", fall, "--datum", TAG)[1]["nummer"])
+        still(vg, work, "status", fall, "angebot-versendet", "--datum", TAG)
+        still(vg, work, "status", fall, "angebot-entwurf")
+    nummern.append(run(work, "erstellen", fall, "--datum", TAG)[1]["nummer"])
+    assert nummern == ["2026-01", "2026-02", "2026-03"]
+
+
 def test_alte_angebotsdatei_ohne_merker_zaehlt_nach_dem_datum(work, fall):
-    """Angebote von vor 83b.17 tragen `versendet_davor` nicht: gesendet ist, was bis zum Versandtag entstand."""
+    """Angebote von vor 83b.17 tragen `versand_davor` nicht: gesendet ist, was bis zum Versandtag entstand."""
     ordner = work / "backoffice/vorgaenge" / fall
     (ordner / "angebot-2026-12-10.json").write_text(json.dumps({"nummer": "2026-05", "datum": "2026-12-10"}),
                                                     encoding="utf-8")

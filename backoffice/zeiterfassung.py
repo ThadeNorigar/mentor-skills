@@ -130,18 +130,10 @@ def text(wert, was: str) -> str:
     return wert.strip()
 
 
-def letzte_angebotsnummer(path: Path) -> str:
-    daten = []
-    for datei in path.glob("angebot-*.json"):
-        if datei.name == "angebot-eingabe.json":
-            continue
-        try:
-            d = json.loads(datei.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if isinstance(d, dict) and isinstance(d.get("nummer"), str):
-            daten.append((str(d.get("datum", "")), datei.name, d["nummer"]))
-    return max(daten)[2] if daten else ""
+def letzte_angebotsnummer(path: Path, kopf: dict) -> str:
+    """The number of the quote the customer ordered: the one sent last, else the newest (vorgang.py reads them)."""
+    daten = vorgang.gesendetes_angebot(path, kopf) or (vorgang.angebote(path) or [{}])[-1]
+    return daten.get("nummer", "")
 
 
 def eingabe_lesen(path: Path, kopf: dict) -> dict:
@@ -159,7 +151,7 @@ def eingabe_lesen(path: Path, kopf: dict) -> dict:
     if fremd:
         raise Fail(f"{EINGABE}: unknown fields {', '.join(fremd)}")
     out = {"kunde": kopf["kunde"], "projekt": text(ein.get("projekt"), "projekt")}
-    out["code"] = text(ein["code"], "code") if ein.get("code") else letzte_angebotsnummer(path)
+    out["code"] = text(ein["code"], "code") if ein.get("code") else letzte_angebotsnummer(path, kopf)
     budget = ein.get("budget")
     if budget:
         if not isinstance(budget, dict) or budget.get("art") not in ("stunden", "geld"):

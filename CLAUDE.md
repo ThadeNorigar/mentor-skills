@@ -79,7 +79,8 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   `tests/conftest.py` biegt den Ordner für jeden Test um. Tests nur gegen die Attrappe `tests/harvest_attrappe.py` (`Harvest.API`
   umgebogen, im Lauf über `BACKOFFICE_HARVEST_API`, nur `http://127.0.0.1:<port>`); einen echten Lauf gegen ein Harvest-Konto gab es nicht.
   Werte aus Mails nie auf die Befehlszeile (83b.17): `vorgang.py create` liest `backoffice/vorgang-eingabe.json`, `mailtext.py`
-  `nachfrage-eingabe.json` bzw. `follow-up-eingabe.json` im Vorgang. Geld (lesen, runden kaufmännisch, Euro) nur in
+  `nachfrage-eingabe.json` bzw. `follow-up-eingabe.json` im Vorgang. Angebotsdateien eines Vorgangs liest nur `vorgang.angebote`
+  (`unversendet`, `gesendetes_angebot`); jeder Versand zählt die Kopfzeile `versand_nr` hoch, jedes Angebot merkt sich `versand_davor`. Geld (lesen, runden kaufmännisch, Euro) nur in
   `backoffice/geld.py`; wer `angebot.py` oder `zeiterfassung.py` verlinkt, verlinkt es mit.
   Vertrag für freie Mitarbeitende (83b.13): nur `backoffice/vertrag.py`, Skill `backoffice-contract`. Angaben aus `vertrag-eingabe.json`
   im Vorgang; Füllen, PDF und Prüfungen nimmt es aus `angebot.py` (der Skill verlinkt beide samt `vorgang.py`, `einrichtung.py`,

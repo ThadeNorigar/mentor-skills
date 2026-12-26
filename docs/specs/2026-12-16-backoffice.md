@@ -166,8 +166,9 @@ Eine Rückfrage des Kunden (`backoffice-order`, Status bleibt) startet die Frist
 (`vorgang.py rueckfrage`, Kopfzeile `rueckfrage`), nie früher als eine Frist nach dem letzten Follow-up; die Zahl der
 Follow-ups bleibt. Der Thread gilt ab `letzter_kontakt` (Versand, Follow-ups, Rückfrage) als neu, damit eine verbuchte
 Rückfrage das nächste Follow-up nicht verhindert. Gelesen wird ab dem Tag selbst, nicht erst danach: Als Antwort
-zählt eine Kundenmail im Thread nach der letzten eigenen Mail, die noch nicht im Vorgang verbucht ist; so geht
-eine Antwort am Versandtag nicht verloren (83b.17, gilt ebenso für die Auftragsbestätigung).
+zählt eine Kundenmail im Thread, die noch nicht im Vorgang verbucht ist, am Tag von `letzter_kontakt` nur eine nach
+dem eigenen Angebot oder Follow-up dieses Tages; so geht eine Antwort am Versandtag nicht verloren, und eine Antwort,
+auf die der Inhaber schon von Hand geantwortet hat, auch nicht (83b.17, gilt ebenso für die Auftragsbestätigung).
 
 ### Zeiterfassung
 

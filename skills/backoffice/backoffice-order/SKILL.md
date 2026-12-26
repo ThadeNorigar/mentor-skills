@@ -70,9 +70,10 @@ that status.
 Call the Skill tool with "mail" and ask it to read, for each case, the mails of its thread (its `thread`, from
 `kontakt`) dated **on or after** its `letzter_kontakt` (from `list`: the newest of sending, follow-ups and a
 question already recorded), the day itself included: a customer may answer on the day the quote went out. Done
-when `mail` answered. An answer is a mail from the customer that came after the owner's last mail in the thread
-(by date and time) and is not recorded yet (no line `Antwort <date>` with its sentence in `vorgang.md`). A case
-without such a mail has no answer yet: say so in one line for it. Several cases have an answer and the user named none: list them in one
+when `mail` answered. An answer is a mail from the customer in the thread that is not recorded yet (no line
+`Antwort <date>` with its sentence in `vorgang.md`); on the day of `letzter_kontakt` itself only one that came after
+the owner's quote or follow-up sent that day (by time). A case without such a mail has no answer yet: say so in
+one line for it. Several cases have an answer and the user named none: list them in one
 line each and ask which one; your turn ends there.
 
 Take the customer's newest mail of the thread and decide by what it says about **this quote**:

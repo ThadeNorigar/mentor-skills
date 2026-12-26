@@ -82,7 +82,8 @@ fit equally, ask the user which one, naming the candidates; your turn ends there
 ```
 
 and run `uv run '<skill folder>/scripts/vorgang.py' create`. Done when it printed `"ok": true` with the case's
-folder name; the input file moved into the case folder. Creating a case sends nothing and needs no
+folder name; the input file moved into the case folder. With `"ok": false` it is gone too: tell the user the
+`error` in one sentence, and write the file anew before any further `create`. Creating a case sends nothing and needs no
 yes; say in your answer which case it is. The mail stays in the mailbox; the case finds it by its thread.
 
 ## 4. Check the required details

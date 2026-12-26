@@ -73,9 +73,9 @@ customer asked, `rueckfrage`).
 Call the Skill tool with "mail" and ask it to read the mails of the case's thread (its `thread`, from
 `kontakt`) dated **on or after** `letzter_kontakt` (also in the output of `read`), the day itself included: a
 customer may answer on the day of the last contact. Done when `mail` answered. The customer has written since
-when a mail from the customer came after the owner's last mail in the thread (by date and time) and is not
-recorded yet: a question of the customer already in `vorgang.md` (a line `Antwort <date>` with its sentence) is
-no news. Keep the Message-ID of the newest mail in the thread and the salutation the owner used in their last
+when the thread holds a mail from the customer that is not recorded yet (a question already in `vorgang.md`, a
+line `Antwort <date>` with its sentence, is no news); on the day of `letzter_kontakt` itself only one that came
+after the owner's quote or follow-up sent that day (by time). Keep the Message-ID of the newest mail in the thread and the salutation the owner used in their last
 mail to this customer.
 
 - **The customer has written since:** this is no case for a follow-up but an answer to the quote. Call the

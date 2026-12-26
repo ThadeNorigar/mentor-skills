@@ -398,3 +398,13 @@ def test_antwort_ohne_id_nennt_trotzdem_was_schon_angelegt_ist(work, harvest, ve
 def test_anlegen_ohne_anschluss_gibt_es_nicht(work, fall):
     code, data, _ = run(work, "anlegen", fall, "--plan", "abc")
     assert code == 1 and "checklist" in data["error"]
+
+
+def test_projektnummer_ist_die_des_gesendeten_angebots_auch_bei_zwei_fassungen_am_tag(work):
+    """Review 83b.17: letzte_angebotsnummer sortierte nach Namen und nahm so die erste Fassung des Tages."""
+    name = beauftragter_vorgang(work)
+    ordner = work / "backoffice/vorgaenge" / name
+    for stamm, nr in (("angebot-2026-12-03", "2026-01"), ("angebot-2026-12-03-2", "2026-02")):
+        (ordner / f"{stamm}.json").write_text(json.dumps({"nummer": nr, "datum": "2026-12-03"}), encoding="utf-8")
+    kopf, _ = zf.vorgang.lesen(ordner)
+    assert zf.letzte_angebotsnummer(ordner, kopf) == "2026-02"

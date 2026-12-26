@@ -25,8 +25,8 @@ tool, never from the command line, where a quote or `$(…)` in them would break
   `text`, `thread`. `--datum` sets the date (ISO), default today.
 - `follow-up <case>`: the follow-up on a sent quote (`vorlagen/follow-up.md`) for a
   case in status `angebot-versendet` with fewer than two follow-ups. Placeholders: `anrede`,
-  `follow_up_nr` (1 or 2), `angebot.nummer`, `angebot.datum` (DD.MM.YYYY, the quote that was sent: the
-  newest `angebot-<date>.json` of the case not after `versendet`), `leistungsart`, `kunde.*`, `firma.*`.
+  `follow_up_nr` (1 or 2), `angebot.nummer`, `angebot.datum` (DD.MM.YYYY, the quote that was sent last:
+  `vorgang.gesendetes_angebot`), `leistungsart`, `kunde.*`, `firma.*`.
   Writes `follow-up-<date>.md` like `nachfrage` and prints the same keys plus `follow_up_nr`, `nummer`
   and `follow_up_faellig`. Counting the follow-up is vorgang.py's, after the mail went out.
 
@@ -45,7 +45,6 @@ from pathlib import Path
 HIER = Path(__file__).resolve().parent
 BETREFF = re.compile(r"(Betreff|Subject):[ \t]*(.*)")
 NACHFRAGE_STATUS = ("anfrage", "klaerung")
-ANGEBOT = re.compile(r"angebot-(\d{4}-\d{2}-\d{2})(?:-(\d+))?\.json")
 EINGABE = {"nachfrage": "nachfrage-eingabe.json", "follow-up": "follow-up-eingabe.json"}
 FELDER = {"nachfrage": ("anrede", "fehlend"), "follow-up": ("anrede",)}
 
@@ -163,23 +162,16 @@ def nachfrage(root: Path, a: argparse.Namespace) -> dict:
             "cc": werte["cc"]["nachfrage"], "betreff": betreff, "text": text, "thread": kopf["thread"]}
 
 
-def versendetes_angebot(path: Path, versendet: str) -> dict:
-    """Number and date of the quote that went out: the newest version created on or before `versendet`."""
-    fassungen = []
-    for datei in path.glob("angebot-*.json"):
-        m = ANGEBOT.fullmatch(datei.name)
-        if not m or m.group(1) > versendet:
-            continue
-        try:
-            daten = json.loads(datei.read_text(encoding="utf-8"))
-            tag = vorgang.datum(daten["datum"])
-        except (OSError, ValueError, KeyError, TypeError, vorgang.Fail):
-            continue
-        if isinstance(daten.get("nummer"), str):
-            fassungen.append(((m.group(1), int(m.group(2) or 1)), {"nummer": daten["nummer"], "datum": f"{tag:%d.%m.%Y}"}))
-    if not fassungen:
-        raise Fail(f"case '{path.name}': no quote file (angebot-<date>.json) from before {versendet}")
-    return max(fassungen, key=lambda f: f[0])[1]
+def versendetes_angebot(path: Path, kopf: dict) -> dict:
+    """Number and date of the quote that went out (vorgang.gesendetes_angebot)."""
+    daten = vorgang.gesendetes_angebot(path, kopf)
+    try:
+        tag = vorgang.datum(daten["datum"]) if daten else None
+    except (KeyError, TypeError, vorgang.Fail):
+        tag = None
+    if tag is None:
+        raise Fail(f"case '{path.name}': no quote file (angebot-<date>.json) of the quote sent on {kopf['versendet']}")
+    return {"nummer": daten["nummer"], "datum": f"{tag:%d.%m.%Y}"}
 
 
 def follow_up(root: Path, a: argparse.Namespace) -> dict:
@@ -192,7 +184,7 @@ def follow_up(root: Path, a: argparse.Namespace) -> dict:
     nr = len(vorgang.follow_ups(kopf)) + 1
     if nr > vorgang.MAX_FOLLOW_UPS:
         raise Fail(f"case '{path.name}' had {vorgang.MAX_FOLLOW_UPS} follow-ups already; suggest closing it instead")
-    angebot = versendetes_angebot(path, kopf["versendet"])
+    angebot = versendetes_angebot(path, kopf)
     wort, betreff, text = fuellen(root, "follow-up", {
         "anrede": anrede, "follow_up_nr": nr, "angebot": angebot, "leistungsart": kopf["leistungsart"],
         "kunde": {"name": kopf["kunde"], "kontakt": kopf["kontakt"]}, "firma": werte["firma"]})

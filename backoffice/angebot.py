@@ -168,40 +168,17 @@ def stamm_waehlen(path: Path, tag: dt.date) -> str:
     return stamm
 
 
-FASSUNG = re.compile(r"angebot-(\d{4}-\d{2}-\d{2})(?:-(\d+))?\.json")
-
-
 def fruehere_angebote(path: Path) -> list[dict]:
-    """The quotes of a case in the order they were made: by date, then `-2`, `-3` (a name sort puts `-2` first)."""
-    out = []
-    for datei in path.glob("angebot-*.json"):
-        m = FASSUNG.fullmatch(datei.name)
-        if not m:
-            continue
-        try:
-            daten = json.loads(datei.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        if isinstance(daten, dict) and isinstance(daten.get("nummer"), str):
-            out.append(((m.group(1), int(m.group(2) or 1)), daten))
-    return [d for _, d in sorted(out, key=lambda f: f[0])]
+    """The quotes of a case in the order they were made (vorgang.angebote, the one reader of these files)."""
+    return vorgang.angebote(path)
 
 
-def unversendet(daten: dict, versendet: str) -> bool:
-    """Whether a quote of the case has not gone out yet. Each quote keeps the head's `versendet` from the moment it
-    was made (`versendet_davor`): unchanged since, nothing was sent after it. Older files without it: sent when
-    made on or before `versendet`."""
-    if "versendet_davor" in daten:
-        return daten["versendet_davor"] == versendet
-    return not versendet or str(daten.get("datum", "")) > versendet
-
-
-def nummer(root: Path, path: Path, tag: dt.date, versendet: str) -> str:
-    """The number of the case's newest quote while it is an unsent draft, also the third or fourth draft after a
-    sent quote; else `<year>-<NN>`: one more than the highest of that year in any case. So two different quotes
-    that went out never share a number (mentor-skills-83b.17)."""
+def nummer(root: Path, path: Path, tag: dt.date, kopf: dict) -> str:
+    """The number of the case's newest quote while it is unsent (vorgang.unversendet), also the third draft after a
+    sent quote; else `<year>-<NN>`: one more than the highest of that year in any case. So two quotes that went out
+    never share a number (mentor-skills-83b.17)."""
     eigene = fruehere_angebote(path)
-    if eigene and unversendet(eigene[-1], versendet):
+    if eigene and vorgang.unversendet(eigene[-1], kopf):
         return eigene[-1]["nummer"]
     hoechste = 0
     for anderer in sorted((root / vorgang.ORDNER).iterdir()):
@@ -463,7 +440,7 @@ def erstellen(root: Path, a: argparse.Namespace) -> dict:
     ust = geld.runden(netto * satz / 100)
     satz_text = f"{menge_text(satz)} %"
     summe = {"netto": euro(netto), "ust_satz": satz_text, "ust": euro(ust), "brutto": euro(netto + ust)}
-    nr = nummer(root, path, tag, kopf["versendet"])
+    nr = nummer(root, path, tag, kopf)
     kunde = {"name": ein["kunde"].get("name", kopf["kunde"]), **{k: ein["kunde"][k] for k in KUNDE_FELDER}}
     posten = [{"text": p.text, "menge": menge_text(p.menge), "einheit": p.einheit, "preis": euro(p.preis),
                "betrag": euro(p.betrag)} for p in ein["posten"]]
@@ -483,7 +460,7 @@ def erstellen(root: Path, a: argparse.Namespace) -> dict:
     docx, pdf = path / f"{stamm}.docx", path / f"{stamm}.pdf"
     ergebnis = fuellen_und_pdf(root, "angebot", kontext, docx, pdf, werte)
     (path / f"{stamm}.json").write_text(json.dumps({
-        "nummer": nr, "datum": tag.isoformat(), "versendet_davor": kopf["versendet"], "kunde": kunde, "einleitung": ein["einleitung"],
+        "nummer": nr, "datum": tag.isoformat(), "versand_davor": vorgang.versand_nr(kopf), "kunde": kunde, "einleitung": ein["einleitung"],
         "posten": [{**q, "herleitung": p.herleitung} for q, p in zip(posten, ein["posten"])],
         "summe": summe, "rechenweg": rechenweg}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if kopf["status"] != "angebot-entwurf":
