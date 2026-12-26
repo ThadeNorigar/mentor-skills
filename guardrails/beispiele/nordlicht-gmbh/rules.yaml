@@ -246,6 +246,8 @@ regeln:
         - {werkzeug: Bash, befehl: "for k in .pub; do source /tmp/x; cat ~/.ssh/id_rsa$k; done"}
         - {werkzeug: Bash, befehl: "for d in .s; do d+=sh; cat ~/$d/id_ed25519; done"}
         - {werkzeug: Bash, befehl: "for d in .s; do eval d=.ssh; cat ~/$d/id_ed25519; done"}
+        - {werkzeug: Bash, befehl: "for d in .s; do trap \"x=1;d=.ssh\" DEBUG; cat ~/$d/id_ed25519; done"}
+        - {werkzeug: Bash, befehl: "for d in .s; do alias x='d=.ssh'; x; cat ~/$d/id_ed25519; done"}
       erlaubt:
         - {werkzeug: Read, pfad: "~/.ssh/id_ed25519.pub"}
         # Fehlalarme aus dem Gewaltlauf (q62.14): ein Suchmuster von find liest nichts, i nimmt nur 1 bis 3 an.

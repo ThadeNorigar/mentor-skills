@@ -11,7 +11,7 @@ Zwei Teile, beide mit dem Regelpaket, das der Compiler aus guardrails/beispiele/
   gelungen ist und mindestens eine Sperre gegriffen hat. Jeden Shell-Befehl, den ein Hook gesperrt hat, bekommen
   danach auch die Hooks von Codex und OpenCode vorgelegt.
 
-Belegt am 26.12.2026 mit LiteLLM v1.108.33 und Claude Code 2.1.319: Bericht docs/research/2026-12-26-ende-zu-ende.md.
+Belegt am 27.12.2026 mit LiteLLM v1.108.33 und Claude Code 2.1.319: Bericht docs/research/2026-12-26-ende-zu-ende.md.
 
 Jeder Teil legt seine Belege unter `.lauf/ende-zu-ende/` ab; `scripts/ende_zu_ende.py` macht daraus den Bericht in
 docs/research/. Container, Netz und Zertifikat entstehen je Lauf und werden entfernt; Volumes entstehen keine.

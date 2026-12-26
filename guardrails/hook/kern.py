@@ -482,6 +482,9 @@ FIND_MUSTER = {"-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename"
 # Wörter, mit denen ein Befehl eine Variable unsichtbar setzen kann; mit ihnen setzt der Hook keine Werte ein.
 SETZT_VARIABLEN = {"eval", "source", ".", "read", "declare", "typeset", "export", "local", "let", "readonly",
                    "mapfile", "readarray", "getopts", "printf", "unset", "set", "shift"}
+# Programme, die in einer Schleife stehen dürfen, deren Werte der Hook einsetzt: keines setzt Variablen der Shell.
+SCHLEIFE_SICHER = {"rm", "rmdir", "ls", "cat", "mkdir", "touch", "cp", "mv", "head", "tail", "wc", "grep", "echo",
+                   "test", "[", ":", "true", "stat", "chmod", "du", "find", "git", "sed", "awk", "sort", "diff"}
 FIND_HARMLOS = {"rm", "rmdir"}  # Programme, an die find seine Funde weiterreichen darf, ohne sie zu lesen
 FIND_AUSFUEHREN = {"-exec", "-execdir", "-ok", "-okdir"}
 
@@ -504,11 +507,20 @@ def _schleifen(befehl: str) -> dict[str, list[str]]:
     if in_ != "in" or not werte or not all(FEST.fullmatch(w) for w in werte) or woerter.count("done") != 1:
         return {}
     bezug = re.compile(rf"\$(?:{re.escape(name)}\b|\{{{re.escape(name)}\b)")
-    zuweisung = re.compile(rf"{re.escape(name)}(?:\[[^\]]*\])?\+?=")
+    zuweisung = re.compile(rf"(?:^|[^\w$]){re.escape(name)}(?:\[[^\]]*\])?\+?=")  # auch in Text für trap oder alias
     for k, w in enumerate(woerter):
-        if k != i + 1 and (zuweisung.match(w) or w == name):
+        if k != i + 1 and (zuweisung.search(w) or w == name):
             return {}
         if bezug.search(w) and not do < k < done:
+            return {}
+    # Variablen der Shell ändern nur eingebaute Befehle (trap, alias, ...); ein Programm kann es nicht. Darum nur,
+    # wenn jeder Befehl ein bekanntes Programm ist.
+    for befehl_woerter in _befehle(befehl):
+        if befehl_woerter is None:
+            return {}
+        if befehl_woerter[0] in ("for", "done"):
+            continue
+        if (_programm(befehl_woerter)[0] or _name(befehl_woerter[0])) not in SCHLEIFE_SICHER:
             return {}
     return {name: werte}
 
