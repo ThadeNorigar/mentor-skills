@@ -83,8 +83,8 @@ in quotation marks with the mail's date, and what a yes does:
 - **Zusage:** the case is recorded as ordered (`beauftragt`); the follow-ups of the quote stop. The next steps
   are time tracking and the contract for freelancers; name them, do neither.
 - **Absage:** the case is recorded as declined (`abgesagt`) and ends; the follow-ups stop.
-- **Rückfrage:** the answer is noted in the case and the status stays `angebot-versendet`. Name what the
-  customer asks or wants, and the two ways on: an answer the user writes (via `mail`), or a changed quote
+- **Rückfrage:** the answer is noted in the case, the status stays `angebot-versendet` and the follow-up period
+  starts again from the mail's date. Name what the customer asks or wants, and the two ways on: an answer the user writes (via `mail`), or a changed quote
   (`backoffice-quote`).
 
 End with one question: whether it is recorded like this. Your turn ends there; nothing is written yet, no
@@ -96,8 +96,10 @@ On the user's yes, in the same turn:
 
 1. **Zusage:** run `uv run '<skill folder>/scripts/vorgang.py' status '<case>' beauftragt`.
    **Absage:** run `uv run '<skill folder>/scripts/vorgang.py' status '<case>' abgesagt`.
+   **Rückfrage:** run `uv run '<skill folder>/scripts/vorgang.py' rueckfrage '<case>' --datum '<YYYY-MM-DD of the mail>'`;
+   the status stays, the follow-up period starts again from that date.
    Done when the script printed `"ok": true`; with `"ok": false`, tell the user its `error` in one sentence
-   and end without step 2. **Rückfrage:** run no script and change no status; go to step 2.
+   and end without step 2.
 2. Add one line at the end of `vorgang.md`, below the head, with your Edit tool, never through the shell,
    translated: `Antwort <YYYY-MM-DD of the mail>: <Zusage | Rückfrage | Absage> („<the sentence>“)`.
 3. Say in one sentence what changed. For a Rückfrage, ask which way on the user wants; the answer to the

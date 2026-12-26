@@ -324,8 +324,7 @@ def test_plugin_enthaelt_den_skill():
 
 def test_einstieg_uebergibt_den_vertrag():
     text = (ROOT / "skills/backoffice/backoffice/SKILL.md").read_text(encoding="utf-8")
-    satz = next(z for z in text.splitlines() if "without a row in this table" in z)
-    assert "contract" not in satz
+    assert "not built" not in text
     assert "| `backoffice-contract` |" in text
 
 

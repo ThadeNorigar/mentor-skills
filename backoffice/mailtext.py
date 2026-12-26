@@ -20,6 +20,12 @@ never read as a template. Commands:
   Writes `nachfrage-<date>.md` into the case folder (subject line, empty line, text; a second one
   the same day becomes `nachfrage-<date>-2.md`, an earlier one stays) and prints `datei`, `an` (the case's contact), `cc` (rule `cc_nachfrage`), `betreff`,
   `text`, `thread`. `--datum` sets the date (ISO), default today.
+- `follow-up <case> --anrede <salutation>`: the follow-up on a sent quote (`vorlagen/follow-up.md`) for a
+  case in status `angebot-versendet` with fewer than two follow-ups. Placeholders: `anrede`,
+  `follow_up_nr` (1 or 2), `angebot.nummer`, `angebot.datum` (DD.MM.YYYY, the quote that was sent: the
+  newest `angebot-<date>.json` of the case not after `versendet`), `leistungsart`, `kunde.*`, `firma.*`.
+  Writes `follow-up-<date>.md` like `nachfrage` and prints the same keys plus `follow_up_nr`, `nummer`
+  and `follow_up_faellig`. Counting the follow-up is vorgang.py's, after the mail went out.
 
 Head data and settings come from vorgang.py and einrichtung.py next to this script.
 """
@@ -36,6 +42,7 @@ from pathlib import Path
 HIER = Path(__file__).resolve().parent
 BETREFF = re.compile(r"(Betreff|Subject):[ \t]*(.*)")
 NACHFRAGE_STATUS = ("anfrage", "klaerung")
+ANGEBOT = re.compile(r"angebot-(\d{4}-\d{2}-\d{2})(?:-(\d+))?\.json")
 
 
 def _modul(name: str):
@@ -94,13 +101,25 @@ def neue_datei(path: Path, stamm: str) -> Path:
     return datei
 
 
+def anrede_lesen(a: argparse.Namespace) -> str:
+    anrede = vorgang.einzeilig(a.anrede or "", "--anrede").rstrip(",").rstrip()  # the template adds the comma
+    if not anrede:
+        raise Fail("salutation missing (--anrede)")
+    return anrede
+
+
+def ablegen(path: Path, stamm: str, wort: str, betreff: str, text: str) -> Path:
+    """The filled text as a new file in the case folder: subject line, empty line, text."""
+    datei = neue_datei(path, stamm)
+    datei.write_text(f"{wort}: {betreff}\n\n{text}\n", encoding="utf-8")
+    return datei
+
+
 def nachfrage(root: Path, a: argparse.Namespace) -> dict:
     fehlend = [d for d in (vorgang.einzeilig(f, "--fehlend") for f in a.fehlend or []) if d]
     if not fehlend:
         raise Fail("no missing detail given (--fehlend): a complete request needs no follow-up request")
-    anrede = vorgang.einzeilig(a.anrede or "", "--anrede").rstrip(",").rstrip()  # the template adds the comma
-    if not anrede:
-        raise Fail("salutation missing (--anrede)")
+    anrede = anrede_lesen(a)
     werte = einstellungen(root)
     path = vorgang.ordner(root, a.vorgang)
     kopf, _ = vorgang.lesen(path)
@@ -110,11 +129,50 @@ def nachfrage(root: Path, a: argparse.Namespace) -> dict:
     wort, betreff, text = fuellen(root, "nachfrage", {
         "anrede": anrede, "fehlend": fehlend, "leistungsart": kopf["leistungsart"],
         "kunde": {"name": kopf["kunde"], "kontakt": kopf["kontakt"]}, "firma": werte["firma"]})
-    datei = neue_datei(path, f"nachfrage-{vorgang.datum(a.datum).isoformat()}")
-    datei.write_text(f"{wort}: {betreff}\n\n{text}\n", encoding="utf-8")
+    datei = ablegen(path, f"nachfrage-{vorgang.datum(a.datum).isoformat()}", wort, betreff, text)
     return {"vorgang": path.name, "datei": str(datei.relative_to(root)), "vorlage": einrichtung.VORLAGEN["nachfrage"],
             "an": kopf["kontakt"],
             "cc": werte["cc"]["nachfrage"], "betreff": betreff, "text": text, "thread": kopf["thread"]}
+
+
+def versendetes_angebot(path: Path, versendet: str) -> dict:
+    """Number and date of the quote that went out: the newest version created on or before `versendet`."""
+    fassungen = []
+    for datei in path.glob("angebot-*.json"):
+        m = ANGEBOT.fullmatch(datei.name)
+        if not m or m.group(1) > versendet:
+            continue
+        try:
+            daten = json.loads(datei.read_text(encoding="utf-8"))
+            tag = vorgang.datum(daten["datum"])
+        except (OSError, ValueError, KeyError, TypeError, vorgang.Fail):
+            continue
+        if isinstance(daten.get("nummer"), str):
+            fassungen.append(((m.group(1), int(m.group(2) or 1)), {"nummer": daten["nummer"], "datum": f"{tag:%d.%m.%Y}"}))
+    if not fassungen:
+        raise Fail(f"case '{path.name}': no quote file (angebot-<date>.json) from before {versendet}")
+    return max(fassungen, key=lambda f: f[0])[1]
+
+
+def follow_up(root: Path, a: argparse.Namespace) -> dict:
+    anrede = anrede_lesen(a)
+    werte = einstellungen(root)
+    path = vorgang.ordner(root, a.vorgang)
+    kopf, _ = vorgang.lesen(path)
+    if kopf["status"] != "angebot-versendet":
+        raise Fail(f"case '{path.name}' is in status '{kopf['status']}'; a follow-up only in angebot-versendet")
+    nr = len(vorgang.follow_ups(kopf)) + 1
+    if nr > vorgang.MAX_FOLLOW_UPS:
+        raise Fail(f"case '{path.name}' had {vorgang.MAX_FOLLOW_UPS} follow-ups already; suggest closing it instead")
+    angebot = versendetes_angebot(path, kopf["versendet"])
+    wort, betreff, text = fuellen(root, "follow-up", {
+        "anrede": anrede, "follow_up_nr": nr, "angebot": angebot, "leistungsart": kopf["leistungsart"],
+        "kunde": {"name": kopf["kunde"], "kontakt": kopf["kontakt"]}, "firma": werte["firma"]})
+    datei = ablegen(path, f"follow-up-{vorgang.datum(a.datum).isoformat()}", wort, betreff, text)
+    return {"vorgang": path.name, "datei": str(datei.relative_to(root)), "vorlage": einrichtung.VORLAGEN["follow-up"],
+            "an": kopf["kontakt"], "cc": werte["cc"]["follow-up"], "betreff": betreff, "text": text,
+            "thread": kopf["thread"], "follow_up_nr": nr, "nummer": angebot["nummer"],
+            "follow_up_faellig": kopf["follow_up_faellig"]}
 
 
 class Parser(argparse.ArgumentParser):
@@ -131,9 +189,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--anrede")
     p.add_argument("--fehlend", action="append")
     p.add_argument("--datum")
+    p = sub.add_parser("follow-up")
+    p.add_argument("vorgang")
+    p.add_argument("--anrede")
+    p.add_argument("--datum")
     try:
         a = parser.parse_args(argv)
-        out = {"ok": True, **nachfrage(Path(a.root), a)}
+        out = {"ok": True, **{"nachfrage": nachfrage, "follow-up": follow_up}[a.cmd](Path(a.root), a)}
         code = 0
     except (Fail, vorgang.Fail, einrichtung.Fail) as e:
         out, code = {"ok": False, "error": str(e)}, 1

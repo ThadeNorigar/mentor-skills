@@ -19,8 +19,12 @@ head; the model writes the body. Commands:
   `angebot-versendet` sets the send date and the first follow-up date.
 - `follow-up <case> [--datum]`: record a follow-up sent (at most `MAX_FOLLOW_UPS`); the next
   date is one period after it.
+- `rueckfrage <case> [--datum]`: record the customer's question on a sent quote (the date of their
+  mail); the status stays and the follow-up period starts again from that date (decision Adrian
+  26.12.2026), never earlier than one period after the last follow-up. The count of follow-ups stays;
+  the head keeps the date (`rueckfrage`), so the next follow-up looks for mails only after it.
 - `due [--datum]`: sent quotes whose date has come: `follow_up` (with its number) or, one period
-  after the last follow-up, `schliessen` (suggest closing). Broken cases land in `fehler`.
+  after the last follow-up, `schliessen` (suggest closing); each with `letzter_kontakt`. Broken cases land in `fehler`.
 - `stand [--datum]`: the overview for `/backoffice`: open cases per group (`GRUPPEN`) plus `due`'s
   `follow_up` and `schliessen`, as names (`vorgaenge`) and counts (`zahlen`). Ended cases are left out.
 
@@ -62,9 +66,11 @@ for _alt in STATUS:
 
 # Head keys in file order. All must be present; values may be empty unless listed in PFLICHT.
 KOPF = ("status", "kunde", "kontakt", "leistungsart", "thread", "angelegt", "versendet",
-        "follow_ups", "follow_up_faellig")
+        "follow_ups", "follow_up_faellig", "rueckfrage")
 PFLICHT = ("status", "kunde", "kontakt", "leistungsart", "angelegt")
-DATUMSFELDER = ("angelegt", "versendet", "follow_up_faellig")
+# Added after cases existed (83b.10): missing on read means empty; written with the next change.
+SPAETER = ("rueckfrage",)
+DATUMSFELDER = ("angelegt", "versendet", "follow_up_faellig", "rueckfrage")
 ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -124,6 +130,8 @@ def lesen(path: Path) -> tuple[dict[str, str], str]:
         if key in kopf:
             raise Fail(f"{path.name}/{DATEI}: head key '{key}' twice")
         kopf[key] = value.strip()
+    for key in SPAETER:
+        kopf.setdefault(key, "")
     fehlt = [k for k in KOPF if k not in kopf] + [k for k in PFLICHT if k in kopf and not kopf[k]]
     if fehlt:
         raise Fail(f"{path.name}/{DATEI}: head data missing: {', '.join(fehlt)}")
@@ -205,6 +213,11 @@ def follow_ups(kopf: dict[str, str]) -> list[str]:
     return [d.strip() for d in kopf["follow_ups"].split(",") if d.strip()]
 
 
+def letzter_kontakt(kopf: dict[str, str]) -> str:
+    """The newest of sending, follow-ups and the customer's question: mails after it are news."""
+    return max(d for d in (kopf["versendet"], *follow_ups(kopf), kopf["rueckfrage"]) if d)
+
+
 def status(root: Path, a: argparse.Namespace) -> dict:
     path = ordner(root, a.vorgang)
     kopf, body = lesen(path)
@@ -217,7 +230,8 @@ def status(root: Path, a: argparse.Namespace) -> dict:
     kopf["status"] = neu
     if neu == "angebot-versendet":
         tag = datum(a.datum)
-        kopf.update(versendet=tag.isoformat(), follow_ups="", follow_up_faellig=faellig_ab(tag, frist(root, a)))
+        kopf.update(versendet=tag.isoformat(), follow_ups="", rueckfrage="",
+                    follow_up_faellig=faellig_ab(tag, frist(root, a)))
     elif alt == "angebot-versendet":
         kopf["follow_up_faellig"] = ""
     schreiben(path, kopf, body)
@@ -233,11 +247,25 @@ def follow_up(root: Path, a: argparse.Namespace) -> dict:
     if len(bisher) >= MAX_FOLLOW_UPS:
         raise Fail(f"already {MAX_FOLLOW_UPS} follow-ups; suggest closing the case instead")
     tag = datum(a.datum)
-    letzter = (bisher or [kopf["versendet"]])[-1]
+    letzter = letzter_kontakt(kopf)
     if tag.isoformat() < letzter:
         raise Fail(f"follow-up date {tag.isoformat()} is before the last contact {letzter}")
     kopf["follow_ups"] = ", ".join([*bisher, tag.isoformat()])
     kopf["follow_up_faellig"] = faellig_ab(tag, frist(root, a))
+    schreiben(path, kopf, body)
+    return {"vorgang": path.name, "kopfdaten": kopf}
+
+
+def rueckfrage(root: Path, a: argparse.Namespace) -> dict:
+    path = ordner(root, a.vorgang)
+    kopf, body = lesen(path)
+    if kopf["status"] != "angebot-versendet":
+        raise Fail(f"a question on the quote only for status angebot-versendet, case is {kopf['status']}")
+    tag = datum(a.datum)
+    if tag.isoformat() < kopf["versendet"]:
+        raise Fail(f"date of the question {tag.isoformat()} is before the quote was sent {kopf['versendet']}")
+    kopf["rueckfrage"] = max(tag.isoformat(), kopf["rueckfrage"])
+    kopf["follow_up_faellig"] = faellig_ab(dt.date.fromisoformat(letzter_kontakt(kopf)), frist(root, a))
     schreiben(path, kopf, body)
     return {"vorgang": path.name, "kopfdaten": kopf}
 
@@ -281,7 +309,7 @@ def faellige(gut: list[dict], fehler: list[dict], heute: str) -> dict:
         if seit > heute:
             continue
         anzahl = len(follow_ups(kopf))
-        eintrag = {**v, "faellig_seit": seit}
+        eintrag = {**v, "faellig_seit": seit, "letzter_kontakt": letzter_kontakt(kopf)}
         if anzahl >= MAX_FOLLOW_UPS:
             schliessen.append(eintrag)
         else:
@@ -334,21 +362,22 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("vorgang")
     p.add_argument("neu")
     p.add_argument("--datum")
-    p = sub.add_parser("follow-up")
-    p.add_argument("vorgang")
-    p.add_argument("--datum")
+    for name in ("follow-up", "rueckfrage"):
+        p = sub.add_parser(name)
+        p.add_argument("vorgang")
+        p.add_argument("--datum")
     sub.add_parser("list")
     p = sub.add_parser("due")
     p.add_argument("--datum")
     p = sub.add_parser("stand")
     p.add_argument("--datum")
-    for p in (sub.choices["status"], sub.choices["follow-up"]):
+    for p in (sub.choices["status"], sub.choices["follow-up"], sub.choices["rueckfrage"]):
         p.add_argument("--frist-tage", type=int, default=None, dest="frist_tage")
     try:
         a = parser.parse_args(argv)
         root = Path(a.root).resolve()
         result = {"create": create, "read": read, "status": status,
-                  "follow-up": follow_up, "list": list_, "due": due, "stand": stand}[a.cmd](root, a)
+                  "follow-up": follow_up, "rueckfrage": rueckfrage, "list": list_, "due": due, "stand": stand}[a.cmd](root, a)
     except Fail as e:
         print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
         return 1

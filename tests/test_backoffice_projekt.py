@@ -68,8 +68,7 @@ def test_plugin_enthaelt_den_skill():
 
 def test_einstieg_nennt_die_zeiterfassung_nicht_mehr_als_ungebaut():
     text = ENTRY.read_text(encoding="utf-8")
-    satz = next(z for z in text.splitlines() if "without a row in this table" in z)
-    assert "time tracking" not in satz
+    assert "not built" not in text
     assert "| `backoffice-project` |" in text
 
 

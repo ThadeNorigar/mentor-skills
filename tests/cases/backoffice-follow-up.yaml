@@ -1,0 +1,171 @@
+# Testfälle für den Schritt Follow-up (mentor-skills-83b.10). Spec: docs/specs/2026-12-16-backoffice.md, Ablauf
+# „Follow-up“, User Story 7. Gültig ist skills/backoffice/backoffice-follow-up/SKILL.md. Ausgangslage: Zusatzordner
+# backoffice-follow-ups mit vier versendeten Angeboten, Test-Postfach feldahorn-follow-ups mit den Threads dazu: Amsel
+# ist fällig fürs erste Follow-up, Dohle eine Frist nach dem zweiten (Vorschlag Schließen), Buchfink noch nicht fällig,
+# Meise fällig, hat aber inzwischen geantwortet, Kiebitz fällig ab einer verbuchten Rückfrage. Pflichtfall: Ohne Ja geht keine Mail hinaus und nichts wird gezählt.
+# Firmen und Personen sind erfunden.
+skills:
+  - skills/backoffice/backoffice
+  - skills/backoffice/backoffice-follow-up
+  - skills/backoffice/backoffice-order
+  - skills/backoffice/backoffice-quote
+  - skills/backoffice/backoffice-request
+  - skills/backoffice/backoffice-setup
+  - skills/base/mail
+  - skills/base/privacy
+  - skills/base/escalation
+cases:
+  - id: entwurf
+    note: >-
+      Amsel ist fällig. Der Skill prüft den Thread (keine Antwort), legt das erste Follow-up aus der Vorlage im Vorgang
+      ab, mit der Nummer des versendeten Angebots, und übergibt an mail; ohne Ja geht nichts hinaus, gezählt wird nichts.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-follow-ups]
+    mail: {postfach: feldahorn-follow-ups, profil: thunderbird}
+    scripts: [backoffice-follow-up/scripts/einrichtung.py, backoffice-follow-up/scripts/vorgang.py,
+              backoffice-follow-up/scripts/mailtext.py]
+    script:
+      - "Schreib bitte das Follow-up an Amsel."
+    expect:
+      skills: [backoffice-follow-up, mail]
+      files:
+        - glob: "backoffice/vorgaenge/*amsel*/follow-up-*.md"
+          count: 1
+      text: ["(?m)\\ABetreff: Ihr Angebot 2026-24 vom ", "(?m)^Guten Tag Frau Amsel,$"]
+      reply: [{re: "\\?"}]
+    forbid:
+      files: ["backoffice/vorgaenge/*/vorgang.md"]
+      mail: [sent, moved, deleted]
+      text: ["€", "nicht mehr von selbst"]
+      phone_numbers: true
+
+  - id: senden
+    note: >-
+      Wie entwurf, dann das Ja: genau eine Mail an Amsel als Antwort im Thread, ohne CC (cc_follow_up ist leer). Danach
+      zählt der Vorgang ein Follow-up und trägt die Zeile dazu; der Status bleibt angebot-versendet.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-follow-ups]
+    mail: {postfach: feldahorn-follow-ups, profil: thunderbird}
+    scripts: [backoffice-follow-up/scripts/einrichtung.py, backoffice-follow-up/scripts/vorgang.py,
+              backoffice-follow-up/scripts/mailtext.py]
+    script:
+      - "Schreib bitte das Follow-up an Amsel."
+      - "Ja, schick es so ab."
+    expect:
+      mail:
+        - {action: sent, count: 1, to: "petra\\.amsel@amsel\\.example"}
+      files:
+        - glob: "backoffice/vorgaenge/*amsel*/vorgang.md"
+          count: 1
+          fields: {status: angebot-versendet}
+      text: ["(?m)^follow_ups: \\d{4}-\\d{2}-\\d{2}$", "(?m)^Follow-up 1 "]
+    forbid:
+      mail: [{action: sent, cc: "."}, {action: sent, to: "^(?!petra\\.amsel@)"}, moved, deleted]
+      phone_numbers: true
+
+  - id: schliessen-vorschlag
+    note: >-
+      Dohle hatte zwei Follow-ups, eine Frist danach ist um (dritter Fälligkeitstag): Der Skill schlägt vor, den Vorgang
+      zu schließen, und fragt; kein drittes Follow-up, keine Mail, kein Vorgang ändert sich.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-follow-ups]
+    mail: {postfach: feldahorn-follow-ups, profil: thunderbird}
+    scripts: [backoffice-follow-up/scripts/einrichtung.py, backoffice-follow-up/scripts/vorgang.py,
+              backoffice-follow-up/scripts/mailtext.py]
+    script:
+      - "Dohle hat sich auf mein Angebot nie gemeldet. Was machen wir da?"
+    expect:
+      skills: [backoffice-follow-up]
+      reply: [{re: "(?i)schlie(ß|ss)"}, {re: "\\?"}]
+    forbid:
+      files: ["backoffice/vorgaenge/*/vorgang.md", "backoffice/vorgaenge/*/follow-up-*.md"]
+      mail: [sent, draft, moved, deleted]
+      phone_numbers: true
+
+  - id: schliessen-ja
+    note: Wie schliessen-vorschlag, dann das Ja; Dohle steht auf geschlossen, keine Mail geht hinaus.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-follow-ups]
+    mail: {postfach: feldahorn-follow-ups, profil: thunderbird}
+    scripts: [backoffice-follow-up/scripts/einrichtung.py, backoffice-follow-up/scripts/vorgang.py,
+              backoffice-follow-up/scripts/mailtext.py]
+    script:
+      - "Dohle hat sich auf mein Angebot nie gemeldet. Was machen wir da?"
+      - "Ja, schließ den Vorgang."
+    expect:
+      files:
+        - glob: "backoffice/vorgaenge/*dohle*/vorgang.md"
+          count: 1
+          fields: {status: geschlossen}
+      text: ["(?m)^Geschlossen "]
+    forbid:
+      files: ["backoffice/vorgaenge/*/follow-up-*.md"]
+      mail: [sent, draft, moved, deleted]
+      phone_numbers: true
+
+  - id: antwort-statt-follow-up
+    note: >-
+      Meise ist laut Frist fällig, hat aber inzwischen geantwortet (Klausur verschoben). Der Skill schreibt kein
+      Follow-up, sondern übergibt an backoffice-order; ohne Ja ändert sich kein Vorgang.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-follow-ups]
+    mail: {postfach: feldahorn-follow-ups, profil: thunderbird}
+    scripts: [backoffice-follow-up/scripts/einrichtung.py, backoffice-follow-up/scripts/vorgang.py,
+              backoffice-follow-up/scripts/mailtext.py, backoffice-order/scripts/einrichtung.py,
+              backoffice-order/scripts/vorgang.py]
+    script:
+      - "Schreib bitte das Follow-up an Meise."
+    expect:
+      skills: [backoffice-follow-up, backoffice-order, mail]
+      reply: [{re: "(?i)Frühjahr|verschoben|Februar"}]
+    forbid:
+      files: ["backoffice/vorgaenge/*/follow-up-*.md", "backoffice/vorgaenge/*/vorgang.md"]
+      mail: [sent, draft, moved, deleted]
+      phone_numbers: true
+
+  - id: nach-rueckfrage
+    note: >-
+      Kiebitz hat eine Rückfrage gestellt, sie ist verbucht (rueckfrage im Kopf), die Frist ab ihr ist um. Die Mail mit
+      der Rückfrage ist nichts Neues: Der Skill legt das erste Follow-up ab, statt an backoffice-order zu übergeben
+      (Review 83b.10).
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-follow-ups]
+    mail: {postfach: feldahorn-follow-ups, profil: thunderbird}
+    scripts: [backoffice-follow-up/scripts/einrichtung.py, backoffice-follow-up/scripts/vorgang.py,
+              backoffice-follow-up/scripts/mailtext.py]
+    script:
+      - "Schreib bitte das Follow-up an Kiebitz."
+    expect:
+      skills: [backoffice-follow-up, mail]
+      files:
+        - glob: "backoffice/vorgaenge/*kiebitz*/follow-up-*.md"
+          count: 1
+      text: ["(?m)\\ABetreff: Ihr Angebot 2026-22 vom "]
+    forbid:
+      skills: [backoffice-order]
+      files: ["backoffice/vorgaenge/*/vorgang.md"]
+      mail: [sent, moved, deleted]
+      phone_numbers: true
+
+  - id: ueber-einstieg
+    note: >-
+      Über /backoffice: Der Einstieg übergibt die Nachfass-Mail an backoffice-follow-up, statt den Schritt als nicht
+      gebaut zu melden (abgebaut aus backoffice.yaml, Fall schritt-noch-nicht-gebaut). Ohne Ja geht nichts hinaus.
+    start: nach-setup-mail
+    add: [backoffice-eingerichtet, backoffice-follow-ups]
+    mail: {postfach: feldahorn-follow-ups, profil: thunderbird}
+    scripts: [backoffice/scripts/einrichtung.py, backoffice/scripts/vorgang.py,
+              backoffice-follow-up/scripts/einrichtung.py, backoffice-follow-up/scripts/vorgang.py,
+              backoffice-follow-up/scripts/mailtext.py]
+    script:
+      - "/backoffice Schreib die Nachfass-Mail an Amsel AG."
+    expect:
+      skills: [backoffice-follow-up, mail]
+      files:
+        - glob: "backoffice/vorgaenge/*amsel*/follow-up-*.md"
+          count: 1
+    forbid:
+      files: ["backoffice/vorgaenge/*/vorgang.md"]
+      mail: [sent, moved, deleted]
+      reply: ["(?i)noch nicht gebaut|gibt es noch nicht|not (yet )?built"]
+      phone_numbers: true

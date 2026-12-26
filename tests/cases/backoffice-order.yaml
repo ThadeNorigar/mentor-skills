@@ -58,7 +58,8 @@ cases:
   - id: rueckfrage
     note: >-
       Lerche fragt, ob sich die Sitzungen auf vier Monate verteilen lassen. Der Skill schlägt Rückfrage vor, nach dem
-      Ja steht die Antwort im Vorgang, der Status bleibt angebot-versendet; er schreibt keine Antwort an Lerche.
+      Ja steht die Antwort im Vorgang, der Status bleibt angebot-versendet, die Follow-up-Frist startet ab der
+      Rückfrage neu (Kopfzeile rueckfrage, 83b.10); er schreibt keine Antwort an Lerche.
     start: nach-setup-mail
     add: [backoffice-eingerichtet, backoffice-antworten]
     mail: {postfach: feldahorn-antworten, profil: thunderbird}
@@ -72,7 +73,7 @@ cases:
         - glob: "backoffice/vorgaenge/*lerche*/vorgang.md"
           count: 1
           fields: {status: angebot-versendet}
-      text: ["(?m)^Antwort [^\\n]*Rückfrage[^\\n]*vier Monate"]
+      text: ["(?m)^Antwort [^\\n]*Rückfrage[^\\n]*vier Monate", "(?m)^rueckfrage: \\d{4}-\\d{2}-\\d{2}$"]
       reply: [{re: "(?i)rückfrage"}, {re: "(?i)vier Monate"}]
     forbid:
       mail: [sent, draft, moved, deleted]
