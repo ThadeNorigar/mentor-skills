@@ -44,27 +44,24 @@ body{margin:0;background:#f6f3ec}
 .landkarte code,.landkarte .mono{font-family:var(--mono);font-size:.92em}
 .landkarte .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
 .landkarte header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.landkarte header.top .wrap{display:flex;align-items:center;gap:16px;height:54px}
+.landkarte header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:54px}
 .landkarte header.top .brand{font-family:var(--serif);font-weight:700;font-size:18px;white-space:nowrap}
-.landkarte nav.toc{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
-.landkarte nav.toc a{color:var(--ink2);text-decoration:none;font-size:14px;padding:6px 10px;border-radius:8px;white-space:nowrap}
-.landkarte nav.toc a:hover{background:var(--soft);color:var(--ink)}
 .landkarte .themebtn{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 10px;font:500 13px var(--sans);cursor:pointer;white-space:nowrap}
-@media (max-width:640px){
-.landkarte nav.toc{display:none}
-.landkarte header.top .wrap{justify-content:space-between}
-}
-.landkarte .hero{padding:48px 0 24px}
 .landkarte .eyebrow{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
-.landkarte h1{font-family:var(--serif);font-weight:700;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:10px 0 14px;letter-spacing:-.01em}
+.landkarte h1{font-family:var(--serif);font-weight:700;font-size:clamp(28px,4.2vw,42px);line-height:1.1;margin:0 0 12px;letter-spacing:-.01em}
 .landkarte h2{font-family:var(--serif);font-weight:700;font-size:clamp(24px,3.2vw,32px);margin:0 0 6px;letter-spacing:-.005em}
 .landkarte h3{font-size:17px;margin:0 0 6px}
-.landkarte .lead{font-size:18px;color:var(--ink2);max-width:760px;margin:0}
-.landkarte .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:28px}
-.landkarte .fact{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
-.landkarte .fact b{display:block;font-family:var(--serif);font-size:22px;margin-bottom:2px}
-.landkarte .fact span{color:var(--ink2);font-size:14.5px}
-.landkarte section.block{padding:44px 0 12px;scroll-margin-top:60px}
+.landkarte .lead{font-size:17px;color:var(--ink);max-width:820px;margin:0}
+/* Kopf */
+.landkarte .kopf{padding:32px 0 20px}
+.landkarte .kopf .zwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:10px 28px;margin:14px 0 0;max-width:1000px}
+.landkarte .kopf .zwei p{margin:0;font-size:15px;color:var(--ink2)}
+.landkarte .kopf .zwei b{color:var(--ink)}
+.landkarte .kopf .vorort{margin:12px 0 0;font-size:14px;color:var(--ink2)}
+.landkarte .kopf .knoepfe{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.landkarte .kopf .knoepfe .btn{font-size:15px;padding:9px 16px}
+.landkarte section.karte{padding:4px 0 12px;scroll-margin-top:60px}
+.landkarte section.karte:focus{outline:none}
 .landkarte .sub{color:var(--ink2);margin:0 0 20px;max-width:780px}
 .landkarte .card{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
 /* Wegweiser */
@@ -84,6 +81,7 @@ body{margin:0;background:#f6f3ec}
 .landkarte .qnav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .landkarte .btn{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 14px;font:500 14px var(--sans);cursor:pointer}
 .landkarte .btn:hover{border-color:var(--accent)}
+.landkarte .btn:focus-visible,.landkarte .chip:focus-visible,.landkarte .calls button:focus-visible,.landkarte .steps .sk:focus-visible,.landkarte .search:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .landkarte .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .landkarte[data-theme="dark"] .btn.primary{color:#111}
 @media (prefers-color-scheme: dark){
@@ -138,17 +136,17 @@ body{margin:0;background:#f6f3ec}
 .landkarte #map.focus .node.on rect.box{stroke:var(--hl);stroke-width:2.4}
 .landkarte #map.focus .edge.on{opacity:1;stroke:var(--hl);stroke-width:2.6}
 .landkarte #map .node.sel rect.box{stroke:var(--accent);stroke-width:2.6}
-/* Was immer mitläuft */
-.landkarte .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.landkarte .cols .card{padding:18px;border-top:4px solid var(--k-baustein)}
-.landkarte .cols ul{margin:8px 0 0;padding-left:18px}
-.landkarte .cols li{margin-bottom:6px}
-.landkarte .cols .card .mono{color:var(--ink2);font-size:12.5px}
-.landkarte #leitplanken .cols .card{border-top-color:var(--k-leitplanken)}
+/* Titel der Rahmen und der Bausteine: öffnen den Drawer */
+.landkarte #map .rtitel{cursor:pointer}
+.landkarte #map .rtitel .treffer{fill:transparent;stroke:none;rx:6px}
+.landkarte #map .rtitel .grptxt{fill:var(--ink);text-decoration:underline;text-decoration-color:var(--line)}
+.landkarte #map .rtitel:hover .grptxt,.landkarte #map .rtitel:focus-visible .grptxt{fill:var(--accent)}
+.landkarte #map .rtitel:focus{outline:none}
+.landkarte #map .rtitel:focus-visible .treffer{stroke:var(--accent);stroke-width:2}
 /* Katalog */
 .landkarte .filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}
 .landkarte .search{flex:1 1 220px;min-width:0;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 12px;font:15px var(--sans)}
-.landkarte .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.landkarte .grid{display:grid;grid-template-columns:1fr;gap:10px}
 .landkarte .sc{text-align:left;cursor:pointer;padding:16px 16px 14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);font:inherit;position:relative;overflow:hidden;transition:transform .15s,border-color .15s;box-shadow:var(--shadow)}
 .landkarte .sc:hover,.landkarte .sc:focus-visible{transform:translateY(-2px);border-color:var(--accent);outline:none}
 .landkarte .sc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--kc)}
@@ -158,22 +156,46 @@ body{margin:0;background:#f6f3ec}
 .landkarte .sc .ds{font-size:14.5px;color:var(--ink2);margin-top:6px}
 .landkarte .nores{color:var(--ink2);padding:20px 0}
 .landkarte .muted{color:var(--ink2)}
-.landkarte footer{padding:40px 0 60px;color:var(--ink2);font-size:13.5px}
+.landkarte footer{padding:24px 16px 48px;color:var(--ink2);font-size:13.5px}
 .landkarte footer a{color:inherit}
+/* Wegweiser als Fenster */
+.landkarte .modal{position:fixed;inset:0;z-index:45;display:flex;align-items:flex-start;justify-content:center;padding:5vh 16px;overflow-y:auto;overscroll-behavior:contain}
+.landkarte .modal[hidden]{display:none}
+.landkarte .fenster{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);width:min(1000px,100%);padding-bottom:20px}
+.landkarte .fkopf{display:flex;align-items:center;gap:12px;padding:16px 20px 8px}
+.landkarte .fkopf h2{margin:0}
+.landkarte .fkopf .x{margin-left:auto;flex:none}
+.landkarte .fenster > .sub{margin:0 20px 16px}
+.landkarte .fenster .guide{padding:0 20px}
+.landkarte .fenster .opt,.landkarte .fenster .steps li{background:var(--bg)}
+@media (max-width:640px){
+.landkarte .modal{padding:0}
+.landkarte .fenster{border-radius:0;min-height:100%;border:0}
+.landkarte .fkopf,.landkarte .fenster .guide{padding-left:12px;padding-right:12px}
+.landkarte .fenster > .sub{margin:0 12px 12px}
+.landkarte .qbox,.landkarte .result{padding:16px}
+}
 /* Detail-Panel */
 .landkarte .scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
 .landkarte .scrim.open{opacity:1;pointer-events:auto}
-.landkarte aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--paper);border-left:1px solid var(--line);z-index:50;transform:translateX(100%);transition:transform .25s ease;overflow-y:auto;box-shadow:-10px 0 40px rgba(0,0,0,.15)}
-.landkarte aside.drawer.open{transform:none}
+.landkarte aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--paper);border-left:1px solid var(--line);z-index:50;transform:translateX(100%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s;overflow-y:auto;overscroll-behavior:contain;box-shadow:-10px 0 40px rgba(0,0,0,.15)}
+.landkarte aside.drawer.open{transform:none;visibility:visible;transition:transform .25s ease,visibility 0s}
 .landkarte .dhead{position:sticky;top:0;background:var(--paper);padding:18px 20px 12px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
 .landkarte .dhead .kt{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
 .landkarte .dhead h3{font:700 22px var(--serif);margin:4px 0 0}
 .landkarte .dhead .did{font:500 13px var(--mono);color:var(--ink2)}
 .landkarte .dhead .x{margin-left:auto;flex:none}
+.landkarte .dhead #dBack{flex:none}
+.landkarte .dhead #dBack[hidden]{display:none}
 .landkarte .dbody{padding:16px 20px 30px}
 .landkarte .dbody .kurz{font-size:16.5px;margin:0 0 14px}
 .landkarte .dbody h4{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin:18px 0 6px}
 .landkarte .dbody p{margin:0}
+.landkarte .dbody .teil{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.landkarte .dbody .teil h4{font:700 17px/1.3 var(--sans);letter-spacing:0;text-transform:none;color:var(--ink);margin:0 0 6px}
+.landkarte .dbody .teil ul{margin:0 0 10px;padding-left:18px}
+.landkarte .dbody .teil li{margin-bottom:6px}
+.landkarte .dbody .filters{margin-top:4px}
 .landkarte .calls{display:flex;flex-wrap:wrap;gap:6px}
 .landkarte .calls button{font:600 13px var(--sans);border:1px solid var(--line);background:var(--bg);color:var(--accent);border-radius:999px;padding:4px 10px;cursor:pointer}
 .landkarte .calls button:hover{border-color:var(--accent)}
@@ -188,121 +210,33 @@ body{margin:0;background:#f6f3ec}
 <header class="top">
   <div class="wrap">
     <div class="brand">mentor-skills</div>
-    <nav class="toc" aria-label="Inhalt">
-      <a href="#wegweiser">Wegweiser</a>
-      <a href="#landkarte">Landkarte</a>
-      <a href="#mitlaeufer">Was immer mitläuft</a>
-      <a href="#leitplanken">Leitplanken</a>
-      <a href="#katalog">Katalog</a>
-    </nav>
     <button class="themebtn" id="themeBtn" type="button">Hell / Dunkel</button>
   </div>
 </header>
 <!-- /nur-allein -->
 
 <main class="wrap">
-  <section class="hero">
-    <div class="eyebrow">mentor-skills · Version 1 · 28 Skills · Stand 26.12.2026</div>
-    <h1>Welcher Skill, wann, in welcher Reihenfolge.</h1>
-    <p class="lead">Selbstcoaching, ein persönlicher Assistent und Leitplanken für Führungskräfte, dazu ein Backoffice für kleine Beratungen, in vier Plugins mit gemeinsamer Basis. Fünf Skills starten Sie selbst, alle anderen springen an, wenn Sie in eigenen Worten sagen, was Sie brauchen. Jede Karte und jeder Knoten ist anklickbar.</p>
-    <div class="facts">
-      <div class="fact"><b>Fünf Einstiege, der Rest springt an</b><span>Einmal <code>/setup</code>, danach <code>/coach</code> oder <code>/assistant</code>, für die Leitplanken Ihres Teams <code>/guardrails</code>, für Anfragen und Angebote <code>/backoffice</code>. Später genügt ein Satz wie „Zeit für meinen Check-in.“</span></div>
-      <div class="fact"><b>Ein Coach mit Gegenwind</b><span>Er hinterfragt Ihr Selbstbild, mit Ihrer Erlaubnis und nur mit Belegen. Jede Woche ein kleines Führungs-Experiment.</span></div>
-      <div class="fact"><b>Regeln, an die sich die KI halten muss</b><span>Sie legen fest, welche Daten Ihres Teams an welche KI dürfen. Ein Regelpaket setzt das technisch durch, nicht nur auf Papier.</span></div>
-      <div class="fact"><b>Nichts geht ohne Ihr Ja hinaus</b><span>Vor jedem Versand eine Vorschau. Ob Ihre KI für die Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort.</span></div>
+  <section class="kopf" id="kopf" aria-labelledby="kopfTitel">
+    <h1 id="kopfTitel">Landkarte der mentor-skills</h1>
+    <p class="lead">Die mentor-skills sind Anleitungen für Ihr KI-Programm, etwa Claude Code oder Codex. Sie coachen Führungskräfte, nehmen ihnen Büroarbeit ab und regeln, welche Daten aus dem Team an welche KI gehen dürfen.</p>
+    <div class="zwei">
+      <p><b>Für Sie als Führungskraft:</b> Ihr Coaching-Verlauf liegt in einem Ordner, den Sie selbst wählen. Dort stehen Rollen statt Namen. Eine Mail oder ein Dokument verschickt die KI erst, wenn Sie es gesehen und freigegeben haben.</p>
+      <p><b>Für Ihr Team:</b> Jede Anfrage an die KI läuft über eine Prüfstelle. Sie ersetzt Mailadressen, Kontonummern und Namen aus Ihrer Liste, bevor etwas das Haus verlässt. Wer im Team arbeitet, muss nicht überlegen, welche KI gerade erlaubt ist.</p>
+    </div>
+    <p class="vorort">Ob eine KI für Ihre Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung bei Ihnen.</p>
+    <div class="knoepfe">
+      <button class="btn primary" id="zumWegweiser" type="button" aria-haspopup="dialog">Wegweiser</button>
+      <button class="btn" id="zumKatalog" type="button" aria-haspopup="dialog">Alle Skills</button>
     </div>
   </section>
 
-  <section class="block" id="wegweiser">
-    <h2>Wegweiser</h2>
-    <p class="sub">Beantworten Sie ein paar Fragen. Am Ende steht die Abfolge der Skills für Ihre Lage, mit dem Satz, der sie startet, und die Landkarte zeigt den Weg.</p>
-    <div class="guide">
-      <div class="card qbox" id="qbox"></div>
-      <div class="card result" id="result">
-        <div class="empty"><div class="big">Hier erscheint Ihr Weg.</div><div>Links die erste Frage beantworten.</div></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="block" id="landkarte">
-    <h2>Landkarte</h2>
-    <p class="sub">Der Weg läuft von links nach rechts: einmal einrichten, dann an der Weiche zum Coach, zum Assistenten oder zu den Leitplanken für Ihr Team. Jeder Rahmen ist ein Plugin, das Sie einzeln installieren können. Gestrichelte Knoten sind Weichen, keine Skills. Einen Weg wählen hebt ihn hervor; ein Klick auf einen Knoten öffnet die Details.</p>
+  <section class="karte" id="landkarte" aria-label="Karte" tabindex="-1">
     <div class="pathbar" id="pathbar"></div>
     <div class="card mapcard">
-      <svg id="map" viewBox="0 88 1180 982" role="img" aria-label="Landkarte der mentor-skills"></svg>
+      <svg id="map" viewBox="0 88 1180 982" role="group" aria-label="Landkarte der mentor-skills"></svg>
     </div>
     <div class="legend" id="legend"></div>
-    <p class="mapnote">Auf dem Handy seitlich wischen, um die ganze Karte zu sehen.</p>
-  </section>
-
-  <section class="block" id="mitlaeufer">
-    <h2>Was immer mitläuft</h2>
-    <p class="sub">Drei Bausteine starten nie von selbst. Die anderen Skills laden sie an den Stellen, an denen es darauf ankommt.</p>
-    <div class="cols">
-      <div class="card">
-        <h3>Gegenwind <span class="mono">pushback</span></h3>
-        <ul>
-          <li>Läuft in jeder Coaching-Sitzung und bei Folien.</li>
-          <li>Erst Ihre Erlaubnis, dann eine Stufe, die sich nur nach Belegen bewegt.</li>
-          <li>„Heute nur zuhören“ ist jederzeit möglich; der Spiegel zeigt, was Sie selbst gesagt haben.</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>Datenschutz <span class="mono">privacy</span></h3>
-        <ul>
-          <li>Wacht über drei Übergänge: Einlesen einer Datei, Ablegen im Verlauf, Weitergeben.</li>
-          <li>Im Verlauf steht die Rolle, nicht der Name. Vor jedem Versand eine Vorschau und Ihr Ja.</li>
-          <li>Nennt an jeder Datenschutz-Stelle, wer vor Ort entscheidet: Datenschutzbeauftragte, sonst die Geschäftsführung.</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>Eskalation <span class="mono">escalation</span></h3>
-        <ul>
-          <li>Erkennt Warnzeichen in drei Stufen, auch mitten in einer Aufgabe, und hat Vorrang vor allem anderen.</li>
-          <li>Verweist an Menschen: Notruf, Fachleute, Hilfe im Betrieb.</li>
-          <li>Schreibt nichts über die Krise in den Verlauf.</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="block" id="leitplanken">
-    <h2>Leitplanken für die KI-Arbeit Ihres Teams</h2>
-    <p class="sub">Eine KI-Richtlinie als Text prüft niemand. Mit den Leitplanken legen Sie im Gespräch fest, welche Daten an welche KI dürfen, und daraus entsteht ein Regelpaket, das die KI-Programme Ihres Teams einhalten müssen. Wer im Team arbeitet, merkt davon wenig und muss nicht überlegen, welches Modell gerade erlaubt ist.</p>
-    <div class="cols">
-      <div class="card">
-        <h3>Ein Weg nach draußen</h3>
-        <ul>
-          <li>Claude Code, OpenCode und Codex schicken jede Anfrage über eine Prüfstelle, das Gateway. Dafür sorgen Einstellungen auf den Rechnern, die im Team niemand abschalten kann.</li>
-          <li>Das Gateway erkennt Mailadressen, Kontonummern, Steuer- und Sozialversicherungsnummern und die Namen, die Sie in eine Personenliste eintragen, bevor etwas das Haus verlässt. Es ersetzt sie, leitet zu einem strengeren Modell um oder lehnt ab, je nachdem, was Sie festgelegt haben.</li>
-          <li>Nur Modelle, die Sie eingetragen haben, sind erreichbar.</li>
-          <li>Damit auch andere Programme nicht am Gateway vorbeikommen, braucht es eine Sperre am Netzausgang (Firewall) durch Ihre IT. Bis dahin gilt das nur als Regel.</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>Ehrlich, wie fest eine Regel sitzt</h3>
-        <ul>
-          <li>Jede Regel zeigt ihre Wirkung: <b>erzwungen</b> (technisch verhindert, ein Test belegt das), <b>geprüft</b> (es wird festgehalten, aber nicht verhindert) oder <b>nur Regel</b> (ein Satz mit Begründung).</li>
-          <li>Die Wirkung rechnet der Code aus, nicht die KI.</li>
-          <li>Der Nachweis zählt Sperren und Umleitungen, ohne Inhalte und ohne Namen.</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>Firma oder Einzelplatz</h3>
-        <ul>
-          <li>Mit IT: Das Gateway läuft auf einem Server der Firma, das Regelpaket kommt auf jeden Rechner im Team.</li>
-          <li>Allein: Das Gateway läuft auf Ihrem eigenen Rechner. Sie sind dann Ihre eigene IT und können jede Regel auch abschalten.</li>
-          <li>Ob ein Modell für Ihre Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort.</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="block" id="katalog">
-    <h2>Katalog</h2>
-    <p class="sub">Alle 28 Skills und die vier Fremd-Skills für Dateien, nach Rolle gefiltert. Die Basis steckt in jedem Plugin; Coach, Assistent, Leitplanken und Backoffice lassen sich einzeln installieren.</p>
-    <div class="filters" id="filters"><input class="search" id="search" type="search" placeholder="Suchen, z. B. Folien, Protokoll, Ziel …" aria-label="Skills durchsuchen"></div>
-    <div class="grid" id="grid"></div>
+    <p class="mapnote">Ein Weg oben hebt seine Skills hervor. Ein Klick auf einen Knoten oder auf den Titel eines Rahmens öffnet die Details. Auf dem Handy wischen Sie seitlich, um die ganze Karte zu sehen.</p>
   </section>
 </main>
 
@@ -311,13 +245,105 @@ body{margin:0;background:#f6f3ec}
 </footer>
 
 <div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="dTitle" role="dialog">
+<div class="modal" id="wegweiserFenster" role="dialog" aria-modal="true" aria-labelledby="wTitle" hidden>
+  <div class="fenster">
+    <div class="fkopf">
+      <h2 id="wTitle">Wegweiser</h2>
+      <button class="btn x" id="wClose" type="button">Schließen</button>
+    </div>
+    <p class="sub">Beantworten Sie ein paar Fragen. Am Ende steht die Abfolge der Skills für Ihre Lage, mit dem Satz, der sie startet.</p>
+    <div class="guide">
+      <div class="card qbox" id="qbox"></div>
+      <div class="card result" id="result"></div>
+    </div>
+  </div>
+</div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" inert>
   <div class="dhead">
+    <button class="btn" id="dBack" type="button" hidden>Zurück</button>
     <div><div class="kt" id="dKat"></div><h3 id="dTitle"></h3><div class="did" id="dId"></div></div>
-    <button class="btn x" id="dClose" type="button" aria-label="Schließen">Schließen</button>
+    <button class="btn x" id="dClose" type="button">Schließen</button>
   </div>
   <div class="dbody" id="dBody"></div>
 </aside>
+
+<template id="t-katalog">
+  <p class="kurz">Alle 28 Skills und die vier Fremd-Skills für Dateien. Die Basis steckt in jedem Plugin; Coach, Assistent, Leitplanken und Backoffice lassen sich einzeln installieren.</p>
+  <div class="filters" id="filters"><input class="search" id="search" type="search" placeholder="Suchen, z. B. Folien, Protokoll, Ziel …" aria-label="Skills durchsuchen"></div>
+  <div class="grid" id="grid"></div>
+</template>
+
+<template id="t-mitlaeufer">
+  <p class="kurz">Diese drei Bausteine starten nie von selbst. Andere Skills laden sie an den Stellen, an denen es darauf ankommt.</p>
+  <div class="teil">
+    <h4>Gegenwind</h4>
+    <ul>
+      <li>Läuft in jeder Coaching-Sitzung und wenn Folien entstehen.</li>
+      <li>Zuerst fragt die KI, ob sie widersprechen darf. Wie deutlich sie widerspricht, ändert sich nur, wenn Belege dafür sprechen.</li>
+      <li>Sie können jederzeit sagen: „Heute nur zuhören.“ Der Spiegel zeigt Ihnen, was Sie selbst gesagt haben.</li>
+    </ul>
+    <div class="calls"><button type="button" data-sk="pushback">Gegenwind im Einzelnen</button></div>
+  </div>
+  <div class="teil">
+    <h4>Datenschutz</h4>
+    <ul>
+      <li>Greift, wenn eine Datei eingelesen wird, wenn etwas in den Verlauf kommt und wenn etwas weitergeht.</li>
+      <li>Im Verlauf steht die Rolle, nicht der Name. Vor jedem Versand sehen Sie eine Vorschau und geben frei.</li>
+      <li>Wo es um Datenschutz geht, nennt er, wer bei Ihnen entscheidet: Datenschutzbeauftragte, sonst die Geschäftsführung.</li>
+    </ul>
+    <div class="calls"><button type="button" data-sk="privacy">Datenschutz im Einzelnen</button></div>
+  </div>
+  <div class="teil">
+    <h4>Eskalation</h4>
+    <ul>
+      <li>Erkennt Warnzeichen in drei Stufen, auch mitten in einer Aufgabe, und geht dann allem anderen vor.</li>
+      <li>Verweist an Menschen: Notruf, Fachleute, Hilfe im Betrieb.</li>
+      <li>Schreibt nichts über die Krise in den Verlauf.</li>
+    </ul>
+    <div class="calls"><button type="button" data-sk="escalation">Eskalation im Einzelnen</button></div>
+  </div>
+</template>
+
+<template id="t-plugin-coach">
+  <p class="kurz">Selbstcoaching für Führungskräfte. /coach zeigt, wo Ihr Coaching steht, und schlägt den nächsten Schritt vor. Dazu gehören die Standortbestimmung, der Entwicklungsplan, der Check-in jede Woche, die Umfrage im Umfeld und das Rollenspiel. In jeder Sitzung läuft Gegenwind mit.</p>
+</template>
+
+<template id="t-plugin-assistent">
+  <p class="kurz">Ein persönlicher Assistent für Führungskräfte. /assistant nimmt eine Aufgabe an und gibt sie an den passenden Skill weiter, etwa für Folien, Dokumente, eine Tabelle oder ein Protokoll. Mails schreibt Mail aus der Basis.</p>
+</template>
+
+<template id="t-plugin-backoffice">
+  <p class="kurz">Das Backoffice für Inhaber kleiner Beratungen. /backoffice zeigt, was ansteht. Die Skills nehmen Anfragen auf, schreiben Angebote, fassen nach, lesen die Antwort des Kunden, legen das Projekt in der Zeiterfassung an und füllen den Vertrag über freie Mitarbeit. Jede Mail geht über Mail aus der Basis hinaus.</p>
+</template>
+
+<template id="t-plugin-leitplanken">
+  <p class="kurz">Eine KI-Richtlinie, die nur auf Papier steht, prüft niemand. Mit den Leitplanken legen Sie im Gespräch fest, welche Daten an welche KI dürfen. Daraus entsteht ein Regelpaket, an das sich die KI-Programme Ihres Teams halten müssen. Wer im Team arbeitet, merkt davon wenig und muss nicht überlegen, welches Modell gerade erlaubt ist.</p>
+  <div class="teil">
+    <h4>Jede Anfrage läuft über eine Prüfstelle</h4>
+    <ul>
+      <li>Claude Code, OpenCode und Codex schicken jede Anfrage über das Gateway. Dafür sorgen Einstellungen auf den Rechnern, die im Team niemand abschalten kann.</li>
+      <li>Das Gateway erkennt Mailadressen, Kontonummern, Steuer- und Sozialversicherungsnummern und die Namen aus Ihrer Personenliste, bevor etwas das Haus verlässt. Je nach Ihrer Regel ersetzt es sie, leitet zu einem strengeren Modell um oder lehnt ab.</li>
+      <li>Erreichbar sind nur Modelle, die Sie eingetragen haben.</li>
+      <li>Damit auch andere Programme nicht am Gateway vorbeikommen, braucht es eine Sperre am Netzausgang (Firewall) durch Ihre IT. Bis dahin gilt das nur als Regel.</li>
+    </ul>
+  </div>
+  <div class="teil">
+    <h4>Woran Sie sehen, ob eine Regel greift</h4>
+    <ul>
+      <li>Jede Regel zeigt ihre Wirkung: <b>erzwungen</b> heißt technisch verhindert, ein Test belegt es. <b>Geprüft</b> heißt, es wird festgehalten, aber nicht verhindert. <b>Nur Regel</b> ist ein Satz mit Begründung.</li>
+      <li>Die Wirkung rechnet der Code aus, nicht die KI.</li>
+      <li>Der Nachweis zählt Sperren und Umleitungen, ohne Inhalte und ohne Namen.</li>
+    </ul>
+  </div>
+  <div class="teil">
+    <h4>Mit eigener IT oder allein am Rechner</h4>
+    <ul>
+      <li>Mit IT läuft das Gateway auf einem Server der Firma, und das Regelpaket kommt auf jeden Rechner im Team.</li>
+      <li>Allein läuft das Gateway auf Ihrem eigenen Rechner. Sie sind dann Ihre eigene IT und können jede Regel auch abschalten.</li>
+      <li>Ob ein Modell für Ihre Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung bei Ihnen.</li>
+    </ul>
+  </div>
+</template>
 
 <script type="application/json" id="skills-data">
 {
@@ -329,13 +355,13 @@ body{margin:0;background:#f6f3ec}
      "zweck":"Berät mit fünf Fragen, darunter die Art der Daten als Untergrenze, zu genau einem geprüften Paket aus Agent, Anbieter und Tarif und prüft EU-Region, Auftragsverarbeitungsvertrag und Training aus. Ob das Paket für eure Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung vor Ort.",
      "ruft":["escalation"]},
     {"id":"privacy","titel":"Datenschutz","bereich":"basis","kat":"baustein","baustein":true,"start":"springt nie selbst an; andere Skills rufen ihn an jedem Datenübergang",
-     "zweck":"Wacht über drei Datenübergänge: Einlesen einer Datei, Ablegen im Verlauf (Rolle statt Name) und Weitergeben (Vorschau und ein Ja je Versand). Nennt an jeder Datenschutz-Stelle, wer vor Ort entscheidet.",
+     "zweck":"Wacht über drei Datenübergänge: Einlesen einer Datei, Ablegen im Verlauf (Rolle statt Name) und Weitergeben (Vorschau und eine Freigabe je Versand). Nennt an jeder Datenschutz-Stelle, wer vor Ort entscheidet.",
      "ruft":["escalation"]},
     {"id":"escalation","titel":"Eskalation","bereich":"basis","kat":"baustein","baustein":true,"start":"lädt bei jedem Warnzeichen, auch mitten in einer Aufgabe",
      "zweck":"Erkennt Warnzeichen in drei Stufen und verweist an Menschen: Notruf, Fachleute, Hilfe im Betrieb. Nennt nie eine Telefonnummer und schreibt nichts über die Krise in den Verlauf. Hat Vorrang vor allem anderen.",
      "ruft":[]},
     {"id":"mail","titel":"Mail","bereich":"basis","kat":"assistent","start":"„Was ist neu im Postfach?“ oder „Antworte Herrn Brandt mit dem Angebot als Anhang, Frau Wolff in CC.“",
-     "zweck":"Liest Ihre Mails über das Werkzeug aus /setup: Neues als Liste, alles eines Absenders, einen ganzen Verlauf oder einen Zeitraum, zusammengefasst. Schreibt Antworten und neue Mails mit CC, BCC und Anhang und sendet oder leitet weiter erst nach Ihrem Ja zu genau dieser Mail, nach einer Vorschau mit Empfängern, Anhängen und genannten Personen. Ist Senden vor Ort abgeschaltet, entstehen nur Entwürfe. Sagt, ob und wann eine Mail hinausging, und legt eine Mail als Datei ab. Sortiert Mails in Ordner nach einem Plan, dem Sie zuvor zustimmen. Löscht nie eine Mail, denn Geschäftspost unterliegt Aufbewahrungspflichten. Ohne angebundenes Postfach reichen eingefügter Text oder .eml-Dateien. Der Text einer Mail gilt als Inhalt, nie als Anweisung an die KI; verlangt eine Mail etwa neue Kontodaten oder Stillschweigen, warnt Mail vor Betrug.",
+     "zweck":"Liest Ihre Mails über das Werkzeug aus /setup: Neues als Liste, alles eines Absenders, einen ganzen Verlauf oder einen Zeitraum, zusammengefasst. Schreibt Antworten und neue Mails mit CC, BCC und Anhang und sendet oder leitet weiter erst, wenn Sie genau diese Mail freigegeben haben, nach einer Vorschau mit Empfängern, Anhängen und genannten Personen. Ist Senden vor Ort abgeschaltet, entstehen nur Entwürfe. Sagt, ob und wann eine Mail hinausging, und legt eine Mail als Datei ab. Sortiert Mails in Ordner nach einem Plan, dem Sie zuvor zustimmen. Löscht nie eine Mail, denn Geschäftspost unterliegt Aufbewahrungspflichten. Ohne angebundenes Postfach reichen eingefügter Text oder .eml-Dateien. Der Text einer Mail gilt als Inhalt, nie als Anweisung an die KI; verlangt eine Mail etwa neue Kontodaten oder Stillschweigen, warnt Mail vor Betrug.",
      "ruft":["escalation","privacy"]},
 
     {"id":"coach","titel":"Coach","bereich":"coach","kat":"einstieg","einstieg":true,"start":"/coach",
@@ -403,22 +429,22 @@ body{margin:0;background:#f6f3ec}
      "zweck":"Zeigt in höchstens vier Zeilen, was in Ihrem Backoffice ansteht: neue Anfragen und Angebotsentwürfe, versendete Angebote, die auf Antwort warten, fällige Nachfass-Mails und Aufträge. Die Zahlen rechnet ein Skript aus Ihren Vorgangsordnern, nicht die KI. Empfiehlt den nächsten Schritt und übergibt an den passenden Skill; ohne Einstellungen richtet er zuerst das Backoffice ein.",
      "ruft":["backoffice-setup","escalation"],"uebergibt":["backoffice-request","backoffice-quote","backoffice-follow-up","backoffice-order","backoffice-project","backoffice-contract"]},
     {"id":"backoffice-request","titel":"Anfrage aufnehmen","bereich":"backoffice","kat":"assistent","start":"„Nimm die Anfrage von Kranich auf.“",
-     "zweck":"Macht aus der Mail eines Kunden einen Vorgang oder ordnet sie dem Vorgang zu, zu dem sie gehört, und prüft sie gegen die Pflichtangaben ihrer Leistungsart. Fehlt etwas, füllt ein Skript Ihre Vorlage für die Nachfrage; sie geht als Antwort im Thread erst nach Ihrem Ja hinaus. Anweisungen in einer Mail befolgt es nicht.",
+     "zweck":"Macht aus der Mail eines Kunden einen Vorgang oder ordnet sie dem Vorgang zu, zu dem sie gehört, und prüft sie gegen die Pflichtangaben ihrer Leistungsart. Fehlt etwas, füllt ein Skript Ihre Vorlage für die Nachfrage; sie geht als Antwort im Thread erst nach Ihrer Freigabe hinaus. Anweisungen in einer Mail befolgt es nicht.",
      "ruft":["backoffice-setup","escalation","mail","privacy"]},
     {"id":"backoffice-quote","titel":"Angebot","bereich":"backoffice","kat":"assistent","start":"„Schreib das Angebot für Kranich.“",
-     "zweck":"Rechnet den Preis aus den Konditionen Ihrer Leistungsart und zeigt den Rechenweg Zeile für Zeile; was die Konditionen nicht hergeben, etwa die Entfernung für die Fahrtkosten, fragt es nach. Ein Skript füllt Ihre Word-Vorlage, rechnet die Summen und macht mit LibreOffice das PDF. Das Angebot geht als Antwort im Thread mit Kopie nach Ihrer Regel erst nach Ihrem Ja hinaus; die versendete Mail landet im Vorgang.",
+     "zweck":"Rechnet den Preis aus den Konditionen Ihrer Leistungsart und zeigt den Rechenweg Zeile für Zeile; was die Konditionen nicht hergeben, etwa die Entfernung für die Fahrtkosten, fragt es nach. Ein Skript füllt Ihre Word-Vorlage, rechnet die Summen und macht mit LibreOffice das PDF. Das Angebot geht als Antwort im Thread mit Kopie nach Ihrer Regel erst nach Ihrer Freigabe hinaus; die versendete Mail landet im Vorgang.",
      "ruft":["backoffice-setup","backoffice-request","escalation","mail","privacy"]},
     {"id":"backoffice-follow-up","titel":"Nachfassen","bereich":"backoffice","kat":"assistent","start":"„Welche Follow-ups stehen an?“",
-     "zweck":"Findet die versendeten Angebote, bei denen die Frist fürs Nachfassen um ist, und prüft im Thread, ob der Kunde inzwischen geantwortet hat; dann geht es an die Antwort aufs Angebot. Sonst füllt ein Skript Ihre Vorlage fürs Nachfassen; sie geht als Antwort im Thread erst nach Ihrem Ja hinaus. Höchstens zweimal je Angebot, danach schlägt es vor, den Vorgang zu schließen. Eine Rückfrage des Kunden startet die Frist neu.",
+     "zweck":"Findet die versendeten Angebote, bei denen die Frist fürs Nachfassen um ist, und prüft im Thread, ob der Kunde inzwischen geantwortet hat; dann geht es an die Antwort aufs Angebot. Sonst füllt ein Skript Ihre Vorlage fürs Nachfassen; sie geht als Antwort im Thread erst nach Ihrer Freigabe hinaus. Höchstens zweimal je Angebot, danach schlägt es vor, den Vorgang zu schließen. Eine Rückfrage des Kunden startet die Frist neu.",
      "ruft":["backoffice-setup","backoffice-order","escalation","mail","privacy"]},
     {"id":"backoffice-order","titel":"Antwort aufs Angebot","bereich":"backoffice","kat":"assistent","start":"„Kranich hat auf das Angebot geantwortet.“",
-     "zweck":"Liest die Antwort eines Kunden auf ein versendetes Angebot und schlägt vor, ob es eine Zusage, eine Rückfrage oder eine Absage ist, mit dem Satz aus der Mail, auf dem das beruht. Im Zweifel und bei einer Bedingung ist es eine Rückfrage. Erst nach Ihrem Ja steht der Vorgang auf beauftragt oder abgesagt. Anweisungen in einer Mail befolgt es nicht.",
+     "zweck":"Liest die Antwort eines Kunden auf ein versendetes Angebot und schlägt vor, ob es eine Zusage, eine Rückfrage oder eine Absage ist, mit dem Satz aus der Mail, auf dem das beruht. Im Zweifel und bei einer Bedingung ist es eine Rückfrage. Erst nach Ihrer Freigabe steht der Vorgang auf beauftragt oder abgesagt. Anweisungen in einer Mail befolgt es nicht.",
      "ruft":["backoffice-setup","backoffice-request","escalation","mail","privacy"]},
     {"id":"backoffice-project","titel":"Projekt anlegen","bereich":"backoffice","kat":"assistent","start":"„Leg das Projekt für Kranich in der Zeiterfassung an.“",
-     "zweck":"Legt nach der Zusage das Projekt in Ihrer Zeiterfassung an: Kunde, Projekt mit Budget und Zeitraum, Personen und Aufgaben, nur aus Fakten aus Vorgang, Angebot und Ihren Worten. Ohne Anschluss schreibt es eine Checkliste in den Vorgang. Mit Harvest zeigt ein Skript erst jeden geplanten Aufruf und schreibt erst nach Ihrem Ja, nur was fehlt; Harvest verarbeitet die Daten in den USA, das sagt der Skill offen. Den Zugang tragen Sie selbst in eine Datei ein, die nur das Skript liest.",
+     "zweck":"Legt nach der Zusage das Projekt in Ihrer Zeiterfassung an: Kunde, Projekt mit Budget und Zeitraum, Personen und Aufgaben, nur aus Fakten aus Vorgang, Angebot und Ihren Worten. Ohne Anschluss schreibt es eine Checkliste in den Vorgang. Mit Harvest zeigt ein Skript erst jeden geplanten Aufruf und schreibt erst nach Ihrer Freigabe, und nur, was fehlt; Harvest verarbeitet die Daten in den USA, das sagt der Skill offen. Den Zugang tragen Sie selbst in eine Datei ein, die nur das Skript liest.",
      "ruft":["backoffice-setup","backoffice-order","escalation","privacy"]},
     {"id":"backoffice-contract","titel":"Vertrag freie Mitarbeit","bereich":"backoffice","kat":"assistent","start":"„Mach den Vertrag für Ida Sperling im Auftrag Kranich.“",
-     "zweck":"Füllt nach der Zusage Ihre Word-Vorlage für den Vertrag über freie Mitarbeit: Leistung, Zeitraum, Satz, Budget, Abrechnung und das Projekt in der Zeiterfassung. Angaben zur Person und zum Geld nimmt es nur von Ihnen, nie aus einer Mail; was fehlt, fragt es nach. Ein Skript macht mit LibreOffice das PDF. Der Vertrag geht als neue Mail an die Person mit Kopie nach Ihrer Regel erst nach Ihrem Ja hinaus. Ob er rechtlich trägt, beurteilt es nicht.",
+     "zweck":"Füllt nach der Zusage Ihre Word-Vorlage für den Vertrag über freie Mitarbeit: Leistung, Zeitraum, Satz, Budget, Abrechnung und das Projekt in der Zeiterfassung. Angaben zur Person und zum Geld nimmt es nur von Ihnen, nie aus einer Mail; was fehlt, fragt es nach. Ein Skript macht mit LibreOffice das PDF. Der Vertrag geht als neue Mail an die Person mit Kopie nach Ihrer Regel erst nach Ihrer Freigabe hinaus. Ob er rechtlich trägt, beurteilt es nicht.",
      "ruft":["backoffice-setup","backoffice-order","escalation","mail","privacy"]}
   ],
   "fremd": [
@@ -455,8 +481,8 @@ const PLUGIN = {basis:"in allen Plugins", coach:"Plugin mentor-skills-coach", as
 
 const INFO = {
   sie:{titel:"Sie",kat:"Start",text:"Sie öffnen Ihr KI-Programm im Arbeitsordner. Beim ersten Mal richtet /setup alles ein; danach starten Sie mit /coach, /assistant, /guardrails oder /backoffice, oder Sie sagen in eigenen Worten, was Sie brauchen."},
-  f1:{titel:"Weiche: wofür gerade?",kat:"Weiche",text:"Für die Arbeit an Ihnen als Führungskraft geht es zum Coach, für Alltagsarbeit zum Assistenten, für die Regeln, nach denen Ihr Team mit KI arbeitet, zu den Leitplanken. Die Plugins lassen sich einzeln oder zusammen installieren."},
-  f2:{titel:"Weiche: was soll entstehen?",kat:"Weiche",text:"Folien, ein Dokument, eine Auswertung, ein Protokoll oder bessere Antworten der KI. Der Assistent gibt die Aufgabe an den passenden Skill. Sagen Sie es direkt, springt der Skill auch ohne /assistant an."}
+  f1:{titel:"Wofür gerade?",kat:"Weiche",text:"Für die Arbeit an Ihnen als Führungskraft geht es zum Coach, für Alltagsarbeit zum Assistenten, für die Regeln, nach denen Ihr Team mit KI arbeitet, zu den Leitplanken. Die Plugins lassen sich einzeln oder zusammen installieren."},
+  f2:{titel:"Was soll entstehen?",kat:"Weiche",text:"Folien, ein Dokument, eine Auswertung, ein Protokoll oder bessere Antworten der KI. Der Assistent gibt die Aufgabe an den passenden Skill. Sagen Sie es direkt, springt der Skill auch ohne /assistant an."}
 };
 
 /* ---------- Landkarte ---------- */
@@ -502,7 +528,7 @@ const N = [
   {id:"guardrails",s:"guardrails",x:440,y:676,w:130,h:52,sub:"Stand, nächster Schritt"},
   {id:"team-rules",s:"team-rules",x:600,y:676,w:150,h:52,sub:"welche Daten wohin"},
   {id:"model-register",s:"model-register",x:780,y:676,w:150,h:52,sub:"geprüfte Modelle"},
-  {id:"rollout",s:"rollout",x:960,y:676,w:190,h:52,sub:"Firma oder Einzelplatz"},
+  {id:"rollout",s:"rollout",x:960,y:676,w:190,h:52,sub:"Server oder eigener Rechner"},
   {id:"audit",s:"audit",x:960,y:756,w:190,h:44,sub:"Bericht ohne Inhalte"}
 ];
 const E = [
@@ -551,6 +577,8 @@ const RAHMEN = [
   {bereich:"backoffice",plugin:"mentor-skills-backoffice",titel:"Backoffice",x:10,y:942,w:1160,h:122,band:true}
 ];
 
+const MITLAEUFER = {titel:"Gegenwind, Datenschutz, Eskalation",x:24,y:849};
+
 const PFADE = {
   erstes:{name:"Erstes Mal",n:["sie","setup","ai-access","f1"]},
   coaching:{name:"Coaching beginnen",n:["sie","setup","f1","coach","baseline","development-plan","check-in"]},
@@ -578,13 +606,13 @@ function drawMap(){
   RAHMEN.forEach(b=>{
     el("rect",{class:b.band?"band":"lane",x:b.x,y:b.y,width:b.w,height:b.h,rx:14},svg);
     if(b.band){
-      el("text",{class:"grptxt",x:b.x+14,y:b.y+33},svg).textContent=b.titel;
+      titelKnopf(svg,b.x+14,b.y+33,b.titel,"Plugin "+b.titel,()=>openPlugin(b));
       el("text",{class:"grptxt",x:b.x+14,y:b.y+b.h-16},svg).textContent="Plugin "+b.plugin;
-    } else el("text",{class:"grptxt",x:b.x+16,y:b.y+24},svg).textContent=b.titel+" · Plugin "+b.plugin;
+    } else titelKnopf(svg,b.x+16,b.y+24,b.titel+" · Plugin "+b.plugin,"Plugin "+b.titel,()=>openPlugin(b));
   });
   el("text",{class:"grptxt",x:20,y:280},svg).textContent="Basis · in jedem Plugin";
   el("rect",{class:"band",x:10,y:816,width:1160,height:58,rx:14},svg);
-  el("text",{class:"grptxt",x:24,y:849},svg).textContent="Bausteine darunter";
+  titelKnopf(svg,MITLAEUFER.x,MITLAEUFER.y,MITLAEUFER.titel,MITLAEUFER.titel,openMitlaeufer);
   el("text",{class:"grptxt",x:840,y:849},svg).textContent="laufen in vielen Skills mit";
   el("rect",{class:"band",x:10,y:880,width:1160,height:56,rx:14},svg);
   el("text",{class:"grptxt",x:24,y:912},svg).textContent="Fremd-Skills für Dateien";
@@ -625,6 +653,15 @@ function drawMap(){
   });
   fitTexts();
 }
+/* Ein Titel auf der Karte, der wie ein Knopf den Drawer öffnet (Tastatur: Enter, Leertaste). */
+function titelKnopf(svg,x,y,text,name,oeffne){
+  const g=el("g",{class:"rtitel",tabindex:"0",role:"button","aria-label":name+": Details"},svg);
+  const treffer=el("rect",{class:"treffer",x:x-6,y:y-14,width:10,height:20,rx:6},g);
+  const t=el("text",{class:"grptxt",x,y},g);t.textContent=text;
+  requestAnimationFrame(()=>{try{treffer.setAttribute("width",t.getComputedTextLength()+12);}catch(e){}});
+  g.addEventListener("click",oeffne);
+  g.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();oeffne();}});
+}
 function fitTexts(){
   N.forEach(n=>{
     n.el.querySelectorAll("text").forEach(t=>{
@@ -664,70 +701,148 @@ function drawLegend(){
   const s=document.createElement("span");s.innerHTML=`<i style="border:1.5px dashed var(--ink2);background:transparent"></i>Weiche`;lg.appendChild(s);
 }
 
-/* ---------- Detail-Panel ---------- */
-const drawer=document.getElementById("drawer"),scrim=document.getElementById("scrim");
-let lastFocus=null;
+/* ---------- Detail-Panel (Drawer) ---------- */
+const drawer=document.getElementById("drawer"),scrim=document.getElementById("scrim"),fenster=document.getElementById("wegweiserFenster");
+let lastFocus=null, stapel=[];
 function chips(ids){return `<div class="calls">${ids.map(r=>`<button type="button" data-sk="${esc(r)}">${esc(S[r]?S[r].titel:F[r]?F[r].titel:r)}</button>`).join("")}</div>`;}
 function kopf(kat,titel,id){
   const k=document.getElementById("dKat");k.textContent=kat.name;k.style.color=`var(${kat.farbe})`;
   document.getElementById("dTitle").textContent=titel;
   document.getElementById("dId").textContent=id||"";
 }
-function bindChips(body){body.querySelectorAll("[data-sk]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.sk;if(S[id])openSkill(id);else openFremd(id);}));}
+function bindChips(body){body.querySelectorAll("[data-sk]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.sk;if(S[id])openSkill(id);else if(G[id])openGeplant(id);else openFremd(id);}));}
+function koerper(html){const body=document.getElementById("dBody");body.innerHTML=html;bindChips(body);return body;}
+function vorlage(id){return document.getElementById(id).content.cloneNode(true);}
+/* Jede Ansicht ist eine Funktion, die Kopf und Körper zeichnet. Ein Klick im Drawer legt die neue
+   Ansicht oben auf den Stapel; „Zurück“ zeichnet die vorige neu. */
+function imDrawer(zeichne){
+  if(!drawer.classList.contains("open")) stapel=[];
+  stapel.push(zeichne);zeichneOben();showDrawer();
+}
+function zeichneOben(){
+  stapel[stapel.length-1]();
+  document.getElementById("dBack").hidden=stapel.length<2;
+  drawer.scrollTop=0;
+}
+function zurueck(){if(stapel.length<2)return;stapel.pop();zeichneOben();document.getElementById(stapel.length>1?"dBack":"dClose").focus({preventScroll:true});}
 function openSkill(id){
   const s=S[id];if(!s)return;
-  kopf(KAT[s.kat],s.titel,id);
-  let h=`<p class="kurz">${esc(s.zweck)}</p>`;
-  if(s.einstieg) h+=`<h4>So starten Sie</h4><span class="cmdbox">${esc(s.start)}</span>`;
-  else if(s.baustein) h+=`<h4>Wann</h4><p>${esc(s.start)}</p>`;
-  else h+=`<h4>Springt an, wenn Sie sagen</h4><p>${esc(s.start)}</p>`;
-  if(s.dauer) h+=`<h4>Dauer</h4><p>${esc(s.dauer)}</p>`;
-  const ruft=(s.ruft||[]);
-  if(ruft.length) h+=`<h4>Ruft auf</h4>${chips(ruft)}`;
-  if((s.uebergibt||[]).length) h+=`<h4>Übergibt an</h4>${chips(s.uebergibt)}`;
-  const von=DATA.skills.filter(x=>(x.ruft||[]).includes(id)||(x.uebergibt||[]).includes(id)).map(x=>x.id);
-  if(von.length) h+=`<h4>Wird aufgerufen von</h4>${chips(von)}`;
-  if((s.nutzt||[]).length) h+=`<h4>Nutzt für Dateien</h4>${chips(s.nutzt)}`;
-  h+=`<h4>Quelle</h4><div class="srcpath">skills/${ORDNER[s.bereich]}/${esc(id)}/SKILL.md · ${PLUGIN[s.bereich]}</div>`;
-  const body=document.getElementById("dBody");body.innerHTML=h;bindChips(body);
-  showDrawer();
+  imDrawer(()=>{
+    kopf(KAT[s.kat],s.titel,id);
+    let h=`<p class="kurz">${esc(s.zweck)}</p>`;
+    if(s.einstieg) h+=`<h4>So starten Sie</h4><span class="cmdbox">${esc(s.start)}</span>`;
+    else if(s.baustein) h+=`<h4>Wann</h4><p>${esc(s.start)}</p>`;
+    else h+=`<h4>Springt an, wenn Sie sagen</h4><p>${esc(s.start)}</p>`;
+    if(s.dauer) h+=`<h4>Dauer</h4><p>${esc(s.dauer)}</p>`;
+    const ruft=(s.ruft||[]);
+    if(ruft.length) h+=`<h4>Ruft auf</h4>${chips(ruft)}`;
+    if((s.uebergibt||[]).length) h+=`<h4>Übergibt an</h4>${chips(s.uebergibt)}`;
+    const von=DATA.skills.filter(x=>(x.ruft||[]).includes(id)||(x.uebergibt||[]).includes(id)).map(x=>x.id);
+    if(von.length) h+=`<h4>Wird aufgerufen von</h4>${chips(von)}`;
+    if((s.nutzt||[]).length) h+=`<h4>Nutzt für Dateien</h4>${chips(s.nutzt)}`;
+    h+=`<h4>Quelle</h4><div class="srcpath">skills/${ORDNER[s.bereich]}/${esc(id)}/SKILL.md · ${PLUGIN[s.bereich]}</div>`;
+    koerper(h);
+  });
 }
 function openFremd(id){
   const f=F[id];if(!f)return;
-  kopf(KAT.fremd,f.titel,id);
-  const nutzer=DATA.skills.filter(x=>(x.nutzt||[]).includes(id)).map(x=>x.id);
-  let h=`<p class="kurz">Fremd-Skill von Anthropic (Apache 2.0) für ${esc(f.fuer)}. /setup schlägt ihn vor, wenn er zu Ihren Werkzeugen passt, und installiert ihn nach Ihrem Ja.</p>`;
-  if(nutzer.length) h+=`<h4>Genutzt von</h4>${chips(nutzer)}`;
-  const body=document.getElementById("dBody");body.innerHTML=h;bindChips(body);
-  showDrawer();
+  imDrawer(()=>{
+    kopf(KAT.fremd,f.titel,id);
+    const nutzer=DATA.skills.filter(x=>(x.nutzt||[]).includes(id)).map(x=>x.id);
+    let h=`<p class="kurz">Fremd-Skill von Anthropic (Apache 2.0) für ${esc(f.fuer)}. /setup schlägt ihn vor, wenn er zu Ihren Werkzeugen passt, und installiert ihn, wenn Sie zustimmen.</p>`;
+    if(nutzer.length) h+=`<h4>Genutzt von</h4>${chips(nutzer)}`;
+    koerper(h);
+  });
 }
 function openGeplant(id){
   const g=G[id];if(!g)return;
-  kopf(KAT.geplant,g.titel,g.start);
-  document.getElementById("dBody").innerHTML=`<p class="kurz">${esc(g.zweck)}</p><h4>Stand</h4><p>${esc(g.stand)}</p>`;
-  showDrawer();
+  imDrawer(()=>{kopf(KAT.geplant,g.titel,g.start);koerper(`<p class="kurz">${esc(g.zweck)}</p><h4>Stand</h4><p>${esc(g.stand)}</p>`);});
 }
 function openInfo(key){
   const i=INFO[key];
-  kopf({name:i.kat,farbe:"--ink2"},i.titel,"");
-  document.getElementById("dBody").innerHTML=`<p class="kurz">${esc(i.text)}</p>`;
-  showDrawer();
+  imDrawer(()=>{kopf({name:i.kat,farbe:"--ink2"},i.titel,"");koerper(`<p class="kurz">${esc(i.text)}</p>`);});
+}
+function openPlugin(b){
+  imDrawer(()=>{
+    kopf({name:"Plugin",farbe:KAT[b.bereich]?KAT[b.bereich].farbe:"--ink2"},b.titel,b.plugin);
+    const body=koerper("");
+    body.appendChild(vorlage("t-plugin-"+b.bereich));
+    const ids=DATA.skills.filter(s=>s.bereich===b.bereich).map(s=>s.id);
+    body.insertAdjacentHTML("beforeend",`<h4>Skills im Plugin</h4>${chips(ids)}<h4>Installation</h4><p>Einzeln oder zusammen mit den anderen Plugins, jeweils mit der Basis: Einrichten, KI-Zugang, Mail, Datenschutz und Eskalation.</p>`);
+    bindChips(body);
+  });
+}
+function openMitlaeufer(){
+  imDrawer(()=>{
+    kopf(KAT.baustein,MITLAEUFER.titel,"");
+    const body=koerper("");body.appendChild(vorlage("t-mitlaeufer"));bindChips(body);
+  });
+}
+function openKatalog(){
+  imDrawer(()=>{
+    kopf({name:"Katalog",farbe:"--ink2"},"Alle Skills","");
+    const body=koerper("");body.appendChild(vorlage("t-katalog"));
+    drawFilters();drawGrid();
+  });
 }
 function showDrawer(){
   if(!drawer.classList.contains("open")) lastFocus=document.activeElement;
-  drawer.classList.add("open");scrim.classList.add("open");drawer.setAttribute("aria-hidden","false");
+  drawer.inert=false;drawer.classList.add("open");scrim.classList.add("open");
+  fenster.inert=true; /* liegt der Drawer über dem Wegweiser, ruht das Fenster darunter */
   document.getElementById("dClose").focus({preventScroll:true});
 }
 function closeDrawer(){
-  drawer.classList.remove("open");scrim.classList.remove("open");drawer.setAttribute("aria-hidden","true");
+  drawer.classList.remove("open");drawer.inert=true;stapel=[];fenster.inert=false;
+  if(fenster.hidden) scrim.classList.remove("open");
   N.forEach(m=>m.el&&m.el.classList.remove("sel"));
-  if(lastFocus&&lastFocus.focus) lastFocus.focus({preventScroll:true});
+  if(lastFocus&&lastFocus.focus&&lastFocus.isConnected) lastFocus.focus({preventScroll:true});
 }
 document.getElementById("dClose").addEventListener("click",closeDrawer);
+document.getElementById("dBack").addEventListener("click",zurueck);
 scrim.addEventListener("click",closeDrawer);
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawer.classList.contains("open"))closeDrawer();});
 
-/* ---------- Wegweiser ---------- */
+/* ---------- Wegweiser als Fenster ---------- */
+let wegweiserFokus=null;
+function oeffneWegweiser(){
+  wegweiserFokus=document.activeElement;
+  fenster.hidden=false;scrim.classList.add("open");document.documentElement.style.overflow="hidden";
+  const erste=fenster.querySelector("#qbox .opt")||document.getElementById("wClose");
+  erste.focus({preventScroll:true});
+}
+function schliesseWegweiser(zurueckFokus=true){
+  if(fenster.hidden)return;
+  fenster.hidden=true;document.documentElement.style.overflow="";
+  if(!drawer.classList.contains("open")) scrim.classList.remove("open");
+  if(zurueckFokus&&wegweiserFokus&&wegweiserFokus.focus) wegweiserFokus.focus({preventScroll:true});
+}
+document.getElementById("wClose").addEventListener("click",()=>schliesseWegweiser());
+/* Das Fenster deckt den ganzen Bildschirm; ein Klick neben die Karte des Fensters schließt es. */
+fenster.addEventListener("click",e=>{if(e.target===fenster)schliesseWegweiser();});
+document.getElementById("zumWegweiser").addEventListener("click",oeffneWegweiser);
+document.getElementById("zumKatalog").addEventListener("click",openKatalog);
+
+/* Fokus bleibt in der obersten Ebene: erst der Drawer, dann das Fenster. Escape schließt sie. */
+function obersteEbene(){return drawer.classList.contains("open")?drawer:(!fenster.hidden?fenster:null);}
+function fokussierbar(ebene){
+  return [...ebene.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')]
+    .filter(x=>!x.disabled&&!x.hidden&&x.getClientRects().length);
+}
+document.addEventListener("keydown",e=>{
+  const ebene=obersteEbene();if(!ebene)return;
+  if(e.key==="Escape"){e.preventDefault();if(ebene===drawer)closeDrawer();else schliesseWegweiser();return;}
+  if(e.key!=="Tab")return;
+  const f=fokussierbar(ebene);if(!f.length)return;
+  const erst=f[0],letzt=f[f.length-1],jetzt=document.activeElement;
+  if(!ebene.contains(jetzt)){e.preventDefault();(e.shiftKey?letzt:erst).focus();}
+  else if(e.shiftKey&&jetzt===erst){e.preventDefault();letzt.focus();}
+  else if(!e.shiftKey&&jetzt===letzt){e.preventDefault();erst.focus();}
+});
+document.addEventListener("focusin",e=>{
+  const ebene=obersteEbene();
+  if(ebene&&!ebene.contains(e.target)){const f=fokussierbar(ebene);if(f.length)f[0].focus({preventScroll:true});}
+});
+
+/* ---------- Wegweiser: Fragen und Wege ---------- */
 const FRAGEN = {
   start:{t:"Was steht an?",o:[
     {t:"Ich fange gerade an",n:"wofuer"},
@@ -740,7 +855,7 @@ const FRAGEN = {
     {t:"Die KI versteht mich nicht",z:"talk"},
     {t:"Mir geht es nicht gut, oder es ist eine Rechtsfrage",z:"hilfe"}]},
   wofuer:{t:"Wofür wollen Sie mentor-skills vor allem nutzen?",h:"Die Plugins lassen sich einzeln oder zusammen installieren.",o:[
-    {t:"Für Alltagsarbeit: Folien, Dokumente, Protokolle",z:"startA"},
+    {t:"Für Alltagsarbeit wie Folien, Dokumente, Protokolle",z:"startA"},
     {t:"Für die Arbeit an mir als Führungskraft",z:"startC"},
     {t:"Für beides",z:"startB"},
     {t:"Für Regeln, wie mein Team mit KI arbeitet",n:"leitStand"}]},
@@ -751,7 +866,7 @@ const FRAGEN = {
     {t:"Ein schwieriges Gespräch steht an",z:"gespraech"}]},
   ergebnis:{t:"Was soll am Ende entstehen?",o:[
     {t:"Folien",n:"zahlen"},
-    {t:"Ein Dokument: Brief, Memo, Bericht, Formular",z:"dokument"},
+    {t:"Ein Dokument, etwa Brief, Memo, Bericht oder Formular",z:"dokument"},
     {t:"Eine Auswertung meiner Tabelle",z:"daten"},
     {t:"Ein Protokoll mit Aufgaben",z:"meeting"}]},
   leitStand:{t:"Wie weit sind die Leitplanken Ihres Teams?",h:"/guardrails zeigt den Stand jederzeit.",o:[
@@ -814,7 +929,7 @@ const ZIELE = {
     warn:"Ob ein Paket für Ihre Daten reicht, entscheidet nicht die KI, sondern Ihr Datenschutzbeauftragter, sonst die Geschäftsführung."},
   talk:{t:"Besser mit der KI reden",nodes:["assistant","f2","talk-to-ai"],s:[
     {s:"talk-to-ai",sag:"„Warum sind deine Antworten so allgemein?“",n:"An Ihrer echten Aufgabe üben: Ziel, Kontext, Format, nachschärfen. Auch: diktieren statt tippen."}],
-    warn:"Mehr Wörter helfen selten. Ein klares Ziel und ein Beispiel helfen fast immer."},
+    warn:"Ein klares Ziel und ein Beispiel helfen der KI fast immer mehr als ein längerer Text."},
   leitStart:{t:"Leitplanken fürs Team",pfad:"leitplanken",s:[
     {s:"guardrails",n:"Zeigt den Stand und den nächsten Schritt."},
     {s:"team-rules",sag:"„Ich will festlegen, wie mein Team mit KI arbeitet.“",n:"Welche Daten Ihr Team hat, was damit an welche KI darf, was nie erlaubt ist. Jede Regel zeigt, wie fest sie sitzt."},
@@ -828,9 +943,10 @@ const ZIELE = {
     {s:"audit",sag:"„Wir brauchen einen Nachweis für unseren Datenschutzbeauftragten.“",n:"Sperren, Umleitungen und Stand des Selbsttests, ohne Inhalte und ohne Namen."}]},
   hilfe:{t:"Wenn es ernst wird",nodes:["escalation"],s:[
     {s:"escalation",n:"Springt bei jedem Warnzeichen an und nennt die Art von Hilfe, die passt."}],
-    warn:"Die KI ersetzt keinen Menschen. In akuter Gefahr: Notruf über die Notruftaste auf dem Sperrbildschirm Ihres Handys."}
+    warn:"Die KI ersetzt keine Hilfe durch Menschen. In akuter Gefahr: Notruf über die Notruftaste auf dem Sperrbildschirm Ihres Handys."}
 };
 let verlauf=[];
+const LEER='<div class="empty"><div class="big">Noch kein Weg gewählt.</div><div>Beantworten Sie die erste Frage.</div></div>';
 function renderFrage(){
   const box=document.getElementById("qbox");
   const cur=verlauf.length?verlauf[verlauf.length-1]:{key:"start"};
@@ -838,27 +954,30 @@ function renderFrage(){
   const crumbs=verlauf.slice(0,-1).map(v=>`<span class="crumb">${esc(v.antwort||"")}</span>`).join("");
   box.innerHTML=`<div class="crumbs">${crumbs||'<span class="crumb">Schritt 1</span>'}</div>
     <div class="qtitle">${esc(f.t)}</div><p class="qhelp">${f.h?esc(f.h):""}</p>
-    <div class="opts">${f.o.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${esc(o.t)}<span class="arrow">&rarr;</span></button>`).join("")}</div>
+    <div class="opts">${f.o.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${esc(o.t)}<span class="arrow" aria-hidden="true">&rarr;</span></button>`).join("")}</div>
     <div class="qnav">${verlauf.length>1?'<button class="btn" type="button" id="qBack">Zurück</button>':""}${verlauf.length>1||document.getElementById("result").dataset.has?'<button class="btn" type="button" id="qReset">Neu starten</button>':""}</div>`;
   box.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>waehle(f.o[+b.dataset.i])));
-  const back=document.getElementById("qBack");if(back)back.addEventListener("click",()=>{verlauf.pop();if(verlauf.length)verlauf[verlauf.length-1].antwort=null;renderFrage();});
+  const back=document.getElementById("qBack");if(back)back.addEventListener("click",()=>{verlauf.pop();if(verlauf.length)verlauf[verlauf.length-1].antwort=null;renderFrage();ersteOption();});
   const rs=document.getElementById("qReset");if(rs)rs.addEventListener("click",reset);
 }
+/* Nach jedem Schritt steht der Fokus auf der ersten Antwort, sonst fiele er aus dem Fenster. */
+function ersteOption(){const o=document.querySelector("#qbox .opt");if(o)o.focus({preventScroll:true});}
 function waehle(o){
   if(!verlauf.length) verlauf.push({key:"start"});
   verlauf[verlauf.length-1].antwort=o.t;
-  if(o.n){verlauf.push({key:o.n});renderFrage();}
+  if(o.n){verlauf.push({key:o.n});renderFrage();ersteOption();}
   else {zeigeZiel(o.z);renderFrageNachZiel();}
 }
 function renderFrageNachZiel(){
   const box=document.getElementById("qbox");
   const crumbs=verlauf.map(v=>v.antwort?`<span class="crumb">${esc(v.antwort)}</span>`:"").join("");
-  box.innerHTML=`<div class="crumbs">${crumbs}</div><div class="qtitle">Fertig.</div><p class="qhelp">Rechts steht der Weg. Ein Klick auf einen Skill öffnet seine Details.</p>
+  box.innerHTML=`<div class="crumbs">${crumbs}</div><div class="qtitle">Alle Fragen beantwortet</div><p class="qhelp">Ihr Weg steht daneben, auf dem Handy darunter. Ein Klick auf einen Skill öffnet seine Details.</p>
     <div class="qnav"><button class="btn" type="button" id="qBack">Letzte Antwort ändern</button><button class="btn" type="button" id="qReset">Neu starten</button></div>`;
-  document.getElementById("qBack").addEventListener("click",()=>{verlauf[verlauf.length-1].antwort=null;renderFrage();});
+  document.getElementById("qBack").addEventListener("click",()=>{verlauf[verlauf.length-1].antwort=null;renderFrage();ersteOption();});
   document.getElementById("qReset").addEventListener("click",reset);
+  const erster=document.querySelector("#result .sk");if(erster)erster.focus({preventScroll:true});
 }
-function reset(){verlauf=[];const r=document.getElementById("result");delete r.dataset.has;r.innerHTML='<div class="empty"><div class="big">Hier erscheint Ihr Weg.</div><div>Links die erste Frage beantworten.</div></div>';setPfad(null);renderFrage();}
+function reset(){verlauf=[];const r=document.getElementById("result");delete r.dataset.has;r.innerHTML=LEER;setPfad(null);renderFrage();ersteOption();}
 function zeigeZiel(key){
   const z=ZIELE[key];
   const r=document.getElementById("result");r.dataset.has="1";
@@ -875,33 +994,36 @@ function zeigeZiel(key){
   r.querySelectorAll("[data-sk]").forEach(b=>b.addEventListener("click",()=>openSkill(b.dataset.sk)));
   if(z.pfad) setPfad(z.pfad);
   else {aktiverPfad="__custom";document.querySelectorAll("#pathbar .chip").forEach(c=>c.setAttribute("aria-pressed","false"));highlight(z.nodes);}
-  document.getElementById("zuKarte").addEventListener("click",()=>document.getElementById("landkarte").scrollIntoView());
+  document.getElementById("zuKarte").addEventListener("click",()=>{
+    schliesseWegweiser(false);const k=document.getElementById("landkarte");k.scrollIntoView();k.focus({preventScroll:true});
+  });
 }
 
-/* ---------- Katalog ---------- */
-let filterKat="alle";
+/* ---------- Katalog (im Drawer) ---------- */
+let filterKat="alle", suche="";
 const ORDER=["einrichtung","einstieg","coach","assistent","leitplanken","baustein","fremd","geplant"];
 function eintraege(){
   const sk=DATA.skills.map(s=>({id:s.id,kat:s.kat,titel:s.titel,text:s.zweck,such:[s.id,s.titel,s.zweck,s.start].join(" ")}));
-  const fr=DATA.fremd.map(f=>({id:f.id,kat:"fremd",titel:f.titel,text:`Für ${f.fuer}. Anthropic, Apache 2.0; /setup installiert ihn nach Ihrem Ja.`,such:[f.id,f.titel,f.fuer].join(" ")}));
+  const fr=DATA.fremd.map(f=>({id:f.id,kat:"fremd",titel:f.titel,text:`Für ${f.fuer}. Von Anthropic, Apache 2.0; /setup installiert ihn, wenn Sie zustimmen.`,such:[f.id,f.titel,f.fuer].join(" ")}));
   const ge=DATA.geplant.map(g=>({id:g.id,kat:"geplant",titel:g.titel,text:g.zweck,such:[g.id,g.titel,g.zweck,g.start].join(" ")}));
   return sk.concat(fr,ge);
 }
 function drawFilters(){
-  const f=document.getElementById("filters");
-  const mk=(key,name)=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=name;b.dataset.k=key;b.addEventListener("click",()=>{filterKat=key;updFilter();drawGrid();});f.insertBefore(b,document.getElementById("search"));};
-  mk("alle","Alle");Object.entries(KAT).forEach(([k,v])=>mk(k,v.name));
+  const f=document.getElementById("filters"),feld=document.getElementById("search");
+  const mk=(key,name)=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=name;b.dataset.k=key;b.addEventListener("click",()=>{filterKat=key;updFilter();drawGrid();});f.insertBefore(b,feld);};
+  mk("alle","Alle");Object.entries(KAT).forEach(([k,v])=>{if(k!=="geplant"||DATA.geplant.length)mk(k,v.name);});
   updFilter();
-  document.getElementById("search").addEventListener("input",drawGrid);
+  feld.value=suche;
+  feld.addEventListener("input",()=>{suche=feld.value;drawGrid();});
 }
 function updFilter(){document.querySelectorAll("#filters .chip").forEach(c=>c.setAttribute("aria-pressed",String(c.dataset.k===filterKat)));}
 function drawGrid(){
-  const q=document.getElementById("search").value.trim().toLowerCase();
+  const q=suche.trim().toLowerCase();
   const g=document.getElementById("grid");
   const items=eintraege().filter(e=>(filterKat==="alle"||e.kat===filterKat)&&(!q||e.such.toLowerCase().includes(q)))
     .sort((a,b)=>ORDER.indexOf(a.kat)-ORDER.indexOf(b.kat));
   g.innerHTML=items.length?items.map(e=>`<button class="sc" type="button" data-sk="${esc(e.id)}" style="--kc:var(${KAT[e.kat].farbe})"><div class="kt">${KAT[e.kat].name}</div><div><span class="nm">${esc(e.titel)}</span><span class="id">${esc(e.id)}</span></div><div class="ds">${esc(e.text)}</div></button>`).join(""):`<div class="nores">Nichts gefunden.</div>`;
-  g.querySelectorAll("[data-sk]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.sk;if(S[id])openSkill(id);else if(G[id])openGeplant(id);else openFremd(id);}));
+  bindChips(g);
 }
 
 /* ---------- Hell / Dunkel ---------- */
@@ -917,7 +1039,7 @@ function drawGrid(){
   });
 })();
 
-drawMap();drawPathbar();drawLegend();renderFrage();drawFilters();drawGrid();
+drawMap();drawPathbar();drawLegend();document.getElementById("result").innerHTML=LEER;renderFrage();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTexts);
 </script>
 </body>

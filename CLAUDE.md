@@ -103,6 +103,17 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   `vendor/mentor-skills` und siezt. Die Karte bleibt neutral und steuert ihr Aussehen über
   CSS-Variablen; APC CI legt Mentor darüber (`static/css/landkarte-ci.css`, mentor-3fr). Nach einer Änderung zieht Mentor das Submodul nach
   (`git submodule update --remote vendor/mentor-skills`, Commit, Deploy; mentor-av3).
+- Die Karte zeigt nur Kopf und Karte (mentor-skills-z1b): Wegweiser als Fenster (`#wegweiserFenster`), Katalog,
+  Bausteine und jeder Plugin-Rahmen im Drawer (`<template id="t-plugin-<bereich>">`, `t-mitlaeufer`, `t-katalog`).
+  Die Texte im Kopf hat Adrian freigegeben; `tests/test_landkarte.py` hält sie wörtlich. Neues Plugin: Vorlage
+  `t-plugin-<bereich>` dazu (Test).
+- Texte schreiben nach `docs/schreibregeln.md` (deutsche KI-Muster, Quellen Wikipedia WP:AKI und humanizer-de);
+  `tests/test_schreibregeln.py` prüft jeden sichtbaren Text der Karte. Neues Muster: Zeile in der Datei und
+  Ausdruck mit Beispiel im Test, sonst „Urteil“. Zum Schreiben und Überarbeiten den Skill humanizer-de
+  (marmbiz/humanizer-de, MIT) einbinden, nicht kopieren (ADR 0006). Claude Code:
+  `/plugin marketplace add https://github.com/marmbiz/humanizer-de.git`, dann
+  `/plugin install humanizer-de@humanizer-de` und `/reload-plugins`; Codex:
+  `codex plugin marketplace add marmbiz/humanizer-de`, dann in `/plugins` installieren.
 - `.claude-plugin/marketplace.json`: alle vier Plugins, `source` je Plugin-Ordner
 - `docs/research/`: Recherchen mit Quellen, `docs/adr/`: Entscheidungen, `GLOSSARY.md`: Begriffe
 - `docs/it-kit/firmen-gateway/`: Kit für die IT einer Firma: nur, was kein Compiler erzeugt (Compose,
