@@ -221,3 +221,99 @@ def test_unerwarteter_fehler_kommt_als_json(work, vorgang, monkeypatch):
     code, data = nachfrage(work, vorgang, "Rechnungsanschrift")
     assert code == 1
     assert data == {"ok": False, "error": "OSError: Datenträger voll"}
+
+
+# --- Follow-up nach Frist (mentor-skills-83b.10) -----------------------------------------------------------
+
+
+def angebot_json(work, vorgang, stamm, nummer, tag):
+    (work / "backoffice/vorgaenge" / vorgang / f"{stamm}.json").write_text(
+        json.dumps({"nummer": nummer, "datum": tag}), encoding="utf-8")
+
+
+@pytest.fixture
+def versendet(work, vorgang):
+    still(vg, work, "status", vorgang, "angebot-entwurf")
+    angebot_json(work, vorgang, "angebot-2026-12-20", "2026-07", "2026-12-20")
+    still(vg, work, "status", vorgang, "angebot-versendet", "--datum", "2026-12-21")
+    return vorgang
+
+
+def follow_up(work, vorgang, anrede="Guten Tag Frau Lerche", datum="2027-01-19"):
+    return run(work, "follow-up", vorgang, "--anrede", anrede, "--datum", datum)
+
+
+def test_erstes_follow_up_aus_der_beispielvorlage(work, versendet):
+    code, data = follow_up(work, versendet)
+    assert code == 0, data
+    assert data["follow_up_nr"] == 1 and data["nummer"] == "2026-07"
+    assert data["an"] == "ina.lerche@lerche-ag.example" and data["cc"] == []
+    assert data["thread"] == "<anfrage-7@lerche-ag.example>"
+    assert data["betreff"] == "Ihr Angebot 2026-07 vom 20.12.2026"
+    assert data["text"].startswith("Guten Tag Frau Lerche,\n\nvor einigen Wochen habe ich Ihnen mein Angebot für "
+                                   "Führungskräfte-Coaching geschickt.")
+    assert "nicht mehr von selbst" not in data["text"]
+    assert data["text"].endswith("Viele Grüße\nMara Feldahorn\nFeldahorn Beratung")
+    assert data["datei"] == f"backoffice/vorgaenge/{versendet}/follow-up-2027-01-19.md"
+    assert (work / data["datei"]).read_text(encoding="utf-8") == f"Betreff: {data['betreff']}\n\n{data['text']}\n"
+
+
+def test_zweites_follow_up_sagt_dass_es_das_letzte_ist(work, versendet):
+    still(vg, work, "follow-up", versendet, "--datum", "2027-01-19")
+    code, data = follow_up(work, versendet, datum="2027-02-16")
+    assert code == 0, data
+    assert data["follow_up_nr"] == 2
+    assert "Ich frage danach nicht mehr von selbst nach." in data["text"]
+
+
+def test_das_mailtext_skript_zaehlt_kein_follow_up(work, versendet):
+    """Gezählt wird erst nach dem Versand über vorgang.py; der Entwurf allein ändert die Kopfdaten nicht."""
+    vorher = vg.lesen(work / "backoffice/vorgaenge" / versendet)[0]
+    assert follow_up(work, versendet)[0] == 0
+    assert vg.lesen(work / "backoffice/vorgaenge" / versendet)[0] == vorher
+
+
+def test_nach_zwei_follow_ups_kein_drittes(work, versendet):
+    still(vg, work, "follow-up", versendet, "--datum", "2027-01-19")
+    still(vg, work, "follow-up", versendet, "--datum", "2027-02-16")
+    code, data = follow_up(work, versendet, datum="2027-03-16")
+    assert code == 1
+    assert "closing" in data["error"]
+    assert not list((work / "backoffice/vorgaenge" / versendet).glob("follow-up-*.md"))
+
+
+def test_follow_up_nur_fuer_versendetes_angebot(work, vorgang):
+    code, data = follow_up(work, vorgang)
+    assert code == 1 and "angebot-versendet" in data["error"]
+
+
+def test_follow_up_nennt_das_versendete_angebot_nicht_einen_spaeteren_entwurf(work, vorgang):
+    """Zwei Fassungen am selben Tag (-2 ist die jüngere), dann versendet; ein Entwurf nach dem Versand zählt nicht."""
+    still(vg, work, "status", vorgang, "angebot-entwurf")
+    angebot_json(work, vorgang, "angebot-2026-12-20", "2026-07", "2026-12-20")
+    angebot_json(work, vorgang, "angebot-2026-12-20-2", "2026-08", "2026-12-20")
+    angebot_json(work, vorgang, "angebot-2026-12-23", "2026-09", "2026-12-23")
+    still(vg, work, "status", vorgang, "angebot-versendet", "--datum", "2026-12-21")
+    code, data = follow_up(work, vorgang)
+    assert code == 0, data
+    assert data["nummer"] == "2026-08"
+
+
+def test_follow_up_ohne_angebot_im_vorgang(work, vorgang):
+    still(vg, work, "status", vorgang, "angebot-entwurf")
+    still(vg, work, "status", vorgang, "angebot-versendet", "--datum", "2026-12-21")
+    code, data = follow_up(work, vorgang)
+    assert code == 1 and "quote" in data["error"]
+
+
+def test_cc_kommt_aus_der_regel_fuer_follow_ups(work, versendet):
+    einstellung(work, "cc_follow_up", "buero@feldahorn-beratung.example")
+    code, data = follow_up(work, versendet)
+    assert code == 0, data
+    assert data["cc"] == ["buero@feldahorn-beratung.example"]
+
+
+def test_anrede_aus_der_mail_wird_nicht_als_vorlage_ausgefuehrt(work, versendet):
+    code, data = follow_up(work, versendet, anrede="Hallo {{ firma.mail }}")
+    assert code == 0, data
+    assert data["text"].startswith("Hallo {{ firma.mail }},")
