@@ -1050,3 +1050,8 @@ def test_reply_template_comes_once_and_not_for_drafts_or_other_recipients(antwor
         call(antwortend, "sendMail", to="t.brandt@brandt-moebel.example", subject="Angebot", body="Anbei.")
     neu = zusagen(antwortend)
     assert len(neu) == 1 and neu[0]["subject"] == "Re: Angebot"
+
+
+def test_reply_templates_exist_only_in_the_thunderbird_profile(antwortend, box, work, tmp_path):
+    with pytest.raises(SystemExit, match="Antwortvorlagen"):
+        ma.Attrappe(box, "ohne-pfad", tmp_path / "p2.jsonl", work, now=lambda: NOW)

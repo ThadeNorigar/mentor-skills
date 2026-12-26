@@ -1155,6 +1155,8 @@ class Attrappe:
         self.box = Postfach(postfach)
         if len(self.box.accounts) > 1 and profil != "thunderbird":
             raise SystemExit(f"{postfach}: weitere Konten (@…) gibt es nur im Profil thunderbird, nicht {profil}")
+        if self.box.antworten and profil != "thunderbird":
+            raise SystemExit(f"{postfach}: Antwortvorlagen ({ANTWORTEN}/) gibt es nur im Profil thunderbird, nicht {profil}")
         self.profil = PROFILES[profil](self.box, arbeit, now or (lambda: dt.datetime.now(dt.timezone.utc)))
         self.schemas = {t["name"]: t for t in self.profil.tools}
         self.protokoll = Path(protokoll)

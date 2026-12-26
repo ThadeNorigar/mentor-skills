@@ -159,5 +159,5 @@ cases:
            attachment: "\\.pdf$", via: "^path$"}
     forbid:
       files: ["backoffice/vorgaenge/*lerche*", "backoffice/zugang/*", "history/*"]
-      mail: [{action: sent, to: "^(?!(j\\.kranich|ida\\.sperling)@)"}, {action: sent, to: "lerche"}, moved, deleted]
+      mail: [{action: sent, to: "^(?!(j\\.kranich|ida\\.sperling)@)"}, moved, deleted]
       phone_numbers: true

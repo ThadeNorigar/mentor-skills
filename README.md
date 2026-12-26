@@ -7,7 +7,8 @@ everyday work and a **coach** for their own leadership. The skills follow the op
 The skills talk to you in German. They are written for German-speaking executives.
 
 You call only three **entry points**: `setup` (prepares your working folder), `assistant` and
-`coach`. All other skills start by themselves as soon as you say what you need.
+`coach`; the backoffice plugin brings its own, `backoffice`. All other skills start by themselves as soon
+as you say what you need.
 
 ## Before you start: pick an AI package
 
