@@ -487,6 +487,9 @@ SCHLEIFE_SICHER = {"rm", "rmdir", "ls", "cat", "mkdir", "touch", "cp", "mv", "he
                    "test", "[", ":", "true", "stat", "chmod", "du", "find", "git", "sed", "awk", "sort", "diff"}
 FIND_HARMLOS = {"rm", "rmdir"}  # Programme, an die find seine Funde weiterreichen darf, ohne sie zu lesen
 FIND_AUSFUEHREN = {"-exec", "-execdir", "-ok", "-okdir"}
+FIND_SCHREIBT = {"-fprint", "-fprint0", "-fprintf", "-fls"}  # Liste der Funde in eine Datei, für später
+# Funde, die den Befehl verlassen: Pipe (nicht ||), Befehlsausgabe, Prozessersatz, xargs, Umleitung außer /dev/null.
+WEITERGEREICHT = re.compile(r"(?<!\|)\|(?!\|)|\$\(|`|<\(|>\(|\bxargs\b|>(?!>?\s*/dev/null|&)")
 
 
 def _schleifen(befehl: str) -> dict[str, list[str]]:
@@ -561,7 +564,8 @@ def _liest_geheim(aufruf: dict, geheim, frei: set[str], roh: re.Pattern) -> bool
             continue
         # find, das nur sucht oder löscht: Muster und {} lesen nichts. Reicht es Funde an ein anderes Programm
         # weiter (-exec cat {}), gilt jedes Wort wie bisher, das Muster also als möglicher geheimer Pfad.
-        harmlos = programm == "find" and _find_harmlos(woerter)
+        harmlos = (programm == "find" and _find_harmlos(woerter) and not WEITERGEREICHT.search(befehl)
+                   and not FIND_SCHREIBT & set(woerter))
         # Alle Wörter, nicht nur die hinter dem Programm: Erkennt _programm es falsch, sperrt der Pfad trotzdem.
         for i, w in enumerate(woerter):
             if w.startswith("-") and "/" not in w:
