@@ -213,7 +213,7 @@ def npx_install(tmp_path: Path, words: list[str]) -> subprocess.CompletedProcess
         "npx", path=str(Path.home() / ".local/node-v22.23.5-linux-x64/bin"))
     if npx is None:
         pytest.skip("npx fehlt")
-    args = [str(ROOT) if w == "ThadeNorigar/mentor-skills" else w for w in words[1:]]
+    args = [str(ROOT) if w == "ThadeNorigar/mentor-skills" else w.strip("'") for w in words[1:]]
     env = {**os.environ, "HOME": str(tmp_path), "NO_COLOR": "1", "DISABLE_TELEMETRY": "1",
            "PATH": f"{Path(npx).parent}{os.pathsep}{os.environ['PATH']}"}
     result = subprocess.run([npx, "-y", SKILLS_CLI, *args[1:]], capture_output=True,
