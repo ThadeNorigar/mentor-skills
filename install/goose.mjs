@@ -65,4 +65,4 @@ while (lines.length && lines.at(-1) === "") lines.pop();
 lines.push(`slash_commands: ${JSON.stringify([...kept, ...ours])}`, "");
 mkdirSync(configDir, { recursive: true });
 writeFileSync(configFile, lines.join("\n"));
-console.log(`mentor-skills: ${ENTRIES.map((e) => `/${e}`).join(", ")} wired in ${configFile}`);
+console.log(`mentor-skills: ${ENTRIES.map((e) => `/${e}`).join(", ")} set up in ${configFile}`);

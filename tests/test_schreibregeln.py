@@ -53,7 +53,7 @@ MUSTER = {
                        "Es ist wichtig zu wissen, dass die KI irren kann."),
     "kunstwoerter": (re.compile(r"\b(Gegenwind\w*|Spiegel\b|Weiche\b|Fremd-Skill\w*|Modellweg\w*|Datenübergang\w*|"
                                 r"KI-Paket\w*|Führungs-Experiment\w*|Mitläufer\w*|Mit KI reden)\b"),
-                     "Der Gegenwind läuft in jeder Sitzung mit."),
+                     "Der Modellweg steht in den Einstellungen."),
     "doppeldeutig": (re.compile(r"\b(?:Erstes|erstes|ersten|erste) Mal\b"),
                      "Pille: Erstes Mal"),
     "analyse_anhang": (re.compile(r", was (?:\w+ ){1,3}(?:unterstreicht|verdeutlicht|belegt)\b"),

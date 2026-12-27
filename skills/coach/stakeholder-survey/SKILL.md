@@ -323,7 +323,7 @@ project instructions (translate the labels):
 At the debrief, read this block from the project instructions. Without it, ask for topic and
 self-rating, and say the comparison then stands with a caveat. After the debrief one line
 replaces the block: "Fremder Blick (<date>): <topic> Umfeld <word>, selbst <word>", plus the
-"Gegenwind: …" line from `pushback` if it is new.
+"Widerspruch: …" line from `pushback` if it is new.
 
 ## Limits
 

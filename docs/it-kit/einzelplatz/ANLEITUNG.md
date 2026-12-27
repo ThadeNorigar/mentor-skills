@@ -4,7 +4,7 @@ Für eine Person ohne Server der Firma, die ihre KI-Agenten (Claude Code, OpenCo
 Gateway mit den Leitplanken laufen lassen will. Das Gateway ist dasselbe wie in der Firma
 (`../firmen-gateway/ANLEITUNG.md`); es läuft hier in Docker auf demselben Rechner, unter `http://127.0.0.1:4000`.
 
-**Ehrlich vorweg.** Wer allein arbeitet, ist seine eigene IT und kann jede Regel wieder abschalten. Das Paket
+**Grenzen.** Wer allein arbeitet, ist seine eigene IT und kann jede Regel wieder abschalten. Das Paket
 schützt vor Versehen und vor dem Agenten, nicht vor der Person selbst. Andere Programme auf dem Rechner (Browser,
 fremde KI-Werkzeuge) erreichen die KI-Anbieter weiter direkt, denn das Gateway braucht denselben Weg ins Netz. Eine
 Firewall-Anleitung gibt es darum hier nicht. Das schreibt das Paket auch in seine `REGELN.md`.

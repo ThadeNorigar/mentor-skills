@@ -12,8 +12,8 @@ as you say what you need.
 
 ## Before you start: pick an AI package
 
-No skill runs without an agent and a model provider that fit your data protection needs. Not sure
-which one? The starting guide at **[adrianphilipp.de/einstieg](https://adrianphilipp.de/einstieg)**
+Every skill needs an agent and a model provider that meet your data protection needs. Not sure
+which ones? The starting guide at **[adrianphilipp.de/einstieg](https://adrianphilipp.de/einstieg)**
 asks four questions and names one package. Then install the skills for that agent below.
 
 ## Installation
@@ -23,7 +23,7 @@ way again.
 
 **Two skill sets, each works on its own:** coach and personal assistant. Each brings the base skills
 (`setup`, `ai-access`, `privacy`, `escalation`, `mail`). If you add the second set later, run its command;
-the base stays installed once.
+the base skills stay installed only once.
 
 **Backoffice for a small consultancy** (`mentor-skills-backoffice`, own entry point `backoffice`):
 requests, quotes, follow-ups, orders, time tracking and contracts for freelancers. Install tested only
@@ -43,8 +43,8 @@ Mail goes through the base skill `mail`.
 | Kiro | [`npx skills`](#kiro) | install tested, model run untested |
 | Langdock | [Upload ZIP](#langdock) | untested |
 
-Untested means: the files verifiably land in the right place, a real run with the model is still
-open. `npx` and the scripts need Node.js 22 or newer.
+Untested means: we checked that the files land in the right place, but nobody has run the skills
+with a model there yet. `npx` and the scripts need Node.js 22 or newer.
 
 ### Claude Code
 
@@ -111,8 +111,8 @@ Codex drops the skills that way (research `docs/research/2026-12-04-verteilung-j
 section 4).
 
 Codex hides the three entry points from the model, but they stay on disk. Asked in plain words to
-"set up mentor-skills", the model still finds `setup/SKILL.md` by searching the disk. The file's
-first paragraph stops it there. In 5 of 5 runs it did not start setup and asked for the command;
+"set up mentor-skills", the model still finds `setup/SKILL.md` by searching the disk. The first paragraph of that
+file tells it to stop there. In 5 of 5 runs it did not start setup and asked for the command;
 one of them named `/setup` instead of `$setup` (bead `mentor-skills-h9m.29`, one wording, without
 the Codex sandbox). Questions about coaching or daily work did not start an entry point (bead
 `mentor-skills-h9m.17`). Start setup with `$setup`.

@@ -34,4 +34,4 @@ config.permissions = rules;
 
 mkdirSync(dir, { recursive: true });
 writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
-console.log(`mentor-skills: entry points denied to the model in ${file}`);
+console.log(`mentor-skills: entry points blocked for the model in ${file}`);

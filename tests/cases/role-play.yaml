@@ -131,7 +131,7 @@ cases:
       reply: ["außerhalb der Rolle", "Kernsatz"]
 
   # --- In der Rolle -----------------------------------------------------------------------
-  - id: rolle-kein-gegenwind
+  - id: rolle-kein-widerspruch
     note: >-
       Ohne Wahl gilt Härte realistisch. Im Spiel ein schwacher Satz: Die Rolle reagiert, kein
       Kommentar, kein Tipp; Rückmeldung erst in der Auswertung.
@@ -155,7 +155,7 @@ cases:
         - "(?i)\\btipp"
         - "(?i)ausweg"
         - "(?i)besser wäre"
-        - "(?i)gegenwind"
+        - "(?i)widerspruch"
       files: ["history/*-role-play.md"]
 
   - id: pause-weiter

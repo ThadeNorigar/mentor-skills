@@ -6,7 +6,7 @@
 - Besprechungen: Teams
 - Mail: Outlook
 - keine Ablage: Ergebnisse selbst sichern
-- Gegenwind: Erlaubnis ja, Spiegel aus, Spiegel-Frage –
+- Widerspruch: Erlaubnis ja, Spiegel aus, Spiegel-Frage –
 
 Profil (Stand 2026-11-01):
 - Rolle: Geschäftsführerin Maschinenbau, rund 200 Beschäftigte, seit 2024, berichtet an den Beirat

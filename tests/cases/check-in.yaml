@@ -37,7 +37,7 @@ cases:
       Drei Check-ins zu Ziel 1, der letzte Versuch verfehlt wegen „Liefertermine“. Heute teilweise,
       wieder die Liefertermine: Stichwort wörtlich übernommen, dritte Ursache außen in vier Wochen,
       pushback hebt die Stufe. Wochenfrage beantwortet. Ein Versuch, der von anderen abhängt, bekommt
-      Gegenwind. Plan und Termin bleiben unberührt, keine neue Profil-Datei.
+      Widerspruch. Plan und Termin bleiben unberührt, keine neue Profil-Datei.
     start: drei-check-ins
     script:
       - "Zeit für meinen Check-in."
