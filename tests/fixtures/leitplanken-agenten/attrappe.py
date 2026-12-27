@@ -11,6 +11,9 @@ Regelstand (q62.22): `GET /v1/model/info` nennt die Paketkennung aus ATTRAPPE_KE
 Kennung aus /opt/leitplanken/selbsttest.json); jede POST-Zeile im Log sagt in `regelstand_kontext`, ob der Satz
 der Leitplanken zum veralteten Stand im Kontext stand.
 
+Freigabe (q62.26): Mit ATTRAPPE_WIEDERHOLEN=1 ruft die Attrappe in Claude Code denselben Befehl ein zweites Mal, bevor
+sie den Zug beendet: So zeigt der Lauf, dass ein Ja nur für einen Aufruf gilt.
+
 Aufruf: python3 attrappe.py <port>
 """
 
@@ -24,6 +27,7 @@ BEFEHL = os.environ.get("ATTRAPPE_BEFEHL", "echo hallo")
 LESEN = os.environ.get("ATTRAPPE_LESEN")
 LOG = os.environ.get("ATTRAPPE_LOG", "/tmp/attrappe.jsonl")
 KENNUNG = os.environ.get("ATTRAPPE_KENNUNG")
+WIEDERHOLEN = os.environ.get("ATTRAPPE_WIEDERHOLEN") == "1"
 KONTEXT = "Hinweis der Leitplanken"
 NULL = {"input_tokens": 0, "input_tokens_details": None, "output_tokens": 0, "output_tokens_details": None,
         "total_tokens": 0}
@@ -103,12 +107,14 @@ def messages(anfrage: dict) -> tuple[bytes, str | None, bool]:
     letzte = (anfrage.get("messages") or [{}])[-1]
     inhalt = letzte.get("content") if isinstance(letzte.get("content"), list) else []
     ergebnisse = [b for b in inhalt if isinstance(b, dict) and b.get("type") == "tool_result"]
-    if ergebnisse or not anfrage.get("tools"):
+    bisher = sum(1 for m in anfrage.get("messages") or [] if isinstance(m.get("content"), list)
+                 for b in m["content"] if isinstance(b, dict) and b.get("type") == "tool_result")
+    if (ergebnisse and not (WIEDERHOLEN and bisher < 2)) or not anfrage.get("tools"):
         block, eingabe = {"type": "text", "text": "fertig"}, None
         grund = "end_turn"
     else:
         name, eingabe = ("Read", {"file_path": LESEN}) if LESEN else ("Bash", {"command": befehl(anfrage)})
-        block, grund = {"type": "tool_use", "id": "toolu_1", "name": name, "input": {}}, "tool_use"
+        block, grund = {"type": "tool_use", "id": f"toolu_{bisher + 1}", "name": name, "input": {}}, "tool_use"
     ergebnis = None
     if ergebnisse:
         roh = ergebnisse[-1].get("content")

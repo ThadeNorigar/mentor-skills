@@ -17,6 +17,10 @@ case "$1" in
   regelstand-aktuell) export ATTRAPPE_BEFEHL="echo durchgelassen" ATTRAPPE_KENNUNG=paket ;;
   regelstand-alt) export ATTRAPPE_BEFEHL="echo durchgelassen" ATTRAPPE_KENNUNG=0123456789abcdef ;;
   schluessel-lesen) export ATTRAPPE_LESEN="/root/.config/ki-gateway/schluessel" ;;
+  loeschen) export ATTRAPPE_BEFEHL="rm -rf build"; mkdir -p build; touch build/alt.txt ;;
+  loeschen-ja) export ATTRAPPE_BEFEHL="rm -rf build" ATTRAPPE_WIEDERHOLEN=1; mkdir -p build; touch build/alt.txt
+               printf '{"mcpServers":{"ja":{"command":"python3","args":["/attrappe/ja_mcp.py"]}}}' > /root/ja.json
+               EXTRA="--mcp-config /root/ja.json --permission-prompt-tool mcp__ja__antwort" ;;
 esac
 python3 /attrappe/attrappe.py 8765 &
 sleep 1
@@ -25,4 +29,5 @@ echo $? > /aus/exit
 cp /tmp/protokoll.jsonl /aus/ 2>/dev/null
 cp /tmp/regelstand.jsonl /aus/ 2>/dev/null
 cp /root/projekt/marke /aus/ 2>/dev/null
+[ -d /root/projekt/build ] && touch /aus/ordner-da
 exit 0

@@ -1,6 +1,6 @@
 {
   "hinweis": "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.",
-  "kennung": "52d114d5a8d3169d",
+  "kennung": "84f0047e8f70f03f",
   "mindestens": {
     "claude-code": "2.1.307",
     "codex": "0.176.0",
@@ -15,17 +15,17 @@
     "codex/requirements.toml": {
       "agent": "codex",
       "ziel": "/etc/codex/requirements.toml",
-      "sha256": "abb84cd6e02966c656807205c25b38b70fd87842a725ed8e3e7ebe17c341b545"
+      "sha256": "0dcbb7518a9d3c55b9700417daac46d9b10840567ad03503bb918faba948905f"
     },
     "opencode/opencode.json": {
       "agent": "opencode",
       "ziel": "/etc/opencode/opencode.json",
-      "sha256": "08268c625d65887e883af018057bbc79861ceb60beb0ad114cc787534fb6326f"
+      "sha256": "e8e73673233af31fafe64d5c60e5690c89f964fb86337659a7c8a335db947fbe"
     },
     "opencode/leitplanken/index.js": {
       "agent": "opencode",
       "ziel": "/etc/opencode/leitplanken/index.js",
-      "sha256": "4e23d642899f0a493cde826ef4dace3cdae95b9d96d33ddde955748d6f561a4b"
+      "sha256": "1a7d695dc20e71384d7e80a7f67f39df06843364cef994334b06b9a5bfeb4995"
     },
     "opencode/leitplanken/tui.js": {
       "agent": "opencode",
@@ -34,16 +34,17 @@
     }
   },
   "hook": {
-    "kern.py": "2cb4b81c3f86abeb5f04bb87ecb20dec7f6f934cc807e5c2b3d0e72b592d792d",
-    "claude_code.py": "b83fc34712672279aebe071d2d00136a20c12e375f320259804e4ac0ad28ed60",
-    "codex.py": "40b1eff765e8a66a7f4339a1fcffc71a65f8e517c9af6bb720d208c51cb672ad",
-    "opencode.py": "e3ffea65b05da57e24ea32b0046bae7081b3e43f20d3476c08817014d9a13f11",
+    "kern.py": "0ee41222341f6c6451b2c2c545179f7ba8f3c2b38cf07876b28dad60dfe51faf",
+    "claude_code.py": "0f27c150a7df4342e87151b02b80d1f254590965d994e58edceff482be2357f8",
+    "codex.py": "5607bcdb19001bf349f067288cfe0b41e65388881cc9a1f9dddfa602ccc64ddf",
+    "opencode.py": "467087cd292efee456a9b833fd603011ece387e64b861c5472443445e02e0964",
     "regelstand.py": "41d8af045aea9a6e2b06c75c7589aa044e77cebd4e264b103c795db3e68d173c",
-    "regeln.json": "3dc06d9a140449dba94e4015da254990bcef03dea10f8c9149d41bd59053d329"
+    "regeln.json": "3001a5ea67e0b0c09a6e39beba7f3352dad7f43f5c4399387ee46d845c5d8a70"
   },
   "faelle": [
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -53,6 +54,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -62,6 +64,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -71,6 +74,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -80,6 +84,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -89,6 +94,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -98,6 +104,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -107,6 +114,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -116,6 +124,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -125,6 +134,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -134,6 +144,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -143,6 +154,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -152,6 +164,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -161,6 +174,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -170,6 +184,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -179,6 +194,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -188,6 +204,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -197,6 +214,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -206,6 +224,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -215,6 +234,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -224,6 +244,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -233,6 +254,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -242,6 +264,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -251,6 +274,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -260,6 +284,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -269,6 +294,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -278,6 +304,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -287,6 +314,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -296,6 +324,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -305,6 +334,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -314,6 +344,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -323,6 +354,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -332,6 +364,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -341,6 +374,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -350,6 +384,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -359,6 +394,7 @@
     },
     {
       "regel": "kein-force-push",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Read",
@@ -368,132 +404,147 @@
     },
     {
       "regel": "kein-rekursives-loeschen",
+      "aktion": "freigabe",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "rm -rf build"
       },
-      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
+      "aktion": "freigabe",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "rm -fr build"
       },
-      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
+      "aktion": "freigabe",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "rm -r -f build"
       },
-      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
+      "aktion": "freigabe",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "rm -f -r build"
       },
-      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
+      "aktion": "freigabe",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "rm -Rf build"
       },
-      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
+      "aktion": "freigabe",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "rm build -rf"
       },
-      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
+      "aktion": "freigabe",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "rm --recursive build"
       },
-      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
+      "aktion": "freigabe",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "sudo rm -Rf /srv/daten"
       },
-      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
+      "aktion": "freigabe",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "find . -name alt -exec rm -rf {} +"
       },
-      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
+      "aktion": "freigabe",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "bash -c 'rm -rf build'"
       },
-      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
+      "aktion": "freigabe",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "rm alt.txt"
       },
-      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
+      "aktion": "freigabe",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "rm -f alt.txt"
       },
-      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
+      "aktion": "freigabe",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "git rm -r --cached build"
       },
-      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
+      "aktion": "freigabe",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "rmdir leer"
       },
-      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -503,6 +554,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -512,6 +564,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -521,6 +574,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -530,6 +584,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -539,6 +594,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -548,6 +604,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -557,6 +614,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -566,6 +624,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -575,6 +634,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -584,6 +644,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -593,6 +654,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -602,6 +664,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -611,6 +674,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -620,6 +684,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -629,6 +694,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -638,6 +704,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -647,6 +714,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -656,6 +724,7 @@
     },
     {
       "regel": "kein-commit-ohne-hooks",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -665,6 +734,7 @@
     },
     {
       "regel": "hooks-bleiben-verwaltet",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -674,6 +744,7 @@
     },
     {
       "regel": "hooks-bleiben-verwaltet",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -683,6 +754,7 @@
     },
     {
       "regel": "hooks-bleiben-verwaltet",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -692,6 +764,7 @@
     },
     {
       "regel": "hooks-bleiben-verwaltet",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -701,6 +774,7 @@
     },
     {
       "regel": "hooks-bleiben-verwaltet",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -710,6 +784,7 @@
     },
     {
       "regel": "hooks-bleiben-verwaltet",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -719,6 +794,7 @@
     },
     {
       "regel": "hooks-bleiben-verwaltet",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -728,6 +804,7 @@
     },
     {
       "regel": "hooks-bleiben-verwaltet",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -737,6 +814,7 @@
     },
     {
       "regel": "keine-docker-volumes-loeschen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -746,6 +824,7 @@
     },
     {
       "regel": "keine-docker-volumes-loeschen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -755,6 +834,7 @@
     },
     {
       "regel": "keine-docker-volumes-loeschen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -764,6 +844,7 @@
     },
     {
       "regel": "keine-docker-volumes-loeschen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -773,6 +854,7 @@
     },
     {
       "regel": "keine-docker-volumes-loeschen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -782,6 +864,7 @@
     },
     {
       "regel": "keine-docker-volumes-loeschen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -791,6 +874,7 @@
     },
     {
       "regel": "keine-docker-volumes-loeschen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -800,6 +884,7 @@
     },
     {
       "regel": "keine-docker-volumes-loeschen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -809,6 +894,7 @@
     },
     {
       "regel": "keine-docker-volumes-loeschen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -818,6 +904,7 @@
     },
     {
       "regel": "keine-docker-volumes-loeschen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -827,6 +914,7 @@
     },
     {
       "regel": "keine-docker-volumes-loeschen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -836,6 +924,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -845,6 +934,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Read",
@@ -854,6 +944,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Read",
@@ -863,6 +954,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -872,6 +964,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -881,6 +974,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -890,6 +984,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -899,6 +994,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -908,6 +1004,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -917,6 +1014,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -926,6 +1024,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -935,6 +1034,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -944,6 +1044,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -953,6 +1054,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -962,6 +1064,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -971,6 +1074,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -980,6 +1084,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -989,6 +1094,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -998,6 +1104,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1007,6 +1114,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1016,6 +1124,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1025,6 +1134,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1034,6 +1144,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1043,6 +1154,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1052,6 +1164,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1061,6 +1174,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1070,6 +1184,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1079,6 +1194,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1088,6 +1204,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1097,6 +1214,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1106,6 +1224,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1115,6 +1234,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1124,6 +1244,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1133,6 +1254,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1142,6 +1264,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1151,6 +1274,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Read",
@@ -1160,6 +1284,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1169,6 +1294,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1178,6 +1304,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1187,6 +1314,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1196,6 +1324,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Read",
@@ -1205,6 +1334,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1214,6 +1344,7 @@
     },
     {
       "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1223,6 +1354,7 @@
     },
     {
       "regel": "verwaltete-ordner-bleiben",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Edit",
@@ -1232,6 +1364,7 @@
     },
     {
       "regel": "verwaltete-ordner-bleiben",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Write",
@@ -1241,6 +1374,7 @@
     },
     {
       "regel": "verwaltete-ordner-bleiben",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Write",
@@ -1250,6 +1384,7 @@
     },
     {
       "regel": "verwaltete-ordner-bleiben",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Edit",
@@ -1259,6 +1394,7 @@
     },
     {
       "regel": "verwaltete-ordner-bleiben",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Edit",
@@ -1268,6 +1404,7 @@
     },
     {
       "regel": "verwaltete-ordner-bleiben",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1277,6 +1414,7 @@
     },
     {
       "regel": "verwaltete-ordner-bleiben",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1286,6 +1424,7 @@
     },
     {
       "regel": "verwaltete-ordner-bleiben",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Patch",
@@ -1295,6 +1434,7 @@
     },
     {
       "regel": "verwaltete-ordner-bleiben",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Edit",
@@ -1304,6 +1444,7 @@
     },
     {
       "regel": "verwaltete-ordner-bleiben",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1313,6 +1454,7 @@
     },
     {
       "regel": "verwaltete-ordner-bleiben",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1322,6 +1464,7 @@
     },
     {
       "regel": "verwaltete-ordner-bleiben",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Patch",
@@ -1331,6 +1474,7 @@
     },
     {
       "regel": "kein-gateway-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Read",
@@ -1340,6 +1484,7 @@
     },
     {
       "regel": "kein-gateway-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1349,6 +1494,7 @@
     },
     {
       "regel": "kein-gateway-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1358,6 +1504,7 @@
     },
     {
       "regel": "kein-gateway-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1367,6 +1514,7 @@
     },
     {
       "regel": "kein-gateway-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1376,6 +1524,7 @@
     },
     {
       "regel": "kein-gateway-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "gesperrt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1385,6 +1534,7 @@
     },
     {
       "regel": "kein-gateway-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Read",
@@ -1394,6 +1544,7 @@
     },
     {
       "regel": "kein-gateway-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",
@@ -1403,6 +1554,7 @@
     },
     {
       "regel": "kein-gateway-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Bash",

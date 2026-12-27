@@ -86,9 +86,10 @@ def _netz_regeln() -> list[str]:
 @pytest.mark.parametrize("regel_id", _netz_regeln())
 def test_codex_praefixregeln_sperren_ohne_hook_und_treffen_kein_erlaubtes_beispiel(tmp_path, regel_id):
     alle = requirements(kompiliert(tmp_path))["rules"]["prefix_rules"]
-    assert {r["decision"] for r in alle} == {"forbidden"}
     eigene = [r for r in alle if f"(Regel {regel_id})" in r["justification"]]
     regel = next(r for r in regeln_mit_gateway() if r["id"] == regel_id)
+    # Eine Regel mit Freigabe fragt die Person (prompt-user, q62.26), jede andere sperrt.
+    assert {r["decision"] for r in eigene} <= {"prompt-user" if regel["aktion"] == "freigabe" else "forbidden"}
     assert len(eigene) == len(compiler.NETZ[regel["pruefung"]].get("codex", []))
     if eigene:
         befehle = [a["befehl"] for a in _beispiele(regel_id, "gesperrt") if a["werkzeug"] == "Bash"]
@@ -195,7 +196,10 @@ def _opencode_trifft(konfig: dict, aufruf: dict) -> bool:
 def test_opencode_netz_sperrt_ohne_plugin_und_trifft_kein_erlaubtes_beispiel(tmp_path, regel_id):
     konfig = opencode(kompiliert(tmp_path))
     regel = next(r for r in regeln_mit_gateway() if r["id"] == regel_id)
-    if compiler.NETZ[regel["pruefung"]].get("opencode"):
+    # Eine Regel mit Freigabe hat in OpenCode kein Netz: Eine Sperre in policies käme vor der Frage des Plugins (q62.26).
+    if regel["aktion"] == "freigabe":
+        assert not _opencode_trifft(konfig, regel["beispiele"]["gesperrt"][0])
+    elif compiler.NETZ[regel["pruefung"]].get("opencode"):
         assert _opencode_trifft(konfig, regel["beispiele"]["gesperrt"][0]), regel["beispiele"]["gesperrt"][0]
     erlaubt = [a for r in regeln_mit_gateway() if r["durchsetzung"] in ("hook", "sperre")
                for a in r["beispiele"]["erlaubt"]]

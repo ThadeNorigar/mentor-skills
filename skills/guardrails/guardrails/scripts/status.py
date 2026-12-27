@@ -116,12 +116,15 @@ def main(argv: list[str] | None = None) -> int:
     eintraege, quellen, _ = auswertung.lies(auswertung.dateien(args.logs), None, None)
     st = auswertung.selbsttest_teil(eintraege.get(auswertung.SELBSTTEST, [])) if quellen.get(auswertung.SELBSTTEST) else None
     neu = [e for e in eintraege.get(auswertung.HOOK, []) if e["zeit"][:10] >= seit.isoformat()]
-    sperren = {rid: r["treffer"] for rid, r in auswertung.hook_teil(neu).items() if r["aktion"] == "sperren" and r["treffer"]}
+    hook = auswertung.hook_teil(neu)
+    anhalten = {rid: r for rid, r in hook.items() if r["aktion"] in ("sperren", "freigabe")}
+    sperren = {rid: r["treffer"] - r["gefragt"] for rid, r in anhalten.items() if r["treffer"] > r["gefragt"]}
+    gefragt = {rid: r["gefragt"] for rid, r in anhalten.items() if r["gefragt"]}
     verweigert = Counter(e.get("regel") or "vor der Einordnung" for e in eintraege.get(auswertung.GATEWAY, [])
                          if e.get("ereignis") == "einordnung" and e.get("ergebnis") == "verweigert"
                          and e["zeit"][:10] >= seit.isoformat())
     print(json.dumps({"rules": rules, "models": len(daten.get("modelle") or []) if daten else 0, "package": pkt,
-                      "selftest": st, "blocks": sperren, "refusals": dict(sorted(verweigert.items())), "next": naechster(rules, pkt, st)},
+                      "selftest": st, "blocks": sperren, "approvals": gefragt, "refusals": dict(sorted(verweigert.items())), "next": naechster(rules, pkt, st)},
                      ensure_ascii=False, indent=1))
     return 0
 
