@@ -647,7 +647,7 @@ const E = [
   {a:"f2",b:"talk-to-ai",p:[[650,260],[668,260],[668,292],[684,292]]},
   {a:"minutes",b:"tasks",p:[[874,260],[964,260]],l:"auf Wunsch",lx:880,ly:253},
   {a:"data",b:"presentation",p:[[874,228],[892,228],[892,164],[874,164]],dash:true,l:"Zahlen für Folien",lx:900,ly:201},
-  {a:"assistant",b:"mail",p:[[400,278],[400,312],[210,312]],l:"für Mails",lx:288,ly:305},
+  {a:"assistant",b:"mail",p:[[400,278],[400,304],[210,304]],l:"für Mails",lx:288,ly:297},
   {a:"guardrails",b:"team-rules",p:[[504,482],[526,482]]},
   {a:"team-rules",b:"model-register",p:[[706,482],[728,482]]},
   {a:"model-register",b:"rollout",p:[[908,482],[930,482]]},
@@ -673,7 +673,8 @@ const RAHMEN = [
 /* Die Basis: kein eigenes Plugin, sie kommt mit jedem. */
 const BASIS = {x:8,y:140,w:214,h:202};
 
-/* Rechte Spalte, hinter den Skills: Bänder ohne Plugin, der Titel steht in Zeilen (zeilen). */
+/* Rechte Spalte, hinter den Skills: Bänder ohne Plugin. Der Titel steht umbrochen in zeilen
+   (zusammengesetzt gleich titel, Test), das Band mit mitlaeufer:true öffnet den Drawer. */
 const BAENDER = [
   {titel:"Widerspruch, Datenschutz, Eskalation",x:1304,y:8,w:248,h:174,zeilen:["Widerspruch,","Datenschutz,","Eskalation"],mitlaeufer:true},
   {titel:"Skills von Anthropic für Dateien",x:1304,y:190,w:248,h:183,zeilen:["Skills von Anthropic","für Dateien"]}
@@ -715,7 +716,7 @@ function drawMap(){
   BAENDER.forEach(b=>{
     el("rect",{class:"band",x:b.x,y:b.y,width:b.w,height:b.h,rx:12},svg);
     if(b.mitlaeufer) titelKnopf(svg,b.x+14,b.y+22,b.zeilen,b.titel,openMitlaeufer);
-    else b.zeilen.forEach((z,i)=>{el("text",{class:"grptxt",x:b.x+14,y:b.y+22+i*17},svg).textContent=z;});
+    else b.zeilen.forEach((z,i)=>{el("text",{class:"grptxt",x:b.x+14,y:b.y+22+i*ZEILE},svg).textContent=z;});
   });
   // Kanten
   E.forEach(e=>{
@@ -754,12 +755,13 @@ function drawMap(){
   fitTexts();
 }
 /* Ein Titel auf der Karte, der wie ein Knopf den Drawer öffnet (Tastatur: Enter, Leertaste).
-   text ist eine Zeile oder eine Liste von Zeilen. */
+   text ist eine Zeile oder eine Liste von Zeilen im Abstand ZEILE. */
+const ZEILE=17;
 function titelKnopf(svg,x,y,text,name,oeffne){
   const zeilen=[].concat(text);
   const g=el("g",{class:"rtitel",tabindex:"0",role:"button","aria-label":"Details zu "+name},svg);
-  const treffer=el("rect",{class:"treffer",x:x-6,y:y-14,width:10,height:20+(zeilen.length-1)*17,rx:6},g);
-  const ts=zeilen.map((z,i)=>{const t=el("text",{class:"grptxt",x,y:y+i*17},g);t.textContent=z;return t;});
+  const treffer=el("rect",{class:"treffer",x:x-6,y:y-14,width:10,height:20+(zeilen.length-1)*ZEILE,rx:6},g);
+  const ts=zeilen.map((z,i)=>{const t=el("text",{class:"grptxt",x,y:y+i*ZEILE},g);t.textContent=z;return t;});
   requestAnimationFrame(()=>{try{treffer.setAttribute("width",Math.max(...ts.map(t=>t.getComputedTextLength()))+12);}catch(e){}});
   g.addEventListener("click",oeffne);
   g.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();oeffne();}});
@@ -891,7 +893,7 @@ function openPlugin(b){
 }
 function openMitlaeufer(){
   imDrawer(()=>{
-    kopf({name:"Läuft mit",farbe:"--ink2"},BAENDER[0].titel,"");
+    kopf({name:"Läuft mit",farbe:"--ink2"},BAENDER.find(b=>b.mitlaeufer).titel,"");
     const body=koerper("");body.appendChild(vorlage("t-mitlaeufer"));bindChips(body);
   });
 }

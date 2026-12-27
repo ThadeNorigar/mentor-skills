@@ -654,12 +654,22 @@ KANTE = re.compile(r'\{a:"([a-z0-9-]+)",b:"([a-z0-9-]+)",p:(\[\[[\d,\[\]]+\]\])'
 BAND = re.compile(r'\{titel:"([^"]+)",x:(\d+),y:(\d+),w:(\d+),h:(\d+)')
 
 
+def array(text: str, name: str) -> str:
+    return text.split(f"const {name} = [\n", 1)[1].split("\n];", 1)[0]
+
+
 def knoten(text: str) -> dict[str, tuple[int, int, int, int]]:
-    return {m[0]: tuple(map(int, m[1:])) for m in ALLE_KNOTEN.findall(text)}
+    teil = array(text, "N")
+    k = {m[0]: tuple(map(int, m[1:])) for m in ALLE_KNOTEN.findall(teil)}
+    assert len(k) == teil.count("{id:"), "Knoten in N, die das Muster nicht liest"
+    return k
 
 
 def kanten(text: str) -> list[tuple[str, str, list[list[int]]]]:
-    return [(a, b, json.loads(p)) for a, b, p in KANTE.findall(text)]
+    teil = array(text, "E")
+    k = [(a, b, json.loads(p)) for a, b, p in KANTE.findall(teil)]
+    assert len(k) == teil.count("{a:"), "Kanten in E, die das Muster nicht liest"
+    return k
 
 
 def baender(text: str) -> dict[str, tuple[int, int, int, int]]:
@@ -692,6 +702,8 @@ def test_graue_baender_rechts_hinter_den_skills():
     rechts = max(x + w for _, x, y, w, h in bereiche(text).values())
     b = baender(text)
     assert set(b) == {"Widerspruch, Datenschutz, Eskalation", "Skills von Anthropic für Dateien"}
+    for titel, zeilen in re.findall(r'\{titel:"([^"]+)",[^}]*zeilen:(\[[^\]]*\])', array(text, "BAENDER")):
+        assert " ".join(json.loads(zeilen)) == titel, "umbrochener Titel weicht vom Titel ab"
     assert all(x > rechts for x, y, w, h in b.values()), (rechts, b)
     k = knoten(text)
     for titel, ids in (("Widerspruch, Datenschutz, Eskalation", ("pushback", "privacy", "escalation")),
@@ -703,6 +715,7 @@ def test_graue_baender_rechts_hinter_den_skills():
 
 
 def innen(r: tuple[int, int, int, int], rand: int = 1) -> tuple[int, int, int, int]:
+    """Das Innere eines Knotens. Eine Kante, die an ihrem Rand andockt oder ihn berührt, schneidet nicht."""
     x, y, w, h = r
     return x + rand, y + rand, x + w - rand, y + h - rand
 
@@ -738,9 +751,33 @@ def test_fehlerfall_kante_durch_einen_knoten_faellt_auf():
     assert "setup->data durch document" in kanten_durch_knoten(text)
 
 
+def ueberlappende_knoten(text: str) -> list[tuple[str, str]]:
+    k = list(knoten(text).items())
+    return [(a, b) for i, (a, (x, y, w, h)) in enumerate(k) for b, rb in k[i + 1:]
+            if innen(rb)[0] < x + w and x < innen(rb)[2] and innen(rb)[1] < y + h and y < innen(rb)[3]]
+
+
 def test_knoten_ueberlappen_nicht():
-    k = list(knoten(KARTE.read_text(encoding="utf-8")).items())
-    doppelt = [(a, b) for i, (a, ra) in enumerate(k) for b, rb in k[i + 1:]
-               if schneidet((ra[0], ra[1]), (ra[0] + ra[2], ra[1]), rb) or schneidet((ra[0], ra[1] + ra[3]), (ra[0] + ra[2], ra[1] + ra[3]), rb)
-               or (innen(rb)[0] < ra[0] + ra[2] and ra[0] < innen(rb)[2] and innen(rb)[1] < ra[1] + ra[3] and ra[1] < innen(rb)[3])]
-    assert doppelt == []
+    assert ueberlappende_knoten(KARTE.read_text(encoding="utf-8")) == []
+
+
+def test_fehlerfall_ueberlappende_knoten_fallen_auf():
+    text = KARTE.read_text(encoding="utf-8")
+    m = re.search(r'\{id:"tasks",s:"tasks",x:(\d+)', text)
+    x = knoten(text)["minutes"][0] + 20
+    assert ("minutes", "tasks") in ueberlappende_knoten(text[:m.start(1)] + str(x) + text[m.end(1):])
+
+
+def test_pillen_wege_fuehren_ueber_knoten_und_kanten_der_karte():
+    """Jeder Weg einer Pille nennt nur Knoten der Karte und hebt mindestens eine Kante hervor
+    (highlight färbt eine Kante, wenn beide Enden im Weg liegen)."""
+    text = KARTE.read_text(encoding="utf-8")
+    k = knoten(text)
+    paare = {(a, b) for a, b, _ in kanten(text)}
+    pfade = re.findall(r'^  ([a-z]+):\{name:"[^"]+",n:(\[[^\]]*\])\}', text.split("const PFADE = {", 1)[1].split("};", 1)[0], re.MULTILINE)
+    assert len(pfade) == 10
+    for name, ids in pfade:
+        ids = json.loads(ids)
+        assert set(ids) <= set(k), (name, set(ids) - set(k))
+        if len(ids) > 1:
+            assert any(a in ids and b in ids for a, b in paare), name
