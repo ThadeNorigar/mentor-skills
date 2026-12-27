@@ -111,7 +111,9 @@ def test_board_ansicht_schreibt_tage_aus_und_nennt_zustaendige():
 
 def test_glossar_nennt_bei_der_karte_die_zustaendige_person():
     """Wie die Board-Ansicht seit crb.3: „zuständig“, nicht „Besitzer“ (crb.2)."""
-    zeile = next(z for z in (ROOT / "GLOSSARY.md").read_text(encoding="utf-8").splitlines()
-                 if z.startswith("| **Karte** |"))
+    zeilen = [z for z in (ROOT / "GLOSSARY.md").read_text(encoding="utf-8").splitlines()
+              if z.startswith("| **Karte** |")]
+    assert len(zeilen) == 1, "Glossar ohne Eintrag „Karte“"
+    zeile = zeilen[0]
     assert "Besitzer" not in zeile
     assert "zuständige Person" in zeile

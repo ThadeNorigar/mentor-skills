@@ -193,8 +193,8 @@ Then write the survey entry with `status: sent` (section "Survey entry").
 
 ### 6.8 Close
 
-Three sentences at most: how the debrief starts (model: "When the answers are in, just say 'The
-answers to my survey are in' and paste them. I'll find the survey again."), the date from
+Three sentences at most: how the debrief starts (model: "When the answers are in, paste them with a
+line such as 'my survey answers'. I'll find the survey again."), the date from
 `evaluate_after`, and without a profile the offer of `baseline` (in German: Standortbestimmung).
 
 ## 7. Debrief
