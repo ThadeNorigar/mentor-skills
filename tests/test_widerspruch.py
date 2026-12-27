@@ -37,8 +37,12 @@ LESE_AUSNAHMEN = {
     "tests/fixtures/start/leichter-modus-alte-zeile/CLAUDE.md": (
         "- Gegenwind: Erlaubnis ja, Spiegel an, Spiegel-Frage 2026-11-20",
     ),
+    "tests/fixtures/start/leichter-modus-alte-zeile-widerspruch/CLAUDE.md": (
+        "- Widerspruch: Erlaubnis ja, Spiegel aus, Spiegel-Frage 2026-11-20",
+    ),
     "tests/cases/pushback.yaml": (
         "Leichter Modus mit der alten Zeile „Gegenwind: …“ (Spiegel an). pushback liest sie, fragt nicht",
+        "Wie leichter-modus-alte-zeile, mit der Zeile „Widerspruch: …“ aus crb.1 (Spiegel aus). pushback",
         'reply: ["(Gegenwind|Widerspruch): Erlaubnis", "(?i)ist das (für sie )?(okay|in ordnung)"]',
     ),
     "tests/test_skilltexte.py": (
@@ -61,16 +65,21 @@ def alter_name(zeile: str) -> bool:
     return bool(GEGENWIND.search(zeile) or NAME_WIDERSPRUCH.search(zeile))
 
 
-def treffer(wurzel: Path = ROOT, pfade: list[str] | None = None) -> list[str]:
-    gefunden = []
+def texte(wurzel: Path = ROOT, pfade: list[str] | None = None):
+    """(Pfad, Text) jeder geprüften Textdatei: ohne Ausnahmen, Verknüpfungen und Binärdateien."""
     for pfad in dateien(wurzel) if pfade is None else pfade:
         datei = wurzel / pfad
         if ausgenommen(pfad) or datei.is_symlink() or not datei.is_file():
             continue
         try:
-            text = datei.read_text(encoding="utf-8")
+            yield pfad, datei.read_text(encoding="utf-8")
         except UnicodeDecodeError:  # Bilder, Schriften, Word-Vorlagen
             continue
+
+
+def treffer(wurzel: Path = ROOT, pfade: list[str] | None = None) -> list[str]:
+    gefunden = []
+    for pfad, text in texte(wurzel, pfade):
         for nr, zeile in enumerate(text.splitlines(), 1):
             if alter_name(zeile) and not erlaubt(pfad, zeile):
                 gefunden.append(f"{pfad}:{nr}: {zeile.strip()[:100]}")
@@ -111,17 +120,7 @@ def test_glossar_fuehrt_hinterfragen_mit_dem_technischen_namen_pushback():
 def test_listen_vorher_nachher_sind_abgebaut():
     # crb.6, Punkt 9: Adrian hat die Listen abgenommen; sie und jeder Verweis darauf sind weg.
     assert [p for p in dateien() if p.startswith(ABNAHME_LISTEN)] == []
-    verweise = []
-    for pfad in dateien():
-        datei = ROOT / pfad
-        if ausgenommen(pfad) or datei.is_symlink() or not datei.is_file():
-            continue
-        try:
-            if ABNAHME_LISTEN in datei.read_text(encoding="utf-8"):
-                verweise.append(pfad)
-        except UnicodeDecodeError:
-            continue
-    assert verweise == []
+    assert [pfad for pfad, text in texte() if ABNAHME_LISTEN in text] == []
 
 
 def test_fehlerfall_waechter_findet_alte_namen_aber_nicht_das_gewoehnliche_wort(tmp_path):
@@ -130,7 +129,9 @@ def test_fehlerfall_waechter_findet_alte_namen_aber_nicht_das_gewoehnliche_wort(
         "skills/coach/pushback/SKILL.md": 'the line "Gegenwind: Erlaubnis ja"\n'
                                           'the line "Widerspruch: Erlaubnis ja"\n'
                                           + LESE_AUSNAHMEN["skills/coach/pushback/SKILL.md"][0] + "\n",
-        "skills/base/setup/SKILL.md": 'add the line "Widerspruch: …" later\n',
+        # Eine Lese-Ausnahme gilt nur in ihrer eigenen Datei.
+        "skills/base/setup/SKILL.md": 'add the line "Widerspruch: …" later\n'
+                                      + LESE_AUSNAHMEN["skills/coach/pushback/SKILL.md"][0] + "\n",
         "GLOSSARY.md": GLOSSAR_HINWEIS + "\n| **Widerspruch** | pushback | Grundhaltung |\n",
         "docs/landkarte.html": "<p>Der GEGENWIND läuft mit.</p>\n",
         "docs/adr/0012-gegenwind-stufen-und-spiegel.md": "# 0012 Gegenwind\nWiderspruch: alt\n",
@@ -143,4 +144,5 @@ def test_fehlerfall_waechter_findet_alte_namen_aber_nicht_das_gewoehnliche_wort(
     gefunden = treffer(tmp_path, list(eingeschleust))
     assert [t.split(":")[0] + ":" + t.split(":")[1] for t in gefunden] == [
         "skills/coach/pushback/SKILL.md:1", "skills/coach/pushback/SKILL.md:2", "skills/base/setup/SKILL.md:1",
+        "skills/base/setup/SKILL.md:2",
         "GLOSSARY.md:2", "docs/landkarte.html:1", "tests/test_skilltexte.py:1"]

@@ -53,8 +53,8 @@ of the **newest profile entry** (`*-profile.md`, newest date in the file name), 
 the state is the line "Hinterfragen: Erlaubnis <ja/nein>, Spiegel <an/aus>, Spiegel-Frage <date>"
 (in English "Challenge: permission <yes/no>, mirror <on/off>, mirror review <date>") in that block.
 An older copy block may hold the line "Gegenwind: …" or "Widerspruch: …" instead: read it the
-same way and keep its permission, mirror and date. Whenever you give a line, give only
-"Hinterfragen: …". Level and counter live only in this session.
+same way and keep its permission, mirror and date. Whenever you give a line, give only the new
+one, "Hinterfragen: …" (in English "Challenge: …"). Level and counter live only in this session.
 
 ## 3. Permission
 

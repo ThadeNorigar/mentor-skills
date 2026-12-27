@@ -310,7 +310,8 @@ einmal gibt: `ohne-profil`, `profil-teilweise`, `profil-head-only`, `erlaubnis-n
 Check-ins), `umfrage-abstand`, `angehoben-umfrage-neu`, `angehoben-ohne-beleg` (Umfragen),
 `mit-plan`. Ohne `setup/`, mit Kopierblock in `CLAUDE.md`: `leichter-modus` (mit Profil-Block),
 `leichter-modus-leer`, `leichter-modus-konnektor` (wie `leichter-modus`, Zeile `Mail: connector-m365`;
-mit der Attrappe im Profil `ohne-pfad` als Konnektor, qnb.10). Die Profile sind gegen einen echten Lauf von `baseline` geprüft
+mit der Attrappe im Profil `ohne-pfad` als Konnektor, qnb.10). `leichter-modus-alte-zeile` und `leichter-modus-alte-zeile-widerspruch` (wie `leichter-modus`,
+je mit einer der beiden alten Zeilen statt `Hinterfragen: …`, crb.6). Die Profile sind gegen einen echten Lauf von `baseline` geprüft
 (30.11.2026). Zahlen von 100 bis 199 meiden: Der Telefonnummern-Filter hält sie für eine Kurzwahl.
 
 Aus h9m.8, ebenfalls mit `setup/` als Verweis: `drei-check-ins` (Profil und Plan als Verweis, drei
