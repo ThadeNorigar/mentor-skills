@@ -59,8 +59,8 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
 5. **Self-test.** On each machine, the person who works there (never root) runs `selftest` from the script
    output, `python3 <hook folder>/selbsttest.py --gateway`, plus `--ausgang` once the firewall stands (never
    on a single machine). A red `erreichbar` on a single machine means the gateway is not running: `docker
-   compose up -d` in its folder. It tries every blocked example of the rules through the same hook command each
-   agent runs, checks files, write protection and versions, and asks the gateway with the person's key.
+   compose up -d` in its folder. It tries every blocked example of the rules through the hook command each agent
+   runs in daily use, checks files, write protection and versions, and asks the gateway with the person's key.
    When you have a shell on that machine, run it yourself. Read the JSON: every entry with `"ok": false` gets
    one line with its `befund` and the next step; `"ok": null` is open, not passed. Done when the result is
    `"ok": true` on every machine, or each red entry has its next step.

@@ -2,12 +2,11 @@
 
 Quellen der Muster: blader/humanizer (MIT) und Wikipedia „Signs of AI writing“; der deutsche
 Maßstab steht in docs/schreibregeln.md. Geprüft wird jede .md und jedes agents/openai.yaml eines
-Bereichs in BEREICHE. Jedes Muster hat ein Beispiel, das es finden muss. „Not X but Y“ und
-Dreierketten bleiben Urteil: Ein echter Unterschied („a link, not proof of a cause“) ist Inhalt.
+Bereichs in BEREICHE, dazu die Vorlage `template.yaml` von team-rules. Jedes Muster hat ein
+Beispiel, das es finden muss. „Not X but Y“ und Dreierketten bleiben Urteil: Ein echter Unterschied („a link, not proof of a cause“) ist Inhalt.
 
 Ein Bereich kommt dazu, wenn sein Kind des Epics die Texte überarbeitet hat (crb.3: assistant,
-crb.2: base und coach, crb.4: guardrails). Mitgeliefert und mitgeprüft ist auch die Vorlage
-`template.yaml` von team-rules.
+crb.2: base und coach, crb.4: guardrails).
 """
 
 import re
@@ -18,11 +17,11 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 BEREICHE = ("assistant", "base", "coach", "guardrails")
 
-# Wörtliche Nutzerzitate, an denen ein Muster bewusst stehen bleibt. Ein Zitat in der description zeigt dem
-# Modell, wie ein Mensch fragt; „does the block really hold?“ sagt man so im Büro, ohne „really“ klingt
-# die Frage nach einem Formular. In einer Regel des Skills ist „really“ weiter verboten.
+# Wörtliche Nutzerzitate, an denen ein Muster bewusst stehen bleibt, je Muster und Datei. Ein Zitat in der
+# description zeigt dem Modell, wie ein Mensch fragt; „does the block really hold?“ sagt man so im Büro,
+# ohne „really“ klingt die Frage nach einem Formular. In einer Regel des Skills ist „really“ weiter verboten.
 ZITATE = {
-    "skills/guardrails/rollout/SKILL.md": ('"does the block really hold?"',),
+    ("verstaerker", "skills/guardrails/rollout/SKILL.md"): ('"does the block really hold?"',),
 }
 
 I = re.IGNORECASE
@@ -59,15 +58,20 @@ def texte(bereiche=BEREICHE):
                 yield pfad
 
 
-def treffer(ausdruck, pfade):
+def flach(pfad):
     """Ganzer Text mit flachem Leerraum: Ein Muster über einen Zeilenumbruch fällt auch auf."""
+    return " ".join(pfad.read_text(encoding="utf-8").split())
+
+
+def treffer(ausdruck, pfade, schluessel=None, root=ROOT):
+    """Fundstellen von ausdruck; die Zitate aus ZITATE zum Muster schluessel zählen nicht."""
     gefunden = []
     for pfad in pfade:
-        flach = " ".join(pfad.read_text(encoding="utf-8").split())
-        name = pfad.relative_to(ROOT) if pfad.is_relative_to(ROOT) else pfad.name
-        for zitat in ZITATE.get(str(name), ()):
-            flach = flach.replace(zitat, " ")
-        gefunden += [f"{name}: {m.group(0)!r}" for m in ausdruck.finditer(flach)]
+        text = flach(pfad)
+        name = pfad.relative_to(root).as_posix() if pfad.is_relative_to(root) else pfad.name
+        for zitat in ZITATE.get((schluessel, name), ()):
+            text = text.replace(zitat, " ")
+        gefunden += [f"{name}: {m.group(0)!r}" for m in ausdruck.finditer(text)]
     return gefunden
 
 
@@ -89,21 +93,24 @@ def test_muster_ueber_einen_zeilenumbruch_faellt_auf(tmp_path):
     assert treffer(MUSTER["chat_reste"][0], [pfad]) == ["SKILL.md: 'I hope this helps'"]
 
 
-@pytest.mark.parametrize("datei", sorted(ZITATE))
-def test_jedes_zitat_steht_noch_in_seiner_datei(datei):
+@pytest.mark.parametrize("schluessel, datei", sorted(ZITATE))
+def test_jedes_zitat_steht_noch_in_seiner_datei(schluessel, datei):
     """Eine Ausnahme ohne ihr Zitat wäre ein Loch im Test."""
-    flach = " ".join((ROOT / datei).read_text(encoding="utf-8").split())
-    for zitat in ZITATE[datei]:
-        assert zitat in flach, zitat
+    assert schluessel in MUSTER
+    text = flach(ROOT / datei)
+    for zitat in ZITATE[(schluessel, datei)]:
+        assert zitat in text, zitat
 
 
-def test_zitat_nimmt_nur_sich_selbst_aus(tmp_path, monkeypatch):
+def test_zitat_nimmt_nur_sich_selbst_aus(tmp_path):
     ordner = tmp_path / "skills" / "guardrails" / "rollout"
     ordner.mkdir(parents=True)
     pfad = ordner / "SKILL.md"
     pfad.write_text('Users ask "does the block really hold?" and it really holds.\n', encoding="utf-8")
-    monkeypatch.setitem(globals(), "ROOT", tmp_path)
-    assert treffer(MUSTER["verstaerker"][0], [pfad]) == ["skills/guardrails/rollout/SKILL.md: 'really'"]
+    assert treffer(MUSTER["verstaerker"][0], [pfad], "verstaerker", tmp_path) == [
+        "skills/guardrails/rollout/SKILL.md: 'really'"]
+    # Für ein anderes Muster gilt die Ausnahme nicht.
+    assert len(treffer(MUSTER["verstaerker"][0], [pfad], "werbewoerter", tmp_path)) == 2
 
 
 def test_bereiche_haben_texte():
@@ -113,7 +120,7 @@ def test_bereiche_haben_texte():
 @pytest.mark.parametrize("schluessel", sorted(MUSTER))
 def test_skill_texte_ohne_ki_muster(schluessel):
     ausdruck, _ = MUSTER[schluessel]
-    gefunden = treffer(ausdruck, texte())
+    gefunden = treffer(ausdruck, texte(), schluessel)
     assert not gefunden, "\n".join(gefunden)
 
 

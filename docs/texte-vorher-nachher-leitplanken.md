@@ -13,8 +13,9 @@ Die Texte waren schon nüchtern: Werbewörter, Ankündigungen, Chat-Reste, Gedan
 | Skill | Vorher | Nachher | Grund |
 |---|---|---|---|
 | audit, Beschreibung | plus **every rule that is only a rule with a proposal** | plus **a proposal for every rule that holds only as text** | doppeldeutig: „nur Regel mit Vorschlag“ las sich wie eine Art Regel |
+| audit, Schritt 4 | how many rules **are only rules** | how many rules **hold only as text** | dreht sich im Kreis; gemeint ist die Wirkung „nur Regel“ |
 | audit, Schritt 4 | **Name** a red or missing self-test **as the gap it is** | **Call** a red or missing self-test **a gap** | gestelzte Wendung mit überhöhtem Ton |
-| rollout, Schritt 5 | through the hook command each agent **really** runs | through **the same** hook command each agent runs | Verstärker; gemeint ist derselbe Hook wie im Betrieb |
+| rollout, Schritt 5 | through the hook command each agent **really** runs | through the hook command each agent runs **in daily use** | Verstärker; gemeint ist der Hook, der auch im Betrieb läuft |
 | team-rules, Schritt 4 | explain the **person list honestly**: | explain **what the person list covers and what it misses**: | Verstärker; die Sätze danach nennen genau die Lücken |
 | rollout, install.md | **Honest effect:** the sandbox covers Bash only … | **Limits:** the sandbox covers Bash only … | „honest“ als Etikett; der Absatz zählt Grenzen auf |
 
@@ -22,7 +23,8 @@ Die Texte waren schon nüchtern: Werbewörter, Ankündigungen, Chat-Reste, Gedan
 
 - rollout, Beschreibung: das Nutzerzitat **"does the block really hold?"**. So fragt ein Mensch im Büro;
   die Beschreibung zeigt dem Modell, wie Nutzer fragen. `tests/test_skilltexte.py` nimmt genau dieses
-  Zitat aus (`ZITATE`) und prüft, dass es noch dasteht; jedes andere „really“ im Bereich fällt auf.
+  Zitat und nur für das Muster der Verstärker aus (`ZITATE`) und prüft, dass es noch dasteht; jedes
+  andere „really“ im Bereich fällt auf.
 - install.md: „This environment is the boundary, not the sandbox.“ Ein echter Unterschied, kein
   „not X but Y“ als Stilmittel.
 - `guardrails/compiler.py`, Abschnitt Sandbox im `REGELN.md` des Pakets: „Dass sie **wirklich**
