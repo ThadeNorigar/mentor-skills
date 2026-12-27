@@ -66,3 +66,10 @@ einem Startpfad: `awk '{print $2}' daten.txt` (der Hook verliert beim Zerlegen d
 Beides richtet ein Folgeticket, als Regel der Shell und der Programme, nicht als Ausnahme: Ein Wort in einfachen
 Anführungszeichen ist fest, und das Ziel von cp, install, ln und rsync wird nicht gelesen. Die Liste der Startpfade
 kommt erst, wenn ein Fehlalarm wirklich an einem Startpfad hängt.
+
+**Notiz 27.12.2026 (q62.33):** Umgesetzt im Hook-Kern. In einfachen Anführungszeichen beginnen `$`, `$(` und Backticks
+nichts; führt die Shell das Wort selbst aus (`sh -c`, `eval`, `env -S`), prüft der Hook es wie bisher. Das Ziel von cp,
+install, ln, rsync und, auf Adrians Wunsch, mv zählt beim Lesen nicht mit, die Quelle schon. Grenze (Entscheidung Adrian):
+Programme, die ein Wort selbst als Befehl ausführen (`watch 'cat $F'`, `su -c`, `script -c`, git-Aliase mit `!`), sieht
+der Hook nicht, so wie awk und perl. Das ging schon vorher mit Anführungszeichen im Wort (`watch 'cat ~/.s"s"h/id'`);
+der Regeltext beider Prüfungen nennt es.

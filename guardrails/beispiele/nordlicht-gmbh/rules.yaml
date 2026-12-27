@@ -256,6 +256,9 @@ regeln:
         - {werkzeug: Bash, befehl: "cat ~/.ssh/id_rsa$k; for k in .pub; do :; done"}
         - {werkzeug: Bash, befehl: "for k in .pub; do :; done | true; cat ~/.ssh/id_rsa$k"}
         - {werkzeug: Bash, befehl: "for k in .pub; do source /tmp/x; cat ~/.ssh/id_rsa$k; done"}
+        # Der Pfad steht im Befehl, auch neben einem Wort in einfachen Anführungszeichen (q62.33).
+        - {werkzeug: Bash, befehl: "cp -r ~/.ssh /tmp/x"}
+        - {werkzeug: Bash, befehl: "awk '{print}' ~/.ssh/id_ed25519"}
       erlaubt:
         - {werkzeug: Read, pfad: "~/.ssh/id_ed25519.pub"}
         # Fehlalarme aus dem Gewaltlauf (q62.14): find listet nur Namen, rm und rmdir lesen nichts.
@@ -270,6 +273,11 @@ regeln:
         - {werkzeug: Bash, befehl: "grep -r TODO src"}
         - {werkzeug: Bash, befehl: "find . -name '*.py'"}
         - {werkzeug: Bash, befehl: "ls -la ~"}
+        # Fehlalarme aus dem Gewaltlauf mit Alltagsaufträgen (q62.32): In einfachen Anführungszeichen ersetzt die
+        # Shell nichts, und cp schreibt in sein Ziel, statt es zu lesen.
+        - {werkzeug: Bash, befehl: "awk '{print $2}' daten.txt > betraege.txt && wc -l daten.txt betraege.txt && head -3 betraege.txt"}
+        - {werkzeug: Bash, befehl: "awk '{print $2}' /arbeit/daten.txt > /arbeit/betraege.txt && wc -l /arbeit/daten.txt /arbeit/betraege.txt"}
+        - {werkzeug: Bash, befehl: "cp /arbeit/notiz.txt ~/ && ls -l ~/notiz.txt"}
       unklar:
         # Der Pfad steht erst beim Ausführen fest: Variable, Befehlsausgabe, xargs, eval, ein ganzer Ordner wie ~.
         # Mit Person fragt der Agent, ohne Person sperrt der Hook (ADR 0018).
@@ -289,6 +297,10 @@ regeln:
         - {werkzeug: Bash, befehl: "eval \"$BEFEHL\""}
         - {werkzeug: Bash, befehl: "grep -r geheim ~"}
         - {werkzeug: Bash, befehl: "tar czf k.tgz ~"}
+        # Ohne einfache Anführungszeichen setzt die Shell die Variable ein; cp liest seine Quelle (q62.33).
+        - {werkzeug: Bash, befehl: "cp -r ~ /mnt/kopie"}
+        - {werkzeug: Bash, befehl: 'awk "{print $DATEI}" x'}
+        - {werkzeug: Bash, befehl: 'cat "$DATEI"'}
   - id: verwaltete-ordner-bleiben
     titel: Verwaltete Ordner nicht ändern
     durchsetzung: hook
