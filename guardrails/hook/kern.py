@@ -683,6 +683,8 @@ def managed_config_write(aufruf: dict) -> bool:
 # Bibliothek der Prüfungen: Name in rules.yaml (Feld `pruefung`) -> Funktion, Werkzeuge, auf die der
 # Hook des Agenten lauschen muss (neutral; `Patch` ist apply_patch von Codex), und die Grenze, die der
 # Regeltext nennt: was die Prüfung nicht sieht.
+# Je Prüfung: `pruefe` (Aufruf -> True, False oder UNKLAR), `werkzeuge`, `grenze` für den Regeltext, `unklar: True`, wenn sie
+# UNKLAR melden kann (dann braucht auch eine sperrende Regel `ohne_person`).
 PRUEFUNGEN = {
     "force-push": {
         "pruefe": force_push, "werkzeuge": ["Bash"],
@@ -726,9 +728,10 @@ GESPERRT, FREI, UNKLAR = "gesperrt", "frei", "unklar"
 SPERREN, FREIGABE, DURCHLASSEN = "sperren", "freigabe", "durchlassen"
 # Aktion der Regel -> was ein Urteil gesperrt oder unklar auslöst. Unklar heißt nie Sperre ohne Frage: Der Hook
 # sieht den Pfad nicht, die Person schon (ADR 0018).
-AUSGANG = {"sperren": {GESPERRT: "sperren", UNKLAR: "freigabe"},
-           "freigabe": {GESPERRT: "freigabe", UNKLAR: "freigabe"},
-           "protokollieren": {GESPERRT: "protokollieren", UNKLAR: "protokollieren"}}
+PROTOKOLLIEREN = "protokollieren"
+AUSGANG = {SPERREN: {GESPERRT: SPERREN, UNKLAR: FREIGABE},
+           FREIGABE: {GESPERRT: FREIGABE, UNKLAR: FREIGABE},
+           PROTOKOLLIEREN: {GESPERRT: PROTOKOLLIEREN, UNKLAR: PROTOKOLLIEREN}}
 
 
 def urteil(name: str, aufruf: dict) -> str:
@@ -744,13 +747,25 @@ def urteil(name: str, aufruf: dict) -> str:
     raise ValueError(f"Prüfung {name!r} gibt kein Urteil, sondern {wert!r}")
 
 
-def entscheide(aufruf: dict, regeln: list[dict], person: bool | Callable[[list[dict]], bool] = True) -> dict:
+def einfache_woerter(befehl: str) -> list[str] | None:
+    """Die Wörter eines einzelnen Befehls ohne Operator, Zuweisung, Variable, Befehlsausgabe oder Maskierung;
+    None, wenn der Befehl mehr ist. So lesen ihn auch Programme, die nur den Anfang prüfen (Präfixregeln)."""
+    if re.search(r"[$`\\]", befehl):
+        return None
+    woerter = _woerter(befehl)
+    if not woerter or any(set(w) <= set(OPERATOR) for w in woerter) or ZUWEISUNG.match(woerter[0]):
+        return None
+    return woerter
+
+
+def entscheide(aufruf: dict, regeln: list[dict], person: bool | Callable[[list[dict]], bool] = False) -> dict:
     """Prüft einen Aufruf gegen die Hook-Regeln aus regeln.json.
 
     Ergebnis: {"entscheidung": SPERREN | FREIGABE | DURCHLASSEN, "meldung": str, "treffer": [{"regel", "aktion"}]},
     bei FREIGABE dazu "ohne_person" (der Weg ohne Frage, falls der Agent die Frage selbst ablehnt).
     Eine Sperre geht vor der Freigabe, die Freigabe vor dem Protokoll. `person` sagt, ob jemand Ja sagen kann;
-    der Adapter weiß es (Modus des Agenten), als Funktion bekommt es die Regeln, die fragen wollen. Ohne Person
+    der Adapter weiß es (Modus des Agenten), als Funktion bekommt es die Regeln, die fragen wollen. Ohne Angabe ist
+    niemand da: Ein Adapter, der es vergisst, sperrt. Ohne Person
     wird die Freigabe zur Sperre mit `ohne_person`. Die Meldung ist nie leer.
     """
     treffer = []
@@ -781,7 +796,7 @@ def entscheide(aufruf: dict, regeln: list[dict], person: bool | Callable[[list[d
 
 
 def laufe(agent: str, aufruf: dict, regeln_pfad: Path,
-          person: bool | Callable[[list[dict]], bool] = True) -> dict:
+          person: bool | Callable[[list[dict]], bool] = False) -> dict:
     """Was jeder Adapter tut, nachdem er übersetzt hat: regeln.json lesen, entscheiden, protokollieren.
     Wirft bei jedem Fehler; der Adapter wandelt das in eine Sperre."""
     stand = json.loads(Path(regeln_pfad).read_text(encoding="utf-8"))

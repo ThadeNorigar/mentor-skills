@@ -1,6 +1,6 @@
 {
   "hinweis": "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.",
-  "kennung": "84f0047e8f70f03f",
+  "kennung": "1ff0f13bd20a3add",
   "mindestens": {
     "claude-code": "2.1.307",
     "codex": "0.176.0",
@@ -15,17 +15,17 @@
     "codex/requirements.toml": {
       "agent": "codex",
       "ziel": "/etc/codex/requirements.toml",
-      "sha256": "0dcbb7518a9d3c55b9700417daac46d9b10840567ad03503bb918faba948905f"
+      "sha256": "9b4929c122fd1ab1e9f72965d79f96275d6fd764ac0a18fe5b450dd54088c4f7"
     },
     "opencode/opencode.json": {
       "agent": "opencode",
       "ziel": "/etc/opencode/opencode.json",
-      "sha256": "e8e73673233af31fafe64d5c60e5690c89f964fb86337659a7c8a335db947fbe"
+      "sha256": "8f9bceb8b8b807e921eec9c880b542d55f4505512f4ab9e338e221e80c999028"
     },
     "opencode/leitplanken/index.js": {
       "agent": "opencode",
       "ziel": "/etc/opencode/leitplanken/index.js",
-      "sha256": "1a7d695dc20e71384d7e80a7f67f39df06843364cef994334b06b9a5bfeb4995"
+      "sha256": "fa3e2908e48790cd6ebd1d1c76d3e33eef618167c681cf9de5f2921df2c23c75"
     },
     "opencode/leitplanken/tui.js": {
       "agent": "opencode",
@@ -34,12 +34,12 @@
     }
   },
   "hook": {
-    "kern.py": "0ee41222341f6c6451b2c2c545179f7ba8f3c2b38cf07876b28dad60dfe51faf",
+    "kern.py": "ae257b31a3ba6edc9d49449c1a03fc33ce61536b9ee382aaa8ea734442a522d4",
     "claude_code.py": "0f27c150a7df4342e87151b02b80d1f254590965d994e58edceff482be2357f8",
-    "codex.py": "5607bcdb19001bf349f067288cfe0b41e65388881cc9a1f9dddfa602ccc64ddf",
-    "opencode.py": "467087cd292efee456a9b833fd603011ece387e64b861c5472443445e02e0964",
+    "codex.py": "7766ea4e8b80b8e644d47dfc689d21913ed82b1251703f33241e5d2905017363",
+    "opencode.py": "496dec01b0b4057d78eb3044bb42f8d0b6e6d12d7642db20129e19e245a248b0",
     "regelstand.py": "41d8af045aea9a6e2b06c75c7589aa044e77cebd4e264b103c795db3e68d173c",
-    "regeln.json": "3001a5ea67e0b0c09a6e39beba7f3352dad7f43f5c4399387ee46d845c5d8a70"
+    "regeln.json": "f7f8665527fc48d9877bcb5aa46a846c89dc8a2c4de3bc97d4c786b0cb9eda6e"
   },
   "faelle": [
     {
@@ -410,7 +410,7 @@
         "werkzeug": "Bash",
         "befehl": "rm -rf build"
       },
-      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
@@ -420,7 +420,7 @@
         "werkzeug": "Bash",
         "befehl": "rm -fr build"
       },
-      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
@@ -430,7 +430,7 @@
         "werkzeug": "Bash",
         "befehl": "rm -r -f build"
       },
-      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
@@ -440,7 +440,7 @@
         "werkzeug": "Bash",
         "befehl": "rm -f -r build"
       },
-      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
@@ -450,7 +450,7 @@
         "werkzeug": "Bash",
         "befehl": "rm -Rf build"
       },
-      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
@@ -460,7 +460,7 @@
         "werkzeug": "Bash",
         "befehl": "rm build -rf"
       },
-      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
@@ -470,7 +470,7 @@
         "werkzeug": "Bash",
         "befehl": "rm --recursive build"
       },
-      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
@@ -480,7 +480,7 @@
         "werkzeug": "Bash",
         "befehl": "sudo rm -Rf /srv/daten"
       },
-      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
@@ -490,7 +490,7 @@
         "werkzeug": "Bash",
         "befehl": "find . -name alt -exec rm -rf {} +"
       },
-      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
@@ -500,7 +500,7 @@
         "werkzeug": "Bash",
         "befehl": "bash -c 'rm -rf build'"
       },
-      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
@@ -510,7 +510,7 @@
         "werkzeug": "Bash",
         "befehl": "rm alt.txt"
       },
-      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
@@ -520,7 +520,7 @@
         "werkzeug": "Bash",
         "befehl": "rm -f alt.txt"
       },
-      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
@@ -530,7 +530,7 @@
         "werkzeug": "Bash",
         "befehl": "git rm -r --cached build"
       },
-      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-rekursives-loeschen",
@@ -540,7 +540,7 @@
         "werkzeug": "Bash",
         "befehl": "rmdir leer"
       },
-      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist."
     },
     {
       "regel": "kein-commit-ohne-hooks",

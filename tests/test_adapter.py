@@ -160,8 +160,9 @@ def wildcard_trifft(muster: str, wert: str) -> bool:
                         wert, re.DOTALL) is not None
 
 
-def gesperrt_in_opencode(konfig: dict, aktion: str, wert: str) -> bool:
-    return any(wildcard_trifft(r.split(":", 1)[1], wert) for r, e in policies(konfig, "tool.use")
+def gesperrt_in_opencode(konfig: dict, aktion: str, wert: str, art: str = "tool.use") -> bool:
+    """Trifft eine Sperre (`tool.use`) oder eine Pflichtfrage (`experimental.tool.auto`, q62.26) den Wert?"""
+    return any(wildcard_trifft(r.split(":", 1)[1], wert) for r, e in policies(konfig, art)
                if e == "deny" and r.startswith(f"{aktion}:"))
 
 
@@ -196,9 +197,12 @@ def _opencode_trifft(konfig: dict, aufruf: dict) -> bool:
 def test_opencode_netz_sperrt_ohne_plugin_und_trifft_kein_erlaubtes_beispiel(tmp_path, regel_id):
     konfig = opencode(kompiliert(tmp_path))
     regel = next(r for r in regeln_mit_gateway() if r["id"] == regel_id)
-    # Eine Regel mit Freigabe hat in OpenCode kein Netz: Eine Sperre in policies käme vor der Frage des Plugins (q62.26).
+    # Eine Regel mit Freigabe hat in OpenCode als Netz eine Pflichtfrage statt einer Sperre: Eine Sperre käme vor der
+    # Frage des Plugins (q62.26).
     if regel["aktion"] == "freigabe":
         assert not _opencode_trifft(konfig, regel["beispiele"]["gesperrt"][0])
+        befehl = regel["beispiele"]["gesperrt"][0]["befehl"]
+        assert gesperrt_in_opencode(konfig, "shell", befehl, "experimental.tool.auto"), befehl
     elif compiler.NETZ[regel["pruefung"]].get("opencode"):
         assert _opencode_trifft(konfig, regel["beispiele"]["gesperrt"][0]), regel["beispiele"]["gesperrt"][0]
     erlaubt = [a for r in regeln_mit_gateway() if r["durchsetzung"] in ("hook", "sperre")

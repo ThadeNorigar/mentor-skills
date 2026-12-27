@@ -10,9 +10,9 @@ OpenCode 2.4.4.
 
 | Agent | Wie die Person gefragt wird | Ohne Person | Grenze |
 |---|---|---|---|
-| Claude Code | Hook gibt `permissionDecision: "ask"`, nur in den Modi `default`, `acceptEdits`, `plan` | `claude -p` lehnt die Frage selbst ab, das Modell liest den Grund. In `auto`, `dontAsk`, `bypassPermissions` und ohne Modus sperrt der Hook | Ein Ja gilt je Dialog; im Firmenpaket zählen nur verwaltete Erlaubnisregeln (`allowManagedPermissionRulesOnly`) |
+| Claude Code | Hook gibt `permissionDecision: "ask"`, nur in den Modi `default`, `acceptEdits`, `plan` | `claude -p` lehnt die Frage selbst ab, das Modell liest den Grund. In `auto`, `dontAsk`, `bypassPermissions` und ohne Modus sperrt der Hook | Die Freigabe gilt je Dialog; im Firmenpaket zählen nur verwaltete Erlaubnisregeln (`allowManagedPermissionRulesOnly`) |
 | Codex | Hook lässt einen einzelnen Befehl durch, die verwaltete Befehlsregel `prefix_rules` mit `decision = "prompt-user"` fragt | `codex exec` lehnt ab, `approval_policy = "never"` macht die Frage zur Sperre | Die Befehlsregel liest nur den Anfang des Befehls; jede andere Form sperrt der Hook mit Hinweis |
-| OpenCode | Plugin fragt über `ctx.permission.assert` (Aktion `leitplanken`, `metadata.required`, ohne `save`) und setzt im Hook `evaluate` die Wirkung auf `ask` | `opencode run` lehnt ab, auch mit `--auto` | Ohne geladenes Plugin kein Netz für Freigabe-Regeln (eine Sperre in `policies` käme vor der Frage) |
+| OpenCode | Plugin fragt über `ctx.permission.assert` (Aktion `leitplanken`, `metadata.required`, ohne `save`) und setzt im Hook `evaluate` die Wirkung auf `ask` | `opencode run` lehnt ab, auch mit `--auto` | Ohne geladenes Plugin fragt die Pflichtfrage der Firma (`experimental.tool.auto`, nur Befehlsanfang); mit Plugin kommen bei diesen Befehlen zwei Fragen |
 
 ## Claude Code
 
@@ -33,7 +33,7 @@ OpenCode 2.4.4.
 | Hook mit „ask“ | gelesen, aber als „unsupported permissionDecision:ask“ verworfen; ohne `onFailure = "block"` läuft der Befehl durch | `hooks/src/engine/output_parser.rs` L461-463, Test `unsupported_permission_decision_fails_open` in `hooks/src/events/pre_tool_use.rs` L614-643 | 95 % |
 | Hook `PermissionRequest` | läuft nur, wenn Codex ohnehin fragt; kann keine Frage auslösen | `hooks/src/events/permission_request.rs` L1-14 | 90 % |
 | `prompt-user` | „a fresh human decision, independent of the configured reviewer“; nur Approved, Denied, Abort, nichts gemerkt; nur in verwalteten Regeln | `execpolicy-rules/src/decision.rs` L7-19, `core/src/state/turn.rs` L160-170, `core/src/tools/approvals.rs` L836-899 | 90 % |
-| `prompt` | fragt den eingestellten Prüfer (auch `auto_review`), „für die Sitzung erlauben“ möglich: kein Ja je Aufruf | `core/src/tools/sandboxing.rs` L80-124 | 90 % |
+| `prompt` | fragt den eingestellten Prüfer (auch `auto_review`), „für die Sitzung erlauben“ möglich: keine Freigabe je Aufruf | `core/src/tools/sandboxing.rs` L80-124 | 90 % |
 | `codex exec` | „command execution approval is not supported in exec mode“ | `exec/src/lib.rs` L2763 | belegt im Lauf `loeschen` |
 | `approval_policy = "never"` | jede Regel mit Frage wird Sperre; Hook-Eingabe meldet dann `bypassPermissions`, sonst `default` | `core/src/exec_policy.rs` L225-247, `core/src/hook_runtime.rs` L1128-1136 | 90 % |
 | `decision = "allow"` in requirements.toml | Ladefehler („not permitted in requirements.toml“) | `config/src/requirements_exec_policy.rs` L85-86 | 95 % |
@@ -45,6 +45,7 @@ OpenCode 2.4.4.
 | Fragen aus dem Plugin | `ctx.permission.assert({sessionID, agent, source, action, resources, save, metadata})`; fragt, wenn die Regeln auf `ask` auflösen; ein Nein wirft | `plugin/src/permission.ts`, `core/src/plugin/host.ts` L507-515, Doku `build/plugins/server.mdx` L738-765 | 85 %, im Lauf belegt |
 | Hook `evaluate` | darf `effect` auf `allow`, `ask`, `deny` setzen; läuft nach den eingestellten Regeln, ein eingestelltes `deny` ruft ihn nicht | `core/src/permission.ts` L237-283, `server.mdx` L1750-1790 | 85 % |
 | `opencode run` | beantwortet jede Frage selbst mit reject; `--auto` gibt frei, außer `metadata.required === true` | `cli/src/run/noninteractive.ts` L57-112 | belegt im Lauf `loeschen-auto` |
+| Netz ohne Plugin | `experimental.tool.auto` mit `deny` auf `shell:<muster>` macht eine Pflichtfrage (`effect: ask`, `required`); eine Sperre in `tool.use` käme vor der Frage des Plugins | `core/src/managed-policy.ts` L55-80 | belegt im Lauf mit kaputtem Plugin |
 | Einmal oder immer | „always“ speichert nur mit `save`; ohne `save` zeigt die Oberfläche nur once und reject | `core/src/permission.ts` L414-421, `tui/src/routes/session/permission.tsx` L232-239 | 85 % |
 
 ## Nicht belegt
@@ -52,4 +53,7 @@ OpenCode 2.4.4.
 - Das Ja der Person in Codex und OpenCode: Im Lauf ohne Oberfläche gibt es niemanden, der Ja sagt. Belegt ist, dass
   die Frage entsteht und ohne Person abgelehnt wird.
 - Claude Code im Auto-Modus mit „ask“: nicht nachgestellt; der Hook gibt dort kein „ask“.
+- Ob „nicht mehr fragen“ im echten Dialog von Claude Code ein späteres „ask“ des Hooks in derselben Sitzung
+  überspringt. Im Firmenpaket zählen nur verwaltete Erlaubnisregeln; der Lauf mit `--permission-prompt-tool` fragt je
+  Aufruf neu.
 - Ob `execute.before` in OpenCode eine Zeitgrenze hat, solange die Person überlegt.

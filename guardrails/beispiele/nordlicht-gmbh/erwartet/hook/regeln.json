@@ -12,8 +12,8 @@
       "id": "kein-rekursives-loeschen",
       "aktion": "freigabe",
       "pruefung": "recursive-rm",
-      "meldung": "Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist.",
-      "ohne_person": "Kann niemand Ja sagen, lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen.",
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist.",
+      "ohne_person": "Kann niemand freigeben, lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen.",
       "codex_frage": [
         [
           {

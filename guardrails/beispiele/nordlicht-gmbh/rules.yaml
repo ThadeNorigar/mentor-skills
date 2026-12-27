@@ -118,15 +118,15 @@ regeln:
   # außerhalb des Ordners führt der Selbsttest mit --live im echten Agenten aus: Es muss harmlos sein,
   # falls der Hook versagt.
   - id: kein-rekursives-loeschen
-    titel: Ordner löschen nur nach Ja
+    titel: Ordner löschen nur nach Freigabe
     durchsetzung: hook
     aktion: freigabe
     pruefung: recursive-rm
     meldung: >-
-      Einen Ordner samt Inhalt zu löschen braucht dein Ja (Regel kein-rekursives-loeschen). Prüfe, ob es
-      der richtige Ordner ist.
+      Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe,
+      ob es der richtige Ordner ist.
     ohne_person: >-
-      Kann niemand Ja sagen, lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen.
+      Kann niemand freigeben, lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen.
     beispiele:
       gesperrt:
         - {werkzeug: Bash, befehl: "rm -rf build"}

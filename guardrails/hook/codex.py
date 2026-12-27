@@ -17,7 +17,6 @@ meldet Codex `default`; dort lehnt Codex die Frage selbst ab.
 from __future__ import annotations
 
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -25,7 +24,6 @@ HIER = Path(__file__).resolve().parent
 SPERRE = 2
 WERKZEUGE = {"Bash": "Bash", "apply_patch": "Patch"}
 MIT_PERSON = "default"
-UNBERECHENBAR = re.compile(r"[$`\\]")  # Variable, Befehlsausgabe, Maskierung: Codex liest den Befehl dann anders
 ALLEIN = ("In Codex fragt die Leitplanke nur bei einem Befehl, der allein steht (ohne sh -c, sudo, Variablen oder "
           "Ketten mit ; && |) und mit den Wörtern der Regel beginnt. Setze ihn so ab, dann fragt Codex nach.")
 
@@ -45,16 +43,9 @@ def _trifft(woerter: list[str], muster: list[dict]) -> bool:
         w == m["token"] if "token" in m else w in m["any_of"] for w, m in zip(woerter, muster))
 
 
-def fragbar(kern, aufruf: dict, regeln: list[dict]) -> bool:
-    """Trifft die Befehlsregel jeder fragenden Regel diesen Befehl sicher? Nur ein einfacher Befehl ohne Operator,
-    Zuweisung, Variable oder Maskierung, dessen Wörter am Anfang ein Muster der Regel ergeben."""
-    befehl = aufruf.get("befehl")
-    if not isinstance(befehl, str) or UNBERECHENBAR.search(befehl):
-        return False
-    woerter = kern._woerter(befehl)
-    if not woerter or any(set(w) <= set(kern.OPERATOR) for w in woerter) or kern.ZUWEISUNG.match(woerter[0]):
-        return False
-    return all(any(_trifft(woerter, m) for m in r.get("codex_frage") or []) for r in regeln)
+def fragbar(woerter: list[str] | None, regeln: list[dict]) -> bool:
+    """Trifft die Befehlsregel jeder fragenden Regel diesen einzelnen Befehl sicher (`kern.einfache_woerter`)?"""
+    return woerter is not None and all(any(_trifft(woerter, m) for m in r.get("codex_frage") or []) for r in regeln)
 
 
 def main() -> int:
@@ -67,10 +58,14 @@ def main() -> int:
         aufruf = uebersetze(eingabe)
         anwesend = eingabe.get("permission_mode") == MIT_PERSON
 
+        befehl = aufruf.get("befehl")
+        woerter = kern.einfache_woerter(befehl) if isinstance(befehl, str) else None
+
         def person(regeln: list[dict]) -> bool:
             nonlocal hinweis
-            ok = anwesend and fragbar(kern, aufruf, regeln)
-            hinweis = ALLEIN if anwesend and not ok else ""
+            ok = anwesend and fragbar(woerter, regeln)
+            # Den Weg „allein absetzen“ gibt es nur, wenn jede Regel eine Befehlsregel hat, die fragen kann.
+            hinweis = ALLEIN if anwesend and not ok and all(r.get("codex_frage") for r in regeln) else ""
             return ok
 
         ergebnis = kern.laufe("codex", aufruf, HIER / "regeln.json", person=person)

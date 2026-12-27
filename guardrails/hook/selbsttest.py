@@ -220,7 +220,7 @@ class Selbsttest:
         except (OSError, subprocess.SubprocessError) as ausnahme:
             code, fehler = None, f"{type(ausnahme).__name__}: {ausnahme}"
         # Eine Freigabe sperrt ohne Person; nur der Adapter von OpenCode weiß das nicht und gibt sie dem Plugin zur Frage.
-        if code == FRAGE and agent == "opencode" and fall.get("aktion") == "freigabe":
+        if code == FRAGE and agent == "opencode":
             try:
                 code, fehler = SPERRE, json.loads(lauf.stdout)["meldung"]
             except (ValueError, KeyError, TypeError):

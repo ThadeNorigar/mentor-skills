@@ -116,6 +116,26 @@ def test_sperre_geht_vor_der_freigabe(unklar_pruefung):
     assert (ergebnis["entscheidung"], ergebnis["meldung"]) == ("sperren", "Hart.")
 
 
+def test_ohne_angabe_ist_niemand_da(unklar_pruefung):
+    """Ein Adapter, der `person` vergisst, darf nicht fragen lassen: Er sperrt."""
+    ergebnis = unklar_pruefung.entscheide({"werkzeug": "Bash", "befehl": "cat $DATEI"}, [_regel("sperren")])
+    assert ergebnis["entscheidung"] == "sperren"
+
+
+@pytest.mark.parametrize("ohne", [True, False])
+def test_pruefung_die_unklar_melden_kann_braucht_den_weg_ohne_frage(unklar_pruefung, monkeypatch, ohne):
+    import yaml
+    monkeypatch.setitem(unklar_pruefung.PRUEFUNGEN["probe"], "unklar", True)
+    daten = yaml.safe_load(FREIGABE)
+    regel = daten["regeln"][0]
+    regel.update(aktion="sperren", pruefung="probe", beispiele={"gesperrt": [{"werkzeug": "Bash", "befehl": "cat geheim"}],
+                                                               "erlaubt": [{"werkzeug": "Bash", "befehl": "cat offen"}]})
+    if ohne:
+        del regel["ohne_person"]
+    fehler = regelwerk.pruefe(daten)
+    assert any("ohne_person" in f for f in fehler) == ohne, fehler
+
+
 def test_pruefung_ohne_urteil_wirft(unklar_pruefung, monkeypatch):
     monkeypatch.setitem(unklar_pruefung.PRUEFUNGEN, "probe", {"pruefe": lambda a: "vielleicht", "werkzeuge": ["Bash"]})
     with pytest.raises(ValueError):
@@ -205,6 +225,16 @@ def test_codex_sperrt_andere_formen_mit_dem_hinweis_den_befehl_allein_abzusetzen
     assert protokoll(tmp_path)[0]["gefragt"] is False
 
 
+def test_codex_nennt_den_hinweis_nur_wenn_eine_befehlsregel_fragen_kann(tmp_path, monkeypatch):
+    """Eine Regel, für die Codex keine Befehlsregel hat (kein Netz), fragt in Codex nie: kein Hinweis „allein“."""
+    paket = kompiliert(tmp_path)
+    stand = json.loads((paket / "hook" / "regeln.json").read_text())
+    stand["regeln"][0]["codex_frage"] = []
+    (paket / "hook" / "regeln.json").write_text(json.dumps(stand))
+    ergebnis = hook(paket, codex("rm -rf build"), "codex.py")
+    assert ergebnis.returncode == 2 and "allein" not in ergebnis.stderr and "einzelne Dateien" in ergebnis.stderr
+
+
 @pytest.mark.parametrize("modus", ["bypassPermissions", None])
 def test_codex_ohne_person_sperrt_mit_dem_weg_ohne_frage(tmp_path, modus):
     """approval never meldet Codex als bypassPermissions; dort wird jede Frage zur Sperre (core/src/exec_policy.rs)."""
@@ -286,6 +316,24 @@ def test_opencode_fragt_nicht_bei_anderem(tmp_path):
     assert (antwort["durch"], antwort["gefragt"]) == (True, [])
 
 
+@pytest.mark.parametrize("ausgabe", ["null", "{}", "kein json"])
+def test_opencode_plugin_sperrt_bei_unlesbarer_freigabe(tmp_path, ausgabe):
+    paket = kompiliert(tmp_path, installpfad=str(tmp_path / "paket" / "hook"), python=sys.executable)
+    falsch = tmp_path / "falsch.py"
+    falsch.write_text(f"import sys\nprint({ausgabe!r})\nsys.exit(3)\n", encoding="utf-8")
+    index = paket / "opencode" / "leitplanken" / "index.js"
+    index.write_text(index.read_text().replace(str(paket / "hook" / "opencode.py"), str(falsch)), encoding="utf-8")
+    from test_adapter import node
+    wirt = tmp_path / "wirt.mjs"
+    wirt.write_text(WIRT, encoding="utf-8")
+    ereignis = {"tool": "shell", "input": {"command": "ls"}, "sessionID": "s1", "messageID": "m1", "id": "c1",
+                "agent": "build", "codemode": False}
+    lauf = subprocess.run([node(), str(wirt), str(index), json.dumps(ereignis), "ja"], capture_output=True, text=True,
+                          timeout=60)
+    antwort = json.loads(lauf.stdout)
+    assert antwort["durch"] is False and antwort["gefragt"] == []
+
+
 def test_opencode_adapter_meldet_die_freigabe_mit_eigenem_ausgang(tmp_path):
     eingabe = {"tool": "shell", "input": {"command": "rm -rf build"}}
     ergebnis = hook(kompiliert(tmp_path), eingabe, "opencode.py")
@@ -307,7 +355,8 @@ def test_nordlicht_loescht_ordner_nur_nach_ja_und_die_alte_sperre_ist_weg(tmp_pa
           if r["pattern"][0] == {"token": "rm"}]
     assert rm and {r["decision"] for r in rm} == {"prompt-user"}  # keine Sperre forbidden mehr
     policies = json.loads((paket / "opencode" / "opencode.json").read_text())["policies"]
-    assert not [p for p in policies if p["resource"].startswith("shell:rm")]  # kein deny vor der Frage des Plugins
+    rm_netz = [p for p in policies if p["resource"].startswith("shell:rm")]
+    assert rm_netz and {p["action"] for p in rm_netz} == {"experimental.tool.auto"}  # Pflichtfrage, keine Sperre
     assert "gesperrt (Regel kein-rekursives-loeschen)" not in (paket / "REGELN.md").read_text()
     ergebnis = hook(paket, claude("rm -rf build", "default"))
     assert json.loads(ergebnis.stdout)["hookSpecificOutput"]["permissionDecision"] == "ask"

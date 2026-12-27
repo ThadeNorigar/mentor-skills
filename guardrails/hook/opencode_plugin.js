@@ -10,7 +10,7 @@
 //
 // Freigabe (ADR 0018, q62.26): Exit 3 heißt, eine Regel will das Ja der Person. Das Plugin fragt über
 // ctx.permission.assert mit der eigenen Aktion `leitplanken`, als Pflichtfrage (metadata.required: auch
-// `opencode run --auto` lehnt ab) und ohne `save` (kein „immer erlauben“, ein Ja gilt für diesen Aufruf). Der Hook
+// `opencode run --auto` lehnt ab) und ohne `save` (kein „immer erlauben“, die Freigabe gilt nur für diesen Aufruf). Der Hook
 // `evaluate` setzt dafür die Wirkung auf ask, auch wenn eine Regel der Person alles erlaubt. `opencode run` lehnt die
 // Frage ab. Kann diese OpenCode-Version nicht fragen, sperrt das Plugin mit dem Weg ohne Frage.
 // Belegt in OpenCode 2.4.4: core/src/permission.ts, cli/src/run/noninteractive.ts.
@@ -54,7 +54,10 @@ function frage(eingabe) {
       clearTimeout(uhr)
       if (code === 0) ok(null)
       else if (code === FRAGE) {
-        try { ok(JSON.parse(ausgabe)) } catch { sperre(new Error("Leitplanken: Prüfung fehlgeschlagen, Aufruf gesperrt (Freigabe unlesbar). Melde das der IT.")) }
+        let antwort = null
+        try { antwort = JSON.parse(ausgabe) } catch { antwort = null }
+        if (typeof antwort?.meldung === "string" && Array.isArray(antwort?.regeln) && antwort.regeln.length) ok(antwort)
+        else sperre(new Error("Leitplanken: Prüfung fehlgeschlagen, Aufruf gesperrt (Freigabe unlesbar). Melde das der IT."))
       }
       else if (code === 2 && fehlertext.trim()) sperre(new Error(fehlertext.trim()))
       else sperre(new Error(`Leitplanken: Prüfung fehlgeschlagen, Aufruf gesperrt (Ausgang ${code}). Melde das der IT.`))

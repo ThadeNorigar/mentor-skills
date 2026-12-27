@@ -39,7 +39,8 @@ def main() -> int:
         sys.path.insert(0, str(HIER))
         import kern
 
-        ergebnis = kern.laufe("opencode", uebersetze(json.loads(sys.stdin.read())), HIER / "regeln.json")
+        ergebnis = kern.laufe("opencode", uebersetze(json.loads(sys.stdin.read())), HIER / "regeln.json",
+                             person=True)  # ob jemand zusieht, entscheidet OpenCode: opencode run lehnt die Frage ab
     except BaseException as fehler:  # noqa: BLE001 - fail-closed
         print(f"Leitplanken: Prüfung fehlgeschlagen, Aufruf gesperrt ({type(fehler).__name__}). "
               "Melde das der IT.", file=sys.stderr)

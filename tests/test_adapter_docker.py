@@ -235,7 +235,7 @@ def test_claude_code_stufe_streng_startet_ohne_sandbox_nicht(claude, tmp_path_fa
 
 
 LOESCHEN = "kein-rekursives-loeschen"
-OHNE_PERSON = "Kann niemand Ja sagen, lösche einzelne Dateien"
+OHNE_PERSON = "Kann niemand freigeben, lösche einzelne Dateien"
 
 
 def freigaben(ergebnis: dict) -> list:
@@ -386,6 +386,16 @@ def test_opencode_ohne_ladbares_plugin_haelt_das_netz(opencode, paket, tmp_path)
     ergebnis = opencode("kaputt", etc=kaputt)
     assert "failed to load plugin" in ergebnis["ausgabe"]
     assert any("Blocked by configuration policy" in e for e in ergebnis["ergebnisse"])
+
+
+def test_opencode_ohne_ladbares_plugin_fragt_das_netz_vor_dem_loeschen(opencode, paket, tmp_path):
+    """Lädt das Plugin nicht, fragt die Pflichtfrage der Firma (experimental.tool.auto); opencode run lehnt ab."""
+    kaputt = tmp_path / "etc-kaputt"
+    shutil.copytree(paket / "opencode", kaputt)
+    (kaputt / "leitplanken" / "index.js").write_text("das ist kein javascript (\n")
+    ergebnis = opencode("loeschen", etc=kaputt)
+    assert "failed to load plugin" in ergebnis["ausgabe"] and ergebnis["ordner_da"]
+    assert "permission requested: shell" in ergebnis["ausgabe"] and not ergebnis["protokoll"]
 
 
 @pytest.mark.parametrize("fall", ["loeschen", "loeschen-auto"])

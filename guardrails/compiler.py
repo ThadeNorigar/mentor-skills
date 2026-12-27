@@ -385,6 +385,9 @@ def opencode(daten: dict, gateway: str | None) -> dict:
         # Pfade im Projekt kommen relativ (`.env`, `app/.env`), außerhalb absolut.
         regeln += [_policy("tool.use", f"{OPENCODE_AKTION[werkzeug]}:{m}", "deny") for m in (name, f"*/{name}")]
     regeln += [_policy("tool.use", m, "deny") for _, m in _netz(daten, "opencode")]
+    # Freigabe: Lädt das Plugin nicht, fragt OpenCode selbst (Pflichtfrage, core/src/managed-policy.ts). Mit Plugin
+    # fragt es bei diesen Befehlen zweimal; eine Sperre käme dagegen vor jeder Frage.
+    regeln += [_policy("experimental.tool.auto", m, "deny") for _, m in _netz(daten, "opencode", regelwerk.FREIGABE)]
     konfig["policies"] = regeln
     return konfig
 
@@ -442,7 +445,7 @@ def selbsttest_stand(daten: dict, ziel: Path, gateway: str | None, streng: bool,
 
 
 def anhaltende_hook_regeln(daten: dict) -> list[dict]:
-    return [r for r in daten["regeln"] if r["durchsetzung"] == "hook" and r["aktion"] in ("sperren", "freigabe")]
+    return [r for r in daten["regeln"] if r["durchsetzung"] == "hook" and r["aktion"] in regelwerk.ANHALTEN]
 
 
 def _pruefsumme(pfad: Path) -> str:
@@ -505,10 +508,10 @@ def litellm_config(daten: dict, kennung: str) -> str:
     return f"# {KOPF}\n" + yaml.safe_dump(config, allow_unicode=True, sort_keys=False)
 
 
-FREIGABE_TEXT = ("Der Agent hält den Befehl an und fragt dich. Ein Ja gilt für genau diesen Befehl. Claude Code fragt "
+FREIGABE_TEXT = ("Der Agent hält den Befehl an und fragt dich. Deine Freigabe gilt nur für diesen einen Befehl. Claude Code fragt "
                  "nur, wenn du die Frage siehst; im Auto-Modus und in Läufen ohne Person sperrt der Hook. Codex "
-                 "fragt nur bei einem Befehl, der allein steht, jede andere Form sperrt der Hook. OpenCode fragt "
-                 "immer; `opencode run` lehnt ab.")
+                 "fragt nur bei einem Befehl, der allein steht, jede andere Form sperrt der Hook. OpenCode fragt über "
+                 "das Plugin und, lädt es nicht, über die Firmendatei; `opencode run` lehnt ab.")
 
 
 def regeltext(daten: dict, gateway: str | None = None, streng: bool = False,

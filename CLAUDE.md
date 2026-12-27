@@ -43,9 +43,11 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   nie Login, Schlüssel-Alias oder Rechnername. `build_package.py` schreibt `paket/stand.json`, daran erkennt
   `status.py` ein veraltetes Paket.
   Freigabe (q62.26, ADR 0018): Hook-Regel mit `aktion: freigabe` und Pflichtfeld `ohne_person`; eine Prüfung darf
-  `kern.UNKLAR` melden, `kern.AUSGANG` bildet es auf die Freigabe ab. Fragen je Agent: Claude Code `ask` nur in
+  `kern.UNKLAR` melden (dann `"unklar": True` in `PRUEFUNGEN`, und sperrende Regeln brauchen `ohne_person`),
+  `kern.AUSGANG` bildet es auf die Freigabe ab. Fragen je Agent: Claude Code `ask` nur in
   `claude_code.DIALOG`, Codex über `prefix_rules` `prompt-user` (Hook lässt nur einen einzelnen Befehl durch,
-  `codex.fragbar`), OpenCode über `ctx.permission.assert` im Plugin (Adapter Ausgang 3). Belege in
+  `codex.fragbar`), OpenCode über `ctx.permission.assert` im Plugin (Adapter Ausgang 3), ohne Plugin über die
+  Pflichtfrage `experimental.tool.auto` aus `compiler.NETZ`. Belege in
   `docs/research/2026-12-27-freigabe-je-agent.md`.
   Regelstand beim Sitzungsstart (q62.22): `guardrails/hook/regelstand.py` meldet, sperrt nie (Claude Code und Codex
   `SessionStart`, Codex mit `onFailure = "continue"`, OpenCode Hook `context` und Oberflächen-Teil `opencode_tui.js`);

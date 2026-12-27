@@ -61,7 +61,7 @@ def bericht(daten: dict, eintraege: dict, quellen: dict, unlesbar: int, zeitraum
     hook = hook_teil(eintraege.get(HOOK, []))
     # Wirkung aus rules.yaml; eine Regel, die es nicht mehr gibt, nach der Aktion im Protokoll.
     wirkung = {rid: regelwerk.wirkung(regeln[rid]) if rid in regeln else
-               regelwerk.ERZWUNGEN if r["aktion"] in ("sperren", "freigabe") else regelwerk.GEPRUEFT
+               regelwerk.ERZWUNGEN if r["aktion"] in regelwerk.ANHALTEN else regelwerk.GEPRUEFT
                for rid, r in hook.items()}
     ergebnis[HOOK] = {rid: {"sperren" if wirkung[rid] == regelwerk.ERZWUNGEN else "treffer": r["treffer"] - r["gefragt"],
                             "gefragt": r["gefragt"], "personen": r["personen"], "selbsttest": r["selbsttest"]}

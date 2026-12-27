@@ -117,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
     st = auswertung.selbsttest_teil(eintraege.get(auswertung.SELBSTTEST, [])) if quellen.get(auswertung.SELBSTTEST) else None
     neu = [e for e in eintraege.get(auswertung.HOOK, []) if e["zeit"][:10] >= seit.isoformat()]
     hook = auswertung.hook_teil(neu)
-    anhalten = {rid: r for rid, r in hook.items() if r["aktion"] in ("sperren", "freigabe")}
+    anhalten = {rid: r for rid, r in hook.items() if r["aktion"] in regelwerk.ANHALTEN}
     sperren = {rid: r["treffer"] - r["gefragt"] for rid, r in anhalten.items() if r["treffer"] > r["gefragt"]}
     gefragt = {rid: r["gefragt"] for rid, r in anhalten.items() if r["gefragt"]}
     verweigert = Counter(e.get("regel") or "vor der Einordnung" for e in eintraege.get(auswertung.GATEWAY, [])

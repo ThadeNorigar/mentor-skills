@@ -190,6 +190,46 @@
       "action": "tool.use",
       "resource": "read:.config/ki-gateway/*",
       "effect": "deny"
+    },
+    {
+      "action": "experimental.tool.auto",
+      "resource": "shell:rm -r*",
+      "effect": "deny"
+    },
+    {
+      "action": "experimental.tool.auto",
+      "resource": "shell:rm -R*",
+      "effect": "deny"
+    },
+    {
+      "action": "experimental.tool.auto",
+      "resource": "shell:rm -fr*",
+      "effect": "deny"
+    },
+    {
+      "action": "experimental.tool.auto",
+      "resource": "shell:rm -fR*",
+      "effect": "deny"
+    },
+    {
+      "action": "experimental.tool.auto",
+      "resource": "shell:rm -Rf*",
+      "effect": "deny"
+    },
+    {
+      "action": "experimental.tool.auto",
+      "resource": "shell:rm --recursive*",
+      "effect": "deny"
+    },
+    {
+      "action": "experimental.tool.auto",
+      "resource": "shell:rm * -r*",
+      "effect": "deny"
+    },
+    {
+      "action": "experimental.tool.auto",
+      "resource": "shell:rm * -R*",
+      "effect": "deny"
     }
   ]
 }

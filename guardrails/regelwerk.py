@@ -23,7 +23,7 @@ Erkenner `person` findet den ganzen Namen und Vor- und Nachnamen einzeln; er sch
 Liste steht.
 
 Die **Wirkung** schreibt niemand von Hand, sie folgt aus den Feldern: sperren auf hook, sperre
-oder gateway heißt erzwungen, freigabe ebenso (ohne Ja läuft nichts), und verlangt `beispiele` mit `gesperrt` und `erlaubt`, die der Compiler
+oder gateway heißt erzwungen, freigabe ebenso (ohne Freigabe läuft nichts), und verlangt `beispiele` mit `gesperrt` und `erlaubt`, die der Compiler
 ausführt (hält eines nicht, lehnt er ab); protokollieren
 heißt geprüft; regel heißt nur Regel.
 """
@@ -42,8 +42,10 @@ from guardrails.gateway import kette
 from guardrails.hook import kern
 
 DURCHSETZUNG = ("gateway", "sperre", "hook", "regel")
-AKTIONEN = ("sperren", "protokollieren")
-HOOK_AKTIONEN = ("sperren", "freigabe", "protokollieren")
+AKTIONEN = ("sperren", "protokollieren")  # Gateway-Regeln
+FREIGABE = "freigabe"
+HOOK_AKTIONEN = ("sperren", FREIGABE, "protokollieren")
+ANHALTEN = ("sperren", FREIGABE)  # Hook-Aktionen, die einen Aufruf anhalten: Wirkung erzwungen
 ERZWUNGEN, GEPRUEFT, NUR_REGEL = "erzwungen", "geprüft", "nur Regel"
 SPERR_WERKZEUGE = ("Read", "Edit", "Write")
 MUSTER = re.compile(r"^\*\*/[^/]+$")
@@ -369,8 +371,11 @@ def _pruefe_art(regel: dict, art: str, daten: dict, klassen: dict | None) -> lis
     if art == "hook":
         if regel.get("aktion") not in HOOK_AKTIONEN:
             fehler.append(f"aktion fehlt oder unbekannt (erlaubt: {', '.join(HOOK_AKTIONEN)})")
-        if regel.get("aktion") == "freigabe" and _leer(regel.get("ohne_person")):
-            fehler.append("aktion freigabe ohne ohne_person (der Weg, wenn niemand Ja sagen kann)")
+        kann_fragen = regel.get("aktion") == FREIGABE or (
+            regel.get("aktion") == "sperren" and kern.PRUEFUNGEN.get(regel.get("pruefung"), {}).get("unklar"))
+        if kann_fragen and _leer(regel.get("ohne_person")):
+            fehler.append("ohne_person fehlt: Diese Regel kann nach einer Freigabe fragen und braucht den Weg, wenn "
+                          "niemand freigeben kann")
         if regel.get("pruefung") not in kern.PRUEFUNGEN:
             fehler.append(f"pruefung fehlt oder unbekannt (bekannt: {', '.join(kern.PRUEFUNGEN)})")
         if _leer(regel.get("meldung")):
