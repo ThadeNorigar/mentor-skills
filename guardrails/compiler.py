@@ -197,7 +197,10 @@ def mit_gateway_regel(daten: dict, gateway: str | None) -> dict:
 
 
 def hook_regeln(daten: dict) -> list[dict]:
-    return [{k: r[k] for k in ("id", "aktion", "pruefung", "meldung")}
+    """Die Hook-Regeln für regeln.json. Eine Regel mit Freigabe trägt für Codex die Muster seiner Befehlsregel
+    (`codex_frage`): Nur Befehle, die eines davon trifft, kann Codex die Person fragen."""
+    return [{**{k: r[k] for k in ("id", "aktion", "pruefung", "meldung", "ohne_person") if k in r},
+             **({"codex_frage": NETZ.get(r["pruefung"], {}).get("codex", [])} if r["aktion"] == "freigabe" else {})}
             for r in daten["regeln"] if r["durchsetzung"] == "hook"]
 
 
@@ -206,9 +209,9 @@ def _hook_werkzeuge(daten: dict) -> list[str]:
     return sorted({w for r in hook_regeln(daten) for w in kern.PRUEFUNGEN[r["pruefung"]]["werkzeuge"]})
 
 
-def _netz(daten: dict, agent: str) -> list[tuple[dict, object]]:
-    """(Regel, Muster) für jede sperrende Hook-Regel, deren Prüfung ein Netz hat."""
-    return [(r, m) for r in hook_regeln(daten) if r["aktion"] == "sperren"
+def _netz(daten: dict, agent: str, aktion: str = "sperren") -> list[tuple[dict, object]]:
+    """(Regel, Muster) für jede Hook-Regel mit `aktion`, deren Prüfung ein Netz hat."""
+    return [(r, m) for r in hook_regeln(daten) if r["aktion"] == aktion
             for m in NETZ.get(r["pruefung"], {}).get(agent, [])]
 
 
@@ -341,8 +344,12 @@ def codex(daten: dict, installpfad: str, python: str, gateway: str | None) -> st
     zeilen += _abschnitt("[[hooks.SessionStart.hooks]]", {
         "type": "command", "command": _regelstand_befehl(installpfad, python, "codex"), "timeout": REGELSTAND_FRIST,
         "statusMessage": "Regelstand prüfen", "onFailure": "continue"})
+    # prompt-user: Codex fragt die Person für genau diesen Aufruf und merkt sich nichts; in codex exec und unter
+    # approval never lehnt es ab. Den Hook selbst lässt Codex nicht fragen.
     netz = [{"pattern": m, "decision": "forbidden", "justification": r["meldung"].strip()}
             for r, m in _netz(daten, "codex")]
+    netz += [{"pattern": m, "decision": "prompt-user", "justification": r["meldung"].strip()}
+             for r, m in _netz(daten, "codex", "freigabe")]
     if netz:
         zeilen += ["", "[rules]", "prefix_rules = [", *(f"  {_toml(n)}," for n in netz), "]"]
     # Wirkt nur mit laufendem Sandkasten; ohne ihn startet Codex mit deny_read keine Sitzung. Muster ab
@@ -378,6 +385,9 @@ def opencode(daten: dict, gateway: str | None) -> dict:
         # Pfade im Projekt kommen relativ (`.env`, `app/.env`), außerhalb absolut.
         regeln += [_policy("tool.use", f"{OPENCODE_AKTION[werkzeug]}:{m}", "deny") for m in (name, f"*/{name}")]
     regeln += [_policy("tool.use", m, "deny") for _, m in _netz(daten, "opencode")]
+    # Freigabe: Lädt das Plugin nicht, fragt OpenCode selbst (Pflichtfrage, core/src/managed-policy.ts). Mit Plugin
+    # fragt es bei diesen Befehlen zweimal; eine Sperre käme dagegen vor jeder Frage.
+    regeln += [_policy("experimental.tool.auto", m, "deny") for _, m in _netz(daten, "opencode", regelwerk.FREIGABE)]
     konfig["policies"] = regeln
     return konfig
 
@@ -408,9 +418,10 @@ def _agent_der_datei(teil: str) -> str:
 
 def selbsttest_stand(daten: dict, ziel: Path, gateway: str | None, streng: bool, kennung: str) -> dict:
     """selbsttest.json neben dem Hook: was der Selbsttest auf einem Rechner prüft. Die Fälle sind die
-    Beispiele der sperrenden Hook-Regeln, die Prüfsummen die der erzeugten Dateien."""
-    faelle = [{"regel": r["id"], "seite": seite, "aufruf": aufruf, "meldung": r["meldung"].strip()}
-              for r in sperrende_hook_regeln(daten) for seite in ("gesperrt", "erlaubt")
+    Beispiele der Hook-Regeln, die anhalten (sperren oder Freigabe), die Prüfsummen die der erzeugten Dateien.
+    Der Selbsttest spielt keine Person: Eine Freigabe muss dort sperren oder in OpenCode zur Frage führen."""
+    faelle = [{"regel": r["id"], "aktion": r["aktion"], "seite": seite, "aufruf": aufruf, "meldung": r["meldung"].strip()}
+              for r in anhaltende_hook_regeln(daten) for seite in ("gesperrt", "erlaubt")
               for aufruf in r["beispiele"][seite]]
     stand = {"hinweis": KOPF,
              "kennung": kennung,
@@ -433,8 +444,8 @@ def selbsttest_stand(daten: dict, ziel: Path, gateway: str | None, streng: bool,
     return stand
 
 
-def sperrende_hook_regeln(daten: dict) -> list[dict]:
-    return [r for r in daten["regeln"] if r["durchsetzung"] == "hook" and r["aktion"] == "sperren"]
+def anhaltende_hook_regeln(daten: dict) -> list[dict]:
+    return [r for r in daten["regeln"] if r["durchsetzung"] == "hook" and r["aktion"] in regelwerk.ANHALTEN]
 
 
 def _pruefsumme(pfad: Path) -> str:
@@ -497,11 +508,17 @@ def litellm_config(daten: dict, kennung: str) -> str:
     return f"# {KOPF}\n" + yaml.safe_dump(config, allow_unicode=True, sort_keys=False)
 
 
+FREIGABE_TEXT = ("Der Agent hält den Befehl an und fragt dich. Deine Freigabe gilt nur für diesen einen Befehl. Claude Code fragt "
+                 "nur, wenn du die Frage siehst; im Auto-Modus und in Läufen ohne Person sperrt der Hook. Codex "
+                 "fragt nur bei einem Befehl, der allein steht, jede andere Form sperrt der Hook. OpenCode fragt über "
+                 "das Plugin und, lädt es nicht, über die Firmendatei; `opencode run` lehnt ab.")
+
+
 def regeltext(daten: dict, gateway: str | None = None, streng: bool = False,
               domains: tuple[str, ...] = ()) -> str:
     zeilen = [f"# Leitplanken: {daten.get('firma', 'Regelwerk')}", "", f"_{KOPF}_", "",
-              "Wirkung: **erzwungen** (Code sperrt, mit Test belegt), **geprüft** (protokolliert, "
-              "nicht verhindert), **nur Regel** (Text, mit Begründung).", ""]
+              "Wirkung: **erzwungen** (Code sperrt oder fragt die Person, mit Test belegt), **geprüft** "
+              "(protokolliert, nicht verhindert), **nur Regel** (Text, mit Begründung).", ""]
     for r in daten["regeln"]:
         wirkung = regelwerk.wirkung(r)
         if regelwerk.wartet_auf_gateway(r, daten):
@@ -513,6 +530,8 @@ def regeltext(daten: dict, gateway: str | None = None, streng: bool = False,
         elif r["durchsetzung"] == "hook":
             if r.get("herkunft") == "compiler":
                 zeilen.append("- Herkunft: vom Compiler mit `--gateway` eingebunden, nicht aus rules.yaml")
+            if r["aktion"] == "freigabe":
+                zeilen.append(f"- Freigabe: {FREIGABE_TEXT} Ohne Person: {r['ohne_person'].strip()}")
             zeilen += [f"- Grenze: {kern.PRUEFUNGEN[r['pruefung']]['grenze']}", "", r["meldung"].strip()]
         elif r["durchsetzung"] == "gateway":
             k = next(k for k in daten["schutzklassen"] if k["id"] == r["schutzklasse"])

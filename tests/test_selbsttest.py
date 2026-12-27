@@ -108,11 +108,11 @@ AGENT_WERKZEUGE = {"claude-code": {"Bash", "Read", "Edit", "Write"}, "codex": {"
 
 
 def gesperrte_beispiele(agent: str) -> list[tuple[str, dict]]:
-    """(Regel, Aufruf) je gesperrtem Beispiel der sperrenden Hook-Regeln, das der Agent ausführen kann; mit Gateway
+    """(Regel, Aufruf) je gesperrtem Beispiel der anhaltenden Hook-Regeln (sperren oder Freigabe), das der Agent ausführen kann; mit Gateway
     auch die Regel zum Gateway-Schlüssel, die der Compiler selbst einbindet."""
     regeln = compiler.mit_gateway_regel(yaml.safe_load(NORDLICHT.read_text()), GATEWAY)["regeln"]
     return [(r["id"], b) for r in regeln
-            if r["durchsetzung"] == "hook" and r["aktion"] == "sperren"
+            if r["durchsetzung"] == "hook" and r["aktion"] in ("sperren", "freigabe")
             for b in r["beispiele"]["gesperrt"] if b["werkzeug"] in AGENT_WERKZEUGE[agent]]
 
 

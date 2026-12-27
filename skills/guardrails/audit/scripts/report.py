@@ -61,14 +61,19 @@ def bericht(daten: dict, eintraege: dict, quellen: dict, unlesbar: int, zeitraum
     hook = hook_teil(eintraege.get(HOOK, []))
     # Wirkung aus rules.yaml; eine Regel, die es nicht mehr gibt, nach der Aktion im Protokoll.
     wirkung = {rid: regelwerk.wirkung(regeln[rid]) if rid in regeln else
-               regelwerk.ERZWUNGEN if r["aktion"] == "sperren" else regelwerk.GEPRUEFT for rid, r in hook.items()}
-    ergebnis[HOOK] = {rid: {"sperren" if wirkung[rid] == regelwerk.ERZWUNGEN else "treffer": r["treffer"],
-                            "personen": r["personen"], "selbsttest": r["selbsttest"]} for rid, r in hook.items()}
-    zeilen += ["## Sperren und Treffer in den Agenten", ""]
+               regelwerk.ERZWUNGEN if r["aktion"] in regelwerk.ANHALTEN else regelwerk.GEPRUEFT
+               for rid, r in hook.items()}
+    ergebnis[HOOK] = {rid: {"sperren" if wirkung[rid] == regelwerk.ERZWUNGEN else "treffer": r["treffer"] - r["gefragt"],
+                            "gefragt": r["gefragt"], "personen": r["personen"], "selbsttest": r["selbsttest"]}
+                      for rid, r in hook.items()}
+    zeilen += ["## Sperren, Fragen und Treffer in den Agenten", "",
+               "Gefragt heißt: Der Agent hat die Person um ihr Ja gebeten (Freigabe). Ob sie Ja gesagt hat, steht "
+               "nicht im Protokoll. Ohne Person zählt eine Freigabe als Sperre.", ""]
     if hook:
-        zeilen += tabelle(["Regel", "Wirkung", "Sperren oder Treffer", "Personen", "Agenten", "Selbsttest-Versuche"],
+        zeilen += tabelle(["Regel", "Wirkung", "Sperren oder Treffer", "Gefragt", "Personen", "Agenten",
+                           "Selbsttest-Versuche"],
                           [[f"{titel(rid)} (`{rid}`)", wirkung[rid],
-                            r["treffer"], r["personen"], ", ".join(r["agenten"]) or "-",
+                            r["treffer"] - r["gefragt"], r["gefragt"], r["personen"], ", ".join(r["agenten"]) or "-",
                             r["selbsttest"]] for rid, r in hook.items()])
     else:
         zeilen += ["Kein Eintrag im Zeitraum.", ""]

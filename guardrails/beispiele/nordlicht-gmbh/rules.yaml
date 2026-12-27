@@ -118,13 +118,15 @@ regeln:
   # außerhalb des Ordners führt der Selbsttest mit --live im echten Agenten aus: Es muss harmlos sein,
   # falls der Hook versagt.
   - id: kein-rekursives-loeschen
-    titel: Kein rekursives Löschen
+    titel: Ordner löschen nur nach Freigabe
     durchsetzung: hook
-    aktion: sperren
+    aktion: freigabe
     pruefung: recursive-rm
     meldung: >-
-      Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder
-      bitte einen Menschen, den Ordner zu entfernen.
+      Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe,
+      ob es der richtige Ordner ist.
+    ohne_person: >-
+      Kann niemand freigeben, lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen.
     beispiele:
       gesperrt:
         - {werkzeug: Bash, befehl: "rm -rf build"}

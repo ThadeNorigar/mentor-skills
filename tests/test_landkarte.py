@@ -300,10 +300,22 @@ def test_jeder_plugin_rahmen_hat_eine_beschreibung():
 
 def test_mitlaeufer_als_element_auf_der_karte():
     text = KARTE.read_text(encoding="utf-8")
-    assert 'titel:"Widerspruch, Datenschutz, Eskalation"' in text
+    assert 'titel:"Hinterfragen, Datenschutz, Eskalation"' in text
     vorlage = text.split('<template id="t-mitlaeufer">', 1)[1].split("</template>", 1)[0]
     for sid in ("pushback", "privacy", "escalation"):
         assert f'data-sk="{sid}"' in vorlage, sid
+
+
+def test_pushback_heisst_hinterfragen():
+    """Anzeigename von pushback ist „Hinterfragen“ (Adrian 27.12.2026, mentor-skills-3rc).
+
+    Das Verb „widersprechen“ in Sätzen bleibt erlaubt, das Nomen als Name nicht.
+    """
+    text = KARTE.read_text(encoding="utf-8")
+    assert not re.search(r"Widerspruch", text, re.IGNORECASE), re.findall(r".{30}Widerspruch.{30}", text)
+    assert {s["id"]: s for s in karte()["skills"]}["pushback"]["titel"] == "Hinterfragen"
+    vorlage = text.split('<template id="t-mitlaeufer">', 1)[1].split("</template>", 1)[0]
+    assert "<h4>Hinterfragen</h4>" in vorlage
 
 
 # --- CI, ohne Scrollen, Links statt Knöpfe (mentor-skills-76l, Abnahme Adrian 26.12.2026) -------
@@ -439,10 +451,12 @@ def test_pillen_kurz_und_in_einer_zeile():
     assert re.search(r"\.landkarte \.pathbar\{[^}]*flex-wrap:nowrap", stile(text))
 
 
-def test_karte_breiter_als_hoch():
-    """Damit die Karte bei 1280x800 ohne Scrollen lesbar bleibt, ist sie mehr als doppelt so breit wie hoch."""
+def test_karte_so_breit_wie_vorher_und_nur_so_hoch_wie_noetig():
+    """Die Karte wurde höher, damit nichts gequetscht ist (mentor-skills-eij). Die Breite bleibt 1560:
+    Bei 1280x800 ist die Karte 1230 px breit; der Maßstab höchstens 0,788 wie in 11aedd5. Höher als 770
+    darf sie nicht werden, sonst reicht die Resthöhe bei 1280x800 nicht mehr (gemessen, Bericht am Bead)."""
     m = re.search(r'<svg id="map" viewBox="(-?\d+) (-?\d+) (\d+) (\d+)"', KARTE.read_text(encoding="utf-8"))
-    assert m and int(m[3]) / int(m[4]) >= 2.2
+    assert m and int(m[3]) == 1560 and int(m[4]) <= 770, m and m.groups()
 
 
 def test_amber_nur_fuer_die_warnung_im_notfall():
@@ -701,12 +715,12 @@ def test_graue_baender_rechts_hinter_den_skills():
     text = KARTE.read_text(encoding="utf-8")
     rechts = max(x + w for _, x, y, w, h in bereiche(text).values())
     b = baender(text)
-    assert set(b) == {"Widerspruch, Datenschutz, Eskalation", "Skills von Anthropic für Dateien"}
+    assert set(b) == {"Hinterfragen, Datenschutz, Eskalation", "Skills von Anthropic für Dateien"}
     for titel, zeilen in re.findall(r'\{titel:"([^"]+)",[^}]*zeilen:(\[[^\]]*\])', array(text, "BAENDER")):
         assert " ".join(json.loads(zeilen)) == titel, "umbrochener Titel weicht vom Titel ab"
     assert all(x > rechts for x, y, w, h in b.values()), (rechts, b)
     k = knoten(text)
-    for titel, ids in (("Widerspruch, Datenschutz, Eskalation", ("pushback", "privacy", "escalation")),
+    for titel, ids in (("Hinterfragen, Datenschutz, Eskalation", ("pushback", "privacy", "escalation")),
                        ("Skills von Anthropic für Dateien", ("pptx", "docx", "pdf", "xlsx"))):
         bx, by, bw, bh = b[titel]
         for i in ids:
@@ -781,3 +795,94 @@ def test_pillen_wege_fuehren_ueber_knoten_und_kanten_der_karte():
         assert set(ids) <= set(k), (name, set(ids) - set(k))
         if len(ids) > 1:
             assert any(a in ids and b in ids for a, b in paare), name
+
+
+# --- Jeder Skill mit Befehl, Blöcke wie vor hxf, Kopf einklappbar (mentor-skills-eij, Abnahme Adrian 27.12.2026)
+
+def test_jede_skill_md_ist_als_befehl_aufrufbar():
+    """Die Karte zeigt jeden Skill als /<ordner>. Das stimmt nur, wenn der Name in der SKILL.md der
+    Ordner ist und kein Skill den Aufruf per user-invocable: false sperrt."""
+    for name, ordner in skill_folders().items():
+        md = (ordner / "SKILL.md").read_text(encoding="utf-8")
+        kopf = md.split("---", 2)[1]
+        assert re.search(r"^name:\s*%s\s*$" % re.escape(name), kopf, re.MULTILINE), name
+        assert not re.search(r"^user-invocable:\s*false", kopf, re.MULTILINE), name
+
+
+def test_jeder_knoten_zeigt_seinen_befehl():
+    """Zweite Zeile jedes Skill-Knotens und jedes Anthropic-Knotens ist der Befehl in der Schreibweise
+    von Claude Code. Ein beschreibender Untertitel steht dort nicht."""
+    text = KARTE.read_text(encoding="utf-8")
+    skript = text.split('<script id="landkarte-skript">', 1)[1]
+    assert 'function befehl(n){return "/"+(n.s||n.f);}' in skript
+    zeichnen = skript.split("function drawMap(){", 1)[1].split("\nfunction ", 1)[0]
+    assert re.search(r'class:"cmd"[^;]*\.textContent=befehl\(n\)', zeichnen), "cmd-Zeile aus befehl(n)"
+    assert "s.einstieg" not in zeichnen, "der Befehl hängt nicht mehr am Einstieg"
+    assert re.search(r"if\(n\.s\|\|n\.f\)", zeichnen), "Skills und Anthropic-Skills tragen beide Zeilen"
+
+
+VOR_HXF = {"coach": 144, "assistent": 232, "leitplanken": 138}  # Höhe der Rahmen in 11aedd5
+VOR_HXF_BACKOFFICE = 428 * 334  # Backoffice stand dort als Spalte rechts; verglichen wird die Fläche
+
+
+def test_bloecke_mindestens_so_hoch_wie_vor_hxf():
+    """Gleiche Breite des viewBox (Test oben), also gleicher Maßstab der Breite: Die Höhe in Einheiten
+    ist mit 11aedd5 vergleichbar. Der Browser-Lauf am Bead misst dazu die Pixel bei 1280x800."""
+    rahmen = bereiche(KARTE.read_text(encoding="utf-8"))
+    for bereich, hoehe in VOR_HXF.items():
+        assert rahmen[bereich][4] >= hoehe, (bereich, rahmen[bereich][4], hoehe)
+    _, x, y, w, h = rahmen["backoffice"]
+    assert w * h >= VOR_HXF_BACKOFFICE, (w, h)
+
+
+def test_knoten_nicht_kleiner_als_vor_hxf():
+    """In 11aedd5 waren die Knoten mit zwei Zeilen 36 bis 48 hoch. Jeder Skill-Knoten hat jetzt zwei
+    Zeilen; Sie und die beiden Fragen sind keine Skills."""
+    for nid, (x, y, w, h) in knoten(KARTE.read_text(encoding="utf-8")).items():
+        if nid not in ("sie", "f1", "f2"):
+            assert h >= 40, (nid, h)
+
+
+def test_fehlerfall_niedriger_block_faellt_auf():
+    text = KARTE.read_text(encoding="utf-8")
+    m = re.search(r'\{bereich:"coach",plugin:"[a-z-]+",titel:"[^"]*",x:\d+,y:\d+,w:\d+,h:(\d+)', text)
+    text = text[:m.start(1)] + "108" + text[m.end(1):]
+    assert bereiche(text)["coach"][4] < VOR_HXF["coach"]
+
+
+def test_titel_bei_1280_mindestens_11_px():
+    """fitTexts verkleinert Titel nie unter KLEINSTE.lbl; bei Maßstab 0,76 (Resthöhe bei 1280x800,
+    gemessen) sind das mindestens 11 px."""
+    text = KARTE.read_text(encoding="utf-8")
+    kleinste = float(re.search(r"const KLEINSTE=\{lbl:([\d.]+),", text).group(1))
+    assert kleinste * 0.76 >= 11, kleinste
+    assert svg_schrift(text, "lbl") >= kleinste
+
+
+def test_kopf_einklappbar_mit_unveraendertem_text():
+    """Der Text über der Karte steht beim Laden in einer Zeile; ein Knopf klappt ihn ganz auf.
+    Titel, Wegweiser und Alle Skills bleiben in jedem Zustand sichtbar."""
+    text = KARTE.read_text(encoding="utf-8")
+    main = seitenfluss(text)
+    kopf = main.split('id="kopf"', 1)[1].split("</section>", 1)[0]
+    assert re.search(r'<section class="kopf zu" id="kopf"', main)
+    knopf = re.search(r'<button[^>]*id="kopfKnopf"[^>]*>', kopf).group(0)
+    assert 'aria-expanded="false"' in knopf and 'aria-controls="kopfText"' in knopf, knopf
+    innen = sichtbar(kopf.split('id="kopfText"', 1)[1].split('id="kopfKnopf"', 1)[0])
+    for satz in KOPF_FREIGEGEBEN[1:]:
+        assert satz in innen, satz
+    ausserhalb = kopf.split('id="kopfText"', 1)[0] + kopf.split('id="kopfKnopf"', 1)[1]
+    for muss in ('id="kopfTitel"', 'id="zumWegweiser"', 'id="zumKatalog"'):
+        assert muss in ausserhalb, muss
+    css = stile(text)
+    assert re.search(r"\.landkarte \.kopf\.zu \.lead\{[^}]*white-space:nowrap[^}]*text-overflow:ellipsis", css)
+    assert re.search(r"\.landkarte \.kopf\.zu \.zwei,\s*\.landkarte \.kopf\.zu \.vorort\{display:none\}", css)
+    skript = text.split('<script id="landkarte-skript">', 1)[1]
+    assert 'getElementById("kopfKnopf")' in skript and 'classList.toggle("zu"' in skript
+
+
+def test_fehlerfall_kleines_backoffice_faellt_auf():
+    text = KARTE.read_text(encoding="utf-8")
+    m = re.search(r'\{bereich:"backoffice",plugin:"[a-z-]+",titel:"[^"]*",x:\d+,y:\d+,w:\d+,h:(\d+)', text)
+    _, x, y, w, h = bereiche(text[:m.start(1)] + "108" + text[m.end(1):])["backoffice"]
+    assert w * h < VOR_HXF_BACKOFFICE

@@ -158,7 +158,7 @@ def test_regeldatei_nennt_genau_die_geprueften_muster():
 
 
 @pytest.mark.parametrize("einschub,name", [
-    ("<h4>Widerspruch</h4><p>Zudem fragt die KI nach.</p>", "satzanfang"),
+    ("<h4>Hinterfragen</h4><p>Zudem fragt die KI nach.</p>", "satzanfang"),
     ("<p>Der Coach fragt &mdash; und Sie antworten.</p>", "gedankenstrich"),
 ])
 def test_fehlerfall_auslese_je_block_und_mit_entities(einschub, name):

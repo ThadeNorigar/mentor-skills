@@ -43,7 +43,7 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
    - an act outside the agents (a chat interface, paper, a phone) → it stays a rule; name who could check it.
    Each proposal is a change of the rules, which `team-rules` makes when the leader wants it. Done when no
    line `- Vorschlag: offen` is left.
-4. **Reply.** In at most six lines: the period, blocks and refusals, the self-test count (green, red, open),
+4. **Reply.** In at most six lines: the period, blocks, questions to the person (approval) and refusals, the self-test count (green, red, open),
    the rule state per machine (current, stale, unchecked),
    requests to unregistered models and models new in the period, how many rules hold only as text, and the
    report path. Call a red or missing self-test a gap; its next step is the self-test in `rollout`. A stale
