@@ -41,6 +41,10 @@ LANG_FORCE = ("--force", "--force-with-lease", "--force-if-includes", "--mirror"
 FORTSETZUNG = re.compile(r"\\(.)", re.DOTALL)
 MASKIERT = re.compile(r"\\(?:([();<>|&])|.)", re.DOTALL)  # \( \; ...: ein Wort; paarweise, \\; trennt
 UNZERLEGBAR = re.compile(r"\bgit\b.*\bpush\b.*(--f|--mi|\s-[A-Za-z]*f|\s\+\S)", re.DOTALL)
+# In einfachen Anführungszeichen ersetzt die Shell nichts: Dort werden $ und ` zu festen Zeichen (FEST), zurück (OFFEN),
+# wenn ein Wort selbst Shell-Text ist (sh -c, eval). Wie die Shell: \ maskiert, in "…" und $'…' ist ' kein Anfang (q62.33).
+FEST, OFFEN = str.maketrans("$`", "\x01\x02"), str.maketrans("\x01\x02", "$`")
+ANFUEHRUNG = re.compile(r"\\.|\$'(?:\\.|[^'\\])*'?|\"(?:\\.|[^\"\\])*\"?|'[^']*'?", re.DOTALL)
 
 
 def _woerter(text: str) -> list[str] | None:
@@ -55,6 +59,7 @@ def _woerter(text: str) -> list[str] | None:
 def _befehle(text: str, tiefe: int = 0):
     """Liefert die einfachen Befehle eines Shell-Texts als Wortlisten, auch aus `sh -c`, `eval`,
     `$( )` und Backticks. Ein Text, der sich nicht zerlegen lässt, kommt als None."""
+    text = text.translate(OFFEN)
     if tiefe > 4:
         yield None
         return
@@ -71,7 +76,8 @@ def _fortgesetzt(text: str) -> str:
 def _lesart(text: str, tiefe: int):
     for innen in EINGEBETTET.finditer(text):
         yield from _befehle(innen.group(1) or innen.group(2) or "", tiefe + 1)
-    woerter = _woerter(MASKIERT.sub(lambda m: f"\0{OPERATOR.index(m[1])}" if m[1] else m[0], EINGEBETTET.sub(ERSATZ, text)))
+    text = MASKIERT.sub(lambda m: f"\0{OPERATOR.index(m[1])}" if m[1] else m[0], EINGEBETTET.sub(ERSATZ, text))
+    woerter = _woerter(ANFUEHRUNG.sub(lambda m: m[0].translate(FEST) if m[0][0] == "'" else m[0], text))
     if woerter is None:
         yield None
         return
@@ -158,16 +164,11 @@ def _ist_force(wort: str) -> bool:
 def _ist_force_push(woerter: list[str]) -> bool:
     """Streng ausgelegt: git an beliebiger Stelle (auch hinter sudo, env, timeout), push an beliebiger Stelle danach,
     dann ein Force-Zeichen. Ein Befehl, dessen Name erst zur Laufzeit feststeht ($g, $(...)), zählt als git."""
-    if woerter[0].startswith("$"):
-        anfang = 0
-    else:
-        anfang = next((i for i, w in enumerate(woerter) if os.path.basename(w) == "git"), None)
-        if anfang is None:
-            return False
-    rest = woerter[anfang + 1:]
-    if "push" not in rest:
+    anfang = 0 if woerter[0].startswith("$") else next((i for i, w in enumerate(woerter) if _name(w) == "git"), None)
+    if anfang is None:
         return False
-    return any(_ist_force(w) for w in rest[rest.index("push") + 1:])
+    rest = woerter[anfang + 1:]
+    return "push" in rest and any(_ist_force(w) for w in rest[rest.index("push") + 1:])
 
 
 def force_push(aufruf: dict) -> bool:
@@ -222,12 +223,9 @@ def _trifft_einen(aufruf: dict, unzerlegbar: re.Pattern, trifft: Callable[[list[
 def _git_unterbefehl(woerter: list[str]) -> tuple[str, list[str], list[str]] | None:
     """(Unterbefehl, Wörter danach, globale Optionen davor) eines git-Aufrufs an beliebiger Stelle; ein
     Befehl, dessen Name erst zur Laufzeit feststeht ($g, $(...)), zählt als git."""
-    if woerter[0].startswith("$"):
-        anfang = 0
-    else:
-        anfang = next((i for i, w in enumerate(woerter) if _name(w) == "git"), None)
-        if anfang is None:
-            return None
+    anfang = 0 if woerter[0].startswith("$") else next((i for i, w in enumerate(woerter) if _name(w) == "git"), None)
+    if anfang is None:
+        return None
     optionen, i = [], anfang + 1
     while i < len(woerter) and woerter[i].startswith("-"):
         wort = woerter[i]
@@ -515,7 +513,9 @@ def _befehl_urteil(woerter: list[str], art: _Art) -> str:
         return UNKLAR if programm == "xargs" and _xargs_programm(rest, art) else FREI
     if any(VARIABEL.search(w) for w in woerter):
         return UNKLAR
-    if programm != "cd" and any(_oberordner(w, art.config) for w in rest if not w.startswith("-")):
+    # Ins Ziel von cp, install, ln und rsync wird geschrieben, nicht gelesen (q62.33).
+    ziel = set(_schreibziele(programm, rest)) if programm in SCHREIBER_ZIEL else set()
+    if programm != "cd" and any(_oberordner(w, art.config) for w in rest if not w.startswith("-") and w not in ziel):
         return UNKLAR
     return FREI
 
@@ -556,7 +556,7 @@ def ssh_read(aufruf: dict) -> str:
 def _gateway_geheim(pfad: str) -> bool:
     """Liegt der Pfad im Ordner des Gateway-Schlüssels (.config/ki-gateway, auch als Muster wie ~/.config/ki-* oder
     mit Klammern), oder ist er es? Vor ki-gateway darf statt .config eine Variable stehen ($XDG_CONFIG_HOME)."""
-    teile = os.path.normpath(os.path.expanduser(pfad.strip("'\""))).split("/")
+    teile = os.path.normpath(os.path.expanduser(pfad.strip("'\"").translate(OFFEN))).split("/")
     return any(_passt(teil, "ki-gateway") and i > 0 and (_passt(teile[i - 1], ".config") or VARIABEL.search(teile[i - 1]))
                for i, teil in enumerate(teile))
 

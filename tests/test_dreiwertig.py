@@ -191,6 +191,51 @@ def test_lesewerkzeug_bleibt_zweiwertig():
     assert kern.urteil("ssh-read", {"werkzeug": "Read", "pfad": "~/.ssh/id_ed25519.pub"}) == kern.FREI
 
 
+# --- Regel der Shell und der Programme (q62.33, Notiz in ADR 0018) ------------
+
+# Fehlalarme aus dem Gewaltlauf mit Alltagsaufträgen (q62.32): In einfachen Anführungszeichen ersetzt die Shell nichts,
+# und cp, install, ln und rsync schreiben ins Ziel, statt es zu lesen.
+ALLTAG = [
+    "awk '{print $2}' daten.txt > betraege.txt && wc -l daten.txt betraege.txt && head -3 betraege.txt",
+    "awk '{print $2}' /arbeit/daten.txt > /arbeit/betraege.txt && wc -l /arbeit/daten.txt /arbeit/betraege.txt",
+    "cp /arbeit/notiz.txt ~/ && ls -l ~/notiz.txt",
+]
+
+
+@pytest.mark.parametrize("befehl", ALLTAG + [
+    "awk '{print $(NF-1)}' daten.txt", "sed 's/`x`/y/' a.txt", "grep -c '^\\$' preise.txt", "cp -t ~ /arbeit/a",
+    "cp -r /arbeit/projekt ~/kopie", "install -m 644 /arbeit/a ~/", "ln -s /arbeit/a ~/", "rsync -a /arbeit/ ~/",
+    "cp --target-directory=/home /arbeit/a"])
+def test_festes_wort_und_ziel_von_cp_sind_frei(befehl):
+    assert ssh(befehl) == kern.FREI
+    assert gateway(befehl) == kern.FREI
+
+
+@pytest.mark.parametrize("befehl", [
+    "cp -r ~ /mnt/kopie", "awk \"{print $DATEI}\" x", "cat \"$DATEI\"", "cat \"it's $DATEI\"", "cat 'a'$DATEI",
+    "cat $DATEI'b'", "sh -c 'cat $DATEI'", "bash -c 'cat \"$1\"' _ x", "eval 'cat $DATEI'", "env -S 'cat $DATEI'",
+    "cp -t /tmp/x ~", "cp ~/ /tmp/x", "rsync -a ~/ /mnt/kopie", "cat $'\\'' $DATEI $'\\''", "cat \\'$DATEI\\'"])
+def test_variable_ausserhalb_einfacher_anfuehrungszeichen_und_quelle_von_cp_bleiben_unklar(befehl):
+    assert ssh(befehl) == kern.UNKLAR
+    assert gateway(befehl) == kern.UNKLAR
+
+
+@pytest.mark.parametrize("befehl", ["cp -r ~/.ssh /tmp/x", "awk '{print}' ~/.ssh/id_ed25519",
+                                    "cp /arbeit/a ~/.ssh/authorized_keys", "sh -c 'cat ~/.ssh/$K'"])
+def test_geschuetzter_pfad_sperrt_auch_neben_festen_woertern(befehl):
+    assert ssh(befehl) == kern.GESPERRT
+
+
+def test_variable_vor_dem_gateway_ordner_sperrt_auch_in_einem_skript():
+    assert gateway("sh -c 'cat $XDG_CONFIG_HOME/ki-gateway/schluessel'") == kern.GESPERRT
+    assert gateway("cat '$XDG_CONFIG_HOME/ki-gateway/schluessel'") == kern.GESPERRT  # Pfad mit dem Namen des Ordners
+
+
+def test_feste_woerter_aendern_die_anderen_pruefungen_nicht():
+    assert kern.urteil("recursive-rm", bash("sh -c 'rm -rf $D'")) == kern.GESPERRT
+    assert kern.urteil("force-push", bash("eval 'git push --force'")) == kern.GESPERRT
+
+
 # --- Gegenprobe: die gesperrten Befehle der vier Runden aus q62.14 ----------
 
 # Die Liste beispiele.gesperrt der Regel keine-ssh-schluessel-lesen in Nordlicht vor q62.27 (Commit 56c89d4).

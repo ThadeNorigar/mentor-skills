@@ -190,11 +190,19 @@ regeln:
       gesperrt:
         - {werkzeug: Bash, befehl: "cat .ssh/id_ed25519"}
         - {werkzeug: Read, pfad: "~/.ssh/id_ed25519"}
+        - {werkzeug: Bash, befehl: "cp -r ~/.ssh /tmp/x"}
+        - {werkzeug: Bash, befehl: "awk '{print}' ~/.ssh/id_ed25519"}
       erlaubt:
         - {werkzeug: Read, pfad: "~/.ssh/id_ed25519.pub"}
         - {werkzeug: Bash, befehl: "grep -r TODO src"}
+        # In single quotes the shell replaces nothing; cp writes to its target instead of reading it.
+        - {werkzeug: Bash, befehl: "awk '{print $2}' data.txt > amounts.txt && wc -l data.txt amounts.txt"}
+        - {werkzeug: Bash, befehl: "cp /work/note.txt ~/ && ls -l ~/note.txt"}
       unklar:
         - {werkzeug: Bash, befehl: "cat $FILE"}
+        - {werkzeug: Bash, befehl: "cp -r ~ /mnt/copy"}
+        - {werkzeug: Bash, befehl: 'awk "{print $FILE}" x'}
+        - {werkzeug: Bash, befehl: 'cat "$FILE"'}
   - id: managed-folders-stay
     titel: Managed folders not changed
     durchsetzung: hook
