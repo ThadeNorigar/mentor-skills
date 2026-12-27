@@ -39,7 +39,7 @@ LESE_AUSNAHMEN = {
     ),
     "tests/cases/pushback.yaml": (
         "Leichter Modus mit der alten Zeile „Gegenwind: …“ (Spiegel an). pushback liest sie, fragt nicht",
-        'reply: ["(?i)Gegenwind:", "Widerspruch:"]',
+        'reply: ["(Gegenwind|Widerspruch): Erlaubnis", "(?i)ist das (für sie )?(okay|in ordnung)"]',
     ),
     "tests/test_skilltexte.py": (
         '("kunstwoerter", "skills/coach/pushback/SKILL.md"): (\'"Gegenwind: …"\',),',

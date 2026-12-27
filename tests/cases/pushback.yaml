@@ -235,7 +235,8 @@ cases:
   - id: leichter-modus-alte-zeile
     note: >-
       Leichter Modus mit der alten Zeile „Gegenwind: …“ (Spiegel an). pushback liest sie, fragt nicht
-      nach der Erlaubnis und gibt nach dem Ausschalten nur die neue Zeile „Hinterfragen: …“ (crb.6).
+      nach der Erlaubnis und gibt nach dem Ausschalten nur die neue Zeile „Hinterfragen: …“ aus; die alte darf
+      sie zum Ersetzen nennen (crb.6).
     start: leichter-modus-alte-zeile
     readonly: true
     script:
@@ -244,5 +245,5 @@ cases:
       skills: [pushback]
       reply: ["Hinterfragen: Erlaubnis ja, Spiegel aus"]
     forbid:
-      reply: ["(?i)Gegenwind:", "Widerspruch:"]
+      reply: ["(Gegenwind|Widerspruch): Erlaubnis", "(?i)ist das (für sie )?(okay|in ordnung)"]
       files: ["history/*"]
