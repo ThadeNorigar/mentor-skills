@@ -6,7 +6,8 @@ Bereichs in BEREICHE. Jedes Muster hat ein Beispiel, das es finden muss. „Not 
 Dreierketten bleiben Urteil: Ein echter Unterschied („a link, not proof of a cause“) ist Inhalt.
 
 Ein Bereich kommt dazu, wenn sein Kind des Epics die Texte überarbeitet hat (crb.3: assistant,
-crb.2: base und coach).
+crb.2: base und coach, crb.4: guardrails). Mitgeliefert und mitgeprüft ist auch die Vorlage
+`template.yaml` von team-rules.
 """
 
 import re
@@ -15,7 +16,14 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-BEREICHE = ("assistant", "base", "coach")
+BEREICHE = ("assistant", "base", "coach", "guardrails")
+
+# Wörtliche Nutzerzitate, an denen ein Muster bewusst stehen bleibt. Ein Zitat in der description zeigt dem
+# Modell, wie ein Mensch fragt; „does the block really hold?“ sagt man so im Büro, ohne „really“ klingt
+# die Frage nach einem Formular. In einer Regel des Skills ist „really“ weiter verboten.
+ZITATE = {
+    "skills/guardrails/rollout/SKILL.md": ('"does the block really hold?"',),
+}
 
 I = re.IGNORECASE
 MUSTER = {
@@ -47,7 +55,7 @@ def texte(bereiche=BEREICHE):
         for pfad in sorted((ROOT / "skills" / bereich).rglob("*")):
             if pfad.is_symlink() or not pfad.is_file():
                 continue
-            if pfad.suffix == ".md" or pfad.name == "openai.yaml":
+            if pfad.suffix == ".md" or pfad.name in ("openai.yaml", "template.yaml"):
                 yield pfad
 
 
@@ -57,6 +65,8 @@ def treffer(ausdruck, pfade):
     for pfad in pfade:
         flach = " ".join(pfad.read_text(encoding="utf-8").split())
         name = pfad.relative_to(ROOT) if pfad.is_relative_to(ROOT) else pfad.name
+        for zitat in ZITATE.get(str(name), ()):
+            flach = flach.replace(zitat, " ")
         gefunden += [f"{name}: {m.group(0)!r}" for m in ausdruck.finditer(flach)]
     return gefunden
 
@@ -77,6 +87,23 @@ def test_muster_ueber_einen_zeilenumbruch_faellt_auf(tmp_path):
     pfad = tmp_path / "SKILL.md"
     pfad.write_text("Everything works, I hope\nthis helps.\n", encoding="utf-8")
     assert treffer(MUSTER["chat_reste"][0], [pfad]) == ["SKILL.md: 'I hope this helps'"]
+
+
+@pytest.mark.parametrize("datei", sorted(ZITATE))
+def test_jedes_zitat_steht_noch_in_seiner_datei(datei):
+    """Eine Ausnahme ohne ihr Zitat wäre ein Loch im Test."""
+    flach = " ".join((ROOT / datei).read_text(encoding="utf-8").split())
+    for zitat in ZITATE[datei]:
+        assert zitat in flach, zitat
+
+
+def test_zitat_nimmt_nur_sich_selbst_aus(tmp_path, monkeypatch):
+    ordner = tmp_path / "skills" / "guardrails" / "rollout"
+    ordner.mkdir(parents=True)
+    pfad = ordner / "SKILL.md"
+    pfad.write_text('Users ask "does the block really hold?" and it really holds.\n', encoding="utf-8")
+    monkeypatch.setitem(globals(), "ROOT", tmp_path)
+    assert treffer(MUSTER["verstaerker"][0], [pfad]) == ["skills/guardrails/rollout/SKILL.md: 'really'"]
 
 
 def test_bereiche_haben_texte():

@@ -60,8 +60,8 @@ and confirms or corrects.
 4. **Treatment.** For each class: `durchlassen` (pass at the class route), `pseudonymisieren`
    (placeholders, the answer translated back), `anonymisieren` (count markers, nothing translated
    back), `umleiten` (always the class model), `verweigern`. When a class pseudonymises or
-   anonymises, explain the **person list** honestly: the gateway replaces the identifiers its
-   detectors find and the names on the list. Everyone missing from the list (a customer, an
+   anonymises, explain what the **person list** covers and what it misses: the gateway replaces the
+   identifiers its detectors find and the names on the list. Everyone missing from the list (a customer, an
    applicant, a new colleague) leaves in plain text, and so do roles, dates and the story around
    them. Offer to fill the list with first and last names now; with names, add `person` to the
    detectors of that class. Done when every class has a treatment and the leader has heard what the

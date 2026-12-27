@@ -104,7 +104,7 @@ start without a working sandbox, and lets commands reach only the gateway and th
 - **Linux needs** bubblewrap and socat (`apt install bubblewrap socat`); on Ubuntu 24.04 and later also
   the profile for `/usr/bin/bwrap` from the section above.
 
-Honest effect: the sandbox covers Bash only (and PowerShell, Monitor), not the read and write tools,
+Limits: the sandbox covers Bash only (and PowerShell, Monitor), not the read and write tools,
 hooks or MCP servers, and the Claude Code docs say it is no security boundary. OpenCode and Codex get
 nothing from this level. The own environment stays rule only until the IT has set it up and the
 self-test is green on it.

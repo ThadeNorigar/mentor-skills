@@ -1,7 +1,7 @@
 ---
 name: audit
 description: >-
-  Write the evidence report of the team's guardrails for the data protection officer or the management: blocks, redirects, refusals, unregistered models and self-tests from the logs, without content and without names, plus every rule that is only a rule with a proposal. Use when the user brings logs, or says things like "we need proof for our DPO", "what did the guardrails block last month?" or "which of our rules are not enforced?".
+  Write the evidence report of the team's guardrails for the data protection officer or the management: blocks, redirects, refusals, unregistered models and self-tests from the logs, without content and without names, plus a proposal for every rule that holds only as text. Use when the user brings logs, or says things like "we need proof for our DPO", "what did the guardrails block last month?" or "which of our rules are not enforced?".
 ---
 
 # audit
@@ -46,8 +46,7 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
 4. **Reply.** In at most six lines: the period, blocks and refusals, the self-test count (green, red, open),
    the rule state per machine (current, stale, unchecked),
    requests to unregistered models and models new in the period, how many rules are only rules, and the report
-   path. Name a red or missing self-test
-   as the gap it is; its next step is the self-test in `rollout`. A stale machine needs the current package
+   path. Call a red or missing self-test a gap; its next step is the self-test in `rollout`. A stale machine needs the current package
    from `rollout`. The section „Nicht erfasst“ stays in the
    report as written: approvals and commands typed with `!` are outside every log.
 
