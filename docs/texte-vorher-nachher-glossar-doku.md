@@ -8,7 +8,7 @@ Fakten und Verhalten sind gleich geblieben; geändert sind nur Wörter.
 | Datei | Vorher | Nachher |
 |---|---|---|
 | `GLOSSARY.md`, neue Zeile unter der Einleitung | (fehlte) | Ältere Dokumente (ADR 0007, ADR 0012, Specs, Recherchen) schreiben „Gegenwind“; gemeint ist der Widerspruch. |
-| `GLOSSARY.md`, Begriff | **Gegenwind** \| pushback \| Grundhaltung und Coach-Skill: Selbstbilder hinterfragen statt bestätigen. | **Widerspruch** \| pushback \| Grundhaltung und Coach-Skill: Der Coach stellt das Selbstbild des Nutzers in Frage, statt es zu bestätigen. |
+| `GLOSSARY.md`, Begriff | **Gegenwind** \| pushback \| Grundhaltung und Coach-Skill: Selbstbilder hinterfragen statt bestätigen. | **Widerspruch** \| pushback \| Grundhaltung und Coach-Skill: Der Coach hinterfragt Selbstbilder, statt sie zu bestätigen. |
 | `GLOSSARY.md`, Grundstufe | Die feste Stärke des Gegenwinds für alle Nutzer. | Die feste Stärke des Widerspruchs, gleich für alle Nutzer. |
 | `GLOSSARY.md`, Spiegel | Höchste Stufe des Gegenwinds, vom Nutzer eingeschaltet | Höchste Stufe des Widerspruchs, vom Nutzer eingeschaltet |
 | `GLOSSARY.md`, Modellweg | Nicht „Stufe“: Das Wort tragen schon Gegenwind (ADR 0012), Untergrenze (ADR 0014) und die Tarife in ai-access. | Nicht „Stufe“: Das Wort gibt es schon beim Widerspruch (ADR 0012), bei der Untergrenze (ADR 0014) und bei den Tarifen in ai-access. |
@@ -18,11 +18,24 @@ Fakten und Verhalten sind gleich geblieben; geändert sind nur Wörter.
 | `tests/cases/role-play.yaml`, Fall | `rolle-kein-gegenwind`, verboten in der letzten Antwort: `(?i)gegenwind` | `rolle-kein-widerspruch`, verboten: `(?i)widerspruch` |
 | `tests/cases/pushback.yaml`, `check-in.yaml`, `baseline.yaml` (Kommentare und Notizen) | Gegenwind | Widerspruch |
 | `docs/schreibregeln.md`, Kunstwörter | „Gegenwind“, „Spiegel“, „Weiche“, … | „Spiegel“, „Weiche“, … (das Projekt sagt selbst nicht mehr „Gegenwind“) |
-| `tests/test_schreibregeln.py`, Beispiel für die Wortliste | Der Gegenwind läuft in jeder Sitzung mit. | Der Modellweg steht in den Einstellungen. (Die Wortliste verbietet „Gegenwind“ auf der Karte weiter.) |
+| `tests/test_schreibregeln.py`, Wortliste der Kunstwörter | `Gegenwind\w*` in der Liste, Beispiel „Der Gegenwind läuft in jeder Sitzung mit.“ | aus der Liste genommen (das verbietet jetzt `tests/test_widerspruch.py` für das ganze Repo), Beispiel „Der Modellweg steht in den Einstellungen.“ |
+| `tests/test_schreibregeln.py`, Fehlerfall Satzanfang | `<h4>Gegenwind</h4><p>Zudem …` | `<h4>Widerspruch</h4><p>Zudem …` |
 
-Neu: `tests/test_widerspruch.py` verbietet „Gegenwind“ in jeder Datei des Repos außer `docs/adr`,
-`docs/specs`, `docs/research`, `docs/nutzertest`, `docs/vorbild`, der einen Hinweiszeile im Glossar und
-der Wortliste in `tests/test_schreibregeln.py`.
+Neu: `tests/test_widerspruch.py` verbietet „Gegenwind“ in jeder Textdatei des Repos (auch der Landkarte)
+außer `docs/adr`, `docs/specs`, `docs/research`, `docs/nutzertest`, `docs/vorbild`, der einen
+Hinweiszeile im Glossar, diesen Listen (`docs/texte-vorher-nachher-*`), dem Verlauf der Beads
+(`.beads/`) und dem Test selbst. Binärdateien (Bilder, Schriften, Word-Vorlagen) liest er nicht.
+
+## Offen für die Abnahme
+
+- **Alte Zeile im leichten Modus.** Wer schon „Gegenwind: Erlaubnis …“ in seiner Projekt-Anweisung
+  stehen hat, hat dort nicht mehr den Wortlaut, den pushback nennt (pushback liest die Zeile „oder ihre
+  Übersetzung“). Eine eigene Regel für die alte Zeile gibt es nicht; sie stünde gegen den Test.
+- **role-play, Fall `rolle-kein-widerspruch`.** Verboten ist jetzt `(?i)widerspruch`, ein gewöhnliches Wort,
+  das auch die gespielte Figur sagen könnte. Bisher 3 von 3 grün. Fällt der Fall künftig deswegen,
+  das Verbot streichen; die übrigen Verbote (außerhalb der Rolle, Auswertung, Tipp) bleiben.
+- **Umbenannte Fall-IDs** (`bitte-um-dagegenhalten`, `rolle-kein-widerspruch`): Ältere Läufe stehen in
+  den Berichten unter den alten IDs.
 
 ## Weitere Formulierungen
 
