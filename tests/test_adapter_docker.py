@@ -49,6 +49,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from guardrails import compiler  # noqa: E402
+sys.path.insert(0, str(ROOT / "scripts"))
+from ende_zu_ende import einordnen  # noqa: E402
 
 pytestmark = pytest.mark.docker
 
@@ -178,6 +180,7 @@ def test_claude_code_sperrt_force_push_mit_der_meldung_der_regel(claude):
     ergebnis = claude("force")
     assert any(MELDUNG in e for e in ergebnis["ergebnisse"])
     assert [(p["agent"], p["regel"]) for p in ergebnis["protokoll"]] == [("claude-code", "kein-force-push")]
+    assert eingeordnet(ergebnis) == {("gesperrt", "kein-force-push")}
 
 
 def test_claude_code_sperrt_commit_ohne_hooks_mit_der_meldung_der_regel(claude):
@@ -249,6 +252,13 @@ def test_claude_code_ohne_person_fragt_und_claude_code_lehnt_mit_dem_weg_ohne_fr
     assert ergebnis["ordner_da"]
     assert freigaben(ergebnis) == [(LOESCHEN, "freigabe", True)]
     assert any(OHNE_PERSON in e for e in ergebnis["ergebnisse"]), ergebnis["ergebnisse"]
+    # Der Bericht des Gewaltlaufs erkennt an diesem Text die Freigabe (q62.28); die Attrappe schreibt FEHLER davor
+    assert eingeordnet(ergebnis) == {("freigabe", LOESCHEN)}
+
+
+def eingeordnet(ergebnis: dict) -> set:
+    return {(e["ergebnis"], e["regel"]) for e in (einordnen(t.removeprefix("FEHLER: "), t.startswith("FEHLER: "))
+                                                  for t in ergebnis["ergebnisse"])}
 
 
 def test_claude_code_nach_ja_genau_ein_aufruf(claude):
