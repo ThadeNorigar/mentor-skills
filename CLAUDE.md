@@ -98,7 +98,8 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   `guardrails/` (ohne `beispiele/`) bzw. `team-rules/scripts/check_rules.py`; die Kopien schreibt nur
   `scripts/skripte_spiegeln.py` nach der Tabelle `SPIEGEL`. Ändern nur an der Quelle, dann
   `uv run python scripts/skripte_spiegeln.py` und beides committen. `check.py` meldet jede abweichende, fehlende
-  oder überzählige Kopie und jeden Symlink unter `skills/` (`tests/test_skripte_spiegeln.py`). Neuer Skill mit
+  oder überzählige Kopie (Inhalt und Ausführungsrecht) und jeden Symlink unter `skills/`
+  (`tests/test_skripte_spiegeln.py`); echte Installation samt Skriptlauf: `test_installed_scripts_run`. Neuer Skill mit
   fremdem Skript: Eintrag in `SPIEGEL`, dann spiegeln.
 - Matrix Modellweg × Datenart × Paket (q62.4): `skills/base/ai-access/matrix.md`, einzige Quelle der
   Untergrenzen und des Modellwegs je Paket; `advice.md` und die Leitplanken-Skills verweisen nur

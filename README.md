@@ -37,8 +37,8 @@ set later, run its command; the base skills stay installed only once.
 **Guardrails and backoffice need a shell with [`uv`](https://docs.astral.sh/uv/)**, the backoffice also
 LibreOffice for the PDFs; ways without admin rights are in `docs/research/2026-12-25-docx-zu-pdf.md`
 (German), tested on Linux, not yet on Windows and macOS. Mail goes through the base skill `mail`.
-Each skill carries its scripts as plain files, so every way below brings them along. In the repo
-they are copies of `backoffice/` and `guardrails/` (see `CLAUDE.md`).
+Each skill carries its scripts as plain files, so `npx skills` brings them along as well as the
+Claude marketplace. In the repo they are copies of `backoffice/` and `guardrails/` (see `CLAUDE.md`).
 
 | Agent | Way | Coach, assistant | Guardrails, backoffice |
 |---|---|---|---|

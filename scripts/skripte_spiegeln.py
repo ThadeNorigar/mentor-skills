@@ -43,15 +43,21 @@ SPIEGEL: dict[str, tuple[str, ...]] = {
     f"{GR}/model-register": ("guardrails", CHECK_RULES),
 }
 
-# Nicht mitkopiert: Bytecode und die Beispiel-Regelwerke samt erwarteter Pakete (nur für Tests und
-# check.py, kein Skill liest sie).
-UNBEACHTET = ("__pycache__", "*.pyc", "beispiele")
+# Nicht mitkopiert: die Beispiel-Regelwerke samt erwarteter Pakete (nur für Tests und check.py, kein
+# Skill liest sie). Bytecode zählt auf keiner Seite.
+NICHT_KOPIERT = ("beispiele",)
+BYTECODE = ("__pycache__", "*.pyc")
 
 
-def _dateien(ordner: Path, *ohne: str) -> set[Path]:
+def _dateien(ordner: Path, ohne: tuple[str, ...] = ()) -> set[Path]:
     """Dateien unter ordner ohne Bytecode und ohne Teile namens `ohne`."""
     alle = {p.relative_to(ordner) for p in ordner.rglob("*") if p.is_file()}
     return {p for p in alle if not ({"__pycache__", *ohne} & set(p.parts)) and p.suffix != ".pyc"}
+
+
+def _gleich(a: Path, b: Path) -> bool:
+    """Gleicher Inhalt und gleiches Ausführungsrecht."""
+    return filecmp.cmp(a, b, shallow=False) and (a.stat().st_mode & 0o111) == (b.stat().st_mode & 0o111)
 
 
 def ziel(skill: str, quelle: str) -> str:
@@ -64,60 +70,59 @@ def kopie_von(skill_ordner: Path, name: str, root: Path = ROOT) -> str | None:
     return next((q for q in SPIEGEL.get(skill, ()) if Path(q).name == name), None)
 
 
+def _eintraege(root: Path):
+    """(skill, quelle) je Kopie, deren Skill-Ordner es gibt."""
+    return [(skill, quelle) for skill, quellen in SPIEGEL.items() if (root / skill).is_dir() for quelle in quellen]
+
+
+def _abweichung(root: Path, skill: str, quelle: str) -> list[str]:
+    rel, src, dst = ziel(skill, quelle), root / quelle, root / ziel(skill, quelle)
+    if dst.is_symlink():
+        return [f"{rel}: symlink, copy the file instead (scripts/skripte_spiegeln.py)"]
+    if not src.exists():
+        return [f"{rel}: source {quelle} missing, fix SPIEGEL in scripts/skripte_spiegeln.py"]
+    if src.is_dir():
+        if not dst.is_dir():
+            return [f"{rel}: copy of {quelle} missing"]
+        soll, ist = _dateien(src, NICHT_KOPIERT), _dateien(dst)
+        return ([f"{rel}/{p}: copy of {quelle}/{p} missing" for p in sorted(soll - ist)]
+                + [f"{rel}/{p}: not in {quelle}, remove it" for p in sorted(ist - soll)]
+                + [f"{rel}/{p}: differs from {quelle}/{p}" for p in sorted(soll & ist) if not _gleich(src / p, dst / p)])
+    if not dst.is_file():
+        return [f"{rel}: copy of {quelle} missing"]
+    return [] if _gleich(src, dst) else [f"{rel}: differs from {quelle}"]
+
+
 def abweichungen(root: Path = ROOT) -> list[str]:
     """Jeder Symlink unter skills/ und jede Kopie, die fehlt oder nicht ihrer Quelle gleicht."""
     root = Path(root)
+    eigene = {root / ziel(s, q) for s, q in _eintraege(root)}
     errs = [f"{p.relative_to(root)}: symlink, copy the file instead (scripts/skripte_spiegeln.py)"
-            for p in sorted((root / "skills").rglob("*")) if p.is_symlink()] if (root / "skills").is_dir() else []
-    for skill, quellen in SPIEGEL.items():
-        if not (root / skill).is_dir():
-            continue
-        for quelle in quellen:
-            rel, src, dst = ziel(skill, quelle), root / quelle, root / ziel(skill, quelle)
-            if dst.is_symlink():
-                continue  # oben schon gemeldet
-            if not src.exists():
-                if src.parent != root and not src.parent.is_dir():
-                    continue  # Gerüst ohne diesen Quellordner (Probe-Repos in tests/test_check.py)
-                errs.append(f"{rel}: source {quelle} missing, fix SPIEGEL in scripts/skripte_spiegeln.py")
-                continue
-            if src.is_dir():
-                if not dst.is_dir():
-                    errs.append(f"{rel}: copy of {quelle} missing")
-                    continue
-                soll, ist = _dateien(src, "beispiele"), _dateien(dst)
-                errs += [f"{rel}/{p}: copy of {quelle}/{p} missing" for p in sorted(soll - ist)]
-                errs += [f"{rel}/{p}: not in {quelle}, remove it" for p in sorted(ist - soll)]
-                errs += [f"{rel}/{p}: differs from {quelle}/{p}" for p in sorted(soll & ist)
-                         if not filecmp.cmp(src / p, dst / p, shallow=False)]
-            elif not dst.is_file():
-                errs.append(f"{rel}: copy of {quelle} missing")
-            elif not filecmp.cmp(src, dst, shallow=False):
-                errs.append(f"{rel}: differs from {quelle}")
+            for p in sorted((root / "skills").rglob("*")) if p.is_symlink() and p not in eigene]
+    for skill, quelle in _eintraege(root):
+        errs += _abweichung(root, skill, quelle)
     return errs
 
 
 def spiegeln(root: Path = ROOT) -> list[str]:
-    """Schreibt jede Kopie neu aus ihrer Quelle; meldet, was sich geändert hat."""
+    """Schreibt jede abweichende Kopie neu aus ihrer Quelle; gibt die neu geschriebenen Ziele zurück."""
     root = Path(root)
-    vorher = set(abweichungen(root))
-    for skill, quellen in SPIEGEL.items():
-        if not (root / skill).is_dir():
-            continue
-        for quelle in quellen:
-            src, dst = root / quelle, root / ziel(skill, quelle)
-            if not src.exists():
-                continue  # meldet abweichungen
-            if dst.is_symlink() or dst.is_file():
-                dst.unlink()
-            elif dst.is_dir():
-                shutil.rmtree(dst)
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            if src.is_dir():
-                shutil.copytree(src, dst, ignore=shutil.ignore_patterns(*UNBEACHTET))
-            else:
-                shutil.copy2(src, dst)
-    return sorted(vorher)
+    geschrieben = []
+    for skill, quelle in _eintraege(root):
+        src, dst = root / quelle, root / ziel(skill, quelle)
+        if not src.exists() or not _abweichung(root, skill, quelle):
+            continue  # fehlende Quelle meldet abweichungen
+        if dst.is_symlink() or dst.is_file():
+            dst.unlink()
+        elif dst.is_dir():
+            shutil.rmtree(dst)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_dir():
+            shutil.copytree(src, dst, ignore=shutil.ignore_patterns(*BYTECODE, *NICHT_KOPIERT))
+        else:
+            shutil.copy2(src, dst)
+        geschrieben.append(ziel(skill, quelle))
+    return geschrieben
 
 
 def main(argv: list[str]) -> int:
@@ -125,10 +130,11 @@ def main(argv: list[str]) -> int:
         errs = abweichungen(ROOT)
         print("\n".join(errs) if errs else "Kopien gleich ihrer Quelle.")
         return 1 if errs else 0
-    geaendert = spiegeln(ROOT)
-    print("\n".join(geaendert) if geaendert else "Nichts zu tun.")
+    geschrieben = spiegeln(ROOT)
+    print("\n".join(f"geschrieben: {z}" for z in geschrieben) if geschrieben else "Nichts zu tun.")
     rest = abweichungen(ROOT)
-    print("\n".join(rest))
+    if rest:
+        print("\n".join(rest))
     return 1 if rest else 0
 
 

@@ -86,3 +86,19 @@ def test_spiegeln_folgt_einer_aenderung_der_quelle(kopie):
     assert not (kopie / VORGANG).is_symlink()
     assert (kopie / VORGANG).read_text(encoding="utf-8") == "# neu\n"
     assert not (kopie / "skills/guardrails/audit/scripts/guardrails/alt.py").exists()
+
+
+def test_fehlende_quelle_wird_gemeldet_auch_mit_ihrem_ordner(kopie):
+    shutil.rmtree(kopie / "backoffice")
+    fehler = sp.abweichungen(kopie)
+    assert "skills/backoffice/backoffice-quote/scripts/geld.py: source backoffice/geld.py missing, " \
+           "fix SPIEGEL in scripts/skripte_spiegeln.py" in fehler
+
+
+def test_abweichendes_ausfuehrungsrecht_wird_gemeldet(kopie):
+    (kopie / VORGANG).chmod(0o755)
+    assert sp.abweichungen(kopie) == [f"{VORGANG}: differs from backoffice/vorgang.py"]
+
+
+def test_spiegeln_ohne_abweichung_meldet_nichts(kopie):
+    assert sp.spiegeln(kopie) == []

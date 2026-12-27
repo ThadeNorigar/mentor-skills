@@ -481,7 +481,8 @@ def check(root: Path) -> list[str]:
     errs += check_mail_tools(root)
     errs += check_mail_handover(root, skills)
     errs += check_rule_sets(root)
-    errs += skripte_spiegeln.abweichungen(root)
+    if (root / "scripts" / "skripte_spiegeln.py").is_file():  # Probe-Repos der Tests haben keine Kopien
+        errs += skripte_spiegeln.abweichungen(root)
     return errs
 
 

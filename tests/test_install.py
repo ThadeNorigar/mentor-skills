@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -205,16 +206,14 @@ def test_readme_names_all_four_sets_for_claude_and_the_scripts():
         assert set().union(*map(set, chosen)) == set(SETS), script
 
 
-NPX_WAYS = ("Codex", "OpenCode, OpenWork", "Goose", "Mistral Vibe", "Kiro")
-
-
 def test_readme_no_longer_says_the_sets_lack_their_scripts():
-    """Die Skripte kommen als Kopien an (test_npx_brings_the_scripts, mentor-skills-ydk)."""
+    """Die Skripte kommen als Kopien an und laufen (test_npx_brings_the_scripts,
+    test_installed_scripts_run, mentor-skills-ydk)."""
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "without their scripts" not in text
-    for way in NPX_WAYS:
+    for way in ("Codex", "OpenCode, OpenWork"):  # belegt durch test_installed_scripts_run
         row = next(l for l in text.splitlines() if l.startswith(f"| {way} |"))
-        assert "scripts" not in row or "scripts tested" in row, way
+        assert row.rstrip(" |").endswith("install and scripts tested (skills@1.10.1), model run untested"), way
 
 
 def npx_install(tmp_path: Path, words: list[str]) -> subprocess.CompletedProcess:
@@ -259,3 +258,39 @@ def test_npx_brings_the_scripts(tmp_path, chosen, skill):
               if p.is_file() and "__pycache__" not in p.parts}
     assert {p.relative_to(target) for p in target.rglob("*") if p.is_file()} >= wanted
     assert all((target / p).read_bytes() == (source / p).read_bytes() for p in wanted)
+
+
+def installed_by(way: str, tmp_path: Path) -> Path:
+    """Echte Installation von Backoffice und Leitplanken; gibt den Skill-Ordner zurück."""
+    if way == "codex":
+        for chosen in ("backoffice", "guardrails"):
+            npx_install(tmp_path, next(w for w in readme_commands()["codex"] if classify(w) == chosen))
+        return tmp_path / NPX_AGENTS["codex"]
+    npx = shutil.which("npx") or shutil.which(
+        "npx", path=str(Path.home() / ".local/node-v22.23.5-linux-x64/bin"))
+    if npx is None:
+        pytest.skip("npx fehlt")
+    env = {**os.environ, "HOME": str(tmp_path), "XDG_CONFIG_HOME": str(tmp_path / ".config"),
+           "NO_COLOR": "1", "DISABLE_TELEMETRY": "1", "PATH": f"{Path(npx).parent}{os.pathsep}{os.environ['PATH']}"}
+    result = subprocess.run([node(), str(ROOT / "install/opencode.mjs"), "backoffice", "guardrails"],
+                            capture_output=True, text=True, env=env, cwd=tmp_path, timeout=300)
+    assert result.returncode == 0, result.stdout + result.stderr
+    return tmp_path / ".agents/skills"
+
+
+@pytest.mark.parametrize("way", ["codex", "opencode"])
+def test_installed_scripts_run(tmp_path, way):
+    """Je Set ein Skript-Schritt aus der installierten Kopie (Akzeptanz mentor-skills-ydk)."""
+    skills = installed_by(way, tmp_path)
+    work = tmp_path / "arbeit"
+    work.mkdir()
+    env = {**os.environ, "HOME": str(tmp_path)}
+    run = lambda *args, cwd=work: subprocess.run([sys.executable, *args], capture_output=True, text=True,  # noqa: E731
+                                                 cwd=cwd, env=env, timeout=60)
+    cases = run(str(skills / "backoffice-quote/scripts/vorgang.py"), "list")
+    assert cases.returncode == 0 and json.loads(cases.stdout)["ok"] is True, cases.stdout + cases.stderr
+    rules = run(str(skills / "rollout/scripts/check_rules.py"),
+                str(ROOT / "guardrails/beispiele/nordlicht-gmbh/rules.yaml"))
+    assert rules.returncode == 0 and json.loads(rules.stdout)["ok"] is True, rules.stdout + rules.stderr
+    compiler = run("-m", "guardrails.compiler", "--help", cwd=skills / "team-rules/scripts")
+    assert compiler.returncode == 0 and "usage" in compiler.stdout, compiler.stderr
