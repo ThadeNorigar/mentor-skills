@@ -57,21 +57,21 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
 - `skills/backoffice/`: Backoffice für Inhaber kleiner Beratungen (Epic mentor-skills-83b, Spec
   `docs/specs/2026-12-16-backoffice.md`), Skills folgen ab 83b.6. Mail nur über `/mail`. Kopfdaten eines Vorgangs (Status, Versand,
   Follow-ups, Frist) schreibt nur `backoffice/vorgang.py` (83b.5, nur Standardbibliothek, Ausgabe JSON);
-  ein Skill verlinkt es wie die Leitplanken (`scripts/vorgang.py -> ../../../../backoffice/vorgang.py`).
+  ein Skill bringt es als Kopie mit (`scripts/vorgang.py`, siehe „Skripte in Skills“).
   Erlaubte Statuswechsel nur in `vorgang.ERLAUBT` (Entscheidung Adrian 25.12.2026), Test `tests/test_vorgang.py`.
   Einstellungen (`backoffice/einstellungen/` im Arbeitsordner) prüft und kopiert nur `backoffice/einrichtung.py`
-  (83b.6, `beispiel`, `pruefen`); Skill `backoffice-setup` verlinkt Skript und Beispielfirma einzeln
+  (83b.6, `beispiel`, `pruefen`); Skill `backoffice-setup` kopiert Skript und Beispielfirma einzeln
   (`scripts/einrichtung.py`, `scripts/beispielfirma`), damit sie auch in der Kopie des Laufs nebeneinander liegen. `vorgang.py` nimmt
   `follow_up_tage` von dort. Die Word-Vorlagen der Beispielfirma baut `scripts/beispielfirma_vorlagen.py`
   (python-docx), Platzhalter in docxtpl-Syntax; nach einer Änderung neu bauen und committen. Füllen nur mit
   `render(..., autoescape=True)`, sonst verschwindet ein `&` im Kundennamen.
   Mailtexte (Nachfrage, 83b.8) füllt nur `backoffice/mailtext.py` aus den Markdown-Vorlagen (Jinja-Sandbox, erste Zeile
-  `Betreff:`), Ergebnis als Datei im Vorgang für `/mail`; Skill `backoffice-request` verlinkt es mit `vorgang.py`,
+  `Betreff:`), Ergebnis als Datei im Vorgang für `/mail`; Skill `backoffice-request` kopiert es mit `vorgang.py`,
   `einrichtung.py` und `beispielfirma`, weil es beide als Nachbarn lädt.
   Angebote (83b.9) macht nur `backoffice/angebot.py`: Posten aus `angebot-eingabe.json` im Vorgang, jede Summe rechnet das
   Skript, docxtpl füllt die Vorlage, LibreOffice headless mit eigenem Profil macht das PDF (Abweichung von ADR 0006,
   Notiz dort). LibreOffice sucht es über `libreoffice` in den Einstellungen, `BACKOFFICE_LIBREOFFICE`, PATH und feste
-  Orte; ohne bleibt das Word. PDF-Tests ohne LibreOffice werden übersprungen; Skill `backoffice-quote` verlinkt es mit
+  Orte; ohne bleibt das Word. PDF-Tests ohne LibreOffice werden übersprungen; Skill `backoffice-quote` kopiert es mit
   `vorgang.py`, `einrichtung.py` und `beispielfirma` (ohne sie scheitert `einrichtung.py pruefen`).
   Auftragsbestätigung (83b.11): Skill `backoffice-order` ohne eigenes Skript, Status nur über `vorgang.py` nach Ja;
   `/backoffice` zählt keine Zusagen (keine Mail im Einstieg), Spec Abschnitt „Auftragsbestätigung“.
@@ -89,10 +89,17 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   Werte aus Mails nie auf die Befehlszeile (83b.17): `vorgang.py create` liest `backoffice/vorgang-eingabe.json`, `mailtext.py`
   `nachfrage-eingabe.json` bzw. `follow-up-eingabe.json` im Vorgang. Angebotsdateien eines Vorgangs liest nur `vorgang.angebote`
   (`unversendet`, `gesendetes_angebot`); jeder Versand zählt die Kopfzeile `versand_nr` hoch, jedes Angebot merkt sich `versand_davor`. Geld (lesen, runden kaufmännisch, Euro) nur in
-  `backoffice/geld.py`; wer `angebot.py` oder `zeiterfassung.py` verlinkt, verlinkt es mit.
+  `backoffice/geld.py`; wer `angebot.py` oder `zeiterfassung.py` kopiert, kopiert es mit.
   Vertrag für freie Mitarbeitende (83b.13): nur `backoffice/vertrag.py`, Skill `backoffice-contract`. Angaben aus `vertrag-eingabe.json`
-  im Vorgang; Füllen, PDF und Prüfungen nimmt es aus `angebot.py` (der Skill verlinkt beide samt `vorgang.py`, `einrichtung.py`,
+  im Vorgang; Füllen, PDF und Prüfungen nimmt es aus `angebot.py` (der Skill kopiert beide samt `vorgang.py`, `einrichtung.py`,
   `beispielfirma`). Das Skript setzt keinen Status; `vertrag-versendet` setzt der Skill nach dem Versand über `vorgang.py`.
+- **Skripte in Skills** (mentor-skills-ydk): unter `skills/*/*/scripts/` nur Dateien, nie Symlinks, weil
+  `npx skills` (Codex, OpenCode, Goose, Mistral Vibe, Kiro) keine Symlinks übernimmt. Quelle bleibt `backoffice/`,
+  `guardrails/` (ohne `beispiele/`) bzw. `team-rules/scripts/check_rules.py`; die Kopien schreibt nur
+  `scripts/skripte_spiegeln.py` nach der Tabelle `SPIEGEL`. Ändern nur an der Quelle, dann
+  `uv run python scripts/skripte_spiegeln.py` und beides committen. `check.py` meldet jede abweichende, fehlende
+  oder überzählige Kopie und jeden Symlink unter `skills/` (`tests/test_skripte_spiegeln.py`). Neuer Skill mit
+  fremdem Skript: Eintrag in `SPIEGEL`, dann spiegeln.
 - Matrix Modellweg × Datenart × Paket (q62.4): `skills/base/ai-access/matrix.md`, einzige Quelle der
   Untergrenzen und des Modellwegs je Paket; `advice.md` und die Leitplanken-Skills verweisen nur
   darauf. Neues Paket in `plans.md`: Zeile in der Tabelle Plans (`tests/test_matrix.py`).

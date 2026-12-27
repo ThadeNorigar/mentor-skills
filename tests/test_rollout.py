@@ -16,6 +16,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import skripte_spiegeln as sp  # noqa: E402
 sys.path.insert(0, str(ROOT))
 
 from guardrails import compiler  # noqa: E402
@@ -95,9 +97,10 @@ def test_altes_paket_wird_ersetzt_fremder_ordner_nicht(tmp_path):
     assert code == 1 and (tmp_path / "paket" / "notiz.md").exists()
 
 
-def test_skript_bringt_den_code_ueber_den_verweis_mit():
-    verweis = SKILL / "scripts" / "guardrails"
-    assert verweis.is_symlink() and verweis.resolve() == (ROOT / "guardrails").resolve()
+def test_skript_bringt_den_code_als_kopie_mit():
+    kopie = SKILL / "scripts" / "guardrails"
+    assert kopie.is_dir() and not kopie.is_symlink()
+    assert sp.kopie_von(SKILL, "guardrails") == "guardrails"  # gleich: tests/test_skripte_spiegeln.py
 
 
 # --- Anleitung, geprüft auf der Test-VM (Ubuntu 24.04, 25.12.2026) ---------

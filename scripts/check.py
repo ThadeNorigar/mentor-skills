@@ -1,7 +1,7 @@
 """Prüfung ohne Modell für mentor-skills.
 
 Prüft alle SKILL.md und Manifeste nach der Spec Version 1, „Billige Prüfung ohne Modell“:
-Kopf, Sperrfelder der Einstiege, Plugin-Ordner mit Symlinks, Marketplace, fremde Marken,
+Kopf, Sperrfelder der Einstiege, Plugin-Ordner mit Symlinks, Skripte als Kopien ihrer Quelle (skripte_spiegeln.py), Marketplace, fremde Marken,
 Plugin-Präfixe, Testfall-Dateien ohne Skill, Rückfall-Kurzregeln bei Aufrufen von privacy und
 escalation (Wortlaut in docs/agents/fallback-rules.md), Entscheidung vor Ort (ADR 0014), Skill-Katalog mit Lizenz und Prüfdatum, eine Werkzeugdatei je
 Mail-Werkzeug (qnb.10), Regelwerke der Leitplanken unter guardrails/beispiele (ADR 0017: Pflichtfeld
@@ -21,6 +21,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(1, str(Path(__file__).resolve().parent.parent))
 import lauf_datum as ld  # noqa: E402
+import skripte_spiegeln  # noqa: E402
 from guardrails import regelwerk  # noqa: E402
 
 AREAS = ("base", "assistant", "coach", "guardrails", "backoffice")
@@ -480,6 +481,7 @@ def check(root: Path) -> list[str]:
     errs += check_mail_tools(root)
     errs += check_mail_handover(root, skills)
     errs += check_rule_sets(root)
+    errs += skripte_spiegeln.abweichungen(root)
     return errs
 
 

@@ -5,6 +5,7 @@ Die Verhaltenstests stehen bei den Skripten (test_vorgang.py, test_mailtext.py, 
 test_zeiterfassung.py), die Lauf-Fälle in tests/cases/backoffice*.yaml.
 """
 
+import sys
 import importlib.util
 import re
 from decimal import Decimal
@@ -13,6 +14,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import skripte_spiegeln as sp  # noqa: E402
 SKILLS = ROOT / "skills/backoffice"
 ALLE = sorted(p.parent.name for p in SKILLS.glob("*/SKILL.md"))
 SCHRITTE = [n for n in ALLE if n not in ("backoffice", "backoffice-setup")]
@@ -168,9 +171,10 @@ def test_geld_steht_nur_in_geld_py():
 
 
 @pytest.mark.parametrize("skill", ["backoffice-quote", "backoffice-contract", "backoffice-project"])
-def test_wer_geld_braucht_verlinkt_es(skill):
-    link = SKILLS / skill / "scripts/geld.py"
-    assert link.is_symlink() and link.resolve() == (ROOT / "backoffice/geld.py").resolve()
+def test_wer_geld_braucht_bringt_es_als_kopie_mit(skill):
+    kopie = SKILLS / skill / "scripts/geld.py"
+    assert kopie.is_file() and not kopie.is_symlink()
+    assert sp.kopie_von(SKILLS / skill, "geld.py") == "backoffice/geld.py"
 
 
 # --- Befund 14: kein .gitkeep neben den Skills des Plugins ----------------------------------------------------

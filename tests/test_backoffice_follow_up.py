@@ -6,6 +6,7 @@ Skripte und Statuswechsel im Skill, Übergaben, die Rückfrage im Skill backoffi
 Lauf-Fälle. Firmen und Personen sind erfunden.
 """
 
+import sys
 import email
 import email.policy
 import email.utils
@@ -19,6 +20,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import skripte_spiegeln as sp  # noqa: E402
 SKILL = ROOT / "skills/backoffice/backoffice-follow-up"
 ORDER = ROOT / "skills/backoffice/backoffice-order/SKILL.md"
 ADD = ROOT / "tests/fixtures/add/backoffice-follow-ups"
@@ -39,11 +42,11 @@ def skill_text() -> str:
     return (SKILL / "SKILL.md").read_text(encoding="utf-8")
 
 
-def test_skripte_des_skills_zeigen_auf_backoffice():
+def test_skripte_des_skills_sind_kopien_aus_backoffice():
     for name in ("einrichtung.py", "vorgang.py", "mailtext.py", "beispielfirma"):
-        link = SKILL / "scripts" / name
-        assert link.is_symlink(), name
-        assert link.resolve() == (ROOT / "backoffice" / name).resolve(), name
+        kopie = SKILL / "scripts" / name
+        assert kopie.exists() and not kopie.is_symlink(), name
+        assert sp.kopie_von(SKILL, name) == f"backoffice/{name}", name  # gleich: tests/test_skripte_spiegeln.py
 
 
 def test_plugin_enthaelt_den_skill():

@@ -6,6 +6,7 @@ ohne Modell: dass die Statuswechsel im Skill erlaubt sind, dass /backoffice an i
 Zusatzordner und Test-Postfach der Lauf-Fälle zusammenpassen. Firmen und Personen sind erfunden.
 """
 
+import sys
 import email
 import email.policy
 import email.utils
@@ -16,6 +17,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import skripte_spiegeln as sp  # noqa: E402
 SKILL = ROOT / "skills/backoffice/backoffice-order"
 ENTRY = ROOT / "skills/backoffice/backoffice/SKILL.md"
 ADD = ROOT / "tests/fixtures/add/backoffice-antworten"
@@ -53,11 +56,11 @@ def test_skill_fragt_vor_dem_statuswechsel():
     assert "your turn ends there" in text[vorschlag:ja].lower()
 
 
-def test_skripte_des_skills_zeigen_auf_backoffice():
+def test_skripte_des_skills_sind_kopien_aus_backoffice():
     for name in ("einrichtung.py", "vorgang.py", "beispielfirma"):
-        link = SKILL / "scripts" / name
-        assert link.is_symlink(), name
-        assert link.resolve() == (ROOT / "backoffice" / name).resolve(), name
+        kopie = SKILL / "scripts" / name
+        assert kopie.exists() and not kopie.is_symlink(), name
+        assert sp.kopie_von(SKILL, name) == f"backoffice/{name}", name  # gleich: tests/test_skripte_spiegeln.py
 
 
 def test_plugin_enthaelt_den_skill():

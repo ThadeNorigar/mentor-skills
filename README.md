@@ -37,20 +37,18 @@ set later, run its command; the base skills stay installed only once.
 **Guardrails and backoffice need a shell with [`uv`](https://docs.astral.sh/uv/)**, the backoffice also
 LibreOffice for the PDFs; ways without admin rights are in `docs/research/2026-12-25-docx-zu-pdf.md`
 (German), tested on Linux, not yet on Windows and macOS. Mail goes through the base skill `mail`.
-Their scripts live in the repo and are linked into the skills. The Claude marketplace brings them
-along. **`npx skills` (Codex, Mistral Vibe, Kiro, and the OpenCode and Goose scripts) installs the
-two sets without their scripts** (tested with skills@1.10.1): the skills land, but every step that
-runs a script fails. Until that is fixed, use guardrails and backoffice in Claude Code.
+Each skill carries its scripts as plain files, so every way below brings them along. In the repo
+they are copies of `backoffice/` and `guardrails/` (see `CLAUDE.md`).
 
 | Agent | Way | Coach, assistant | Guardrails, backoffice |
 |---|---|---|---|
 | Claude Code | [Marketplace](#claude-code) | tested | backoffice tested, guardrails install untested |
 | Claude Desktop, claude.ai | [Marketplace by click](#claude-desktop-claudeai) | tested | untested |
-| Codex | [`npx skills`](#codex) | model run tested (Codex 0.171.0); asked in words, setup did not start (0 of 5), [see note](#codex) | without their scripts |
-| OpenCode, OpenWork | [Script](#opencode-openwork) | tested (OpenCode 2.4.4) | without their scripts |
-| Goose | [Script](#goose) | install tested, model run untested (bead `mentor-skills-h9m.28`) | without their scripts |
-| Mistral Vibe | [`npx skills`](#mistral-vibe) | install tested, model run untested (bead `mentor-skills-h9m.28`) | without their scripts |
-| Kiro | [`npx skills`](#kiro) | install tested, model run untested | without their scripts |
+| Codex | [`npx skills`](#codex) | model run tested (Codex 0.171.0); asked in words, setup did not start (0 of 5), [see note](#codex) | install and scripts tested (skills@1.10.1), model run untested |
+| OpenCode, OpenWork | [Script](#opencode-openwork) | tested (OpenCode 2.4.4) | install and scripts tested (skills@1.10.1), model run untested |
+| Goose | [Script](#goose) | install tested, model run untested (bead `mentor-skills-h9m.28`) | install as for Codex, model run untested |
+| Mistral Vibe | [`npx skills`](#mistral-vibe) | install tested, model run untested (bead `mentor-skills-h9m.28`) | install as for Codex, model run untested |
+| Kiro | [`npx skills`](#kiro) | install tested, model run untested | install as for Codex, model run untested |
 | Langdock | [Upload ZIP](#langdock) | untested | untested, no shell there |
 
 Untested means: we checked that the files land in the right place, but nobody has run the skills
@@ -149,9 +147,6 @@ and one per set. A later run with another set keeps the earlier blocks. It backs
 as `.bak` first; comments in it are lost. Entry point: `@setup` in the interface.
 `opencode run "@setup"` does not start the entry point, there `@setup` is plain text.
 
-Backoffice and guardrails arrive here without their scripts, because the script installs through
-`npx skills` (see [the note above](#installation)).
-
 ### Goose
 
 Any choice of sets, as arguments in any order:
@@ -180,10 +175,8 @@ must stay.
 Goose also reads `~/.agents/skills`. If skills from the Codex or OpenCode way already sit there, Goose
 sees the entry points as skills after all and could start them by itself.
 
-Backoffice and guardrails arrive here without their scripts, because the script installs through
-`npx skills` (see [the note above](#installation)). The recipes for `/backoffice` and `/guardrails`
-point at the cloned folder, where the scripts lie; whether the entry points run there is untested,
-the other skills of the two sets lack their scripts in any case.
+The recipes for `/backoffice` and `/guardrails` point at the cloned folder; whether the entry points
+run there is untested.
 
 ### Mistral Vibe
 

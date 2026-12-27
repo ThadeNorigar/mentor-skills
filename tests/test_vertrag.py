@@ -21,6 +21,8 @@ import pytest
 import vorgang_neu
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import skripte_spiegeln as sp  # noqa: E402
 SCRIPT = ROOT / "backoffice/vertrag.py"
 SKILL = ROOT / "skills/backoffice/backoffice-contract"
 ADD = ROOT / "tests/fixtures/add"
@@ -313,10 +315,11 @@ def skill_text() -> str:
     return (SKILL / "SKILL.md").read_text(encoding="utf-8")
 
 
-def test_skill_findet_skript_und_nachbarn_ueber_den_link():
+def test_skill_bringt_skript_und_nachbarn_als_kopie_mit():
     for name in ("vertrag.py", "angebot.py", "vorgang.py", "einrichtung.py", "beispielfirma"):
-        link = SKILL / "scripts" / name
-        assert link.is_symlink() and link.resolve() == (ROOT / "backoffice" / name).resolve(), name
+        kopie = SKILL / "scripts" / name
+        assert kopie.exists() and not kopie.is_symlink(), name
+        assert sp.kopie_von(SKILL, name) == f"backoffice/{name}", name  # gleich: tests/test_skripte_spiegeln.py
 
 
 def test_plugin_enthaelt_den_skill():

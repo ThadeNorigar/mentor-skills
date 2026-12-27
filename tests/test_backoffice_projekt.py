@@ -5,6 +5,7 @@ beschrieben, der Zugang bleibt beim Skript, /backoffice übergibt an den Skill, 
 backoffice/, und die Zusatzordner der Lauf-Fälle passen zu zeiterfassung.py. Firmen und Personen sind erfunden.
 """
 
+import sys
 import importlib.util
 import io
 import json
@@ -14,6 +15,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import skripte_spiegeln as sp  # noqa: E402
 SKILL = ROOT / "skills/backoffice/backoffice-project"
 ENTRY = ROOT / "skills/backoffice/backoffice/SKILL.md"
 ADD = ROOT / "tests/fixtures/add"
@@ -56,11 +59,11 @@ def test_skill_setzt_keinen_status():
     assert "only through `vorgang.py`" in text
 
 
-def test_skripte_des_skills_zeigen_auf_backoffice():
+def test_skripte_des_skills_sind_kopien_aus_backoffice():
     for name in ("einrichtung.py", "vorgang.py", "zeiterfassung.py", "beispielfirma"):
-        link = SKILL / "scripts" / name
-        assert link.is_symlink(), name
-        assert link.resolve() == (ROOT / "backoffice" / name).resolve(), name
+        kopie = SKILL / "scripts" / name
+        assert kopie.exists() and not kopie.is_symlink(), name
+        assert sp.kopie_von(SKILL, name) == f"backoffice/{name}", name  # gleich: tests/test_skripte_spiegeln.py
 
 
 def test_plugin_enthaelt_den_skill():

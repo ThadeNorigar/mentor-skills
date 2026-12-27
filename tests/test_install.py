@@ -4,7 +4,8 @@ Argument Coach und Assistent; dazu die npx-Befehle im README.
 
 Die Skript-Tests ersetzen `npx` durch ein Protokoll-Skript: geprüft wird, welche Skills das
 Skript anfordert und was es in die Konfiguration schreibt, alles in einem Wegwerf-HOME.
-Die npx-Tests am Ende installieren echt gegen den lokalen Stand (Netz für skills@1.10.1).
+Die npx-Tests am Ende installieren echt gegen den lokalen Stand (Netz für skills@1.10.1), auch die
+Skripte von Backoffice und Leitplanken (Kopien, scripts/skripte_spiegeln.py).
 """
 
 import json
@@ -207,15 +208,13 @@ def test_readme_names_all_four_sets_for_claude_and_the_scripts():
 NPX_WAYS = ("Codex", "OpenCode, OpenWork", "Goose", "Mistral Vibe", "Kiro")
 
 
-def test_readme_says_where_backoffice_and_guardrails_lack_their_scripts():
-    """Jeder Weg über npx skills nennt die Lücke in seiner Tabellenzeile (Beleg: der Test unten)."""
+def test_readme_no_longer_says_the_sets_lack_their_scripts():
+    """Die Skripte kommen als Kopien an (test_npx_brings_the_scripts, mentor-skills-ydk)."""
     text = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "without their scripts" not in text
     for way in NPX_WAYS:
         row = next(l for l in text.splitlines() if l.startswith(f"| {way} |"))
-        assert row.rstrip(" |").endswith("without their scripts"), way
-    for section in ("### OpenCode, OpenWork", "### Goose"):
-        body = text.split(section, 1)[1].split("\n### ", 1)[0]
-        assert "without their scripts" in body, section
+        assert "scripts" not in row or "scripts tested" in row, way
 
 
 def npx_install(tmp_path: Path, words: list[str]) -> subprocess.CompletedProcess:
@@ -249,14 +248,14 @@ def test_npx_star_installs_exactly_the_four_sets(tmp_path):
 
 
 @pytest.mark.parametrize("chosen,skill", [("backoffice", "backoffice-quote"), ("guardrails", "rollout")])
-def test_npx_drops_the_linked_scripts(tmp_path, chosen, skill):
-    """Beleg für den Hinweis im README: skills@1.10.1 übernimmt keine Symlinks, und die Skripte
-    von Backoffice und Leitplanken sind Symlinks auf backoffice/ und guardrails/. Fällt dieser
-    Test, kommen die Skripte an; dann den Hinweis im README streichen."""
+def test_npx_brings_the_scripts(tmp_path, chosen, skill):
+    """skills@1.10.1 übernimmt keine Symlinks; darum liegen die Skripte als Kopien in den Skills
+    (scripts/skripte_spiegeln.py, mentor-skills-ydk). Sie kommen über npx vollständig an."""
     words = next(w for w in readme_commands()["codex"] if classify(w) == chosen)
     npx_install(tmp_path, words)
-    linked = [p for p in (ROOT / "skills" / chosen / skill / "scripts").iterdir() if p.is_symlink()]
-    assert linked
+    source = ROOT / "skills" / chosen / skill / "scripts"
     target = tmp_path / NPX_AGENTS["codex"] / skill / "scripts"
-    assert (tmp_path / NPX_AGENTS["codex"] / skill / "SKILL.md").exists()
-    assert not any((target / p.name).exists() for p in linked)
+    wanted = {p.relative_to(source) for p in source.rglob("*")
+              if p.is_file() and "__pycache__" not in p.parts}
+    assert {p.relative_to(target) for p in target.rglob("*") if p.is_file()} >= wanted
+    assert all((target / p).read_bytes() == (source / p).read_bytes() for p in wanted)
