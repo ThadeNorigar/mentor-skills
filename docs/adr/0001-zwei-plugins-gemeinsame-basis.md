@@ -28,6 +28,9 @@ Basis-Skill in beiden Plugins liegt und jeder Eintrag ein Symlink ist.
 - Geprüft (h9m.1, 27.11.2026, Claude Code 2.1.319): Die Installation aus dem lokalen
   Marketplace kopiert den Symlink als echte Datei in den Plugin-Cache; ein Probe-Basis-Skill
   erscheint mit beiden Plugins einmal und springt an.
+  **Widerlegt für GitHub (5zh, 27.12.2026, 2.1.319 und 2.1.322):** Das galt nur für den lokalen
+  Ordner, aus dem Claude Code direkt liest. Von GitHub installiert, liest es die Kopien im Cache und
+  zeigt jeden Basis-Skill einmal je Plugin. Beleg: `docs/research/2026-12-27-basis-skills-doppelt.md`.
 - Geprüft (h9m.12, 04.12.2026, Adrian): Der Marketplace-Sync in claude.ai löst Symlinks auf.
   Ein Probe-Skill, der nur über einen Symlink im Plugin-Ordner lag, kam an, wurde geladen und
   antwortete mit Marker, genau wie die Kontrolle mit echter Datei.
