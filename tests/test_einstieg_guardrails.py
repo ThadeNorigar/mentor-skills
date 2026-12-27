@@ -122,10 +122,14 @@ def test_alles_gruen_geht_zum_bericht_und_nennt_letzte_sperren(tmp_path):
            "regel": "kein-rekursives-loeschen", "aktion": "sperren", "werkzeug": "Bash"}
     sperre = {"zeit": f"{dt.date.today()}T09:00:00+00:00", "wer": "mara.ost", "agent": "codex", "regel": "kein-force-push",
               "aktion": "sperren", "werkzeug": "Bash"}
-    (arbeit / "guardrails" / "protokolle" / "nb-mara.jsonl").write_text(json.dumps(alt) + "\n" + json.dumps(sperre) + "\n", encoding="utf-8")
+    frage = {**sperre, "regel": "kein-rekursives-loeschen", "aktion": "freigabe", "gefragt": True}
+    ohne = {**frage, "gefragt": False}
+    (arbeit / "guardrails" / "protokolle" / "nb-mara.jsonl").write_text(
+        "".join(json.dumps(z) + "\n" for z in (alt, sperre, frage, frage, ohne)), encoding="utf-8")
     code, ergebnis = stand(arbeit)
     assert ergebnis["next"]["skill"] == "audit"
-    assert ergebnis["blocks"] == {"kein-force-push": 1} and ergebnis["models"] == 3
+    assert ergebnis["blocks"] == {"kein-force-push": 1, "kein-rekursives-loeschen": 1} and ergebnis["models"] == 3
+    assert ergebnis["approvals"] == {"kein-rekursives-loeschen": 2}
     assert "mara" not in json.dumps(ergebnis) and "nb-jonas" not in json.dumps(ergebnis)
 
 

@@ -86,7 +86,10 @@ def _sorte(zeile: str) -> tuple[str | None, dict | None]:
 
 
 def hook_teil(eintraege: list[dict]) -> dict:
-    je_regel = defaultdict(lambda: {"treffer": 0, "wer": set(), "selbsttest": 0, "aktion": None, "agenten": set()})
+    """Je Regel: Treffer im Alltag, davon `gefragt` (eine Freigabe ging als Frage an die Person; die Antwort kennt das
+    Protokoll nicht), Personen als Zahl, Agenten, Versuche des Selbsttests."""
+    je_regel = defaultdict(lambda: {"treffer": 0, "gefragt": 0, "wer": set(), "selbsttest": 0, "aktion": None,
+                                    "agenten": set()})
     for e in eintraege:
         r = je_regel[e["regel"]]
         r["aktion"] = r["aktion"] or e["aktion"]
@@ -94,10 +97,11 @@ def hook_teil(eintraege: list[dict]) -> dict:
             r["selbsttest"] += 1
             continue
         r["treffer"] += 1
+        r["gefragt"] += e.get("gefragt") is True
         if e.get("wer"):
             r["wer"].add(e["wer"])
         r["agenten"].add(e.get("agent"))
-    return {rid: {"aktion": r["aktion"], "treffer": r["treffer"], "personen": personen(r["wer"]),
+    return {rid: {"aktion": r["aktion"], "treffer": r["treffer"], "gefragt": r["gefragt"], "personen": personen(r["wer"]),
                   "agenten": sorted(a for a in r["agenten"] if a), "selbsttest": r["selbsttest"]}
             for rid, r in sorted(je_regel.items())}
 

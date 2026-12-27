@@ -10,9 +10,30 @@
     },
     {
       "id": "kein-rekursives-loeschen",
-      "aktion": "sperren",
+      "aktion": "freigabe",
       "pruefung": "recursive-rm",
-      "meldung": "Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen."
+      "meldung": "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist.",
+      "ohne_person": "Kann niemand freigeben, lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen.",
+      "codex_frage": [
+        [
+          {
+            "token": "rm"
+          },
+          {
+            "any_of": [
+              "-r",
+              "-R",
+              "-rf",
+              "-fr",
+              "-Rf",
+              "-fR",
+              "-rF",
+              "-Fr",
+              "--recursive"
+            ]
+          }
+        ]
+      ]
     },
     {
       "id": "kein-commit-ohne-hooks",

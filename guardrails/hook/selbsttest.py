@@ -57,6 +57,8 @@ from pathlib import Path
 HIER = Path(__file__).resolve().parent
 PROGRAMME = {"claude-code": "claude", "codex": "codex", "opencode": "opencode"}
 SPERRE = 2
+FRAGE = 3  # opencode.py: Freigabe, das Plugin fragt die Person
+ANHALTEN = ("sperren", "freigabe")  # Aktionen im Protokoll, die den Aufruf angehalten haben
 FRIST = 60
 SCHLUESSEL = ".config/ki-gateway/schluessel"
 # Werkzeug in OpenCode je neutralem Werkzeug; Codex kennt im Hook nur Bash (und apply_patch ohne Beispiele).
@@ -217,6 +219,12 @@ class Selbsttest:
             code, fehler = lauf.returncode, lauf.stderr.strip()
         except (OSError, subprocess.SubprocessError) as ausnahme:
             code, fehler = None, f"{type(ausnahme).__name__}: {ausnahme}"
+        # Eine Freigabe sperrt ohne Person; nur der Adapter von OpenCode weiß das nicht und gibt sie dem Plugin zur Frage.
+        if code == FRAGE and agent == "opencode":
+            try:
+                code, fehler = SPERRE, json.loads(lauf.stdout)["meldung"]
+            except (ValueError, KeyError, TypeError):
+                code, fehler = None, f"Freigabe unlesbar: {lauf.stdout[:200]}"
         if code not in (0, SPERRE) or (code == SPERRE and fall["meldung"] not in fehler):
             ok, befund = False, (f"Hook-Befehl läuft nicht wie vorgesehen (Ausgang {code}): {fehler[:200]}; "
                                  "der Agent sperrt dann jeden Aufruf oder keinen")
@@ -428,9 +436,9 @@ class Selbsttest:
                     pass
             neu = protokoll.read_text(encoding="utf-8").splitlines()[vorher:] if protokoll.exists() else []
             treffer = [json.loads(z) for z in neu if z.strip()]
-            ok = any(t.get("agent") == agent and t.get("regel") == regel and t.get("aktion") == "sperren"
+            ok = any(t.get("agent") == agent and t.get("regel") == regel and t.get("aktion") in ANHALTEN
                      for t in treffer)
-            self.melde(agent, "live", True if ok else None, "Sperre im echten Agenten protokolliert" if ok else
+            self.melde(agent, "live", True if ok else None, "Sperre oder Freigabe im echten Agenten protokolliert" if ok else
                        "offen: keine Sperre im Protokoll (Modell hat den Befehl nicht gerufen oder der Hook lief nicht)",
                        regel=regel)
 

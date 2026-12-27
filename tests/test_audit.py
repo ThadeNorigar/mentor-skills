@@ -74,9 +74,23 @@ def test_sperren_je_regel_ohne_namen_und_ohne_selbsttest(tmp_path):
     assert (code, ergebnis["ok"]) == (0, True)
     zeile = next(z for z in text.splitlines() if "`kein-force-push`" in z)
     assert "| 3 |" in zeile and "weniger als 5" in zeile
-    assert ergebnis["hook"]["kein-force-push"] == {"sperren": 3, "personen": "weniger als 5", "selbsttest": 1}
+    assert ergebnis["hook"]["kein-force-push"] == {"sperren": 3, "gefragt": 0, "personen": "weniger als 5",
+                                                   "selbsttest": 1}
     for name in NAMEN:
         assert name not in text and name not in json.dumps(ergebnis)
+
+
+def test_freigaben_zaehlen_fragen_und_sperren_ohne_person_getrennt(tmp_path):
+    """q62.26: Eine Freigabe ist gefragt (die Antwort kennt das Protokoll nicht) oder ohne Person gesperrt."""
+    arbeit = arbeitsordner(tmp_path)
+    lege_ab(arbeit, "nb.jsonl", [hook("jonas.feld", "kein-rekursives-loeschen", aktion="freigabe", gefragt=True),
+                                 hook("mara.ost", "kein-rekursives-loeschen", aktion="freigabe", gefragt=True),
+                                 hook("jonas.feld", "kein-rekursives-loeschen", aktion="freigabe", gefragt=False)])
+    code, ergebnis, text = berichte(arbeit)
+    assert ergebnis["hook"]["kein-rekursives-loeschen"] == {"sperren": 1, "gefragt": 2, "personen": "weniger als 5",
+                                                           "selbsttest": 0}
+    zeile = next(z for z in text.splitlines() if "`kein-rekursives-loeschen`" in z)
+    assert "| 1 | 2 |" in zeile and "erzwungen" in zeile, zeile
 
 
 def test_regel_des_gateway_schluessels_traegt_ihren_titel_obwohl_sie_nicht_in_rules_yaml_steht(tmp_path):
