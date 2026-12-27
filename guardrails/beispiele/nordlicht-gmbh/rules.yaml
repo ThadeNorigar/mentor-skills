@@ -251,6 +251,12 @@ regeln:
         - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' >&/tmp/l"}
         - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' >/dev/nullx"}
         - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' > /tmp/l"}
+        # Zeichen, die Python als Ziffer oder Leerraum liest, Bash aber als Teil eines Dateinamens
+        - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' >&٢"}
+        - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' >&2\r"}
+        - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' >&2 "}
+        - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' >/dev/null\r"}
+        - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' >/dev/null "}
         - {werkzeug: Bash, befehl: "cat ~/.ssh/id_rsa$k; for k in .pub; do :; done"}
         - {werkzeug: Bash, befehl: "for k in .pub; do :; done | true; cat ~/.ssh/id_rsa$k"}
         - {werkzeug: Bash, befehl: "for k in .pub; do source /tmp/x; cat ~/.ssh/id_rsa$k; done"}
