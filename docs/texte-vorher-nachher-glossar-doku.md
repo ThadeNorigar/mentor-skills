@@ -24,7 +24,8 @@ Fakten und Verhalten sind gleich geblieben; geändert sind nur Wörter.
 Neu: `tests/test_widerspruch.py` verbietet „Gegenwind“ in jeder Textdatei des Repos (auch der Landkarte)
 außer `docs/adr`, `docs/specs`, `docs/research`, `docs/nutzertest`, `docs/vorbild`, der einen
 Hinweiszeile im Glossar, diesen Listen (`docs/texte-vorher-nachher-*`), dem Verlauf der Beads
-(`.beads/`) und dem Test selbst. Binärdateien (Bilder, Schriften, Word-Vorlagen) liest er nicht.
+(`.beads/`), dem Test selbst und dem Ausdruck `Gegenwind\w*` in der Wortliste von
+`tests/test_skilltexte.py` (aus crb.3, verbietet das Wort in Skill-Texten). Binärdateien (Bilder, Schriften, Word-Vorlagen) liest er nicht.
 
 ## Offen für die Abnahme
 

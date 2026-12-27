@@ -21,6 +21,8 @@ ABNAHME = "docs/texte-vorher-nachher-"
 # Der Issue-Tracker hält den Verlauf der Beads, auch ihre alten Titel.
 BEADS = ".beads/"
 DIESER_TEST = "tests/test_widerspruch.py"
+# Wortlisten anderer Tests, die das alte Wort selbst verbieten: Datei und der Ausdruck in ihrer Zeile.
+VERBOTSLISTEN = {"tests/test_skilltexte.py": r"Gegenwind\w*"}
 GLOSSAR_HINWEIS = ("Ältere Dokumente (ADR 0007, ADR 0012, Specs, Recherchen) schreiben „Gegenwind“; "
                    "gemeint ist der Widerspruch.")
 
@@ -45,9 +47,16 @@ def treffer(wurzel: Path = ROOT, pfade: list[str] | None = None) -> list[str]:
         except UnicodeDecodeError:  # Bilder, Schriften, Word-Vorlagen
             continue
         for nr, zeile in enumerate(text.splitlines(), 1):
-            if ALT.search(zeile) and not (pfad == "GLOSSARY.md" and zeile == GLOSSAR_HINWEIS):
+            if ALT.search(zeile) and not erlaubt(pfad, zeile):
                 gefunden.append(f"{pfad}:{nr}: {zeile.strip()[:100]}")
     return gefunden
+
+
+def erlaubt(pfad: str, zeile: str) -> bool:
+    if pfad == "GLOSSARY.md":
+        return zeile == GLOSSAR_HINWEIS
+    ausdruck = VERBOTSLISTEN.get(pfad)
+    return ausdruck is not None and not ALT.search(zeile.replace(ausdruck, ""))
 
 
 def test_kein_gegenwind_ausserhalb_der_historischen_dokumente():
@@ -72,11 +81,12 @@ def test_fehlerfall_waechter_findet_das_alte_wort_in_skill_glossar_und_landkarte
         "docs/landkarte.html": "<p>Der GEGENWIND läuft mit.</p>\n",
         "docs/adr/0012-gegenwind-stufen-und-spiegel.md": "# 0012 Gegenwind\n",
         "docs/texte-vorher-nachher-test.md": "Gegenwind | Widerspruch\n",
+        "tests/test_skilltexte.py": '"kunstwoerter": re.compile(r"\\b(Gegenwind\\w*)\\b"), "Der Gegenwind hilft."\n',
     }
     for pfad, text in eingeschleust.items():
         (tmp_path / pfad).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / pfad).write_text(text, encoding="utf-8")
     gefunden = treffer(tmp_path, list(eingeschleust))
     assert [t.split(":")[0] for t in gefunden] == ["skills/coach/pushback/SKILL.md", "GLOSSARY.md",
-                                                  "docs/landkarte.html"]
+                                                  "docs/landkarte.html", "tests/test_skilltexte.py"]
     assert "GLOSSARY.md:2:" in gefunden[1]
