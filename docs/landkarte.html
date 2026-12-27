@@ -20,6 +20,9 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
   body>.landkarte section.karte{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
   body>.landkarte .mapcard{flex:1 1 auto;min-height:0;overflow:hidden}
   body>.landkarte #map{width:100%;height:100%;min-width:0}
+  /* Aufgeklappter Kopf: die Karte behält ihre Größe, die Seite scrollt. */
+  body>.landkarte:has(.kopf:not(.zu)){height:auto}
+  body>.landkarte:has(.kopf:not(.zu)) #map{height:auto}
 }
 </style>
 <style id="landkarte-stil">
@@ -99,7 +102,7 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
 .landkarte{background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;min-height:100vh}
 .landkarte a{color:var(--accent);text-underline-offset:3px}
 .landkarte code,.landkarte .mono{font-family:var(--mono);font-size:.9em}
-.landkarte .wrap{max-width:1632px;margin:0 auto;padding:0 16px}
+.landkarte .wrap{width:100%;max-width:1632px;margin:0 auto;padding:0 16px}
 .landkarte header.top{background:var(--bg);border-bottom:1px solid var(--line)}
 .landkarte header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:44px}
 .landkarte header.top .brand{font-weight:600;font-size:15px;letter-spacing:.01em;white-space:nowrap}
@@ -110,16 +113,22 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
 .landkarte h2{font-weight:300;font-size:clamp(22px,2.2vw,28px);line-height:1.15;margin:0 0 6px;letter-spacing:-.015em}
 .landkarte h3{font-weight:600;font-size:17px;margin:0 0 6px}
 .landkarte .lead{font-size:15px;line-height:1.5;color:var(--ink);margin:0}
-/* Kopf: links Titel, Satz und die beiden Links, rechts die beiden Absätze */
-.landkarte .kopf{padding:12px 0 8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:6px 40px;align-items:start}
-.landkarte .kopf .zwei{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin:4px 0 0}
+/* Kopf (mentor-skills-eij): beim Laden eine Zeile mit Titel, dem Anfang des Textes, Mehr lesen und
+   den beiden Links; aufgeklappt steht der ganze Text in der Zeile darunter. Die Karte nimmt die Resthöhe. */
+.landkarte .kopf{padding:8px 0 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px}
+.landkarte .kopf h1{margin:0;white-space:nowrap;font-size:clamp(24px,2vw,32px)}
+.landkarte .kopf .kopftext{order:5;flex:1 1 100%;min-width:0}
+.landkarte .kopf .wege{display:flex;flex-wrap:wrap;gap:6px 26px;margin-left:auto}
+.landkarte .kopf .zwei{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin:8px 0 0;max-width:1100px}
 .landkarte .kopf .zwei p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink2)}
 .landkarte .kopf .zwei b{color:var(--ink);font-weight:600}
 .landkarte .kopf .vorort{margin:8px 0 0;font-size:13px;color:var(--ink2)}
-.landkarte .kopf .wege{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:10px}
-@media (max-width:1100px){
-.landkarte .kopf{grid-template-columns:1fr}
-}
+.landkarte .kopf.zu .kopftext{order:0;flex:1 1 200px;cursor:pointer;contain:inline-size} /* die eine Zeile macht die Seite nicht breiter */
+.landkarte .kopf.zu .lead{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.landkarte .kopf.zu .zwei,.landkarte .kopf.zu .vorort{display:none}
+.landkarte .kopfknopf{flex:none;border:0;background:none;padding:2px 0;margin:0;font:500 14px var(--sans);color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
+.landkarte .kopfknopf:hover{color:var(--ink)}
+.landkarte .kopfknopf:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:var(--radius)}
 @media (max-width:640px){
 .landkarte .kopf .zwei{grid-template-columns:1fr}
 }
@@ -169,7 +178,7 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
 .landkarte .warnline{margin-top:12px;padding:10px 12px;border-left:3px solid var(--primary);background:var(--primary-subtle);border-radius:0 var(--radius) var(--radius) 0;font-size:14.5px}
 .landkarte .warnline.warnung{border-left-color:var(--warn)}
 /* Landkarte: eine Zeile Pillen */
-.landkarte .pathbar{display:flex;flex-wrap:nowrap;gap:6px;margin-bottom:6px;overflow-x:auto;scrollbar-width:thin;padding:2px}
+.landkarte .pathbar{flex:none;display:flex;flex-wrap:nowrap;gap:6px;margin-bottom:6px;overflow-x:auto;scrollbar-width:thin;padding:2px}
 .landkarte .chip{flex:none;border:1px solid var(--line2);background:var(--paper);color:var(--ink);border-radius:999px;padding:5px 12px;font:500 13.5px var(--sans);cursor:pointer;white-space:nowrap;transition:border-color .15s,background .15s,color .15s}
 .landkarte .chip:hover{border-color:var(--primary)}
 .landkarte .chip[aria-pressed="true"]{background:var(--primary);color:var(--on-primary);border-color:var(--primary);font-weight:600}
@@ -191,8 +200,8 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
 .landkarte #map .node rect{fill:var(--nk,var(--paper));stroke:var(--nr,var(--line2));stroke-opacity:.5;stroke-width:1.2;transition:opacity .2s,stroke .2s}
 .landkarte #map .node .bar{stroke:none;fill:var(--nr,var(--line2))}
 .landkarte #map .node text{fill:var(--ink);pointer-events:none}
-.landkarte #map .node .lbl{font:600 16.5px var(--sans)}
-.landkarte #map .node .cmd{font:600 13px var(--mono);fill:var(--ink-knoten)}
+.landkarte #map .node .lbl{font:600 16px var(--sans)}
+.landkarte #map .node .cmd{font:600 13.5px var(--mono);fill:var(--ink-knoten)}
 .landkarte #map .node{cursor:pointer;transition:opacity .2s}
 .landkarte #map .node:hover rect.box,.landkarte #map .node:focus-visible rect.box{stroke:var(--accent);stroke-opacity:1;stroke-width:2}
 .landkarte #map .node:focus{outline:none}
@@ -299,28 +308,27 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
 <!-- /nur-allein -->
 
 <main class="wrap">
-  <section class="kopf" id="kopf" aria-labelledby="kopfTitel">
-    <div class="links">
-      <h1 id="kopfTitel">Landkarte der mentor-skills</h1>
+  <section class="kopf zu" id="kopf" aria-labelledby="kopfTitel">
+    <h1 id="kopfTitel">Landkarte der mentor-skills</h1>
+    <div class="kopftext" id="kopfText">
       <p class="lead">Die mentor-skills sind Anleitungen für Ihr KI-Programm, etwa Claude Code oder Codex. Sie coachen Führungskräfte, nehmen ihnen Büroarbeit ab und regeln, welche Daten aus dem Team an welche KI gehen dürfen.</p>
-      <div class="wege">
-        <button class="textlink" id="zumWegweiser" type="button" aria-haspopup="dialog">Wegweiser <span class="pfeil" aria-hidden="true">&rarr;</span></button>
-        <button class="textlink" id="zumKatalog" type="button" aria-haspopup="dialog">Alle Skills <span class="pfeil" aria-hidden="true">&rarr;</span></button>
-      </div>
-    </div>
-    <div class="rechts">
       <div class="zwei">
         <p><b>Für Sie als Führungskraft:</b> Ihr Coaching-Verlauf liegt in einem Ordner, den Sie selbst wählen. Dort stehen Rollen statt Namen. Eine Mail oder ein Dokument verschickt die KI erst, wenn Sie es gesehen und freigegeben haben.</p>
         <p><b>Für Ihr Team:</b> Jede Anfrage an die KI läuft über eine Prüfstelle. Sie ersetzt Mailadressen, Kontonummern und Namen aus Ihrer Liste, bevor etwas das Haus verlässt. Wer im Team arbeitet, muss nicht überlegen, welche KI gerade erlaubt ist.</p>
       </div>
       <p class="vorort">Ob eine KI für Ihre Daten reicht, entscheiden Datenschutzbeauftragte oder Geschäftsführung bei Ihnen.</p>
     </div>
+    <button class="kopfknopf" id="kopfKnopf" type="button" aria-expanded="false" aria-controls="kopfText">Mehr lesen</button>
+    <div class="wege">
+      <button class="textlink" id="zumWegweiser" type="button" aria-haspopup="dialog">Wegweiser <span class="pfeil" aria-hidden="true">&rarr;</span></button>
+      <button class="textlink" id="zumKatalog" type="button" aria-haspopup="dialog">Alle Skills <span class="pfeil" aria-hidden="true">&rarr;</span></button>
+    </div>
   </section>
 
   <section class="karte" id="landkarte" aria-label="Karte" tabindex="-1">
     <div class="pathbar" id="pathbar"></div>
     <div class="card mapcard">
-      <svg id="map" viewBox="0 0 1560 556" role="group" aria-label="Landkarte der mentor-skills"></svg>
+      <svg id="map" viewBox="0 0 1560 760" role="group" aria-label="Landkarte der mentor-skills"></svg>
     </div>
     <div class="unter">
     <div class="legend" id="legend"></div>
@@ -579,105 +587,105 @@ const INFO = {
 };
 
 /* ---------- Landkarte ----------
-   1560 x 556: So breit, dass bei 1280 x 800 (Karte 1230 px breit) die Befehle mit 13 Einheiten
-   mindestens 10 px groß sind, und so niedrig, dass Kopf, Leiste und Karte ohne Scrollen passen.
+   1560 x 760: so breit wie vorher (bei 1280 x 800 ist die Karte 1230 px breit) und so hoch, dass die
+   Rahmen mindestens so hoch sind wie in 11aedd5 und Luft um die Knoten bleibt (mentor-skills-eij).
    Links Sie, die Basis und die erste Frage, in der Mitte untereinander Coach, Assistent, Backoffice
    und Leitplanken, rechts dahinter die mitlaufenden Skills und die Skills von Anthropic.
-   Die Knoten tragen nur den Titel, Einstiege dazu ihren Befehl; mehr steht im Drawer. */
+   Jeder Knoten trägt den Titel und darunter den Befehl (/<name>); mehr steht im Drawer. */
 const N = [
-  {id:"sie",info:"sie",x:150,y:84,w:60,h:40,label:"Sie",start:true},
-  {id:"setup",s:"setup",x:20,y:186,w:190,h:36},
-  {id:"ai-access",s:"ai-access",x:20,y:240,w:190,h:36},
-  {id:"mail",s:"mail",x:20,y:294,w:190,h:36},
-  {id:"f1",info:"f1",x:226,y:182,w:108,h:44,label:"Was steht",label2:"an?",q:true},
-  {id:"coach",s:"coach",x:374,y:36,w:120,h:36},
-  {id:"baseline",s:"baseline",x:516,y:39,w:206,h:30},
-  {id:"development-plan",s:"development-plan",x:744,y:39,w:194,h:30},
-  {id:"check-in",s:"check-in",x:960,y:39,w:130,h:30},
-  {id:"role-play",s:"role-play",x:516,y:82,w:206,h:28},
-  {id:"stakeholder-survey",s:"stakeholder-survey",x:744,y:82,w:194,h:28},
-  {id:"presentation",s:"presentation",x:684,y:150,w:190,h:28},
-  {id:"document",s:"document",x:684,y:182,w:190,h:28},
-  {id:"data",s:"data",x:684,y:214,w:190,h:28},
-  {id:"minutes",s:"minutes",x:684,y:246,w:190,h:28},
-  {id:"talk-to-ai",s:"talk-to-ai",x:684,y:278,w:190,h:28},
-  {id:"assistant",s:"assistant",x:374,y:242,w:130,h:36},
-  {id:"f2",info:"f2",x:530,y:238,w:120,h:44,label:"Was soll",label2:"entstehen?",q:true},
-  {id:"tasks",s:"tasks",x:964,y:246,w:160,h:28},
-  {id:"backoffice",s:"backoffice",x:374,y:348,w:140,h:36},
-  {id:"backoffice-request",s:"backoffice-request",x:532,y:351,w:178,h:30},
-  {id:"backoffice-quote",s:"backoffice-quote",x:728,y:351,w:172,h:30},
-  {id:"backoffice-order",s:"backoffice-order",x:918,y:351,w:200,h:30},
-  {id:"backoffice-project",s:"backoffice-project",x:1136,y:351,w:142,h:30},
-  {id:"backoffice-setup",s:"backoffice-setup",x:374,y:394,w:196,h:28},
-  {id:"backoffice-follow-up",s:"backoffice-follow-up",x:760,y:394,w:126,h:28},
-  {id:"backoffice-contract",s:"backoffice-contract",x:1090,y:394,w:188,h:28},
-  {id:"guardrails",s:"guardrails",x:374,y:464,w:130,h:36},
-  {id:"team-rules",s:"team-rules",x:526,y:467,w:180,h:30},
-  {id:"model-register",s:"model-register",x:728,y:467,w:180,h:30},
-  {id:"rollout",s:"rollout",x:930,y:467,w:170,h:30},
-  {id:"audit",s:"audit",x:1122,y:467,w:130,h:30},
-  {id:"pushback",s:"pushback",x:1318,y:70,w:220,h:30},
-  {id:"privacy",s:"privacy",x:1318,y:106,w:220,h:30},
-  {id:"escalation",s:"escalation",x:1318,y:142,w:220,h:30},
-  {id:"pptx",f:"pptx",x:1318,y:236,w:220,h:28},
-  {id:"docx",f:"docx",x:1318,y:269,w:220,h:28},
-  {id:"pdf",f:"pdf",x:1318,y:302,w:220,h:28},
-  {id:"xlsx",f:"xlsx",x:1318,y:335,w:220,h:28}
+  {id:"sie",info:"sie",x:150,y:90,w:60,h:40,label:"Sie",start:true},
+  {id:"setup",s:"setup",x:20,y:194,w:190,h:48},
+  {id:"ai-access",s:"ai-access",x:20,y:260,w:190,h:48},
+  {id:"mail",s:"mail",x:20,y:326,w:190,h:48},
+  {id:"f1",info:"f1",x:226,y:196,w:108,h:44,label:"Was steht",label2:"an?",q:true},
+  {id:"coach",s:"coach",x:376,y:40,w:124,h:48},
+  {id:"baseline",s:"baseline",x:526,y:40,w:212,h:48},
+  {id:"development-plan",s:"development-plan",x:764,y:40,w:184,h:48},
+  {id:"check-in",s:"check-in",x:974,y:40,w:130,h:48},
+  {id:"role-play",s:"role-play",x:526,y:100,w:212,h:48},
+  {id:"stakeholder-survey",s:"stakeholder-survey",x:764,y:100,w:184,h:48},
+  {id:"presentation",s:"presentation",x:704,y:194,w:180,h:40},
+  {id:"document",s:"document",x:704,y:240,w:180,h:40},
+  {id:"data",s:"data",x:704,y:286,w:180,h:40},
+  {id:"minutes",s:"minutes",x:704,y:332,w:180,h:40},
+  {id:"talk-to-ai",s:"talk-to-ai",x:704,y:378,w:180,h:40},
+  {id:"assistant",s:"assistant",x:376,y:282,w:130,h:48},
+  {id:"f2",info:"f2",x:532,y:284,w:120,h:44,label:"Was soll",label2:"entstehen?",q:true},
+  {id:"tasks",s:"tasks",x:1004,y:332,w:170,h:40},
+  {id:"backoffice",s:"backoffice",x:376,y:470,w:130,h:48},
+  {id:"backoffice-request",s:"backoffice-request",x:530,y:470,w:196,h:48},
+  {id:"backoffice-quote",s:"backoffice-quote",x:750,y:470,w:190,h:48},
+  {id:"backoffice-order",s:"backoffice-order",x:964,y:470,w:216,h:48},
+  {id:"backoffice-setup",s:"backoffice-setup",x:376,y:544,w:210,h:48},
+  {id:"backoffice-follow-up",s:"backoffice-follow-up",x:610,y:544,w:196,h:48},
+  {id:"backoffice-project",s:"backoffice-project",x:880,y:544,w:180,h:48},
+  {id:"backoffice-contract",s:"backoffice-contract",x:1080,y:544,w:194,h:48},
+  {id:"guardrails",s:"guardrails",x:376,y:650,w:130,h:48},
+  {id:"team-rules",s:"team-rules",x:530,y:650,w:178,h:48},
+  {id:"model-register",s:"model-register",x:732,y:650,w:180,h:48},
+  {id:"rollout",s:"rollout",x:936,y:650,w:170,h:48},
+  {id:"audit",s:"audit",x:936,y:706,w:170,h:44},
+  {id:"pushback",s:"pushback",x:1318,y:82,w:220,h:44},
+  {id:"privacy",s:"privacy",x:1318,y:134,w:220,h:44},
+  {id:"escalation",s:"escalation",x:1318,y:186,w:220,h:44},
+  {id:"pptx",f:"pptx",x:1318,y:304,w:220,h:44},
+  {id:"docx",f:"docx",x:1318,y:356,w:220,h:44},
+  {id:"pdf",f:"pdf",x:1318,y:408,w:220,h:44},
+  {id:"xlsx",f:"xlsx",x:1318,y:460,w:220,h:44}
 ];
 const E = [
-  {a:"sie",b:"setup",p:[[180,124],[180,186]]},
-  {a:"setup",b:"ai-access",p:[[115,222],[115,240]],l:"zum Schluss",lx:123,ly:235},
-  {a:"setup",b:"f1",p:[[210,204],[226,204]]},
-  {a:"f1",b:"coach",p:[[280,182],[280,54],[374,54]],l:"Coaching",lx:288,ly:47},
-  {a:"f1",b:"assistant",p:[[280,226],[280,260],[374,260]],l:"Alltag",lx:288,ly:253},
-  {a:"f1",b:"guardrails",p:[[280,226],[280,482],[374,482]],l:"KI-Regeln",lx:288,ly:475},
-  {a:"coach",b:"baseline",p:[[494,54],[516,54]]},
-  {a:"baseline",b:"development-plan",p:[[722,54],[744,54]]},
-  {a:"development-plan",b:"check-in",p:[[938,54],[960,54]]},
-  {a:"check-in",b:"check-in",p:[[1010,39],[1010,25],[1056,25],[1056,39]]},
-  {a:"coach",b:"role-play",p:[[434,72],[434,96],[516,96]]},
-  {a:"development-plan",b:"stakeholder-survey",p:[[800,69],[800,82]]},
-  {a:"stakeholder-survey",b:"development-plan",p:[[890,82],[890,69]],dash:true,l:"mit den Antworten den Plan prüfen",lx:948,ly:101},
-  {a:"assistant",b:"f2",p:[[504,260],[530,260]]},
-  {a:"f2",b:"presentation",p:[[650,260],[668,260],[668,164],[684,164]]},
-  {a:"f2",b:"document",p:[[650,260],[668,260],[668,196],[684,196]]},
-  {a:"f2",b:"data",p:[[650,260],[668,260],[668,228],[684,228]]},
-  {a:"f2",b:"minutes",p:[[650,260],[684,260]]},
-  {a:"f2",b:"talk-to-ai",p:[[650,260],[668,260],[668,292],[684,292]]},
-  {a:"minutes",b:"tasks",p:[[874,260],[964,260]],l:"auf Wunsch",lx:880,ly:253},
-  {a:"data",b:"presentation",p:[[874,228],[892,228],[892,164],[874,164]],dash:true,l:"Zahlen für Folien",lx:900,ly:201},
-  {a:"assistant",b:"mail",p:[[400,278],[400,304],[210,304]],l:"für Mails",lx:288,ly:297},
-  {a:"guardrails",b:"team-rules",p:[[504,482],[526,482]]},
-  {a:"team-rules",b:"model-register",p:[[706,482],[728,482]]},
-  {a:"model-register",b:"rollout",p:[[908,482],[930,482]]},
-  {a:"rollout",b:"audit",p:[[1100,482],[1122,482]]},
-  {a:"ai-access",b:"model-register",p:[[210,258],[226,258],[226,518],[818,518],[818,497]],dash:true,l:"prüft Modelle wie beim KI-Zugang",lx:380,ly:535},
-  {a:"backoffice",b:"backoffice-request",p:[[514,366],[532,366]]},
-  {a:"backoffice",b:"backoffice-setup",p:[[420,384],[420,394]]},
-  {a:"backoffice-request",b:"backoffice-quote",p:[[710,366],[728,366]]},
-  {a:"backoffice-quote",b:"backoffice-order",p:[[900,366],[918,366]]},
-  {a:"backoffice-quote",b:"backoffice-follow-up",p:[[823,381],[823,394]]},
-  {a:"backoffice-follow-up",b:"backoffice-order",p:[[886,408],[1018,408],[1018,381]]},
-  {a:"backoffice-order",b:"backoffice-project",p:[[1118,366],[1136,366]]},
-  {a:"backoffice-project",b:"backoffice-contract",p:[[1227,381],[1227,394]]},
-  {a:"backoffice",b:"mail",p:[[374,374],[60,374],[60,330]],dash:true,l:"sendet über Mail",lx:68,ly:391}
+  {a:"sie",b:"setup",p:[[180,130],[180,194]]},
+  {a:"setup",b:"ai-access",p:[[115,242],[115,260]],l:"zum Schluss",lx:123,ly:256},
+  {a:"setup",b:"f1",p:[[210,218],[226,218]]},
+  {a:"f1",b:"coach",p:[[280,196],[280,64],[376,64]],l:"Coaching",lx:288,ly:57},
+  {a:"f1",b:"assistant",p:[[280,240],[280,306],[376,306]],l:"Alltag",lx:288,ly:299},
+  {a:"f1",b:"guardrails",p:[[280,240],[280,674],[376,674]],l:"KI-Regeln",lx:288,ly:667},
+  {a:"coach",b:"baseline",p:[[500,64],[526,64]]},
+  {a:"baseline",b:"development-plan",p:[[738,64],[764,64]]},
+  {a:"development-plan",b:"check-in",p:[[948,64],[974,64]]},
+  {a:"check-in",b:"check-in",p:[[1020,40],[1020,24],[1070,24],[1070,40]]},
+  {a:"coach",b:"role-play",p:[[438,88],[438,124],[526,124]]},
+  {a:"development-plan",b:"stakeholder-survey",p:[[820,88],[820,100]]},
+  {a:"stakeholder-survey",b:"development-plan",p:[[900,100],[900,88]],dash:true,l:"mit den Antworten den Plan prüfen",lx:960,ly:128},
+  {a:"assistant",b:"f2",p:[[506,306],[532,306]]},
+  {a:"f2",b:"presentation",p:[[652,306],[678,306],[678,214],[704,214]]},
+  {a:"f2",b:"document",p:[[652,306],[678,306],[678,260],[704,260]]},
+  {a:"f2",b:"data",p:[[652,306],[704,306]]},
+  {a:"f2",b:"minutes",p:[[652,306],[678,306],[678,352],[704,352]]},
+  {a:"f2",b:"talk-to-ai",p:[[652,306],[678,306],[678,398],[704,398]]},
+  {a:"minutes",b:"tasks",p:[[884,352],[1004,352]],l:"auf Wunsch",lx:912,ly:345},
+  {a:"data",b:"presentation",p:[[884,306],[902,306],[902,214],[884,214]],dash:true,l:"Zahlen für Folien",lx:910,ly:264},
+  {a:"assistant",b:"mail",p:[[402,330],[402,350],[210,350]],l:"für Mails",lx:288,ly:343},
+  {a:"guardrails",b:"team-rules",p:[[506,674],[530,674]]},
+  {a:"team-rules",b:"model-register",p:[[708,674],[732,674]]},
+  {a:"model-register",b:"rollout",p:[[912,674],[936,674]]},
+  {a:"rollout",b:"audit",p:[[1021,698],[1021,706]]},
+  {a:"ai-access",b:"model-register",p:[[210,284],[226,284],[226,740],[822,740],[822,698]],dash:true,l:"prüft Modelle wie beim KI-Zugang",lx:380,ly:730},
+  {a:"backoffice",b:"backoffice-request",p:[[506,494],[530,494]]},
+  {a:"backoffice",b:"backoffice-setup",p:[[430,518],[430,544]]},
+  {a:"backoffice-request",b:"backoffice-quote",p:[[726,494],[750,494]]},
+  {a:"backoffice-quote",b:"backoffice-order",p:[[940,494],[964,494]]},
+  {a:"backoffice-quote",b:"backoffice-follow-up",p:[[780,518],[780,544]]},
+  {a:"backoffice-follow-up",b:"backoffice-order",p:[[806,568],[840,568],[840,531],[980,531],[980,518]]},
+  {a:"backoffice-order",b:"backoffice-project",p:[[1030,518],[1030,544]]},
+  {a:"backoffice-project",b:"backoffice-contract",p:[[1060,568],[1080,568]]},
+  {a:"backoffice",b:"mail",p:[[376,494],[60,494],[60,374]],dash:true,l:"sendet über Mail",lx:68,ly:486}
 ];
 
 const RAHMEN = [
-  {bereich:"coach",plugin:"mentor-skills-coach",titel:"Coach",x:360,y:8,w:930,h:108},
-  {bereich:"assistent",plugin:"mentor-skills-assistant",titel:"Assistent",x:360,y:124,w:930,h:188},
-  {bereich:"backoffice",plugin:"mentor-skills-backoffice",titel:"Backoffice",x:360,y:320,w:930,h:108},
-  {bereich:"leitplanken",plugin:"mentor-skills-guardrails",titel:"Leitplanken",x:360,y:436,w:930,h:70}
+  {bereich:"coach",plugin:"mentor-skills-coach",titel:"Coach",x:360,y:8,w:930,h:150},
+  {bereich:"assistent",plugin:"mentor-skills-assistant",titel:"Assistent",x:360,y:166,w:930,h:262},
+  {bereich:"backoffice",plugin:"mentor-skills-backoffice",titel:"Backoffice",x:360,y:436,w:930,h:170},
+  {bereich:"leitplanken",plugin:"mentor-skills-guardrails",titel:"Leitplanken",x:360,y:614,w:930,h:146}
 ];
 /* Die Basis: kein eigenes Plugin, sie kommt mit jedem. */
-const BASIS = {x:8,y:140,w:214,h:202};
+const BASIS = {x:8,y:146,w:214,h:240};
 
 /* Rechte Spalte, hinter den Skills: Bänder ohne Plugin. Der Titel steht umbrochen in zeilen
    (zusammengesetzt gleich titel, Test), das Band mit mitlaeufer:true öffnet den Drawer. */
 const BAENDER = [
-  {titel:"Widerspruch, Datenschutz, Eskalation",x:1304,y:8,w:248,h:174,zeilen:["Widerspruch,","Datenschutz,","Eskalation"],mitlaeufer:true},
-  {titel:"Skills von Anthropic für Dateien",x:1304,y:190,w:248,h:183,zeilen:["Skills von Anthropic","für Dateien"]}
+  {titel:"Widerspruch, Datenschutz, Eskalation",x:1304,y:8,w:248,h:236,zeilen:["Widerspruch,","Datenschutz,","Eskalation"],mitlaeufer:true},
+  {titel:"Skills von Anthropic für Dateien",x:1304,y:252,w:248,h:266,zeilen:["Skills von Anthropic","für Dateien"]}
 ];
 
 const PFADE = {
@@ -697,6 +705,8 @@ const NS="http://www.w3.org/2000/svg";
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 
+/* Der Befehl eines Skills in der Schreibweise von Claude Code: der Name aus der SKILL.md (Test). */
+function befehl(n){return "/"+(n.s||n.f);}
 function drawMap(){
   const svg=document.getElementById("map");
   const defs=el("defs",{},svg);
@@ -730,23 +740,18 @@ function drawMap(){
     const g=el("g",{class:"node"+(n.q?" q":"")+(n.start?" start":"")+(n.f?" fremd":"")+(n.g?" geplant":""),tabindex:"0",role:"button","data-id":n.id},svg);
     if(p) g.setAttribute("style",`--nk:var(--p-${farbe(p)}-knoten);--nr:var(--p-${farbe(p)})`);
     const titel=n.s?S[n.s].titel:n.f?F[n.f].titel:n.g?G[n.g].titel+" (geplant)":n.label+(n.label2?" "+n.label2:"");
-    g.setAttribute("aria-label",titel+(p?", "+PLUGINS[p].lang:""));
+    g.setAttribute("aria-label",titel+(n.s||n.f?", "+befehl(n):"")+(p?", "+PLUGINS[p].lang:""));
     el("rect",{class:"box",x:n.x,y:n.y,width:n.w,height:n.h,rx:8},g);
     if(p) el("rect",{class:"bar",x:n.x,y:n.y+7,width:4,height:n.h-14,rx:2},g);
     const cx=n.x+n.w/2+(p?2:0);
     if(n.label2){
       el("text",{class:"lbl",x:cx,y:n.y+n.h/2-4,"text-anchor":"middle",style:"font-size:14px"},g).textContent=n.label;
       el("text",{class:"lbl",x:cx,y:n.y+n.h/2+12,"text-anchor":"middle",style:"font-size:14px"},g).textContent=n.label2;
-    } else if(n.s){
-      const s=S[n.s];
-      if(s.einstieg){
-        el("text",{class:"lbl",x:cx,y:n.y+n.h/2-2,"text-anchor":"middle"},g).textContent=s.titel;
-        el("text",{class:"cmd",x:cx,y:n.y+n.h/2+13,"text-anchor":"middle"},g).textContent=s.start;
-      } else {
-        el("text",{class:"lbl",x:cx,y:n.y+n.h/2+5.5,"text-anchor":"middle"},g).textContent=s.titel;
-      }
+    } else if(n.s||n.f){
+      el("text",{class:"lbl",x:cx,y:n.y+n.h/2-3,"text-anchor":"middle"},g).textContent=n.s?S[n.s].titel:F[n.f].titel;
+      el("text",{class:"cmd",x:cx,y:n.y+n.h/2+13,"text-anchor":"middle"},g).textContent=befehl(n);
     } else {
-      el("text",{class:"lbl",x:cx,y:n.y+n.h/2+5.5,"text-anchor":"middle"},g).textContent=n.f?F[n.f].titel:n.g?G[n.g].titel+" "+G[n.g].start:n.label;
+      el("text",{class:"lbl",x:cx,y:n.y+n.h/2+5.5,"text-anchor":"middle"},g).textContent=n.g?G[n.g].titel+" "+G[n.g].start:n.label;
     }
     g.addEventListener("click",()=>openNode(n));
     g.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();openNode(n);}});
@@ -766,9 +771,9 @@ function titelKnopf(svg,x,y,text,name,oeffne){
   g.addEventListener("click",oeffne);
   g.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();oeffne();}});
 }
-/* Zu lange Titel werden kleiner, aber nie unter KLEINSTE: Befehle bleiben bei 1280 px
-   Fensterbreite mindestens 10 px groß. Passt ein Text dann noch nicht, steht er in der Konsole. */
-const KLEINSTE={lbl:13,cmd:13};
+/* Zu lange Titel werden kleiner, aber nie unter KLEINSTE: Bei 1280 x 800 bleiben Titel mindestens
+   11 px und Befehle mindestens 10 px groß. Passt ein Text dann noch nicht, steht er in der Konsole. */
+const KLEINSTE={lbl:14.5,cmd:13.5};
 function fitTexts(){
   N.forEach(n=>{
     n.el.querySelectorAll("text").forEach(t=>{
@@ -938,6 +943,15 @@ document.getElementById("wClose").addEventListener("click",()=>schliesseWegweise
 /* Das Fenster deckt den ganzen Bildschirm; ein Klick neben die Karte des Fensters schließt es. */
 fenster.addEventListener("click",e=>{if(e.target===fenster)schliesseWegweiser();});
 document.getElementById("zumWegweiser").addEventListener("click",oeffneWegweiser);
+/* Kopf: eine Zeile oder der ganze Text; die Karte nimmt danach die Resthöhe. */
+const kopfKnopf=document.getElementById("kopfKnopf");
+function kopfZeigen(ganz){
+  document.getElementById("kopf").classList.toggle("zu",!ganz);
+  kopfKnopf.setAttribute("aria-expanded",String(ganz));
+  kopfKnopf.textContent=ganz?"Weniger":"Mehr lesen";
+}
+kopfKnopf.addEventListener("click",()=>kopfZeigen(kopfKnopf.getAttribute("aria-expanded")!=="true"));
+document.getElementById("kopfText").addEventListener("click",()=>{if(document.getElementById("kopf").classList.contains("zu"))kopfZeigen(true);});
 document.getElementById("zumKatalog").addEventListener("click",openKatalog);
 
 /* Fokus bleibt in der obersten Ebene: erst der Drawer, dann das Fenster. Escape schließt sie. */
