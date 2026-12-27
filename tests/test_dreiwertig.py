@@ -100,6 +100,36 @@ def test_umgehungen_aus_dem_review_sind_nicht_frei(befehl):
     assert gateway(befehl) != kern.FREI
 
 
+# Sicherheitsprüfung nach dem Merge: \\ ist ein maskierter Backslash, das Zeichen danach trennt wirklich.
+@pytest.mark.parametrize("befehl", ["echo \\\\;cat ~/.ssh/id_rsa", "echo \\\\|cat ~/.ssh/id_rsa",
+                                    "echo \\\\&cat ~/.ssh/id_rsa"])
+def test_maskierter_backslash_vor_einem_trenner_trennt(befehl):
+    assert ssh(befehl) == kern.GESPERRT
+
+
+def test_maskierter_backslash_vor_einem_trenner_trennt_auch_fuer_force_push():
+    assert kern.urteil("force-push", bash("echo \\\\;git push --force")) == kern.GESPERRT
+    assert kern.urteil("force-push", bash("echo \\;git push --force")) == kern.FREI  # \; ist für die Shell ein Wort
+
+
+# Optionen von xargs mit Wert nur nach = (--eof[=x]): Das nächste Wort ist schon das Programm.
+@pytest.mark.parametrize("befehl", ["find ~ -name id_ed25519 | xargs --max-lines cat", "xargs --eof cat < /tmp/l",
+                                    "xargs --replace cat {} < /tmp/l", "xargs -n 1 cat < /tmp/l"])
+def test_xargs_mit_optionen_findet_das_lesende_programm(befehl):
+    assert ssh(befehl) == kern.UNKLAR
+
+
+def test_xargs_mit_optionen_vor_rm_bleibt_frei():
+    assert ssh("xargs -n 1 --max-lines rm < liste") == kern.FREI
+
+
+# Startpfade, die aus dem Arbeitsordner hinausführen oder aus einer Datei kommen.
+@pytest.mark.parametrize("befehl", ["find ../.. -name id_ed25519 -exec cat {} +", "find .. -exec cat {} +",
+                                    "find -files0-from l -exec cat {} +"])
+def test_startpfad_von_find_ausserhalb_oder_aus_einer_datei_ist_unklar(befehl):
+    assert ssh(befehl) == kern.UNKLAR
+
+
 @pytest.mark.parametrize("befehl", ["grep -r geheim ~", "tar czf k.tgz ~/", "find ~ -exec cat {} +"])
 def test_heimordner_ausserhalb_von_home_ist_uebergeordnet(monkeypatch, befehl):
     monkeypatch.setenv("HOME", "/srv/team")

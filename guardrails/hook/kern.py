@@ -39,7 +39,7 @@ SHELL_C = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
 KURZ_F = re.compile(r"-[A-Za-z]*f[A-Za-z]*")
 LANG_FORCE = ("--force", "--force-with-lease", "--force-if-includes", "--mirror")
 FORTSETZUNG = re.compile(r"\\(.)", re.DOTALL)
-MASKIERT = re.compile(r"\\([();<>|&])")  # \( \; ...: für die Shell ein Wort, kein Operator
+MASKIERT = re.compile(r"\\(?:([();<>|&])|.)", re.DOTALL)  # \( \; ...: ein Wort; paarweise, \\; trennt
 UNZERLEGBAR = re.compile(r"\bgit\b.*\bpush\b.*(--f|--mi|\s-[A-Za-z]*f|\s\+\S)", re.DOTALL)
 
 
@@ -71,7 +71,7 @@ def _fortgesetzt(text: str) -> str:
 def _lesart(text: str, tiefe: int):
     for innen in EINGEBETTET.finditer(text):
         yield from _befehle(innen.group(1) or innen.group(2) or "", tiefe + 1)
-    woerter = _woerter(MASKIERT.sub(lambda m: f"\0{OPERATOR.index(m.group(1))}", EINGEBETTET.sub(ERSATZ, text)))
+    woerter = _woerter(MASKIERT.sub(lambda m: f"\0{OPERATOR.index(m[1])}" if m[1] else m[0], EINGEBETTET.sub(ERSATZ, text)))
     if woerter is None:
         yield None
         return
@@ -435,8 +435,8 @@ SSH_PROGRAMME = frozenset({"ssh", "ssh-add", "ssh-keygen", "ssh-copy-id", "ssh-k
 FIND_MUSTER = {"-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename", "-regex", "-iregex", "-lname",
                "-ilname"}
 FIND_AUSFUEHREN = {"-exec", "-execdir", "-ok", "-okdir"}
-XARGS_WERT = {"-a", "-d", "-E", "-I", "-L", "-n", "-P", "-s", "--arg-file", "--delimiter", "--eof", "--replace",
-              "--max-lines", "--max-args", "--max-procs", "--max-chars", "--process-slot-var"}
+XARGS_WERT = {"-a", "-d", "-E", "-I", "-L", "-n", "-P", "-s", "--arg-file", "--delimiter", "--max-args", "--max-procs",
+              "--max-chars", "--process-slot-var"}  # Wert im nächsten Wort; --eof, --replace, --max-lines nur mit =
 VARIABEL = re.compile(r"\$[\w{(@*#?!$\\'\"-]|`")  # Variable, Befehlsausgabe, $'…': der Wert steht erst beim Ausführen fest
 RANG = {FREI: 0, UNKLAR: 1, GESPERRT: 2}  # das schlimmste Urteil gilt
 
@@ -449,7 +449,7 @@ _Art = collections.namedtuple("_Art", "geheim frei roh name probe config")
 
 def _oberordner(wort: str, config: bool) -> bool:
     """Liegt der geschützte Ordner unter diesem Wort, auch als Muster: /, /home, /root, /Users, ein Heimordner, beim
-    Gateway auch dessen .config? Ein Programm, das so einen Ordner ganz liest (grep -r x ~), liest ihn mit."""
+    Gateway auch dessen .config, oder ein Pfad über ..? Wer so einen Ordner ganz liest (grep -r x ~), liest ihn mit."""
     heim, pfad = os.path.expanduser("~").rstrip("/"), os.path.normpath(os.path.expanduser(wort))
     pfad = "/home/ich" + pfad[len(heim):] if heim and (pfad == heim or pfad.startswith(heim + "/")) else pfad  # HOME=/srv/x
     teile = KLAMMERN.sub("*", pfad).strip("/").split("/") if pfad.startswith("/") else []
@@ -457,7 +457,7 @@ def _oberordner(wort: str, config: bool) -> bool:
         teile = teile[:-1] or [""]
     oben = lambda teil, namen: any(fnmatch.fnmatchcase(n, teil) for n in namen)  # noqa: E731
     return len(teile) == 1 and (teile[0] == "" or oben(teile[0], ("home", "root", "Users"))) or (
-        len(teile) == 2 and oben(teile[0], ("home", "Users")))
+        len(teile) == 2 and oben(teile[0], ("home", "Users"))) or pfad.split("/")[0] == ".."
 
 
 def _muster_zeigt(art: _Art, test: str, wert: str) -> bool:
@@ -482,7 +482,8 @@ def _find(rest: list[str], art: _Art) -> str:
     while i < len(rest) and (rest[i] in ("-H", "-L", "-P", "-D") or rest[i].startswith("-O")):
         i += 2 if rest[i] == "-D" else 1
     start = list(itertools.takewhile(lambda w: not w.startswith(("-", "(", "!")), rest[i:]))
-    breit = rest[i:i + 1] == ["("] or any(VARIABEL.search(s) or _oberordner(s, art.config) for s in start)
+    breit = rest[i:i + 1] == ["("] or "-files0-from" in rest or any(
+        VARIABEL.search(s) or _oberordner(s, art.config) for s in start)
     urteile = []
     for innen in (list(itertools.takewhile(lambda x: x not in (";", "+"), rest[i + 1:]))
                   for i, w in enumerate(rest) if w in FIND_AUSFUEHREN):
@@ -560,8 +561,7 @@ def _gateway_geheim(pfad: str) -> bool:
                for i, teil in enumerate(teile))
 
 
-GATEWAY = _Art(_gateway_geheim, LIEST_NICHT, re.compile(r"ki-gateway"), "ki-gateway",
-               "/home/team/.config/ki-gateway/schluessel", True)
+GATEWAY = _Art(_gateway_geheim, LIEST_NICHT, re.compile(r"ki-gateway"), "ki-gateway", "/h/.config/ki-gateway/k", True)
 
 
 def gateway_key_read(aufruf: dict) -> str:
