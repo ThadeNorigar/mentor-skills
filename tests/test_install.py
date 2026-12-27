@@ -128,7 +128,7 @@ def test_goose_installs_sets_and_wires_their_entries(tmp_path, chosen):
     result, calls = run_script("goose", tmp_path, *chosen)
     assert result.returncode == 0, result.stderr
     assert len(calls) == 1
-    assert requested(calls[0]) == skills_of(chosen) - ALL_ENTRIES
+    assert requested(calls[0]) == skills_of(chosen) - entries_of(chosen)
     assert sorted(goose_commands(tmp_path)) == sorted(entries_of(chosen))
     recipes = {p.stem for p in (tmp_path / ".local/share/mentor-skills/goose").glob("*.yaml")}
     assert recipes == entries_of(chosen)
@@ -149,7 +149,8 @@ def test_goose_later_sets_keep_earlier_sets_commands(tmp_path):
 def test_unknown_set_fails_without_installing(tmp_path, script, args):
     result, calls = run_script(script, tmp_path, *args)
     assert result.returncode == 2
-    assert args[-1] in result.stderr
+    named = re.search(r'unknown skillset "([^"]*)"', result.stderr)
+    assert named and named.group(1).split() == [a for a in args if a not in SETS]
     assert all(s in result.stderr for s in SETS)
     assert calls == []
     assert not (tmp_path / ".config").exists()
@@ -203,9 +204,18 @@ def test_readme_names_all_four_sets_for_claude_and_the_scripts():
         assert set().union(*map(set, chosen)) == set(SETS), script
 
 
+NPX_WAYS = ("Codex", "OpenCode, OpenWork", "Goose", "Mistral Vibe", "Kiro")
+
+
 def test_readme_says_where_backoffice_and_guardrails_lack_their_scripts():
+    """Jeder Weg über npx skills nennt die Lücke in seiner Tabellenzeile (Beleg: der Test unten)."""
     text = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert text.count("without their scripts") >= 1
+    for way in NPX_WAYS:
+        row = next(l for l in text.splitlines() if l.startswith(f"| {way} |"))
+        assert row.rstrip(" |").endswith("without their scripts"), way
+    for section in ("### OpenCode, OpenWork", "### Goose"):
+        body = text.split(section, 1)[1].split("\n### ", 1)[0]
+        assert "without their scripts" in body, section
 
 
 def npx_install(tmp_path: Path, words: list[str]) -> subprocess.CompletedProcess:
@@ -238,13 +248,15 @@ def test_npx_star_installs_exactly_the_four_sets(tmp_path):
     assert landed == skills_of(SETS)
 
 
-def test_npx_drops_the_linked_scripts(tmp_path):
+@pytest.mark.parametrize("chosen,skill", [("backoffice", "backoffice-quote"), ("guardrails", "rollout")])
+def test_npx_drops_the_linked_scripts(tmp_path, chosen, skill):
     """Beleg für den Hinweis im README: skills@1.10.1 übernimmt keine Symlinks, und die Skripte
     von Backoffice und Leitplanken sind Symlinks auf backoffice/ und guardrails/. Fällt dieser
     Test, kommen die Skripte an; dann den Hinweis im README streichen."""
-    words = next(w for w in readme_commands()["codex"] if classify(w) == "backoffice")
+    words = next(w for w in readme_commands()["codex"] if classify(w) == chosen)
     npx_install(tmp_path, words)
-    linked = [p for p in (ROOT / "skills/backoffice/backoffice-quote/scripts").iterdir() if p.is_symlink()]
+    linked = [p for p in (ROOT / "skills" / chosen / skill / "scripts").iterdir() if p.is_symlink()]
     assert linked
-    target = tmp_path / NPX_AGENTS["codex"] / "backoffice-quote" / "scripts"
+    target = tmp_path / NPX_AGENTS["codex"] / skill / "scripts"
+    assert (tmp_path / NPX_AGENTS["codex"] / skill / "SKILL.md").exists()
     assert not any((target / p.name).exists() for p in linked)

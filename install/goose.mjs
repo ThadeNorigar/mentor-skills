@@ -9,9 +9,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { chosenSet, repo } from "./sets.mjs";
+import { chosenSets, repo } from "./sets.mjs";
 
-const { skills: chosen, entries: ENTRIES } = chosenSet();
+const { skills: chosen, entries: ENTRIES } = chosenSets();
 const skills = globSync("skills/*/*/SKILL.md", { cwd: repo }).map((p) => join(repo, dirname(p)));
 const others = chosen.filter((n) => !ENTRIES.includes(n));
 

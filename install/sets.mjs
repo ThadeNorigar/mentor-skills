@@ -8,10 +8,10 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const SETS = ["coach", "assistant", "guardrails", "backoffice"];
+const SETS = ["coach", "assistant", "guardrails", "backoffice"];
 const DEFAULT = ["coach", "assistant"];
 
-export function chosenSet(argv = process.argv.slice(2)) {
+export function chosenSets(argv = process.argv.slice(2)) {
   const wrong = argv.filter((a) => !SETS.includes(a));
   if (wrong.length) {
     console.error(`mentor-skills: unknown skillset "${wrong.join(" ")}". ` +

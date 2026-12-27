@@ -149,9 +149,8 @@ and one per set. A later run with another set keeps the earlier blocks. It backs
 as `.bak` first; comments in it are lost. Entry point: `@setup` in the interface.
 `opencode run "@setup"` does not start the entry point, there `@setup` is plain text.
 
-Backoffice and guardrails arrive here without their scripts, as with `npx skills` (see
-[the note above](#installation)). On Goose the two entry points `/backoffice` and `/guardrails` read
-from the cloned folder and find their scripts; the other skills of the two sets do not.
+Backoffice and guardrails arrive here without their scripts, because the script installs through
+`npx skills` (see [the note above](#installation)).
 
 ### Goose
 
@@ -181,9 +180,10 @@ must stay.
 Goose also reads `~/.agents/skills`. If skills from the Codex or OpenCode way already sit there, Goose
 sees the entry points as skills after all and could start them by itself.
 
-Backoffice and guardrails arrive here without their scripts, as with `npx skills` (see
-[the note above](#installation)). On Goose the two entry points `/backoffice` and `/guardrails` read
-from the cloned folder and find their scripts; the other skills of the two sets do not.
+Backoffice and guardrails arrive here without their scripts, because the script installs through
+`npx skills` (see [the note above](#installation)). The recipes for `/backoffice` and `/guardrails`
+point at the cloned folder, where the scripts lie; whether the entry points run there is untested,
+the other skills of the two sets lack their scripts in any case.
 
 ### Mistral Vibe
 

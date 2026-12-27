@@ -7,9 +7,9 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { chosenSet, repo } from "./sets.mjs";
+import { chosenSets, repo } from "./sets.mjs";
 
-const { skills, entries: ENTRIES } = chosenSet();
+const { skills, entries: ENTRIES } = chosenSets();
 
 execFileSync("npx", ["-y", "skills@1.10.1", "add", repo, "-g", "-a", "opencode", "-s", ...skills, "-y"],
   { stdio: "inherit", shell: process.platform === "win32" });
