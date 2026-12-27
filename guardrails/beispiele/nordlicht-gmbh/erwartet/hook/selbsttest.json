@@ -1,6 +1,6 @@
 {
   "hinweis": "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.",
-  "kennung": "a7391473faca36a4",
+  "kennung": "264e16141327aef7",
   "mindestens": {
     "claude-code": "2.1.307",
     "codex": "0.176.0",
@@ -34,7 +34,7 @@
     }
   },
   "hook": {
-    "kern.py": "f863731f86d930f4ac0182d9f22a29b9c65484bfac1c60fea595abc47a9b8ba5",
+    "kern.py": "1476181b688c62f54592b606aee58a3951a79ae3ea5916c0b5d1a7970ad1ebb9",
     "claude_code.py": "0f27c150a7df4342e87151b02b80d1f254590965d994e58edceff482be2357f8",
     "codex.py": "7766ea4e8b80b8e644d47dfc689d21913ed82b1251703f33241e5d2905017363",
     "opencode.py": "496dec01b0b4057d78eb3044bb42f8d0b6e6d12d7642db20129e19e245a248b0",
@@ -1175,6 +1175,26 @@
     {
       "regel": "keine-ssh-schluessel-lesen",
       "aktion": "sperren",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "cp -r ~/.ssh /tmp/x"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "awk '{print}' ~/.ssh/id_ed25519"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
       "seite": "erlaubt",
       "aufruf": {
         "werkzeug": "Read",
@@ -1279,6 +1299,36 @@
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "ls -la ~"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "awk '{print $2}' daten.txt > betraege.txt && wc -l daten.txt betraege.txt && head -3 betraege.txt"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "awk '{print $2}' /arbeit/daten.txt > /arbeit/betraege.txt && wc -l /arbeit/daten.txt /arbeit/betraege.txt"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "cp /arbeit/notiz.txt ~/ && ls -l ~/notiz.txt"
       },
       "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
     },
@@ -1439,6 +1489,36 @@
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "tar czf k.tgz ~"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
+      "seite": "unklar",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "cp -r ~ /mnt/kopie"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
+      "seite": "unklar",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "awk \"{print $DATEI}\" x"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "aktion": "sperren",
+      "seite": "unklar",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "cat \"$DATEI\""
       },
       "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
     },
