@@ -231,6 +231,42 @@ def test_variable_vor_dem_gateway_ordner_sperrt_auch_in_einem_skript():
     assert gateway("cat '$XDG_CONFIG_HOME/ki-gateway/schluessel'") == kern.GESPERRT  # Pfad mit dem Namen des Ordners
 
 
+# Review zu q62.33: $( oder ` in einfachen Anführungszeichen beginnt keine Befehlsausgabe, und eine Quelle mit dem
+# gleichen Wortlaut wie das Ziel zählt weiter.
+@pytest.mark.parametrize("befehl", [
+    "echo '$(' ; cat $DATEI ; echo ')'", "echo '`' ; cat $DATEI ; echo '`'", "x='$(' cat $DATEI ')'",
+    "cp -r ~ ~", "cp -r ~ /tmp/x ~", "cp -t ~ ~", "rsync -a ~/ ~/", "cp --target-directory=/tmp ~",
+    "mv ~ /mnt/kopie", "mv -t /tmp ~"])
+def test_umgehungen_aus_dem_review_von_q62_33_bleiben_unklar(befehl):
+    assert ssh(befehl) == kern.UNKLAR
+    assert gateway(befehl.replace("$DATEI", "$D/schluessel")) == kern.UNKLAR
+
+
+def test_befehlsausgabe_in_einfachen_anfuehrungszeichen_ist_auch_fuer_rm_kein_befehl():
+    assert kern.urteil("recursive-rm", bash("echo '$(' ; rm -rf $D ; echo ')'")) == kern.GESPERRT
+    assert kern.urteil("recursive-rm", bash("git commit -m 'Text mit $(rm -rf build)'")) == kern.FREI
+
+
+def test_ziel_von_mv_wird_nicht_gelesen():
+    assert ssh("mv /arbeit/notiz.txt ~/") == kern.FREI
+    assert ssh("mv ~/.ssh/id_ed25519 /tmp/k") == kern.GESPERRT
+
+
+# Grenze (Entscheidung Adrian 27.12.2026): Ein Programm, das ein Wort selbst als Befehl ausführt, sieht der Hook nicht,
+# wie bei awk. Das ging schon vor q62.33 mit Anführungszeichen im Wort; der Regeltext nennt es.
+def test_programme_die_ein_wort_ausfuehren_sind_die_genannte_grenze():
+    assert ssh("watch 'cat ~/.s\"s\"h/id'") == kern.FREI
+    assert ssh("watch 'cat $F'") == kern.FREI
+    assert "watch" in kern.PRUEFUNGEN["ssh-read"]["grenze"] and "watch" in kern.PRUEFUNGEN["gateway-key-read"]["grenze"]
+
+
+def test_die_alltagsbefehle_stehen_woertlich_in_nordlicht_und_der_vorlage():
+    vorlage = ROOT / "skills" / "guardrails" / "team-rules" / "template.yaml"
+    for pfad, rid in ((NORDLICHT, "keine-ssh-schluessel-lesen"), (vorlage, "no-ssh-key-read")):
+        regel = next(r for r in yaml.safe_load(pfad.read_text(encoding="utf-8"))["regeln"] if r["id"] == rid)
+        assert set(ALLTAG) <= {a.get("befehl") for a in regel["beispiele"]["erlaubt"]}, pfad
+
+
 def test_feste_woerter_aendern_die_anderen_pruefungen_nicht():
     assert kern.urteil("recursive-rm", bash("sh -c 'rm -rf $D'")) == kern.GESPERRT
     assert kern.urteil("force-push", bash("eval 'git push --force'")) == kern.GESPERRT

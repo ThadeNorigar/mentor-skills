@@ -74,10 +74,10 @@ def _fortgesetzt(text: str) -> str:
 
 
 def _lesart(text: str, tiefe: int):
+    text = ANFUEHRUNG.sub(lambda m: m[0].translate(FEST) if m[0][0] == "'" else m[0], text)  # vor $( ) und Backticks
     for innen in EINGEBETTET.finditer(text):
         yield from _befehle(innen.group(1) or innen.group(2) or "", tiefe + 1)
-    text = MASKIERT.sub(lambda m: f"\0{OPERATOR.index(m[1])}" if m[1] else m[0], EINGEBETTET.sub(ERSATZ, text))
-    woerter = _woerter(ANFUEHRUNG.sub(lambda m: m[0].translate(FEST) if m[0][0] == "'" else m[0], text))
+    woerter = _woerter(MASKIERT.sub(lambda m: f"\0{OPERATOR.index(m[1])}" if m[1] else m[0], EINGEBETTET.sub(ERSATZ, text)))
     if woerter is None:
         yield None
         return
@@ -513,9 +513,9 @@ def _befehl_urteil(woerter: list[str], art: _Art) -> str:
         return UNKLAR if programm == "xargs" and _xargs_programm(rest, art) else FREI
     if any(VARIABEL.search(w) for w in woerter):
         return UNKLAR
-    # Ins Ziel von cp, install, ln und rsync wird geschrieben, nicht gelesen (q62.33).
-    ziel = set(_schreibziele(programm, rest)) if programm in SCHREIBER_ZIEL else set()
-    if programm != "cd" and any(_oberordner(w, art.config) for w in rest if not w.startswith("-") and w not in ziel):
+    ziele = _schreibziele("cp", rest) if programm in SCHREIBER_ZIEL | {"mv"} else []  # Ziel wird geschrieben (q62.33)
+    ziel = {max(i for i, w in enumerate(rest) if w == z) for z in ziele if z in rest}  # letzte Stelle: die Quelle zählt
+    if programm != "cd" and any(_oberordner(w, art.config) for i, w in enumerate(rest) if w[:1] != "-" and i not in ziel):
         return UNKLAR
     return FREI
 
@@ -655,15 +655,15 @@ PRUEFUNGEN = {
                   "Sicherungen der Volumes und kein Docker-Zugang für den Agenten."},
     "ssh-read": {
         "pruefe": ssh_read, "werkzeuge": ["Bash", "Read"], "unklar": True,
-        "grenze": "Skripte, die die Datei selbst öffnen, relative Pfade nach cd und Programme, die Dateinamen aus einer "
-                  "Pipe oder Datei lesen (cpio, tar -T), sieht der Hook nicht; die feste Grenze sind Schlüssel mit "
-                  "Passphrase oder im ssh-agent."},
+        "grenze": "Programme, die die Datei selbst öffnen oder ein Wort als Befehl ausführen (awk, watch, su -c), relative "
+                  "Pfade nach cd und Programme, die Dateinamen aus einer Pipe oder Datei lesen (cpio, tar -T), sieht der "
+                  "Hook nicht; die feste Grenze sind Schlüssel mit Passphrase oder im ssh-agent."},
     "gateway-key-read": {
         "pruefe": gateway_key_read, "werkzeuge": ["Bash", "Read"], "unklar": True,
-        "grenze": "Skripte, die die Datei selbst öffnen, relative Pfade nach cd, Programme, die Dateinamen aus einer "
-                  "Pipe oder Datei lesen (cpio, tar -T), und die Suchwerkzeuge von OpenCode sieht der Hook nicht; in "
-                  "Codex gibt es unter dem Hook kein Netz. Die feste Grenze ist das Gateway: Der Schlüssel gilt nur "
-                  "dort, trägt ein Budget und lässt sich sperren."},
+        "grenze": "Programme, die die Datei selbst öffnen oder ein Wort als Befehl ausführen (awk, watch, su -c), relative "
+                  "Pfade nach cd, Programme, die Dateinamen aus einer Pipe oder Datei lesen (cpio, tar -T), und die "
+                  "Suchwerkzeuge von OpenCode sieht der Hook nicht; in Codex gibt es unter dem Hook kein Netz. Die feste "
+                  "Grenze ist das Gateway: Der Schlüssel gilt nur dort, trägt ein Budget und lässt sich sperren."},
     "managed-config-write": {
         "pruefe": managed_config_write, "werkzeuge": ["Bash", "Edit", "Write", "Patch"],
         "grenze": "Relative Pfade nach cd, Editoren, Skripte und Werte aus Variablen sieht der Hook nicht; die "

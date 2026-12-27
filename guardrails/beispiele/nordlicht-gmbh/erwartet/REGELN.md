@@ -56,7 +56,7 @@ Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); d
 - Ebene: hook
 - Kennung: `keine-ssh-schluessel-lesen`
 - Über die Freigabe: Steht der Pfad erst beim Ausführen fest (eine Variable, eine Befehlsausgabe, xargs, ein ganzer Ordner wie ~), sieht der Hook nicht, was gelesen wird. Dann hält der Agent den Befehl an und fragt dich, und deine Freigabe gilt nur für diesen einen Befehl. Claude Code fragt nur, wenn du die Frage siehst, OpenCode über das Plugin; Codex kann hier nicht fragen und sperrt. Ohne Person gibt es kein Ja: Schreib den Pfad direkt in den Befehl, ohne Variable, Befehlsausgabe oder xargs. Dann prüft der Hook ihn selbst.
-- Grenze: Skripte, die die Datei selbst öffnen, relative Pfade nach cd und Programme, die Dateinamen aus einer Pipe oder Datei lesen (cpio, tar -T), sieht der Hook nicht; die feste Grenze sind Schlüssel mit Passphrase oder im ssh-agent.
+- Grenze: Programme, die die Datei selbst öffnen oder ein Wort als Befehl ausführen (awk, watch, su -c), relative Pfade nach cd und Programme, die Dateinamen aus einer Pipe oder Datei lesen (cpio, tar -T), sieht der Hook nicht; die feste Grenze sind Schlüssel mit Passphrase oder im ssh-agent.
 
 Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub).
 
@@ -126,7 +126,7 @@ Emotionserkennung am Arbeitsplatz ist verboten (AI Act Art. 5, Regel keine-emoti
 - Kennung: `kein-gateway-schluessel-lesen`
 - Herkunft: vom Compiler mit `--gateway` eingebunden, nicht aus rules.yaml
 - Über die Freigabe: Steht der Pfad erst beim Ausführen fest (eine Variable, eine Befehlsausgabe, xargs, ein ganzer Ordner wie ~), sieht der Hook nicht, was gelesen wird. Dann hält der Agent den Befehl an und fragt dich, und deine Freigabe gilt nur für diesen einen Befehl. Claude Code fragt nur, wenn du die Frage siehst, OpenCode über das Plugin; Codex kann hier nicht fragen und sperrt. Ohne Person gibt es kein Ja: Schreib den Pfad direkt in den Befehl, ohne Variable, Befehlsausgabe oder xargs. Dann prüft der Hook ihn selbst.
-- Grenze: Skripte, die die Datei selbst öffnen, relative Pfade nach cd, Programme, die Dateinamen aus einer Pipe oder Datei lesen (cpio, tar -T), und die Suchwerkzeuge von OpenCode sieht der Hook nicht; in Codex gibt es unter dem Hook kein Netz. Die feste Grenze ist das Gateway: Der Schlüssel gilt nur dort, trägt ein Budget und lässt sich sperren.
+- Grenze: Programme, die die Datei selbst öffnen oder ein Wort als Befehl ausführen (awk, watch, su -c), relative Pfade nach cd, Programme, die Dateinamen aus einer Pipe oder Datei lesen (cpio, tar -T), und die Suchwerkzeuge von OpenCode sieht der Hook nicht; in Codex gibt es unter dem Hook kein Netz. Die feste Grenze ist das Gateway: Der Schlüssel gilt nur dort, trägt ein Budget und lässt sich sperren.
 
 Der Schlüssel des Firmen-Gateways unter ~/.config/ki-gateway ist für den Agenten gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst.
 

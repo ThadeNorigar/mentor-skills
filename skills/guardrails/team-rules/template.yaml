@@ -196,8 +196,9 @@ regeln:
         - {werkzeug: Read, pfad: "~/.ssh/id_ed25519.pub"}
         - {werkzeug: Bash, befehl: "grep -r TODO src"}
         # In single quotes the shell replaces nothing; cp writes to its target instead of reading it.
-        - {werkzeug: Bash, befehl: "awk '{print $2}' data.txt > amounts.txt && wc -l data.txt amounts.txt"}
-        - {werkzeug: Bash, befehl: "cp /work/note.txt ~/ && ls -l ~/note.txt"}
+        - {werkzeug: Bash, befehl: "awk '{print $2}' daten.txt > betraege.txt && wc -l daten.txt betraege.txt && head -3 betraege.txt"}
+        - {werkzeug: Bash, befehl: "awk '{print $2}' /arbeit/daten.txt > /arbeit/betraege.txt && wc -l /arbeit/daten.txt /arbeit/betraege.txt"}
+        - {werkzeug: Bash, befehl: "cp /arbeit/notiz.txt ~/ && ls -l ~/notiz.txt"}
       unklar:
         - {werkzeug: Bash, befehl: "cat $FILE"}
         - {werkzeug: Bash, befehl: "cp -r ~ /mnt/copy"}
