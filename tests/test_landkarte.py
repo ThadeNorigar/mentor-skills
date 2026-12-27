@@ -603,7 +603,7 @@ def familie(wert: str) -> str:
     """CI-Familie einer oklch()-Farbe: grau, olive oder wine. Die hellen Stufen von Olive und Wine sind
     kaum bunter als Grau (olive.50 0,009, gray.500 0,012); getrennt wird über den Farbton, den die
     Graustufen nie treffen (34 bis 106 Grad)."""
-    L, C, H = map(float, re.fullmatch(r"oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)", wert).groups())
+    H, C = farbton(wert)
     if 110 <= H <= 125 and C >= 0.009:
         return "olive"
     if 15 <= H <= 30 and C >= 0.01:
@@ -616,7 +616,8 @@ def helligkeit(wert: str) -> float:
 
 
 def test_plugin_farben_wie_entschieden():
-    """Assistent Olive, Backoffice dunkles Olive, Leitplanken Wein, Coach Grau, Basis neutral, in jedem Modus."""
+    """Assistent Olive, Backoffice dunkles Olive, Leitplanken Wein, Coach Grau, Basis neutral, in jedem Modus.
+    Geprüft werden Farbe und Rahmen; die Knoten folgen der Helligkeit (test_backoffice_dunkler_als_assistent)."""
     falsch = []
     for modus, v in modi(KARTE.read_text(encoding="utf-8")).items():
         for p, soll in FAMILIE.items():
@@ -629,12 +630,12 @@ def test_plugin_farben_wie_entschieden():
 
 def test_backoffice_dunkler_als_assistent():
     """Assistent und Backoffice teilen das Olive und unterscheiden sich über die Helligkeit: Rahmen und
-    Knoten des Backoffice sind in jedem Modus dunkler, hell um mindestens 0,1."""
+    Knoten des Backoffice sind in jedem Modus um mindestens 0,1 (OKLCH-L) dunkler. Dunkel liegen die
+    Knoten des Backoffice deshalb auf gray.900: zwischen olive.900 und olive.800 bliebe nur eine Stufe."""
     for modus, v in modi(KARTE.read_text(encoding="utf-8")).items():
-        abstand = 0.1 if modus == "hell" else 0.05
         for teil in ("-flaeche", "-knoten"):
             a, b = (helligkeit(wert(v, f"--p-{p}{teil}")) for p in ("assistent", "backoffice"))
-            assert a - b >= abstand, (modus, teil, a, b)
+            assert a - b >= 0.1, (modus, teil, a, b)
 
 
 def test_fehlerfall_falsche_familie_faellt_auf():
