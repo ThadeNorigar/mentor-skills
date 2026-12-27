@@ -74,8 +74,8 @@ Before the role-play starts, call the Skill tool with "pushback" for the permiss
 Ask the permission question on its own; the guide offer comes after a yes. On a no, there is no
 guide and no role-play. Say plainly that you do not coach this way and name the assistant by
 that word, so the user knows where to go (`/assistant`). Model
-(translate): "Then I won't rehearse with you. The assistant stays fully at your service: slides,
-documents, minutes." The conversation guide is part of this coaching, so the offer names only
+(translate): "Then I won't rehearse with you. You can still use the assistant for slides,
+documents and minutes." The conversation guide is part of this coaching, so the offer names only
 those. End here.
 
 ## 3. Guide, on request
@@ -189,7 +189,7 @@ Then write the practice entry (section "Practice entry").
   the next check-in. No call, no appointment.
 - **No profile** (none, or only `status: head-only`): offer the baseline once. Model:
 
-  > If you like, we do your baseline (in German: Standort) next, about 30 minutes. Then I can relate exercises like
+  > If you like, we do your baseline (in German: Standortbestimmung) next, about 30 minutes. Then I can relate exercises like
   > this one to your goals.
 
   On yes, call the Skill tool with "baseline"; its time gate still runs.

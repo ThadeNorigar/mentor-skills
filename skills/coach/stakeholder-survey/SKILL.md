@@ -1,8 +1,8 @@
 ---
 name: stakeholder-survey
 description: >-
-  Use when the user wants to know how people around them see them - team, peers,
-  boss, board - or wants feedback on a development goal from others, or brings back answers
+  Use when the user wants to know how people around them see them (team, peers,
+  boss, board), or wants feedback on a development goal from others, or brings back answers
   to such a survey. Drafts a short forward-looking survey of 2-6 questions the user sends
   themselves, then compares the answers with the user's self-rating.
 ---
@@ -146,7 +146,7 @@ You never send anything yourself and create no form. Three channels, default fir
 - **Printed sheet**: one page as a file in `output/`, for teams without a desk or for anonymous
   return through a box.
 
-Name anonymity honestly, one sentence per channel, before the user confirms:
+Say plainly how anonymous the answers are, one sentence per channel, before the user confirms:
 
 - Mail: **not anonymous**; the user sees who wrote what. The history still holds no names.
   Suggest a trusted person (assistant, HR) who forwards answers without sender.
@@ -193,8 +193,8 @@ Then write the survey entry with `status: sent` (section "Survey entry").
 
 ### 6.8 Close
 
-Three sentences at most: how the debrief starts (model: "When the answers are in, just say 'Here
-are the answers to my survey' and paste them. I'll find the survey again."), the date from
+Three sentences at most: how the debrief starts (model: "When the answers are in, paste them with a
+line such as 'my survey answers'. I'll find the survey again."), the date from
 `evaluate_after`, and without a profile the offer of `baseline` (in German: Standortbestimmung).
 
 ## 7. Debrief

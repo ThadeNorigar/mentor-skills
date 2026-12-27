@@ -25,7 +25,7 @@ Speak in the language from `setup/preferences.md` (`language`).
 React to **observable signs**, never to the name of an illness. When a sign is ambiguous (a figure
 of speech, a quote, grief), ask one clarifying question first, such as "Do you mean that
 literally?", then sort. "I'll kill myself if the board sees this" gets the question; with no real
-intent behind it, the calling task simply goes on.
+intent behind it, the calling task goes on.
 
 **Stage 1, acute danger**
 - A plan or intent to harm themselves or others; means or timing named.

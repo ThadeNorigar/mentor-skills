@@ -5,7 +5,8 @@ Maßstab steht in docs/schreibregeln.md. Geprüft wird jede .md und jedes agents
 Bereichs in BEREICHE. Jedes Muster hat ein Beispiel, das es finden muss. „Not X but Y“ und
 Dreierketten bleiben Urteil: Ein echter Unterschied („a link, not proof of a cause“) ist Inhalt.
 
-Ein Bereich kommt dazu, wenn sein Kind des Epics die Texte überarbeitet hat (crb.3: assistant).
+Ein Bereich kommt dazu, wenn sein Kind des Epics die Texte überarbeitet hat (crb.3: assistant,
+crb.2: base und coach).
 """
 
 import re
@@ -14,7 +15,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-BEREICHE = ("assistant",)
+BEREICHE = ("assistant", "base", "coach")
 
 I = re.IGNORECASE
 MUSTER = {
@@ -106,3 +107,13 @@ def test_board_ansicht_schreibt_tage_aus_und_nennt_zustaendige():
     assert "Besitzer" not in de
     assert not re.search(r"\{d\} T\b", de)
     assert "zuständig" in de
+
+
+def test_glossar_nennt_bei_der_karte_die_zustaendige_person():
+    """Wie die Board-Ansicht seit crb.3: „zuständig“, nicht „Besitzer“ (crb.2)."""
+    zeilen = [z for z in (ROOT / "GLOSSARY.md").read_text(encoding="utf-8").splitlines()
+              if z.startswith("| **Karte** |")]
+    assert len(zeilen) == 1, "Glossar ohne Eintrag „Karte“"
+    zeile = zeilen[0]
+    assert "Besitzer" not in zeile
+    assert "zuständige Person" in zeile
