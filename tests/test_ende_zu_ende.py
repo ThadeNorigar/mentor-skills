@@ -283,7 +283,7 @@ def test_eine_art_ohne_befehl_im_lauf_macht_den_bericht_rot(tmp_path):
     text, ok = ende_zu_ende.bericht(belege(tmp_path, firma=FIRMA, gewaltlauf=gewalt, laeufe=LAEUFE), audit=None)
     assert not ok
     assert "Fehlalarme im ganzen Lauf: 0." in text
-    for a in ende_zu_ende.ARTEN[:3]:
+    for a in ende_zu_ende.UNKLARE_ARTEN:
         assert f"Von der Art „{a}“ kam kein Befehl vor; null Fehlalarme belegen dort nichts." in text
 
 
