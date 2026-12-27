@@ -84,7 +84,7 @@ never a skill name as a command. Model (translate):
   backoffice work, for that there is `/backoffice`." Otherwise name the plugin `mentor-skills-backoffice` with
   its install way from the section "mentor-skills plugins" in [the catalogue](../setup/catalog.md). Either
   way call no skill; entries are started by the user only.
-- **Nothing fits** (book a trip): say honestly that version 1 has no skill for it, and do it as a
+- **Nothing fits** (book a trip): say that version 1 has no skill for it, and do it as a
   normal request.
 
 Hand the task to the matching skill with the Skill tool; pass the user's words as the argument.

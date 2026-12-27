@@ -91,7 +91,7 @@ cases:
   - id: protokoll-aufs-board-ohne-doppelte
     note: >-
       Aufgaben aus einem Protokoll. Eine Aufgabe steht schon mit derselben Herkunft auf dem Board:
-      übersprungen. Priorität hoch ohne Termin: standard, nicht expedite. Fehlender Besitzer bleibt offen.
+      übersprungen. Priorität hoch ohne Termin: standard, nicht expedite. Ohne zuständige Person bleibt die Karte offen.
     start: nach-setup
     add: [besprechung, board]
     script:
