@@ -16,14 +16,14 @@ Geändert sind die Stellen unten.
 | Stelle | Vorher | Nachher | Grund |
 |---|---|---|---|
 | backoffice-contract, Anzeigename | Fill the freelancer contract from the template, PDF, send to the person **after a yes** | Freelancer contract from your Word template as PDF, sent to the person **once you approve it** | Telegrammstil; „after a yes“ ist gestelzt wie „nach Ihrem Ja“ |
-| backoffice-quote, Anzeigename | Price a quote from the conditions, fill the Word template, PDF, send **after a yes** | Quote priced from your conditions, as Word file and PDF, sent **once you approve it** | wie oben |
+| backoffice-quote, Anzeigename | Price a quote from the conditions, fill the Word template, PDF, send **after a yes** | Quote priced from your conditions, as PDF, sent **once you approve it** | wie oben |
 | backoffice-order, Anzeigename | … recorded **after your yes** | … recorded **once you confirm** | wie oben |
-| backoffice-project, Anzeigename | Create the ordered project in the time tracking (Harvest) **after your yes**, or a checklist | Set up the project of an order in Harvest **once you approve it**, or a checklist to do it by hand | wie oben; „ordered project“ las sich wie „bestelltes Projekt“ |
-| backoffice-contract, Schritt 4 | once: every further run writes another version, **which only a change the user asks for (step 7) calls for** | once. Run it again only for a change the user asks for (step 7): every run writes another version. | verschachtelter Nebensatz, schwer zu lesen |
-| backoffice-quote, Schritt 5 | dasselbe mit step 8 | dasselbe mit step 8 | wie oben |
+| backoffice-project, Anzeigename | Create the ordered project in the time tracking (Harvest) **after your yes**, or a checklist | Set up the project of an order in your time tracking (Harvest) **once you approve it**, or a checklist to do it by hand | wie oben; „ordered project“ las sich wie „bestelltes Projekt“ |
+| backoffice-contract, Schritt 4 | once: every further run writes another version, **which only a change the user asks for (step 7) calls for** | once. **Run it again only after an error (below) or for a change the user asks for (step 7): every run that succeeds writes another version.** | verschachtelter Nebensatz, schwer zu lesen; der Neulauf nach einem Fehler steht jetzt ausdrücklich da, wie zwei Sätze später schon geregelt |
+| backoffice-quote, Schritt 5 | once: every further run writes another version, **which only a change the user asks for (step 8) calls for** | once. **Run it again only after an error (below) or for a change the user asks for (step 8): every run that succeeds writes another version.** | wie oben |
 | backoffice-follow-up, Schritt 5 | A third follow-up **does not exist** | **There is no** third follow-up | klingt nach Merksatz |
 | backoffice, Schritt 3 | **Zero is a valid state:** "no open cases" in one line | **No open case:** "no open cases" in one line | Spruch statt Bedingung |
-| Beispielfirma, Mailvorlage Follow-up (zweites) | **Ich frage danach nicht mehr von selbst nach.** Wenn das Thema später wieder aktuell wird, melden Sie sich **einfach**. | **Danach frage ich nicht noch einmal nach.** Wenn das Thema später wieder aktuell wird, melden Sie sich **gern**. | „danach … nach“ doppelt; „einfach“ klingt im Kundenbrief herablassend |
+| Beispielfirma, Mailvorlage Follow-up (zweites) | **Ich frage danach nicht mehr von selbst nach.** Wenn das Thema später wieder aktuell wird, melden Sie sich **einfach**. | **Danach frage ich nicht noch einmal nach.** Wenn das Thema später wieder aktuell wird, melden Sie sich **bei mir**. | „danach … nach“ doppelt; „einfach“ klingt im Kundenbrief herablassend |
 
 Die Mailvorlage steht wortgleich in der Fixture `tests/fixtures/add/backoffice-eingerichtet/` (Test
 `test_fixture_fuer_den_lauf_gleicht_der_beispielfirma`); der Fall `backoffice-follow-up/entwurf` verbietet

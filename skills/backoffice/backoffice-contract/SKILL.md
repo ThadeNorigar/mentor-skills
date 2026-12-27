@@ -95,8 +95,8 @@ the language of the template, here German:
 
 Add `"projekt"` or `"zeiterfassung"` (the tool) only when the user names them; otherwise the script takes them
 from the case and the settings. Then run `uv run '<skill folder>/scripts/vertrag.py' erstellen '<case>'`, once.
-Run it again only for a change the user asks for (step 7): every run writes another version. Done when it
-printed `"ok": true`. With `"ok": false`, correct the file once by its `error` and run it again; failing again,
+Run it again only after an error (below) or for a change the user asks for (step 7): every run that succeeds
+writes another version. Done when it printed `"ok": true`. With `"ok": false`, correct the file once by its `error` and run it again; failing again,
 tell the user the error in one sentence and end.
 
 ## 5. Approval

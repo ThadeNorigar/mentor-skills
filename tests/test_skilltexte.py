@@ -7,7 +7,7 @@ Beispiel, das es finden muss. „Not X but Y“ und Dreierketten bleiben Urteil:
 
 Ein Bereich kommt dazu, wenn sein Kind des Epics die Texte überarbeitet hat (crb.3: assistant,
 crb.2: base und coach, crb.4: guardrails, crb.5: backoffice). Die deutschen Texte der Beispielfirma
-(`backoffice/beispielfirma`, Mailvorlagen und Einstellungen) prüft dieser Test mit den deutschen Mustern
+(jede .md unter `backoffice/beispielfirma`: Mailvorlagen, Einstellungen, Leistungsarten; nicht die Word-Vorlagen) prüft dieser Test mit den deutschen Mustern
 aus `tests/test_schreibregeln.py`.
 """
 
