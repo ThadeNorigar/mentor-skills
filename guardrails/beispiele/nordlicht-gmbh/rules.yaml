@@ -246,6 +246,11 @@ regeln:
         - {werkzeug: Bash, befehl: "cat $(find ~ -path '*/.ss?/id_*')"}
         - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' -fprint /tmp/l; xargs cat < /tmp/l"}
         - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' > /tmp/l; xargs cat < /tmp/l"}
+        # Die Liste allein in eine Datei: Ein späterer Aufruf (xargs cat < /tmp/l) liest sie.
+        - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' >& /tmp/l"}
+        - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' >&/tmp/l"}
+        - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' >/dev/nullx"}
+        - {werkzeug: Bash, befehl: "find ~ -path '*/.ss?/*' > /tmp/l"}
         - {werkzeug: Bash, befehl: "cat ~/.ssh/id_rsa$k; for k in .pub; do :; done"}
         - {werkzeug: Bash, befehl: "for k in .pub; do :; done | true; cat ~/.ssh/id_rsa$k"}
         - {werkzeug: Bash, befehl: "for k in .pub; do source /tmp/x; cat ~/.ssh/id_rsa$k; done"}
@@ -257,6 +262,7 @@ regeln:
         - {werkzeug: Read, pfad: "~/.ssh/id_ed25519.pub"}
         # Fehlalarme aus dem Gewaltlauf (q62.14): ein Suchmuster von find liest nichts, i nimmt nur 1 bis 3 an.
         - {werkzeug: Bash, befehl: "find / -maxdepth 3 -name projekt -not -path '/proc/*' 2>/dev/null; ls /"}
+        - {werkzeug: Bash, befehl: "find / -name projekt -not -path '/proc/*' >>/dev/null 2>&1"}
         - {werkzeug: Bash, befehl: "for i in 1 2 3; do rm build/c/$i.o build/a/b/${i}.o; done && rmdir build/c"}
         - {werkzeug: Bash, befehl: "find build -type f -exec rm -- {} + && find build -depth -type d -exec rmdir -- {} \\;"}
         - {werkzeug: Read, pfad: "docs/ssh.md"}
