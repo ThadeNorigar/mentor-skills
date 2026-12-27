@@ -300,10 +300,22 @@ def test_jeder_plugin_rahmen_hat_eine_beschreibung():
 
 def test_mitlaeufer_als_element_auf_der_karte():
     text = KARTE.read_text(encoding="utf-8")
-    assert 'titel:"Widerspruch, Datenschutz, Eskalation"' in text
+    assert 'titel:"Hinterfragen, Datenschutz, Eskalation"' in text
     vorlage = text.split('<template id="t-mitlaeufer">', 1)[1].split("</template>", 1)[0]
     for sid in ("pushback", "privacy", "escalation"):
         assert f'data-sk="{sid}"' in vorlage, sid
+
+
+def test_pushback_heisst_hinterfragen():
+    """Anzeigename von pushback ist „Hinterfragen“ (Adrian 27.12.2026, mentor-skills-3rc).
+
+    Das Verb „widersprechen“ in Sätzen bleibt erlaubt, das Nomen als Name nicht.
+    """
+    text = KARTE.read_text(encoding="utf-8")
+    assert not re.search(r"Widerspruch", text, re.IGNORECASE), re.findall(r".{30}Widerspruch.{30}", text)
+    assert {s["id"]: s for s in karte()["skills"]}["pushback"]["titel"] == "Hinterfragen"
+    vorlage = text.split('<template id="t-mitlaeufer">', 1)[1].split("</template>", 1)[0]
+    assert "<h4>Hinterfragen</h4>" in vorlage
 
 
 # --- CI, ohne Scrollen, Links statt Knöpfe (mentor-skills-76l, Abnahme Adrian 26.12.2026) -------
@@ -703,12 +715,12 @@ def test_graue_baender_rechts_hinter_den_skills():
     text = KARTE.read_text(encoding="utf-8")
     rechts = max(x + w for _, x, y, w, h in bereiche(text).values())
     b = baender(text)
-    assert set(b) == {"Widerspruch, Datenschutz, Eskalation", "Skills von Anthropic für Dateien"}
+    assert set(b) == {"Hinterfragen, Datenschutz, Eskalation", "Skills von Anthropic für Dateien"}
     for titel, zeilen in re.findall(r'\{titel:"([^"]+)",[^}]*zeilen:(\[[^\]]*\])', array(text, "BAENDER")):
         assert " ".join(json.loads(zeilen)) == titel, "umbrochener Titel weicht vom Titel ab"
     assert all(x > rechts for x, y, w, h in b.values()), (rechts, b)
     k = knoten(text)
-    for titel, ids in (("Widerspruch, Datenschutz, Eskalation", ("pushback", "privacy", "escalation")),
+    for titel, ids in (("Hinterfragen, Datenschutz, Eskalation", ("pushback", "privacy", "escalation")),
                        ("Skills von Anthropic für Dateien", ("pptx", "docx", "pdf", "xlsx"))):
         bx, by, bw, bh = b[titel]
         for i in ids:

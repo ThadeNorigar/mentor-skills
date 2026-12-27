@@ -371,15 +371,15 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
 </template>
 
 <template id="t-mitlaeufer">
-  <p class="kurz">Diese drei Skills rufen Sie nicht selbst auf. Sie laufen im Hintergrund mit: Widerspruch im Coaching, Datenschutz bei Daten anderer Menschen und besonders schutzwürdigen Angaben, Eskalation bei Warnzeichen. Datenschutz und Eskalation gehören zur Basis, der Widerspruch zum Coach.</p>
+  <p class="kurz">Diese drei Skills rufen Sie nicht selbst auf. Sie laufen im Hintergrund mit: Hinterfragen im Coaching, Datenschutz bei Daten anderer Menschen und besonders schutzwürdigen Angaben, Eskalation bei Warnzeichen. Datenschutz und Eskalation gehören zur Basis, das Hinterfragen zum Coach.</p>
   <div class="teil">
-    <h4>Widerspruch</h4>
+    <h4>Hinterfragen</h4>
     <ul>
       <li>Läuft in jeder Coaching-Sitzung mit und wenn Folien entstehen.</li>
       <li>Zuerst fragt die KI, ob sie widersprechen darf. Wie deutlich sie widerspricht, ändert sich nur, wenn Belege dafür sprechen.</li>
       <li>Sie können jederzeit sagen: „Heute nur zuhören.“ Auf Wunsch prüft die KI jede Erklärung zu Ihrem eigenen Handeln: Suchen Sie die Ursache bei anderen, werten Sie sich ab, oder sagen Sie, wofür Sie sich selbst entschieden haben? Die KI bewertet den Satz, nie die Person.</li>
     </ul>
-    <div class="calls"><button type="button" data-sk="pushback">Mehr zum Widerspruch</button></div>
+    <div class="calls"><button type="button" data-sk="pushback">Mehr zum Hinterfragen</button></div>
   </div>
   <div class="teil">
     <h4>Datenschutz</h4>
@@ -479,7 +479,7 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
     {"id":"role-play","titel":"Rollenspiel","bereich":"coach","kat":"coach","start":"„Hilf mir, mein Feedbackgespräch vorzubereiten.“ oder „Spiel meinen Aufsichtsrat.“",
      "zweck":"Bereitet ein schwieriges Gespräch vor oder probt es: auf Wunsch erst ein kurzer Leitfaden, dann spielt die KI die Gegenseite. Danach besprechen Sie, wie es lief, und versuchen es mit einer anderen Variante noch einmal.",
      "ruft":["baseline","escalation","privacy","pushback"]},
-    {"id":"pushback","titel":"Widerspruch","bereich":"coach","kat":"baustein","baustein":true,"start":"startet nie allein; jeder Coach-Skill holt ihn zu Beginn dazu",
+    {"id":"pushback","titel":"Hinterfragen","bereich":"coach","kat":"baustein","baustein":true,"start":"startet nie allein; jeder Coach-Skill holt ihn zu Beginn dazu",
      "zweck":"Regelt, wann und wie deutlich der Coach widerspricht. Ohne Ihre Erlaubnis coacht er nicht; deutlicher oder milder wird er nur nach Belegen. Sie können „heute nur zuhören“ sagen. Auf Wunsch prüft er jede Erklärung zu Ihrem eigenen Handeln: Suchen Sie die Ursache bei anderen, werten Sie sich ab, oder sagen Sie, wofür Sie sich selbst entschieden haben?",
      "ruft":["escalation","privacy"]},
 
@@ -684,7 +684,7 @@ const BASIS = {x:8,y:146,w:214,h:240};
 /* Rechte Spalte, hinter den Skills: Bänder ohne Plugin. Der Titel steht umbrochen in zeilen
    (zusammengesetzt gleich titel, Test), das Band mit mitlaeufer:true öffnet den Drawer. */
 const BAENDER = [
-  {titel:"Widerspruch, Datenschutz, Eskalation",x:1304,y:8,w:248,h:236,zeilen:["Widerspruch,","Datenschutz,","Eskalation"],mitlaeufer:true},
+  {titel:"Hinterfragen, Datenschutz, Eskalation",x:1304,y:8,w:248,h:236,zeilen:["Hinterfragen,","Datenschutz,","Eskalation"],mitlaeufer:true},
   {titel:"Skills von Anthropic für Dateien",x:1304,y:252,w:248,h:266,zeilen:["Skills von Anthropic","für Dateien"]}
 ];
 
