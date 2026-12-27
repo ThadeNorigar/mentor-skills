@@ -18,6 +18,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import skripte_spiegeln as sp  # noqa: E402
 SCRIPT = ROOT / "backoffice/einrichtung.py"
 BEISPIEL = ROOT / "backoffice/beispielfirma"
 _spec = importlib.util.spec_from_file_location("einrichtung", SCRIPT)
@@ -340,10 +342,12 @@ def test_skript_laeuft_als_programm_ohne_fremde_pakete(work):
     assert json.loads(proc.stdout)["ok"] is True
 
 
-def test_skill_findet_skript_und_beispielfirma_ueber_den_link():
-    scripts = ROOT / "skills/backoffice/backoffice-setup/scripts"
-    assert (scripts / "einrichtung.py").resolve() == SCRIPT.resolve()
-    assert (scripts / "beispielfirma").resolve() == BEISPIEL.resolve()
+def test_skill_bringt_skript_und_beispielfirma_als_kopie_mit():
+    skill = ROOT / "skills/backoffice/backoffice-setup"
+    for name in ("einrichtung.py", "beispielfirma"):
+        kopie = skill / "scripts" / name
+        assert kopie.exists() and not kopie.is_symlink(), name
+        assert sp.kopie_von(skill, name) == f"backoffice/{name}", name  # gleich: tests/test_skripte_spiegeln.py
 
 
 def test_kopie_wie_im_lauf_findet_die_beispielfirma(tmp_path, work):

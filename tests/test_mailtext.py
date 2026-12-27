@@ -17,6 +17,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import skripte_spiegeln as sp  # noqa: E402
 SCRIPT = ROOT / "backoffice/mailtext.py"
 SKILL = ROOT / "skills/backoffice/backoffice-request"
 
@@ -167,10 +169,11 @@ def test_kaputte_einstellungen(work, vorgang):
     assert "cc_nachfrage" in data["error"]
 
 
-def test_skill_findet_die_skripte_ueber_den_link():
-    scripts = SKILL / "scripts"
+def test_skill_bringt_die_skripte_als_kopie_mit():
     for name in ("mailtext.py", "vorgang.py", "einrichtung.py"):
-        assert (scripts / name).resolve() == (ROOT / "backoffice" / name).resolve()
+        kopie = SKILL / "scripts" / name
+        assert kopie.is_file() and not kopie.is_symlink(), name
+        assert sp.kopie_von(SKILL, name) == f"backoffice/{name}", name  # gleich: tests/test_skripte_spiegeln.py
 
 
 def test_kopie_wie_im_lauf_laeuft_als_programm(tmp_path, work, vorgang):

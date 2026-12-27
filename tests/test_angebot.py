@@ -23,6 +23,8 @@ import pytest
 import vorgang_neu
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import skripte_spiegeln as sp  # noqa: E402
 SCRIPT = ROOT / "backoffice/angebot.py"
 SKILL = ROOT / "skills/backoffice/backoffice-quote"
 TAG = "2026-12-20"
@@ -476,12 +478,11 @@ def test_kaputtes_libreoffice_meldet_den_grund_und_behaelt_das_word(work, monkey
 
 # --- Skill und Lauf ---------------------------------------------------------------------------------------
 
-def test_skill_findet_skript_und_nachbarn_ueber_den_link():
-    scripts = SKILL / "scripts"
-    assert (scripts / "angebot.py").resolve() == SCRIPT.resolve()
-    assert (scripts / "vorgang.py").resolve() == (ROOT / "backoffice/vorgang.py").resolve()
-    assert (scripts / "einrichtung.py").resolve() == (ROOT / "backoffice/einrichtung.py").resolve()
-    assert (scripts / "beispielfirma").resolve() == (ROOT / "backoffice/beispielfirma").resolve()
+def test_skill_bringt_skript_und_nachbarn_als_kopie_mit():
+    for name in ("angebot.py", "vorgang.py", "einrichtung.py", "beispielfirma"):
+        kopie = SKILL / "scripts" / name
+        assert kopie.exists() and not kopie.is_symlink(), name
+        assert sp.kopie_von(SKILL, name) == f"backoffice/{name}", name  # gleich: tests/test_skripte_spiegeln.py
 
 
 def test_pruefen_aus_der_kopie_des_skills_besteht(tmp_path, work):
