@@ -49,10 +49,11 @@ kanban-plugin: board
 (function () {
   var L = {
     en: {h: "Board", n: "Read only. To change it, talk to the agent.", lanes: ["Expedite", "Fixed date", "Standard", "Intangible"],
-      blocked: "blocked", overdue: "overdue", stale: "{d} days in this column", wip: "over WIP limit", due: "due", days: "{d} d here", age: "age {d} d", owner: "owner"},
-    de: {h: "Board", n: "Nur lesen. Ändern im Gespräch mit dem Agenten.", lanes: ["Expedite", "Fester Termin", "Standard", "Ohne Termin"],
-      blocked: "blockiert", overdue: "überfällig", stale: "{d} Tage in dieser Spalte", wip: "über WIP-Limit", due: "fällig", days: "{d} T hier", age: "Alter {d} T", owner: "Besitzer"}
+      blocked: "blocked", overdue: "overdue", stale: "{d} days in this column", wip: "over WIP limit", due: "due", days: ["here for {d} day", "here for {d} days", "here since today"], age: ["added {d} day ago", "added {d} days ago", "added today"], owner: "owner"},
+    de: {h: "Board", n: "Nur zum Ansehen. Ändern Sie das Board im Gespräch mit dem Agenten.", lanes: ["Expedite", "Fester Termin", "Standard", "Ohne Termin"],
+      blocked: "blockiert", overdue: "überfällig", stale: "{d} Tage in dieser Spalte", wip: "über WIP-Limit", due: "fällig", days: ["seit {d} Tag hier", "seit {d} Tagen hier", "seit heute hier"], age: ["vor {d} Tag angelegt", "vor {d} Tagen angelegt", "heute angelegt"], owner: "zuständig"}
   };
+  function zahl(formen, d) { return formen[d <= 0 ? 2 : d === 1 ? 0 : 1].replace("{d}", d); }
   var src = document.getElementById("board");
   var lang = (src.getAttribute("data-lang") || "en").slice(0, 2);
   var T = L[lang] || L.en;
@@ -102,7 +103,7 @@ kanban-plugin: board
         if (!c.done && !isDone(col) && c.due && day(c.due) < today) w.push("<span class='w bad'>" + esc(T.overdue) + "</span>");
         if (!c.done && !isDone(col) && c.here > 14) w.push("<span class=w>" + esc(T.stale.replace("{d}", c.here)) + "</span>");
         var m = [c.f.owner ? T.owner + ": " + c.f.owner : "", c.due ? T.due + " " + c.due : "",
-          c.here != null ? T.days.replace("{d}", c.here) : "", c.age != null ? T.age.replace("{d}", c.age) : ""].filter(Boolean).join(" · ");
+          c.here != null ? zahl(T.days, c.here) : "", c.age != null ? zahl(T.age, c.age) : ""].filter(Boolean).join(" · ");
         return "<div class='c" + (c.done ? " done" : "") + "'><div class=t>" + esc(c.title) + "</div><div class=m>" + esc(m) + "</div>" + w.join("") + "</div>";
       }).join("") + "</td>";
     }).join("");
