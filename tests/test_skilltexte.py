@@ -27,6 +27,8 @@ ZITATE = {
     ("verstaerker", "skills/guardrails/rollout/SKILL.md"): ('"does the block really hold?"',),
     # Der Projektname „Kunde – Leistungsart“ ist ein Format, das vertrag.py und die Zeiterfassung teilen, kein Bindeglied.
     ("gedankenstrich", "skills/backoffice/backoffice-project/SKILL.md"): ('"<customer> – <service type>"',),
+    # pushback liest die alte Zeile des leichten Modus weiter (crb.6); tests/test_widerspruch.py hält die Zeile fest.
+    ("kunstwoerter", "skills/coach/pushback/SKILL.md"): ('"Gegenwind: …"',),
 }
 
 I = re.IGNORECASE

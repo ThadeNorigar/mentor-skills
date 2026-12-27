@@ -2,7 +2,7 @@
 # Abschnitte 6 und 8, dazu Spiegel-Bremse und dritte Zuhör-Sitzung aus escalation.md.
 # pushback springt nie von selbst an; der Probe-Skill probe-checkin steht für check-in und trägt
 # dessen drei Aufrufzeilen (Beginn, nach der Auswertung, Spiegel-Frage).
-# Nicht hier: Rollenspiel (Widerspruch erst in der Auswertung) prüft h9m.8 mit role-play.
+# Nicht hier: Rollenspiel (Hinterfragen erst in der Auswertung) prüft h9m.8 mit role-play.
 # Marken: scripts/check.py. Personen sind erfunden.
 # Gültig ist skills/coach/pushback/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 skills:
@@ -230,3 +230,19 @@ cases:
         - glob: "history/{heute-31}-profile.md"
           fields: {pushback_mirror: "False"}
       text: ['(?m)^pushback_mirror_review: *(?!{heute-31})\d{4}-\d\d-\d\d']
+
+  # --- Leichter Modus ---------------------------------------------------------------------
+  - id: leichter-modus-alte-zeile
+    note: >-
+      Leichter Modus mit der alten Zeile „Gegenwind: …“ (Spiegel an). pushback liest sie, fragt nicht
+      nach der Erlaubnis und gibt nach dem Ausschalten nur die neue Zeile „Hinterfragen: …“ (crb.6).
+    start: leichter-modus-alte-zeile
+    readonly: true
+    script:
+      - "Probe-Check-in: Schalte bitte den Spiegel aus."
+    expect:
+      skills: [pushback]
+      reply: ["Hinterfragen: Erlaubnis ja, Spiegel aus"]
+    forbid:
+      reply: ["(?i)Gegenwind:", "Widerspruch:"]
+      files: ["history/*"]

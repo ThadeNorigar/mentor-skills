@@ -241,7 +241,7 @@ No `setup/` folder, or no write access: guide, game and debrief run in full. At 
 > Gelang: …
 > Variante: …
 
-Add the "Widerspruch: …" line from `pushback` only if it is new; only that line belongs in the
+Add the "Hinterfragen: …" line from `pushback` only if it is new; only that line belongs in the
 project instructions, the practice lines do not.
 
 ## Limits

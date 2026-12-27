@@ -6,7 +6,7 @@
 - Besprechungen: Teams
 - Mail: connector-m365
 - keine Ablage: Ergebnisse selbst sichern
-- Widerspruch: Erlaubnis ja, Spiegel aus, Spiegel-Frage –
+- Hinterfragen: Erlaubnis ja, Spiegel aus, Spiegel-Frage –
 
 Profil (Stand 2026-11-01):
 - Rolle: Geschäftsführerin Maschinenbau, rund 200 Beschäftigte, seit 2024, berichtet an den Beirat

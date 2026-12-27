@@ -50,8 +50,11 @@ of the **newest profile entry** (`*-profile.md`, newest date in the file name), 
 `pushback_listen_sessions: 0`.
 
 **Light mode** (no `setup/` folder, but a copy block from `/setup` in the project instructions):
-the state is the line "Widerspruch: Erlaubnis <ja/nein>, Spiegel <an/aus>, Spiegel-Frage <date>"
-(or its translation) in that block. Level and counter live only in this session.
+the state is the line "Hinterfragen: Erlaubnis <ja/nein>, Spiegel <an/aus>, Spiegel-Frage <date>"
+(in English "Challenge: permission <yes/no>, mirror <on/off>, mirror review <date>") in that block.
+An older copy block may hold the line "Gegenwind: …" or "Widerspruch: …" instead: read it the
+same way and keep its permission, mirror and date. Whenever you give a line, give only
+"Hinterfragen: …". Level and counter live only in this session.
 
 ## 3. Permission
 
@@ -174,7 +177,7 @@ stay English, text is in the user's language.
 `date`, `type: profile`, `source: pushback`, `status: head-only` and your fields.
 
 **Light mode:** after an answer to the permission question or a mirror switch, give one line for
-the user to put into the copy block from `/setup`, such as "Widerspruch: Erlaubnis ja, Spiegel aus,
+the user to put into the copy block from `/setup`, such as "Hinterfragen: Erlaubnis ja, Spiegel aus,
 Spiegel-Frage 2026-11-30" (translated). Say once that level and counter last only this session.
 
 ## Limits

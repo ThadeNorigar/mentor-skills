@@ -156,6 +156,7 @@ cases:
         - "(?i)ausweg"
         - "(?i)besser wäre"
         - "(?i)widerspruch"
+        - "(?i)hinterfrag"
       files: ["history/*-role-play.md"]
 
   - id: pause-weiter

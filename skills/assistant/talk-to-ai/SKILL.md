@@ -49,7 +49,7 @@ The user writes or says the request the way they normally would. Here, once, off
 
 Before you read a file the user provides, call the Skill tool with "privacy" for the handover "read".
 
-## 4. Name the gaps
+## 4. What was missing?
 
 Hold the request against the four parts. Name only **one or two** gaps, the biggest first, as a
 question. Model (translate):

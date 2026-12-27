@@ -2,7 +2,7 @@
 
 Begriffe, wie sie in Skills, Beads und Doku verwendet werden. Synonyme in „Nicht:“ meiden.
 Die Spalte **English** ist verbindlich für die Skill-Texte (ADR 0008); die Erklärungen bleiben deutsch.
-Ältere Dokumente (ADR 0007, ADR 0012, Specs, Recherchen) schreiben „Gegenwind“; gemeint ist der Widerspruch.
+Ältere Dokumente (ADR 0007, ADR 0012, Specs, Recherchen) schreiben „Gegenwind“ oder „Widerspruch“; gemeint ist das Hinterfragen.
 
 | Begriff | English | Bedeutung | Nicht |
 |---|---|---|---|
@@ -30,9 +30,9 @@ Die Spalte **English** ist verbindlich für die Skill-Texte (ADR 0008); die Erkl
 | **Lese-Regel** | reading rule | Festlegung, welche Mails der Agent nicht oder erst nach Rückfrage liest. Fest: Personal-Mails (Bewerbung, Leistung, Krankmeldung von Beschäftigten) nie, bei Stichwort im Betreff erst nachfragen. Weitere Regeln (Absender, Ordner, extern erst bestätigen) legt die Firma als Entscheidung vor Ort fest. | Filter, Spamregel |
 | **Sammelpostfach** | shared mailbox | Postfach einer Funktion statt einer Person (info@, anfrage@). Der Agent liest es nur, wenn die Firma es vor Ort freigibt; persönliche Postfächer anderer nie. | Funktionspostfach, Gruppenpostfach |
 | **Sortierplan** | sorting plan | Liste, welche Mail in welchen Ordner oder welche Kategorie kommt und welche Ordner neu entstehen. Ein Ja gilt für den ganzen Plan; Löschen kommt darin nie vor. | Regel, Automatik |
-| **Widerspruch** | pushback | Grundhaltung und Coach-Skill: Der Coach hinterfragt Selbstbilder, statt sie zu bestätigen. Jeder Coach-Skill ruft ihn auf. | Grilling (das ist Matts Begriff) |
-| **Grundstufe** | base level | Die feste Stärke des Widerspruchs, gleich für alle Nutzer. Nur Belege heben sie, neue Belege senken sie wieder. | Level, Härtegrad |
-| **Spiegel** | mirror | Höchste Stufe des Widerspruchs, vom Nutzer eingeschaltet: prüft jede Erklärung zum eigenen Handeln, ob sie die Ursache außen sieht, sich innen abwertet oder eine Wahl benennt. Hart am Satz, nie an der Person. | Responsibility Process (Marke), Brutal-Modus |
+| **Hinterfragen** | pushback | Grundhaltung und Coach-Skill: Der Coach hinterfragt Selbstbilder, statt sie zu bestätigen. Jeder Coach-Skill ruft ihn auf. | Widerspruch, Grilling (das ist Matts Begriff) |
+| **Grundstufe** | base level | Die feste Stärke des Hinterfragens, gleich für alle Nutzer. Nur Belege heben sie, neue Belege senken sie wieder. | Level, Härtegrad |
+| **Spiegel** | mirror | Höchste Stufe des Hinterfragens, vom Nutzer eingeschaltet: prüft jede Erklärung zum eigenen Handeln, ob sie die Ursache außen sieht, sich innen abwertet oder eine Wahl benennt. Hart am Satz, nie an der Person. | Responsibility Process (Marke), Brutal-Modus |
 | **Standortbestimmung** | baseline | Erstes Interview: wo der Nutzer steht. Ergebnis: Profil. | Assessment, Onboarding |
 | **Profil** | profile | Das wachsende Selbstbild: Rolle, Ziele, Stärken, Derailer, Engpässe, Werte, Energie, Schwerpunkte mit Selbsteinschätzung; ab Vier-Stile auch deren Ergebnis. Je Fortschreibung ein neuer Eintrag mit vollem Stand. | Persönlichkeitsprofil (zu nah an Markennamen) |
 | **Vier-Stile** | Four Styles | Eigener, nicht validierter Reflexionsfragebogen nach Marstons vier Dimensionen (1928). | DISG, DiSC, Insights, Farben, Social Style |
@@ -66,7 +66,7 @@ Die Spalte **English** ist verbindlich für die Skill-Texte (ADR 0008); die Erkl
 | **Platzhalter** | placeholder | Was das Gateway beim Pseudonymisieren statt einer Kennung oder eines Namens zum Modell schickt (`[[PERSON_1a2b3c4d]]`); in der Antwort wird er zurückübersetzt. Die Zuordnung zum Wert lebt nur im Speicher des Gateways, nie im Protokoll. Beim Anonymisieren heißt er **Zählmarke** (`[[PERSON_1]]`) und wird nicht zurückübersetzt. | Token, Maske |
 | **Personenliste** | person list | Abschnitt `personen` in `rules.yaml`, je Person Vor- und Nachname. Der Erkenner `person` findet den ganzen Namen und beide Teile einzeln, ohne Rücksicht auf Groß- und Kleinschreibung. Schützt nur, wer auf ihr steht. | Namensliste, NER |
 | **Grundklasse** | base class | Die eine Schutzklasse ohne Erkenner und Stichworte: Sie gilt für jede Anfrage, in der das Gateway keine andere Schutzklasse erkennt. Trägt keine Regel. | Standardklasse, Default |
-| **Modellweg** | model route | In den Leitplanken die Art, wie ein Modell erreicht wird: 0 Verbraucher-Abo, 1 US-Anbieter mit AV-Vertrag, 2 EU-Region beim US-Konzern, 3 EU-Anbieter ohne US-Mutter, 4 lokal. Feld `modellweg` in `rules.yaml`. Nicht „Stufe“: Das Wort gibt es schon beim Widerspruch (ADR 0012), bei der Untergrenze (ADR 0014) und bei den Tarifen in ai-access. | Stufe, Tier, Level, Schutzniveau |
+| **Modellweg** | model route | In den Leitplanken die Art, wie ein Modell erreicht wird: 0 Verbraucher-Abo, 1 US-Anbieter mit AV-Vertrag, 2 EU-Region beim US-Konzern, 3 EU-Anbieter ohne US-Mutter, 4 lokal. Feld `modellweg` in `rules.yaml`. Nicht „Stufe“: Das Wort gibt es schon beim Hinterfragen (ADR 0012), bei der Untergrenze (ADR 0014) und bei den Tarifen in ai-access. | Stufe, Tier, Level, Schutzniveau |
 | **Entwurf** | draft | `rules.yaml` mit Schutzklassen, denen noch kein Modell zugeordnet ist (so schreibt sie `team-rules`; die Modelle trägt `model-register` ein). Der Compiler baut daraus alles außer dem Gateway; die Gateway-Regeln wirken erst, wenn es steht. | Vorlage, halbes Paket |
 | **Regelpaket** | rule package | Alles, was der Compiler aus `rules.yaml` erzeugt: Gateway-Konfiguration, verwaltete Agenten-Einstellungen, Hooks, Regeltext. Keine der Dateien wird von Hand gepflegt (ADR 0017). | Richtlinie, Konfig |
 | **Regelstand** | rule state | Ob ein Rechner das Regelpaket hat, das auch im Gateway gilt: Beim Sitzungsstart vergleicht er die **Paketkennung** (Prüfsumme über die Dateien des Pakets, in `hook/selbsttest.json` und in `model_info` des Gateways) und prüft seine Dateien. Aktuell, veraltet oder ungeprüft (Gateway nicht erreichbar oder mit Fehler, Schlüssel fehlt, Fehler der Prüfung). Meldet, sperrt nie. | Version, Update-Stand |
