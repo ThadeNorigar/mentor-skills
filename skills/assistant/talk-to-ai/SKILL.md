@@ -49,7 +49,7 @@ The user writes or says the request the way they normally would. Here, once, off
 
 Before you read a file the user provides, call the Skill tool with "privacy" for the handover "read".
 
-## 4. Mirror
+## 4. Name the gaps
 
 Hold the request against the four parts. Name only **one or two** gaps, the biggest first, as a
 question. Model (translate):
@@ -76,8 +76,8 @@ missing that I know? Where does this statement come from? The user checks one sp
 
 ## 8. Follow up once
 
-The user gives one follow-up request ("shorter", "for the board"). Show that following up is
-normal, not a failure of the first request.
+The user gives one follow-up request ("shorter", "for the board"). Show that following up is a
+normal step; the first request was fine as a start.
 
 ## 9. Close
 

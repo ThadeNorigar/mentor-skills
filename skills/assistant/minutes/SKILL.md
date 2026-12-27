@@ -74,7 +74,8 @@ One sentence, filling gaps with assumptions. Model (translate):
 - Names in the transcript: take them.
 - Only "Speaker 1", "Speaker 2": ask once who is who, giving one typical statement per speaker to
   recognise them. Write nothing before the answer.
-- An uncertain match: "open (probably <name>)". A wrong owner on a task costs more than a gap.
+- An uncertain match: "open (probably <name>)". Leave an owner open rather than guess: a wrong
+  owner sends the task to the wrong person.
 
 ## 6. Evaluate
 

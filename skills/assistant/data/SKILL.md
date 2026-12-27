@@ -109,7 +109,7 @@ technical word is needed, explain it in brackets. Model (translate):
 that analyses of individuals often concern the works council or HR in a company, and offer the
 same analysis by group. The calculation goes on.
 
-A forecast is a continuation of the trend and called one ("if it goes on as so far").
+A forecast is a continuation of the trend and called one ("if things go on as before").
 
 ## 8. Next step
 
