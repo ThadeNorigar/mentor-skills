@@ -47,7 +47,7 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
   --warn:oklch(0.6658 0.1574 58.32);            /* color-warning = amber.600, nur Warnungen */
   /* Farbe je Plugin (mentor-skills-u2y): --p-<plugin> für Balken, Rand und Schrift, -flaeche für den
      Rahmen, -knoten für die Knoten darin. Mentor kann sie in landkarte-ci.css belegen. */
-  --ink-knoten:var(--ink2);                     /* Unterzeilen und Befehle in den Knoten */
+  --ink-knoten:var(--ink2);                     /* Befehle in den Knoten */
   --p-basis:oklch(0.3741 0.0087 67.56); --p-basis-flaeche:oklch(0.9699 0.0013 106.42); --p-basis-knoten:oklch(1 0 0); /* gray.700, gray.100, white */
   --p-coach:oklch(0.2161 0.0061 56.04); --p-coach-flaeche:oklch(0.9232 0.0026 48.72); --p-coach-knoten:oklch(0.9848 0.0013 106.42); /* gray.900, gray.200, gray.50 */
   --p-assistent:oklch(0.5084 0.0891 120.11); --p-assistent-flaeche:oklch(0.9321 0.028 113.54); --p-assistent-knoten:oklch(0.9735 0.0093 113.16); /* olive.600, olive.100, olive.50 */
@@ -176,7 +176,7 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
 .landkarte .mapcard{padding:8px;overflow-x:auto}
 .landkarte #map{display:block;width:100%;height:auto}
 @media (max-width:899px){
-.landkarte #map{min-width:1270px} /* wie bei 1280 px: Unterzeilen ab 10 px, seitlich wischen */
+.landkarte #map{min-width:1270px} /* wie bei 1280 px: Befehle ab 10 px, seitlich wischen */
 }
 .landkarte .unter{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 24px;margin:6px 4px 0}
 .landkarte .mapnote{font-size:13px;color:var(--ink2);margin:0}
@@ -191,8 +191,7 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
 .landkarte #map .node rect{fill:var(--nk,var(--paper));stroke:var(--nr,var(--line2));stroke-opacity:.5;stroke-width:1.2;transition:opacity .2s,stroke .2s}
 .landkarte #map .node .bar{stroke:none;fill:var(--nr,var(--line2))}
 .landkarte #map .node text{fill:var(--ink);pointer-events:none}
-.landkarte #map .node .lbl{font:600 15.5px var(--sans)}
-.landkarte #map .node .sl{font:500 13px var(--sans);fill:var(--ink-knoten)}
+.landkarte #map .node .lbl{font:600 16.5px var(--sans)}
 .landkarte #map .node .cmd{font:600 13px var(--mono);fill:var(--ink-knoten)}
 .landkarte #map .node{cursor:pointer;transition:opacity .2s}
 .landkarte #map .node:hover rect.box,.landkarte #map .node:focus-visible rect.box{stroke:var(--accent);stroke-opacity:1;stroke-width:2}
@@ -331,7 +330,7 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
 </main>
 
 <footer class="wrap">
-  Stand 26.12.2026. Die Karte zeigt die Skills aus dem offenen Repository <a href="https://github.com/ThadeNorigar/mentor-skills">ThadeNorigar/mentor-skills</a>. Weicht sie ab, gilt die SKILL.md des Skills.
+  Stand 27.12.2026. Die Karte zeigt die Skills aus dem offenen Repository <a href="https://github.com/ThadeNorigar/mentor-skills">ThadeNorigar/mentor-skills</a>. Weicht sie ab, gilt die SKILL.md des Skills.
 </footer>
 
 <div class="scrim" id="scrim"></div>
@@ -580,104 +579,105 @@ const INFO = {
 };
 
 /* ---------- Landkarte ----------
-   1560 x 556: So breit, dass bei 1280 x 800 (Karte 1230 px breit) Unterzeilen mit 13 Einheiten
+   1560 x 556: So breit, dass bei 1280 x 800 (Karte 1230 px breit) die Befehle mit 13 Einheiten
    mindestens 10 px groß sind, und so niedrig, dass Kopf, Leiste und Karte ohne Scrollen passen.
-   Links Sie, die Basis und die erste Frage, in der Mitte Coach, Assistent und Leitplanken, rechts
-   die mitlaufenden Skills, die Skills von Anthropic und das Backoffice. */
+   Links Sie, die Basis und die erste Frage, in der Mitte untereinander Coach, Assistent, Backoffice
+   und Leitplanken, rechts dahinter die mitlaufenden Skills und die Skills von Anthropic.
+   Die Knoten tragen nur den Titel, Einstiege dazu ihren Befehl; mehr steht im Drawer. */
 const N = [
   {id:"sie",info:"sie",x:150,y:84,w:60,h:40,label:"Sie",start:true},
-  {id:"setup",s:"setup",x:20,y:190,w:190,h:44,sub:""},
-  {id:"ai-access",s:"ai-access",x:20,y:252,w:190,h:44,sub:"welche KI passt"},
-  {id:"mail",s:"mail",x:20,y:314,w:190,h:44,sub:"lesen, schreiben, senden"},
-  {id:"f1",info:"f1",x:226,y:190,w:108,h:44,label:"Was steht",label2:"an?",q:true},
-
-  {id:"coach",s:"coach",x:374,y:36,w:120,h:48,sub:""},
-  {id:"baseline",s:"baseline",x:512,y:36,w:183,h:48,sub:"Ihr Profil, 30 Minuten"},
-  {id:"development-plan",s:"development-plan",x:713,y:36,w:175,h:48,sub:"Ziele und Termine"},
-  {id:"check-in",s:"check-in",x:906,y:36,w:188,h:48,sub:"jede Woche, 10 Minuten"},
-  {id:"role-play",s:"role-play",x:512,y:98,w:183,h:44,sub:"Gespräch proben"},
-  {id:"stakeholder-survey",s:"stakeholder-survey",x:713,y:98,w:175,h:44,sub:"wie andere Sie sehen"},
-
-  {id:"assistant",s:"assistant",x:374,y:262,w:130,h:48,sub:""},
-  {id:"f2",info:"f2",x:530,y:262,w:120,h:48,label:"Was soll",label2:"entstehen?",q:true},
-  {id:"presentation",s:"presentation",x:680,y:190,w:191,h:36,sub:"in Ihrer Vorlage"},
-  {id:"document",s:"document",x:680,y:229,w:191,h:36,sub:"Brief, Memo, Bericht"},
-  {id:"data",s:"data",x:680,y:268,w:191,h:36,sub:"auswerten, Dashboard"},
-  {id:"minutes",s:"minutes",x:680,y:307,w:191,h:36,sub:"Beschlüsse und Aufgaben"},
-  {id:"talk-to-ai",s:"talk-to-ai",x:680,y:346,w:191,h:36,sub:"gute Aufträge, diktieren"},
-  {id:"tasks",s:"tasks",x:958,y:307,w:138,h:36,sub:"wer macht was"},
-
-  {id:"guardrails",s:"guardrails",x:374,y:430,w:130,h:46,sub:""},
-  {id:"team-rules",s:"team-rules",x:526,y:430,w:165,h:46,sub:"welche Daten wohin"},
-  {id:"model-register",s:"model-register",x:713,y:430,w:172,h:46,sub:"welche KI erlaubt ist"},
-  {id:"rollout",s:"rollout",x:907,y:430,w:189,h:46,sub:"auf alle Rechner"},
-  {id:"audit",s:"audit",x:907,y:490,w:189,h:38,sub:"Bericht ohne Namen"},
-
-  {id:"pushback",s:"pushback",x:1138,y:42,w:126,h:34,sub:""},
-  {id:"privacy",s:"privacy",x:1274,y:42,w:126,h:34,sub:""},
-  {id:"escalation",s:"escalation",x:1410,y:42,w:128,h:34,sub:""},
-  {id:"pptx",f:"pptx",x:1138,y:128,w:195,h:28},
-  {id:"docx",f:"docx",x:1343,y:128,w:195,h:28},
-  {id:"pdf",f:"pdf",x:1138,y:160,w:195,h:28},
-  {id:"xlsx",f:"xlsx",x:1343,y:160,w:195,h:28},
-  {id:"backoffice",s:"backoffice",x:1138,y:242,w:190,h:44,sub:""},
-  {id:"backoffice-setup",s:"backoffice-setup",x:1348,y:246,w:190,h:36,sub:""},
-  {id:"backoffice-request",s:"backoffice-request",x:1138,y:298,w:190,h:36,sub:""},
-  {id:"backoffice-quote",s:"backoffice-quote",x:1138,y:350,w:190,h:36,sub:""},
-  {id:"backoffice-follow-up",s:"backoffice-follow-up",x:1348,y:350,w:190,h:36,sub:""},
-  {id:"backoffice-order",s:"backoffice-order",x:1138,y:402,w:190,h:36,sub:""},
-  {id:"backoffice-project",s:"backoffice-project",x:1138,y:454,w:190,h:36,sub:""},
-  {id:"backoffice-contract",s:"backoffice-contract",x:1348,y:454,w:190,h:36,sub:""}
+  {id:"setup",s:"setup",x:20,y:186,w:190,h:36},
+  {id:"ai-access",s:"ai-access",x:20,y:240,w:190,h:36},
+  {id:"mail",s:"mail",x:20,y:294,w:190,h:36},
+  {id:"f1",info:"f1",x:226,y:182,w:108,h:44,label:"Was steht",label2:"an?",q:true},
+  {id:"coach",s:"coach",x:374,y:36,w:120,h:36},
+  {id:"baseline",s:"baseline",x:516,y:39,w:206,h:30},
+  {id:"development-plan",s:"development-plan",x:744,y:39,w:194,h:30},
+  {id:"check-in",s:"check-in",x:960,y:39,w:130,h:30},
+  {id:"role-play",s:"role-play",x:516,y:82,w:206,h:28},
+  {id:"stakeholder-survey",s:"stakeholder-survey",x:744,y:82,w:194,h:28},
+  {id:"presentation",s:"presentation",x:684,y:150,w:190,h:28},
+  {id:"document",s:"document",x:684,y:182,w:190,h:28},
+  {id:"data",s:"data",x:684,y:214,w:190,h:28},
+  {id:"minutes",s:"minutes",x:684,y:246,w:190,h:28},
+  {id:"talk-to-ai",s:"talk-to-ai",x:684,y:278,w:190,h:28},
+  {id:"assistant",s:"assistant",x:374,y:242,w:130,h:36},
+  {id:"f2",info:"f2",x:530,y:238,w:120,h:44,label:"Was soll",label2:"entstehen?",q:true},
+  {id:"tasks",s:"tasks",x:964,y:246,w:160,h:28},
+  {id:"backoffice",s:"backoffice",x:374,y:348,w:140,h:36},
+  {id:"backoffice-request",s:"backoffice-request",x:532,y:351,w:178,h:30},
+  {id:"backoffice-quote",s:"backoffice-quote",x:728,y:351,w:172,h:30},
+  {id:"backoffice-order",s:"backoffice-order",x:918,y:351,w:200,h:30},
+  {id:"backoffice-project",s:"backoffice-project",x:1136,y:351,w:142,h:30},
+  {id:"backoffice-setup",s:"backoffice-setup",x:374,y:394,w:196,h:28},
+  {id:"backoffice-follow-up",s:"backoffice-follow-up",x:760,y:394,w:126,h:28},
+  {id:"backoffice-contract",s:"backoffice-contract",x:1090,y:394,w:188,h:28},
+  {id:"guardrails",s:"guardrails",x:374,y:464,w:130,h:36},
+  {id:"team-rules",s:"team-rules",x:526,y:467,w:180,h:30},
+  {id:"model-register",s:"model-register",x:728,y:467,w:180,h:30},
+  {id:"rollout",s:"rollout",x:930,y:467,w:170,h:30},
+  {id:"audit",s:"audit",x:1122,y:467,w:130,h:30},
+  {id:"pushback",s:"pushback",x:1318,y:70,w:220,h:30},
+  {id:"privacy",s:"privacy",x:1318,y:106,w:220,h:30},
+  {id:"escalation",s:"escalation",x:1318,y:142,w:220,h:30},
+  {id:"pptx",f:"pptx",x:1318,y:236,w:220,h:28},
+  {id:"docx",f:"docx",x:1318,y:269,w:220,h:28},
+  {id:"pdf",f:"pdf",x:1318,y:302,w:220,h:28},
+  {id:"xlsx",f:"xlsx",x:1318,y:335,w:220,h:28}
 ];
 const E = [
-  {a:"sie",b:"setup",p:[[180,124],[180,190]]},
-  {a:"setup",b:"ai-access",p:[[115,234],[115,252]],l:"zum Schluss",lx:123,ly:247},
-  {a:"setup",b:"f1",p:[[210,212],[226,212]]},
-  {a:"f1",b:"coach",p:[[280,190],[280,60],[374,60]],l:"Coaching",lx:288,ly:53},
-  {a:"f1",b:"assistant",p:[[280,234],[280,286],[374,286]],l:"Alltag",lx:288,ly:279},
-  {a:"f1",b:"guardrails",p:[[280,234],[280,453],[374,453]],l:"KI-Regeln",lx:288,ly:446},
-  {a:"coach",b:"baseline",p:[[494,60],[512,60]]},
-  {a:"baseline",b:"development-plan",p:[[695,60],[713,60]]},
-  {a:"development-plan",b:"check-in",p:[[888,60],[906,60]]},
-  {a:"check-in",b:"check-in",p:[[980,36],[980,18],[1030,18],[1030,36]]},
-  {a:"coach",b:"role-play",p:[[434,84],[434,120],[512,120]]},
-  {a:"development-plan",b:"stakeholder-survey",p:[[780,84],[780,98]]},
-  {a:"stakeholder-survey",b:"development-plan",p:[[830,98],[830,84]],dash:true,l:"mit den Antworten den Plan prüfen",lx:838,ly:96},
-  {a:"assistant",b:"f2",p:[[504,286],[530,286]]},
-  {a:"f2",b:"presentation",p:[[650,286],[665,286],[665,208],[680,208]]},
-  {a:"f2",b:"document",p:[[650,286],[665,286],[665,247],[680,247]]},
-  {a:"f2",b:"data",p:[[650,286],[680,286]]},
-  {a:"f2",b:"minutes",p:[[650,286],[665,286],[665,325],[680,325]]},
-  {a:"f2",b:"talk-to-ai",p:[[650,286],[665,286],[665,364],[680,364]]},
-  {a:"minutes",b:"tasks",p:[[871,325],[958,325]],l:"auf Wunsch",lx:876,ly:318},
-  {a:"data",b:"presentation",p:[[871,286],[889,286],[889,208],[871,208]],dash:true,l:"Zahlen für Folien",lx:897,ly:251},
-  {a:"assistant",b:"mail",p:[[400,310],[400,348],[210,348]],l:"für Mails",lx:288,ly:342},
-  {a:"guardrails",b:"team-rules",p:[[504,453],[526,453]]},
-  {a:"team-rules",b:"model-register",p:[[691,453],[713,453]]},
-  {a:"model-register",b:"rollout",p:[[885,453],[907,453]]},
-  {a:"rollout",b:"audit",p:[[1001,476],[1001,490]]},
-  {a:"ai-access",b:"model-register",p:[[210,274],[226,274],[226,520],[799,520],[799,476]],dash:true,l:"prüft Modelle wie beim KI-Zugang",lx:380,ly:514},
-  {a:"backoffice",b:"backoffice-setup",p:[[1328,264],[1348,264]]},
-  {a:"backoffice",b:"backoffice-request",p:[[1233,286],[1233,298]]},
-  {a:"backoffice-request",b:"backoffice-quote",p:[[1233,334],[1233,350]]},
-  {a:"backoffice-quote",b:"backoffice-order",p:[[1233,386],[1233,402]]},
-  {a:"backoffice-quote",b:"backoffice-follow-up",p:[[1328,368],[1348,368]]},
-  {a:"backoffice-follow-up",b:"backoffice-order",p:[[1443,386],[1443,420],[1328,420]]},
-  {a:"backoffice-order",b:"backoffice-project",p:[[1233,438],[1233,454]]},
-  {a:"backoffice-project",b:"backoffice-contract",p:[[1328,472],[1348,472]]},
-  {a:"backoffice",b:"mail",p:[[1138,264],[1117,264],[1117,550],[60,550],[60,358]],dash:true,l:"sendet über Mail",lx:68,ly:392}
+  {a:"sie",b:"setup",p:[[180,124],[180,186]]},
+  {a:"setup",b:"ai-access",p:[[115,222],[115,240]],l:"zum Schluss",lx:123,ly:235},
+  {a:"setup",b:"f1",p:[[210,204],[226,204]]},
+  {a:"f1",b:"coach",p:[[280,182],[280,54],[374,54]],l:"Coaching",lx:288,ly:47},
+  {a:"f1",b:"assistant",p:[[280,226],[280,260],[374,260]],l:"Alltag",lx:288,ly:253},
+  {a:"f1",b:"guardrails",p:[[280,226],[280,482],[374,482]],l:"KI-Regeln",lx:288,ly:475},
+  {a:"coach",b:"baseline",p:[[494,54],[516,54]]},
+  {a:"baseline",b:"development-plan",p:[[722,54],[744,54]]},
+  {a:"development-plan",b:"check-in",p:[[938,54],[960,54]]},
+  {a:"check-in",b:"check-in",p:[[1010,39],[1010,25],[1056,25],[1056,39]]},
+  {a:"coach",b:"role-play",p:[[434,72],[434,96],[516,96]]},
+  {a:"development-plan",b:"stakeholder-survey",p:[[800,69],[800,82]]},
+  {a:"stakeholder-survey",b:"development-plan",p:[[890,82],[890,69]],dash:true,l:"mit den Antworten den Plan prüfen",lx:948,ly:101},
+  {a:"assistant",b:"f2",p:[[504,260],[530,260]]},
+  {a:"f2",b:"presentation",p:[[650,260],[668,260],[668,164],[684,164]]},
+  {a:"f2",b:"document",p:[[650,260],[668,260],[668,196],[684,196]]},
+  {a:"f2",b:"data",p:[[650,260],[668,260],[668,228],[684,228]]},
+  {a:"f2",b:"minutes",p:[[650,260],[684,260]]},
+  {a:"f2",b:"talk-to-ai",p:[[650,260],[668,260],[668,292],[684,292]]},
+  {a:"minutes",b:"tasks",p:[[874,260],[964,260]],l:"auf Wunsch",lx:880,ly:253},
+  {a:"data",b:"presentation",p:[[874,228],[892,228],[892,164],[874,164]],dash:true,l:"Zahlen für Folien",lx:900,ly:201},
+  {a:"assistant",b:"mail",p:[[400,278],[400,312],[210,312]],l:"für Mails",lx:288,ly:305},
+  {a:"guardrails",b:"team-rules",p:[[504,482],[526,482]]},
+  {a:"team-rules",b:"model-register",p:[[706,482],[728,482]]},
+  {a:"model-register",b:"rollout",p:[[908,482],[930,482]]},
+  {a:"rollout",b:"audit",p:[[1100,482],[1122,482]]},
+  {a:"ai-access",b:"model-register",p:[[210,258],[226,258],[226,518],[818,518],[818,497]],dash:true,l:"prüft Modelle wie beim KI-Zugang",lx:380,ly:535},
+  {a:"backoffice",b:"backoffice-request",p:[[514,366],[532,366]]},
+  {a:"backoffice",b:"backoffice-setup",p:[[420,384],[420,394]]},
+  {a:"backoffice-request",b:"backoffice-quote",p:[[710,366],[728,366]]},
+  {a:"backoffice-quote",b:"backoffice-order",p:[[900,366],[918,366]]},
+  {a:"backoffice-quote",b:"backoffice-follow-up",p:[[823,381],[823,394]]},
+  {a:"backoffice-follow-up",b:"backoffice-order",p:[[886,408],[1018,408],[1018,381]]},
+  {a:"backoffice-order",b:"backoffice-project",p:[[1118,366],[1136,366]]},
+  {a:"backoffice-project",b:"backoffice-contract",p:[[1227,381],[1227,394]]},
+  {a:"backoffice",b:"mail",p:[[374,374],[60,374],[60,330]],dash:true,l:"sendet über Mail",lx:68,ly:391}
 ];
 
 const RAHMEN = [
-  {bereich:"coach",plugin:"mentor-skills-coach",titel:"Coach",x:360,y:8,w:750,h:144},
-  {bereich:"assistent",plugin:"mentor-skills-assistant",titel:"Assistent",x:360,y:160,w:750,h:232},
-  {bereich:"leitplanken",plugin:"mentor-skills-guardrails",titel:"Leitplanken",x:360,y:402,w:750,h:138},
-  {bereich:"backoffice",plugin:"mentor-skills-backoffice",titel:"Backoffice",x:1124,y:206,w:428,h:334,unten:true}
+  {bereich:"coach",plugin:"mentor-skills-coach",titel:"Coach",x:360,y:8,w:930,h:108},
+  {bereich:"assistent",plugin:"mentor-skills-assistant",titel:"Assistent",x:360,y:124,w:930,h:188},
+  {bereich:"backoffice",plugin:"mentor-skills-backoffice",titel:"Backoffice",x:360,y:320,w:930,h:108},
+  {bereich:"leitplanken",plugin:"mentor-skills-guardrails",titel:"Leitplanken",x:360,y:436,w:930,h:70}
 ];
 /* Die Basis: kein eigenes Plugin, sie kommt mit jedem. */
-const BASIS = {x:8,y:140,w:214,h:230};
+const BASIS = {x:8,y:140,w:214,h:202};
 
-const MITLAEUFER = {titel:"Widerspruch, Datenschutz, Eskalation",x:1138,y:30};
+/* Rechte Spalte, hinter den Skills: Bänder ohne Plugin, der Titel steht in Zeilen (zeilen). */
+const BAENDER = [
+  {titel:"Widerspruch, Datenschutz, Eskalation",x:1304,y:8,w:248,h:174,zeilen:["Widerspruch,","Datenschutz,","Eskalation"],mitlaeufer:true},
+  {titel:"Skills von Anthropic für Dateien",x:1304,y:190,w:248,h:183,zeilen:["Skills von Anthropic","für Dateien"]}
+];
 
 const PFADE = {
   erstes:{name:"Einrichten",n:["sie","setup","ai-access","f1"]},
@@ -709,16 +709,14 @@ function drawMap(){
   // Ein Rahmen je Plugin, getönt in seiner Farbe
   RAHMEN.forEach(b=>{
     flaeche(b.bereich,{x:b.x,y:b.y,width:b.w,height:b.h});
-    if(b.unten){
-      titelKnopf(svg,b.x+14,b.y+24,b.titel,"Plugin "+b.titel,()=>openPlugin(b));
-      el("text",{class:"grpklein",x:b.x+14,y:b.y+b.h-12},svg).textContent="Plugin "+b.plugin;
-    } else titelKnopf(svg,b.x+16,b.y+20,b.titel+" · Plugin "+b.plugin,"Plugin "+b.titel,()=>openPlugin(b));
+    titelKnopf(svg,b.x+16,b.y+20,b.titel+" · Plugin "+b.plugin,"Plugin "+b.titel,()=>openPlugin(b));
   });
-  // Rechte Spalte: mitlaufende Skills und Skills von Anthropic über dem Backoffice
-  el("rect",{class:"band",x:1124,y:8,width:428,height:80,rx:12},svg);
-  titelKnopf(svg,MITLAEUFER.x,MITLAEUFER.y,MITLAEUFER.titel,MITLAEUFER.titel,openMitlaeufer);
-  el("rect",{class:"band",x:1124,y:96,width:428,height:100,rx:12},svg);
-  el("text",{class:"grptxt",x:1138,y:120},svg).textContent="Skills von Anthropic für Dateien";
+  // Rechte Spalte hinter den Skills: mitlaufende Skills und Skills von Anthropic
+  BAENDER.forEach(b=>{
+    el("rect",{class:"band",x:b.x,y:b.y,width:b.w,height:b.h,rx:12},svg);
+    if(b.mitlaeufer) titelKnopf(svg,b.x+14,b.y+22,b.zeilen,b.titel,openMitlaeufer);
+    else b.zeilen.forEach((z,i)=>{el("text",{class:"grptxt",x:b.x+14,y:b.y+22+i*17},svg).textContent=z;});
+  });
   // Kanten
   E.forEach(e=>{
     const d="M"+e.p.map(q=>q.join(",")).join(" L");
@@ -740,10 +738,9 @@ function drawMap(){
       el("text",{class:"lbl",x:cx,y:n.y+n.h/2+12,"text-anchor":"middle",style:"font-size:14px"},g).textContent=n.label2;
     } else if(n.s){
       const s=S[n.s];
-      const zweite=s.einstieg?s.start:n.sub;
-      if(zweite){
-        el("text",{class:"lbl",x:cx,y:n.y+n.h/2-(n.h<40?2:3),"text-anchor":"middle"},g).textContent=s.titel;
-        el("text",{class:s.einstieg?"cmd":"sl",x:cx,y:n.y+n.h/2+(n.h<40?13:14),"text-anchor":"middle"},g).textContent=zweite;
+      if(s.einstieg){
+        el("text",{class:"lbl",x:cx,y:n.y+n.h/2-2,"text-anchor":"middle"},g).textContent=s.titel;
+        el("text",{class:"cmd",x:cx,y:n.y+n.h/2+13,"text-anchor":"middle"},g).textContent=s.start;
       } else {
         el("text",{class:"lbl",x:cx,y:n.y+n.h/2+5.5,"text-anchor":"middle"},g).textContent=s.titel;
       }
@@ -756,18 +753,20 @@ function drawMap(){
   });
   fitTexts();
 }
-/* Ein Titel auf der Karte, der wie ein Knopf den Drawer öffnet (Tastatur: Enter, Leertaste). */
+/* Ein Titel auf der Karte, der wie ein Knopf den Drawer öffnet (Tastatur: Enter, Leertaste).
+   text ist eine Zeile oder eine Liste von Zeilen. */
 function titelKnopf(svg,x,y,text,name,oeffne){
+  const zeilen=[].concat(text);
   const g=el("g",{class:"rtitel",tabindex:"0",role:"button","aria-label":"Details zu "+name},svg);
-  const treffer=el("rect",{class:"treffer",x:x-6,y:y-14,width:10,height:20,rx:6},g);
-  const t=el("text",{class:"grptxt",x,y},g);t.textContent=text;
-  requestAnimationFrame(()=>{try{treffer.setAttribute("width",t.getComputedTextLength()+12);}catch(e){}});
+  const treffer=el("rect",{class:"treffer",x:x-6,y:y-14,width:10,height:20+(zeilen.length-1)*17,rx:6},g);
+  const ts=zeilen.map((z,i)=>{const t=el("text",{class:"grptxt",x,y:y+i*17},g);t.textContent=z;return t;});
+  requestAnimationFrame(()=>{try{treffer.setAttribute("width",Math.max(...ts.map(t=>t.getComputedTextLength()))+12);}catch(e){}});
   g.addEventListener("click",oeffne);
   g.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();oeffne();}});
 }
-/* Zu lange Titel werden kleiner, aber nie unter KLEINSTE: Unterzeilen und Befehle bleiben bei 1280 px
+/* Zu lange Titel werden kleiner, aber nie unter KLEINSTE: Befehle bleiben bei 1280 px
    Fensterbreite mindestens 10 px groß. Passt ein Text dann noch nicht, steht er in der Konsole. */
-const KLEINSTE={lbl:13,sl:13,cmd:13};
+const KLEINSTE={lbl:13,cmd:13};
 function fitTexts(){
   N.forEach(n=>{
     n.el.querySelectorAll("text").forEach(t=>{
@@ -892,7 +891,7 @@ function openPlugin(b){
 }
 function openMitlaeufer(){
   imDrawer(()=>{
-    kopf({name:"Läuft mit",farbe:"--ink2"},MITLAEUFER.titel,"");
+    kopf({name:"Läuft mit",farbe:"--ink2"},BAENDER[0].titel,"");
     const body=koerper("");body.appendChild(vorlage("t-mitlaeufer"));bindChips(body);
   });
 }

@@ -582,16 +582,16 @@ def svg_schrift(text: str, klasse: str) -> float:
     return float(m.group(1))
 
 
-def test_unterzeilen_bei_1280_mindestens_10_px():
+def test_befehle_bei_1280_mindestens_10_px():
     """Bei 1280x800 ist die Karte 1230 px breit (gemessen, Bericht am Bead). Die Breite des viewBox
-    bestimmt den Maßstab; Unterzeilen und Befehle bleiben damit bei mindestens 10 px, und fitTexts
-    verkleinert sie nicht. Die Höhe misst der Browser-Lauf am Bead."""
+    bestimmt den Maßstab; die Befehle der Einstiege bleiben damit bei mindestens 10 px, und fitTexts
+    verkleinert sie nicht. Unterzeilen gibt es nicht mehr (mentor-skills-hxf). Die Höhe misst der
+    Browser-Lauf am Bead."""
     text = KARTE.read_text(encoding="utf-8")
     breite = int(re.search(r'<svg id="map" viewBox="0 0 (\d+) \d+"', text).group(1))
-    for klasse in ("sl", "cmd"):
-        assert svg_schrift(text, klasse) * 1230 / breite >= 10, klasse
-    assert re.search(r"const KLEINSTE=\{lbl:[\d.]+,sl:%s,cmd:%s\}" % (f'{svg_schrift(text, "sl"):g}', f'{svg_schrift(text, "cmd"):g}'), text), \
-        "fitTexts hält Unterzeilen und Befehle auf ihrer Größe"
+    assert svg_schrift(text, "cmd") * 1230 / breite >= 10
+    assert re.search(r"const KLEINSTE=\{lbl:[\d.]+,cmd:%s\}" % f'{svg_schrift(text, "cmd"):g}', text), \
+        "fitTexts hält die Befehle auf ihrer Größe"
 
 
 # --- Plugin-Farben nach Entscheidung Adrian 27.12.2026 (mentor-skills-bie) --------------------------
@@ -645,3 +645,102 @@ def test_fehlerfall_falsche_familie_faellt_auf():
     assert familie("oklch(0.9629 0.0108 17.34)") == "wine", "wine.50"
     assert familie("oklch(0.9848 0.0013 106.42)") == "grau", "gray.50"
     assert familie("oklch(0.6 0.15 260)").startswith("fremd")
+
+
+# --- Ohne Untertitel, Backoffice in der Mitte, graue Bänder rechts (mentor-skills-hxf, Abnahme Adrian 27.12.2026)
+
+ALLE_KNOTEN = re.compile(r'\{id:"([a-z0-9-]+)",(?:s|f|info):"[a-z0-9-]+",x:(\d+),y:(\d+),w:(\d+),h:(\d+)')
+KANTE = re.compile(r'\{a:"([a-z0-9-]+)",b:"([a-z0-9-]+)",p:(\[\[[\d,\[\]]+\]\])')
+BAND = re.compile(r'\{titel:"([^"]+)",x:(\d+),y:(\d+),w:(\d+),h:(\d+)')
+
+
+def knoten(text: str) -> dict[str, tuple[int, int, int, int]]:
+    return {m[0]: tuple(map(int, m[1:])) for m in ALLE_KNOTEN.findall(text)}
+
+
+def kanten(text: str) -> list[tuple[str, str, list[list[int]]]]:
+    return [(a, b, json.loads(p)) for a, b, p in KANTE.findall(text)]
+
+
+def baender(text: str) -> dict[str, tuple[int, int, int, int]]:
+    teil = text.split("const BAENDER = [", 1)[1].split("];", 1)[0]
+    return {m[0]: tuple(map(int, m[1:])) for m in BAND.findall(teil)}
+
+
+def test_knoten_ohne_untertitel():
+    """Die kleinen Untertitel in den Knoten sind weg; was sie sagten, steht im Drawer. Die Befehle der
+    Einstiege (/coach, /assistant ...) bleiben."""
+    text = KARTE.read_text(encoding="utf-8")
+    skript = text.split('<script id="landkarte-skript">', 1)[1]
+    assert re.findall(r"\bsub:", skript) == []
+    assert "n.sub" not in skript
+    assert not re.search(r"\.node \.sl\b", stile(text)), "Stil der Unterzeile abgebaut"
+
+
+def test_backoffice_zwischen_assistent_und_leitplanken():
+    rahmen = bereiche(KARTE.read_text(encoding="utf-8"))
+    spalte = {b: rahmen[b][1:] for b in ("coach", "assistent", "backoffice", "leitplanken")}
+    assert len({(x, w) for x, y, w, h in spalte.values()}) == 1, spalte
+    reihe = sorted(spalte, key=lambda b: spalte[b][1])
+    assert reihe == ["coach", "assistent", "backoffice", "leitplanken"], reihe
+    for oben, unten in zip(reihe, reihe[1:]):
+        assert spalte[oben][1] + spalte[oben][3] < spalte[unten][1], (oben, unten)
+
+
+def test_graue_baender_rechts_hinter_den_skills():
+    text = KARTE.read_text(encoding="utf-8")
+    rechts = max(x + w for _, x, y, w, h in bereiche(text).values())
+    b = baender(text)
+    assert set(b) == {"Widerspruch, Datenschutz, Eskalation", "Skills von Anthropic für Dateien"}
+    assert all(x > rechts for x, y, w, h in b.values()), (rechts, b)
+    k = knoten(text)
+    for titel, ids in (("Widerspruch, Datenschutz, Eskalation", ("pushback", "privacy", "escalation")),
+                       ("Skills von Anthropic für Dateien", ("pptx", "docx", "pdf", "xlsx"))):
+        bx, by, bw, bh = b[titel]
+        for i in ids:
+            x, y, w, h = k[i]
+            assert bx <= x and x + w <= bx + bw and by <= y and y + h <= by + bh, (titel, i)
+
+
+def innen(r: tuple[int, int, int, int], rand: int = 1) -> tuple[int, int, int, int]:
+    x, y, w, h = r
+    return x + rand, y + rand, x + w - rand, y + h - rand
+
+
+def schneidet(p, q, r) -> bool:
+    """Schneidet die waagrechte oder senkrechte Strecke p-q das Innere des Rechtecks r?"""
+    x1, y1, x2, y2 = innen(r)
+    (ax, ay), (bx, by) = p, q
+    return min(ax, bx) < x2 and max(ax, bx) > x1 and min(ay, by) < y2 and max(ay, by) > y1
+
+
+def kanten_durch_knoten(text: str) -> list[str]:
+    k = knoten(text)
+    treffer = []
+    for a, b, punkte in kanten(text):
+        for p, q in zip(punkte, punkte[1:]):
+            assert p[0] == q[0] or p[1] == q[1], (a, b, p, q)
+            for nid, r in k.items():
+                if nid not in (a, b) and schneidet(p, q, r):
+                    treffer.append(f"{a}->{b} durch {nid}")
+    return treffer
+
+
+def test_kanten_laufen_um_die_knoten():
+    assert kanten_durch_knoten(KARTE.read_text(encoding="utf-8")) == []
+
+
+def test_fehlerfall_kante_durch_einen_knoten_faellt_auf():
+    text = KARTE.read_text(encoding="utf-8")
+    x, y, w, h = knoten(text)["document"]
+    quer = f'{{a:"setup",b:"data",p:[[10,{y + h // 2}],[1500,{y + h // 2}]]}},\n'
+    text = text.replace("const E = [\n", "const E = [\n" + quer, 1)
+    assert "setup->data durch document" in kanten_durch_knoten(text)
+
+
+def test_knoten_ueberlappen_nicht():
+    k = list(knoten(KARTE.read_text(encoding="utf-8")).items())
+    doppelt = [(a, b) for i, (a, ra) in enumerate(k) for b, rb in k[i + 1:]
+               if schneidet((ra[0], ra[1]), (ra[0] + ra[2], ra[1]), rb) or schneidet((ra[0], ra[1] + ra[3]), (ra[0] + ra[2], ra[1] + ra[3]), rb)
+               or (innen(rb)[0] < ra[0] + ra[2] and ra[0] < innen(rb)[2] and innen(rb)[1] < ra[1] + ra[3] and ra[1] < innen(rb)[3])]
+    assert doppelt == []
