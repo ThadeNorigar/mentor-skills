@@ -141,7 +141,7 @@ def test_kern_begruendet_auch_das_durchlassen():
     from guardrails.hook import kern
     regeln = [{"id": "kein-force-push", "aktion": "sperren", "pruefung": "force-push", "meldung": "Gesperrt."}]
     assert kern.entscheide({"werkzeug": "Bash", "befehl": "ls"}, regeln) == {
-        "sperren": False, "meldung": "Keine Leitplanke greift.", "treffer": []}
+        "entscheidung": "durchlassen", "meldung": "Keine Leitplanke greift.", "treffer": []}
 
 
 # --- Wirkung geprüft und Protokoll ----------------------------------------

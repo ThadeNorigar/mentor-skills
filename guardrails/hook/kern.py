@@ -1,4 +1,4 @@
-"""Hook-Kern der Leitplanken: ein Tool-Aufruf rein, sperren oder durchlassen mit Meldung raus.
+"""Hook-Kern der Leitplanken: ein Tool-Aufruf rein, sperren, Freigabe oder durchlassen mit Meldung raus.
 
 Nur Standardbibliothek: Die Datei läuft auf jedem Rechner des Teams ohne Installation. Der
 Compiler legt sie neben `regeln.json` und den Adapter des Agenten. Fehler sperren (fail-closed);
@@ -7,6 +7,10 @@ das setzt der Adapter um, der jede Ausnahme in eine Sperre wandelt.
 Ein Aufruf ist agentenneutral: {"werkzeug": "Bash", "befehl": "..."}, {"werkzeug": "Read" (oder Edit,
 Write), "pfad": "..."} oder {"werkzeug": "Patch", "patch": "..."} (apply_patch von Codex). Die Adapter
 übersetzen das Format ihres Agenten.
+
+Eine Prüfung urteilt `gesperrt` (True), `frei` (False) oder `unklar` (UNKLAR, ADR 0018). Was daraus wird, sagt die
+Aktion der Regel (AUSGANG). Eine Freigabe fragt die Person; kann niemand Ja sagen, wird sie zur Sperre, und die
+Meldung nennt den Weg ohne Frage (`ohne_person`).
 """
 
 from __future__ import annotations
@@ -19,6 +23,7 @@ import os
 import re
 import shlex
 from pathlib import Path
+from typing import Callable
 
 OPERATOR = "();<>|&\n"
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh"}
@@ -678,6 +683,8 @@ def managed_config_write(aufruf: dict) -> bool:
 # Bibliothek der Prüfungen: Name in rules.yaml (Feld `pruefung`) -> Funktion, Werkzeuge, auf die der
 # Hook des Agenten lauschen muss (neutral; `Patch` ist apply_patch von Codex), und die Grenze, die der
 # Regeltext nennt: was die Prüfung nicht sieht.
+# Je Prüfung: `pruefe` (Aufruf -> True, False oder UNKLAR), `werkzeuge`, `grenze` für den Regeltext, `unklar: True`, wenn sie
+# UNKLAR melden kann (dann braucht auch eine sperrende Regel `ohne_person`).
 PRUEFUNGEN = {
     "force-push": {
         "pruefe": force_push, "werkzeuge": ["Bash"],
@@ -717,42 +724,91 @@ PRUEFUNGEN = {
                   "prüft das)."},
 }
 KEINE_REGEL = "Keine Leitplanke greift."
+GESPERRT, FREI, UNKLAR = "gesperrt", "frei", "unklar"
+SPERREN, FREIGABE, DURCHLASSEN = "sperren", "freigabe", "durchlassen"
+# Aktion der Regel -> was ein Urteil gesperrt oder unklar auslöst. Unklar heißt nie Sperre ohne Frage: Der Hook
+# sieht den Pfad nicht, die Person schon (ADR 0018).
+PROTOKOLLIEREN = "protokollieren"
+AUSGANG = {SPERREN: {GESPERRT: SPERREN, UNKLAR: FREIGABE},
+           FREIGABE: {GESPERRT: FREIGABE, UNKLAR: FREIGABE},
+           PROTOKOLLIEREN: {GESPERRT: PROTOKOLLIEREN, UNKLAR: PROTOKOLLIEREN}}
 
 
-def entscheide(aufruf: dict, regeln: list[dict]) -> dict:
+def urteil(name: str, aufruf: dict) -> str:
+    """Urteil der Prüfung `name` über einen Aufruf: GESPERRT, FREI oder UNKLAR."""
+    pruefung = PRUEFUNGEN.get(name)
+    if pruefung is None:
+        raise ValueError(f"unbekannte Prüfung {name!r}")
+    wert = pruefung["pruefe"](aufruf)
+    if wert is True or wert is False:
+        return GESPERRT if wert else FREI
+    if wert == UNKLAR:
+        return UNKLAR
+    raise ValueError(f"Prüfung {name!r} gibt kein Urteil, sondern {wert!r}")
+
+
+def einfache_woerter(befehl: str) -> list[str] | None:
+    """Die Wörter eines einzelnen Befehls ohne Operator, Zuweisung, Variable, Befehlsausgabe oder Maskierung;
+    None, wenn der Befehl mehr ist. So lesen ihn auch Programme, die nur den Anfang prüfen (Präfixregeln)."""
+    if re.search(r"[$`\\]", befehl):
+        return None
+    woerter = _woerter(befehl)
+    if not woerter or any(set(w) <= set(OPERATOR) for w in woerter) or ZUWEISUNG.match(woerter[0]):
+        return None
+    return woerter
+
+
+def entscheide(aufruf: dict, regeln: list[dict], person: bool | Callable[[list[dict]], bool] = False) -> dict:
     """Prüft einen Aufruf gegen die Hook-Regeln aus regeln.json.
 
-    Ergebnis: {"sperren": bool, "meldung": str, "treffer": [{"regel", "aktion"}]}. Eine Regel mit
-    aktion `sperren` sperrt; `protokollieren` lässt durch und meldet nur den Treffer. Die Meldung
-    ist nie leer: Sie nennt die sperrenden Regeln, sonst die protokollierten, sonst KEINE_REGEL.
+    Ergebnis: {"entscheidung": SPERREN | FREIGABE | DURCHLASSEN, "meldung": str, "treffer": [{"regel", "aktion"}]},
+    bei FREIGABE dazu "ohne_person" (der Weg ohne Frage, falls der Agent die Frage selbst ablehnt).
+    Eine Sperre geht vor der Freigabe, die Freigabe vor dem Protokoll. `person` sagt, ob jemand Ja sagen kann;
+    der Adapter weiß es (Modus des Agenten), als Funktion bekommt es die Regeln, die fragen wollen. Ohne Angabe ist
+    niemand da: Ein Adapter, der es vergisst, sperrt. Ohne Person
+    wird die Freigabe zur Sperre mit `ohne_person`. Die Meldung ist nie leer.
     """
     treffer = []
     for regel in regeln:
-        pruefung = PRUEFUNGEN.get(regel["pruefung"])
-        if pruefung is None:
-            raise ValueError(f"unbekannte Prüfung {regel['pruefung']!r}")
-        if pruefung["pruefe"](aufruf):
-            treffer.append({"regel": regel["id"], "aktion": regel["aktion"], "meldung": regel["meldung"]})
-    sperren = [t for t in treffer if t["aktion"] == "sperren"]
-    return {
-        "sperren": bool(sperren),
-        "meldung": " ".join(t["meldung"] for t in (sperren or treffer)) or KEINE_REGEL,
-        "treffer": [{"regel": t["regel"], "aktion": t["aktion"]} for t in treffer],
-    }
+        befund = urteil(regel["pruefung"], aufruf)
+        if befund != FREI:
+            treffer.append({**regel, "aktion": AUSGANG[regel["aktion"]][befund]})
+    sperren = [t for t in treffer if t["aktion"] == SPERREN]
+    fragen = [t for t in treffer if t["aktion"] == FREIGABE]
+    if sperren:
+        entscheidung, meldung = SPERREN, " ".join(t["meldung"] for t in sperren)
+    elif fragen and (person(fragen) if callable(person) else person):
+        entscheidung, meldung = FREIGABE, " ".join(t["meldung"] for t in fragen)
+        ohne_person = " ".join(t["ohne_person"] for t in fragen if t.get("ohne_person"))
+        for t in fragen:
+            t["gefragt"] = True
+    elif fragen:
+        entscheidung = SPERREN
+        meldung = " ".join(f"{t['meldung']} {t.get('ohne_person') or ''}".strip() for t in fragen)
+        for t in fragen:
+            t["gefragt"] = False
+    else:
+        entscheidung, meldung = DURCHLASSEN, " ".join(t["meldung"] for t in treffer) or KEINE_REGEL
+    return {"entscheidung": entscheidung, "meldung": meldung,
+            **({"ohne_person": ohne_person} if entscheidung == FREIGABE else {}),
+            "treffer": [{k: t[k] for k in ("regel", "aktion", "gefragt") if k in t} for t in
+                        ({**t, "regel": t["id"]} for t in treffer)]}
 
 
-def laufe(agent: str, aufruf: dict, regeln_pfad: Path) -> dict:
+def laufe(agent: str, aufruf: dict, regeln_pfad: Path,
+          person: bool | Callable[[list[dict]], bool] = False) -> dict:
     """Was jeder Adapter tut, nachdem er übersetzt hat: regeln.json lesen, entscheiden, protokollieren.
     Wirft bei jedem Fehler; der Adapter wandelt das in eine Sperre."""
     stand = json.loads(Path(regeln_pfad).read_text(encoding="utf-8"))
-    ergebnis = entscheide(aufruf, stand["regeln"])
+    ergebnis = entscheide(aufruf, stand["regeln"], person)
     protokolliere(stand["protokoll"], agent, aufruf, ergebnis)
     return ergebnis
 
 
 def protokolliere(pfad: str, agent: str, aufruf: dict, ergebnis: dict) -> None:
-    """Schreibt je Treffer eine Zeile JSON: wer, wann, welche Regel, welches Werkzeug. Nie den
-    Inhalt des Aufrufs (Befehl, Pfad). Ein Fehler beim Schreiben ändert die Entscheidung nicht."""
+    """Schreibt je Treffer eine Zeile JSON: wer, wann, welche Regel, welches Werkzeug, bei einer Freigabe, ob
+    gefragt wurde. Nie den Inhalt des Aufrufs (Befehl, Pfad). Ein Fehler beim Schreiben ändert die Entscheidung
+    nicht."""
     if not ergebnis["treffer"]:
         return
     try:
@@ -765,7 +821,8 @@ def protokolliere(pfad: str, agent: str, aufruf: dict, ergebnis: dict) -> None:
             for t in ergebnis["treffer"]:
                 f.write(json.dumps({
                     "zeit": zeit, "wer": getpass.getuser(), "agent": agent,
-                    "regel": t["regel"], "aktion": t["aktion"], "werkzeug": aufruf.get("werkzeug"), **marke,
+                    "regel": t["regel"], "aktion": t["aktion"], "werkzeug": aufruf.get("werkzeug"),
+                    **({"gefragt": t["gefragt"]} if "gefragt" in t else {}), **marke,
                 }, ensure_ascii=False) + "\n")
     except Exception:  # noqa: BLE001 - das Protokoll darf die Entscheidung nicht kippen
         pass

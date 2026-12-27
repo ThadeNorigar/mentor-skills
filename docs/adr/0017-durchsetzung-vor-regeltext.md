@@ -74,3 +74,11 @@ dessen, was die Führungskraft festlegt; diese Regel kann sie weder vergessen no
 eigene Regel derselben Prüfung ersetzt sie nur, wenn sie ebenfalls sperrt). Sie gilt sonst wie jede
 Regel: Beispiele für Sperre und Durchlassen, Wirkung vom Compiler berechnet, im Regeltext mit Herkunft
 und Grenze, im Selbsttest versucht.
+
+## Nachtrag 27.12.2026 (q62.26): Aktion `freigabe`
+
+Hook-Regeln kennen neben `sperren` und `protokollieren` die Aktion `freigabe` (ADR 0018, Spec Story 7 und 24). Der Hook
+hält den Aufruf an, bis die Person Ja sagt; die Freigabe gilt nur für diesen einen Aufruf. Kann niemand Ja sagen, sperrt er, und
+die Meldung nennt den Weg ohne Frage aus dem Pflichtfeld `ohne_person`. Die Wirkung bleibt „erzwungen“: Ohne Freigabe läuft
+nichts. Bei einer Freigabe sind die Beispiele `gesperrt` die Aufrufe, die der Hook anhält. Wie jeder Agent fragt, steht in
+[`docs/research/2026-12-27-freigabe-je-agent.md`](../research/2026-12-27-freigabe-je-agent.md).

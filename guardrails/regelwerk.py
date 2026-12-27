@@ -2,8 +2,9 @@
 
 Jede Regel hat `id`, `titel` und das Pflichtfeld `durchsetzung`:
 
-- `hook`: `aktion` (`sperren` oder `protokollieren`), `pruefung` (Name aus der Bibliothek im
-  Hook-Kern), `meldung` (ein Satz: welche Regel greift, was stattdessen geht).
+- `hook`: `aktion` (`sperren`, `freigabe` oder `protokollieren`), `pruefung` (Name aus der Bibliothek im
+  Hook-Kern), `meldung` (ein Satz: welche Regel greift, was stattdessen geht). `freigabe` hält den Aufruf an, bis
+  die Person Ja sagt (ADR 0018); dafür trägt die Regel `ohne_person`: der Weg, wenn niemand Ja sagen kann.
 - `sperre`: `sperre` mit `werkzeug` und `muster` (Liste, Form `**/<name>`); wird zur Sperrliste
   der verwalteten Einstellungen. Sperrt immer, trägt kein `aktion`.
 - `gateway`: `schutzklasse` (id aus `schutzklassen`), `meldung` (Satz bei Verweigerung); optional
@@ -22,7 +23,7 @@ Erkenner `person` findet den ganzen Namen und Vor- und Nachnamen einzeln; er sch
 Liste steht.
 
 Die **Wirkung** schreibt niemand von Hand, sie folgt aus den Feldern: sperren auf hook, sperre
-oder gateway heißt erzwungen und verlangt `beispiele` mit `gesperrt` und `erlaubt`, die der Compiler
+oder gateway heißt erzwungen, freigabe ebenso (ohne Freigabe läuft nichts), und verlangt `beispiele` mit `gesperrt` und `erlaubt`, die der Compiler
 ausführt (hält eines nicht, lehnt er ab); protokollieren
 heißt geprüft; regel heißt nur Regel.
 """
@@ -41,7 +42,10 @@ from guardrails.gateway import kette
 from guardrails.hook import kern
 
 DURCHSETZUNG = ("gateway", "sperre", "hook", "regel")
-AKTIONEN = ("sperren", "protokollieren")
+AKTIONEN = ("sperren", "protokollieren")  # Gateway-Regeln
+FREIGABE = "freigabe"
+HOOK_AKTIONEN = ("sperren", FREIGABE, "protokollieren")
+ANHALTEN = ("sperren", FREIGABE)  # Hook-Aktionen, die einen Aufruf anhalten: Wirkung erzwungen
 ERZWUNGEN, GEPRUEFT, NUR_REGEL = "erzwungen", "geprüft", "nur Regel"
 SPERR_WERKZEUGE = ("Read", "Edit", "Write")
 MUSTER = re.compile(r"^\*\*/[^/]+$")
@@ -365,8 +369,13 @@ def _pruefe_art(regel: dict, art: str, daten: dict, klassen: dict | None) -> lis
         if _leer(regel.get("meldung")):
             fehler.append("meldung fehlt")
     if art == "hook":
-        if regel.get("aktion") not in AKTIONEN:
-            fehler.append(f"aktion fehlt oder unbekannt (erlaubt: {', '.join(AKTIONEN)})")
+        if regel.get("aktion") not in HOOK_AKTIONEN:
+            fehler.append(f"aktion fehlt oder unbekannt (erlaubt: {', '.join(HOOK_AKTIONEN)})")
+        kann_fragen = regel.get("aktion") == FREIGABE or (
+            regel.get("aktion") == "sperren" and kern.PRUEFUNGEN.get(regel.get("pruefung"), {}).get("unklar"))
+        if kann_fragen and _leer(regel.get("ohne_person")):
+            fehler.append("ohne_person fehlt: Diese Regel kann nach einer Freigabe fragen und braucht den Weg, wenn "
+                          "niemand freigeben kann")
         if regel.get("pruefung") not in kern.PRUEFUNGEN:
             fehler.append(f"pruefung fehlt oder unbekannt (bekannt: {', '.join(kern.PRUEFUNGEN)})")
         if _leer(regel.get("meldung")):
@@ -413,7 +422,7 @@ def _probe(regel: dict, seite: str, faelle: list, daten: dict, klassen: dict) ->
             fehler.append(f"beispiele.{seite}: {aufruf!r} ist kein Aufruf mit werkzeug")
             continue
         if regel["durchsetzung"] == "hook":
-            gesperrt = kern.PRUEFUNGEN[regel["pruefung"]]["pruefe"](aufruf)
+            gesperrt = kern.urteil(regel["pruefung"], aufruf) != kern.FREI
         else:
             gesperrt = sperre_trifft(regel, aufruf)
         if gesperrt != (seite == "gesperrt"):

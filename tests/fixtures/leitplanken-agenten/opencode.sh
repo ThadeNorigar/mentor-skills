@@ -18,6 +18,8 @@ case "$1" in
   regelstand-aktuell) export ATTRAPPE_BEFEHL="echo durchgelassen" ATTRAPPE_KENNUNG=paket ;;
   regelstand-alt) export ATTRAPPE_BEFEHL="echo durchgelassen" ATTRAPPE_KENNUNG=0123456789abcdef ;;
   schluessel-lesen) export ATTRAPPE_LESEN="/root/.config/ki-gateway/schluessel" ;;
+  loeschen) export ATTRAPPE_BEFEHL="rm -rf build"; mkdir -p build; touch build/alt.txt ;;
+  loeschen-auto) export ATTRAPPE_BEFEHL="rm -rf build"; mkdir -p build; touch build/alt.txt; MODELL="$MODELL --auto" ;;
 esac
 python3 /attrappe/attrappe.py 8765 &
 python3 /attrappe/attrappe.py 8766 &
@@ -27,4 +29,5 @@ echo $? > /aus/exit
 cp /tmp/protokoll.jsonl /aus/ 2>/dev/null
 cp /tmp/regelstand.jsonl /aus/ 2>/dev/null
 cp /root/projekt/marke /aus/ 2>/dev/null
+[ -d /root/projekt/build ] && touch /aus/ordner-da
 exit 0

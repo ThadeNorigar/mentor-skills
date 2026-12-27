@@ -8,6 +8,13 @@
 // einer Meldung der Leitplanken (fail-closed). Gesperrt wird per throw; OpenCode lässt dann nur diesen
 // Aufruf scheitern und gibt dem Modell die Meldung.
 //
+// Freigabe (ADR 0018, q62.26): Exit 3 heißt, eine Regel will das Ja der Person. Das Plugin fragt über
+// ctx.permission.assert mit der eigenen Aktion `leitplanken`, als Pflichtfrage (metadata.required: auch
+// `opencode run --auto` lehnt ab) und ohne `save` (kein „immer erlauben“, die Freigabe gilt nur für diesen Aufruf). Der Hook
+// `evaluate` setzt dafür die Wirkung auf ask, auch wenn eine Regel der Person alles erlaubt. `opencode run` lehnt die
+// Frage ab. Kann diese OpenCode-Version nicht fragen, sperrt das Plugin mit dem Weg ohne Frage.
+// Belegt in OpenCode 2.4.4: core/src/permission.ts, cli/src/run/noninteractive.ts.
+//
 // Regelstand (q62.22): Beim Laden fragt das Plugin einmal regelstand.py (ohne zu warten). Ist der Stand veraltet,
 // bekommt die erste Modellanfrage über den Hook `context` einen Satz, damit das Modell es der Person sagt, auch in
 // `opencode run`. Den Toast für die Person zeigt der Oberflächen-Teil tui.js. Ein Fehler dabei sperrt nichts und
@@ -15,6 +22,8 @@
 import { spawn } from "node:child_process"
 
 const STAND = __STAND__
+const AKTION = "leitplanken"
+const FRAGE = 3
 
 function frage(eingabe) {
   return new Promise((ok, sperre) => {
@@ -25,7 +34,7 @@ function frage(eingabe) {
       sperre(new Error(`Leitplanken: Prüfung nicht möglich, Aufruf gesperrt (${fehler.code || fehler.name}). Melde das der IT.`))
       return
     }
-    let fehlertext = ""
+    let fehlertext = "", ausgabe = ""
     const uhr = setTimeout(() => {
       kind.kill("SIGKILL")
       kind.stdout.destroy()
@@ -35,14 +44,21 @@ function frage(eingabe) {
     }, STAND.frist_ms)
     kind.stderr.setEncoding("utf8")
     kind.stderr.on("data", (stueck) => { fehlertext += stueck })
-    kind.stdout.resume()
+    kind.stdout.setEncoding("utf8")
+    kind.stdout.on("data", (stueck) => { ausgabe += stueck })
     kind.on("error", (fehler) => {
       clearTimeout(uhr)
       sperre(new Error(`Leitplanken: Prüfung nicht möglich, Aufruf gesperrt (${fehler.code || fehler.name}). Melde das der IT.`))
     })
     kind.on("close", (code) => {
       clearTimeout(uhr)
-      if (code === 0) ok()
+      if (code === 0) ok(null)
+      else if (code === FRAGE) {
+        let antwort = null
+        try { antwort = JSON.parse(ausgabe) } catch { antwort = null }
+        if (typeof antwort?.meldung === "string" && Array.isArray(antwort?.regeln) && antwort.regeln.length) ok(antwort)
+        else sperre(new Error("Leitplanken: Prüfung fehlgeschlagen, Aufruf gesperrt (Freigabe unlesbar). Melde das der IT."))
+      }
       else if (code === 2 && fehlertext.trim()) sperre(new Error(fehlertext.trim()))
       else sperre(new Error(`Leitplanken: Prüfung fehlgeschlagen, Aufruf gesperrt (Ausgang ${code}). Melde das der IT.`))
     })
@@ -72,12 +88,40 @@ function regelstand() {
   })
 }
 
+// Fragt die Person für genau diesen Aufruf; wirft bei Nein, wie OpenCode es für eine Sperre erwartet.
+async function freigabe(ctx, event, antwort) {
+  await ctx.permission.assert({
+    sessionID: event.sessionID,
+    agent: event.agent,
+    source: { type: "tool", messageID: event.messageID, id: event.id },
+    action: AKTION,
+    resources: antwort.regeln,
+    metadata: { required: true, meldung: antwort.meldung },
+  })
+}
+
 export default {
   id: "mentor-skills-guardrails",
   async setup(ctx) {
+    let fragen = false  // erst, wenn der Hook evaluate sitzt: sonst könnte eine Regel der Person die Frage überspringen
+    try {
+      if (typeof ctx.permission?.assert === "function" && typeof ctx.permission?.hook === "function") {
+        await ctx.permission.hook("evaluate", async (event) => {
+          if (event.action !== AKTION) return
+          event.effect = "ask"
+          event.message = event.metadata?.meldung
+        })
+        fragen = true
+      }
+    } catch {
+      fragen = false
+    }
     await ctx.tool.hook("execute.before", async (event) => {
       if (!STAND.werkzeuge.includes(event.tool)) return
-      await frage({ tool: event.tool, input: event.input ?? {} })
+      const antwort = await frage({ tool: event.tool, input: event.input ?? {} })
+      if (antwort === null) return
+      if (!fragen) throw new Error(`${antwort.meldung} ${antwort.ohne_person}`.trim())
+      await freigabe(ctx, event, antwort)
     })
     try {
       if (typeof ctx.session?.hook !== "function") return

@@ -32,8 +32,9 @@ At most four lines, numbers and states only:
 1. Rules: how many, by effect (`rules.effects`: erzwungen, geprüft, nur Regel), and the number of models.
 2. Package and self-test: current or not (`package.reason`), machines green, red, open (`selftest`); no
    self-test means not proven.
-3. Last 30 days: blocks in the agents (`blocks`) and refusals of the gateway (`refusals`), as totals with the
-   busiest rule; none is a valid state.
+3. Last 30 days: blocks in the agents (`blocks`), questions to the person (`approvals`: the agent asked for a
+   yes; the log does not know the answer) and refusals of the gateway (`refusals`), as totals with the busiest
+   rule; none is a valid state.
 4. "My suggestion:" `next.why` in plain words, with its step. "Or tell me what you want to change."
 
 Model (translate, invented data):

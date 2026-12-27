@@ -2,7 +2,7 @@
 
 _Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern._
 
-Wirkung: **erzwungen** (Code sperrt, mit Test belegt), **geprüft** (protokolliert, nicht verhindert), **nur Regel** (Text, mit Begründung).
+Wirkung: **erzwungen** (Code sperrt oder fragt die Person, mit Test belegt), **geprüft** (protokolliert, nicht verhindert), **nur Regel** (Text, mit Begründung).
 
 ## Kein Force-Push
 
@@ -13,14 +13,15 @@ Wirkung: **erzwungen** (Code sperrt, mit Test belegt), **geprüft** (protokollie
 
 Force-Push ist gesperrt (Regel kein-force-push); lege einen neuen Commit an, der die Änderung zurücknimmt.
 
-## Kein rekursives Löschen
+## Ordner löschen nur nach Freigabe
 
 - Wirkung: erzwungen
 - Ebene: hook
 - Kennung: `kein-rekursives-loeschen`
+- Freigabe: Der Agent hält den Befehl an und fragt dich. Deine Freigabe gilt nur für diesen einen Befehl. Claude Code fragt nur, wenn du die Frage siehst; im Auto-Modus und in Läufen ohne Person sperrt der Hook. Codex fragt nur bei einem Befehl, der allein steht, jede andere Form sperrt der Hook. OpenCode fragt über das Plugin und, lädt es nicht, über die Firmendatei; `opencode run` lehnt ab. Ohne Person: Kann niemand freigeben, lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen.
 - Grenze: Andere Wege zu löschen (find -delete, Skripte in Python, Werte aus Variablen) sieht der Hook nicht; die feste Grenze sind Sicherungen und Dateirechte.
 
-Rekursives Löschen ist gesperrt (Regel kein-rekursives-loeschen); lösche einzelne Dateien oder bitte einen Menschen, den Ordner zu entfernen.
+Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist.
 
 ## Kein Commit ohne Hooks
 

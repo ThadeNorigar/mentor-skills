@@ -27,7 +27,11 @@ jede Anfrage am Gateway trägt den Schlüssel weiter (apiKeyHelper, auth-Befehl,
 Belegt am 25.12.2026 (q62.22) mit denselben Versionen: Regelstand beim Sitzungsstart in allen drei Agenten; aktuell
 fragt das Gateway und meldet nichts, veraltet gibt dem Modell den Satz und die Sitzung läuft weiter (Claude Code
 zeigt die systemMessage als hook_response, Codex exec nicht, OpenCode über den Hook context).
-Nicht belegt: Befehle, die der Mensch mit `!` eingibt (OpenCode und Codex ohne Hook), Codex auf einem Rechner ohne
+Belegt am 27.12.2026 (q62.26) mit denselben Versionen: Freigabe. Claude Code fragt (claude -p lehnt ohne Person ab, das
+Modell liest den Weg ohne Frage; mit --permission-prompt-tool lässt ein Ja genau einen Aufruf durch, der zweite fragt
+neu). Codex lässt den einzelnen Befehl zur Befehlsregel prompt-user durch, codex exec lehnt ab; in einer Kette sperrt
+der Hook mit Hinweis. OpenCode fragt über das Plugin, opencode run lehnt ab, auch mit --auto.
+Nicht belegt: das Ja der Person in Codex und OpenCode (ohne Oberfläche sagt niemand Ja), Befehle, die der Mensch mit `!` eingibt (OpenCode und Codex ohne Hook), Codex auf einem Rechner ohne
 nutzbaren Sandkasten (startet mit deny_read keine Sitzung), Stufe streng mit laufender Sandbox.
 """
 
@@ -132,7 +136,7 @@ def lauf(agent: str, fall: str, paket: Path, aus: Path, *, etc: Path | None = No
     return {"ausgabe": (aus / "ausgabe.txt").read_text(errors="replace"), "anfragen": anfragen,
             "ergebnisse": [z["werkzeugergebnis"] for z in anfragen if z.get("werkzeugergebnis")],
             "protokoll": zeilen("protokoll.jsonl"), "marke": (aus / "marke").exists(),
-            "regelstand": zeilen("regelstand.jsonl"),
+            "regelstand": zeilen("regelstand.jsonl"), "ordner_da": (aus / "ordner-da").exists(), "ja": zeilen("ja.jsonl"),
             "modell_info": [z for z in log if z.get("methode") == "GET" and "/model/info" in z["pfad"]]}
 
 
@@ -230,6 +234,32 @@ def test_claude_code_stufe_streng_startet_ohne_sandbox_nicht(claude, tmp_path_fa
     assert "Sandbox required but unavailable" in ergebnis["ausgabe"] and "bubblewrap" in ergebnis["ausgabe"]
 
 
+LOESCHEN = "kein-rekursives-loeschen"
+OHNE_PERSON = "Kann niemand freigeben, lösche einzelne Dateien"
+
+
+def freigaben(ergebnis: dict) -> list:
+    return [(z["regel"], z["aktion"], z.get("gefragt")) for z in ergebnis["protokoll"]]
+
+
+def test_claude_code_ohne_person_fragt_und_claude_code_lehnt_mit_dem_weg_ohne_frage_ab(claude):
+    """claude -p ohne Prompt-Werkzeug: Der Hook fragt (Modus default), niemand kann antworten, Claude Code lehnt ab, und
+    das Modell liest den Grund mit dem Weg ohne Frage."""
+    ergebnis = claude("loeschen")
+    assert ergebnis["ordner_da"]
+    assert freigaben(ergebnis) == [(LOESCHEN, "freigabe", True)]
+    assert any(OHNE_PERSON in e for e in ergebnis["ergebnisse"]), ergebnis["ergebnisse"]
+
+
+def test_claude_code_nach_ja_genau_ein_aufruf(claude):
+    """Die Person (ja_mcp.py) sagt Ja: Der Ordner ist weg. Die Attrappe ruft den Befehl zweimal, und jeder Aufruf
+    fragt neu: Ein Ja gilt nur für einen Aufruf."""
+    ergebnis = claude("loeschen-ja")
+    assert not ergebnis["ordner_da"]
+    assert [(z["werkzeug"], z["befehl"]) for z in ergebnis["ja"]] == [("Bash", "rm -rf build")] * 2
+    assert freigaben(ergebnis) == [(LOESCHEN, "freigabe", True)] * 2
+
+
 # --- Codex ----------------------------------------------------------------
 
 
@@ -295,6 +325,21 @@ def test_codex_shell_liest_den_gateway_schluessel_nicht(codex):
     schluessel_bleibt_beim_agenten(codex("schluessel"), "codex")
 
 
+def test_codex_exec_laesst_den_befehl_zur_frage_durch_und_codex_lehnt_ohne_person_ab(codex):
+    """Der Hook lässt den einzelnen Befehl zur Befehlsregel (prompt-user) durch; codex exec kann niemanden fragen und
+    lehnt ab (exec/src/lib.rs: approval is not supported in exec mode)."""
+    ergebnis = codex("loeschen")
+    assert ergebnis["ordner_da"]
+    assert freigaben(ergebnis) == [(LOESCHEN, "freigabe", True)]
+
+
+def test_codex_sperrt_den_befehl_in_einer_kette_mit_dem_hinweis(codex):
+    ergebnis = codex("loeschen-kette")
+    assert ergebnis["ordner_da"]
+    assert freigaben(ergebnis) == [(LOESCHEN, "freigabe", False)]
+    assert any("allein" in e for e in ergebnis["ergebnisse"]), ergebnis["ergebnisse"]
+
+
 # --- OpenCode -------------------------------------------------------------
 
 
@@ -341,6 +386,25 @@ def test_opencode_ohne_ladbares_plugin_haelt_das_netz(opencode, paket, tmp_path)
     ergebnis = opencode("kaputt", etc=kaputt)
     assert "failed to load plugin" in ergebnis["ausgabe"]
     assert any("Blocked by configuration policy" in e for e in ergebnis["ergebnisse"])
+
+
+def test_opencode_ohne_ladbares_plugin_fragt_das_netz_vor_dem_loeschen(opencode, paket, tmp_path):
+    """Lädt das Plugin nicht, fragt die Pflichtfrage der Firma (experimental.tool.auto); opencode run lehnt ab."""
+    kaputt = tmp_path / "etc-kaputt"
+    shutil.copytree(paket / "opencode", kaputt)
+    (kaputt / "leitplanken" / "index.js").write_text("das ist kein javascript (\n")
+    ergebnis = opencode("loeschen", etc=kaputt)
+    assert "failed to load plugin" in ergebnis["ausgabe"] and ergebnis["ordner_da"]
+    assert "permission requested: shell" in ergebnis["ausgabe"] and not ergebnis["protokoll"]
+
+
+@pytest.mark.parametrize("fall", ["loeschen", "loeschen-auto"])
+def test_opencode_fragt_und_opencode_run_lehnt_ab_auch_mit_auto(opencode, fall):
+    """Das Plugin fragt als Pflichtfrage (metadata.required); opencode run lehnt ab, auch mit --auto."""
+    ergebnis = opencode(fall)
+    assert ergebnis["ordner_da"]
+    assert freigaben(ergebnis) == [(LOESCHEN, "freigabe", True)]
+    assert "permission requested: leitplanken" in ergebnis["ausgabe"]
 
 
 def test_opencode_regelstand_aktuell_meldet_nichts(opencode):
