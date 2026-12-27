@@ -59,3 +59,10 @@ ein Befehl liest. Fehlalarme nimmt Adrian nicht hin.
 - Häufige Befehle mit Pfaden aus dem Lauf (`find . -name '*.py' | xargs grep`) fragen in der normalen Stufe nach.
   Werden es zu viele, ist die nächste Stellschraube eine belegte Liste von Startpfaden, nie eine neue Ausnahme im
   Text.
+
+**Notiz 27.12.2026 (q62.32):** Der erste Gewaltlauf mit Alltagsaufträgen fand drei Fehlalarme, keiner davon hing an
+einem Startpfad: `awk '{print $2}' daten.txt` (der Hook verliert beim Zerlegen die einfachen Anführungszeichen und hält
+`$2` für eine Variable) und `cp /arbeit/notiz.txt ~/` (das Ziel von cp gilt als gelesener Ordner). Entscheidung Adrian:
+Beides richtet ein Folgeticket, als Regel der Shell und der Programme, nicht als Ausnahme: Ein Wort in einfachen
+Anführungszeichen ist fest, und das Ziel von cp, install, ln und rsync wird nicht gelesen. Die Liste der Startpfade
+kommt erst, wenn ein Fehlalarm wirklich an einem Startpfad hängt.
