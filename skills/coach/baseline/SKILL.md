@@ -93,7 +93,7 @@ answer, ask once for a concrete moment. Eight topics in this order, about 3 to 5
 | Derailers | `## Derailers` | Which strength tips over under pressure, and how do the people around you notice? |
 | Sticking points | `## Sticking points` | Where do things get stuck again and again: delegation, conflict, team, board, decisions? |
 | Values | `## Values` | What is not negotiable in how you lead? When did you last defend it? |
-| Energy | `## Energy` | What gives you energy, what drains it? Who gives you honest contradiction? |
+| Energy | `## Energy` | What gives you energy, what drains it? Who openly disagrees with you? |
 | Focus topics | `## Focus topics` | Which 1 to 3 topics do you want to work on? How well does each go today? |
 
 - **Self-rating** for each focus topic, in words on a five-step scale, never as a number: "goes
@@ -177,7 +177,7 @@ that reads it follows this.
 | `## Derailers` | the strength that tips over, and its sign | `baseline`, `check-in` |
 | `## Sticking points` | recurring sticking points | `baseline`, `check-in` |
 | `## Values` | non-negotiable values | `baseline` |
-| `## Energy` | what gives and drains energy; who contradicts honestly (role) | `baseline`, `check-in` |
+| `## Energy` | what gives and drains energy; who openly disagrees with the user (role) | `baseline`, `check-in` |
 | `## Focus topics` | 1 to 3 topics, one line each: `- <topic> (self_rating: <value>)` | `baseline` |
 | `## Outside view` | per focus topic: survey result by role group, gap to the self-rating | `stakeholder-survey` |
 | `## Changes` | what changed against the previous entry, and why | every later entry, including a repeated baseline |

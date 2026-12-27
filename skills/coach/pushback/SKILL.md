@@ -64,8 +64,8 @@ a study found AI coaching without contradiction no better than no coaching at al
 - **Yes:** store `pushback_permission: yes` and the date at once (section 8), go on.
 - **No:** store `no` and the date. Then, in the same reply, say plainly that you do not coach this
   way and name the assistant by that word (in German: Assistent), so the user knows where to go
-  (`/assistant`). Model (translate): "Then I won't coach you. The assistant stays fully at your
-  service: slides, documents, minutes." The calling skill stops here.
+  (`/assistant`). Model (translate): "Then I won't coach you. You can still use the assistant for
+  slides, documents and minutes." The calling skill stops here.
 
 After a no, every coach skill asks again at its first start in the next session, also when it
 started on its own. At most once per session.

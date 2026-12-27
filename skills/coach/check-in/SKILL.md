@@ -169,7 +169,7 @@ Say in one sentence what changes in the profile, and ask. Model (translate):
 At the first check-in without a profile, and after that at most every four weeks
 (`baseline_offered: yes` in a check-in of the last 28 days means: not now). Model (translate):
 
-> With a baseline (in German: Standort) I can measure your experiments against your goals. About
+> With a baseline (in German: Standortbestimmung) I can measure your experiments against your goals. About
 > 30 minutes, now or another time?
 
 On yes, call the Skill tool with "baseline", without an argument. Set `baseline_offered: yes`
