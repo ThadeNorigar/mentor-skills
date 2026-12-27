@@ -148,7 +148,7 @@ Before you hand over to a coach skill, call the Skill tool with "pushback" for t
 
 - **Yes:** `pushback` stores it; the called skill sees `yes` and asks no more.
 - **No:** say plainly that you do not coach this way and name the assistant by that word (in
-  German: Assistent) as what stays fully usable (`/assistant`). End. The next `/coach` asks again.
+  German: Assistent) as what the user can still use (`/assistant`). End. The next `/coach` asks again.
 
 ## 11. Hand over
 
