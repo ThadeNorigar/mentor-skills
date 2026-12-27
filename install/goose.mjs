@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // mentor-skills for Goose: installs the chosen skillset except its entry points (Goose cannot stop
-// the model from starting a skill). The entry points (setup plus assistant and/or coach) become
-// recipes, wired as /setup, /assistant, /coach, in a folder Goose never searches on its own.
-// Run from a clone that stays in place: node install/goose.mjs [assistant|coach]
+// the model from starting a skill). The entry points (setup plus one per chosen set) become
+// recipes, wired as /setup, /coach, /backoffice etc., in a folder Goose never searches on its own.
+// Run from a clone that stays in place: node install/goose.mjs [coach] [assistant] [guardrails]
+// [backoffice] (none: coach and assistant)
 // (again after git pull to update)
 import { execFileSync } from "node:child_process";
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

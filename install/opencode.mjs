@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // mentor-skills for OpenCode: installs the chosen skillset globally and denies the model its
-// entry points (setup plus assistant and/or coach), so only the user starts them with @setup etc.
-// Run from a clone: node install/opencode.mjs [assistant|coach]   (again after git pull to update)
+// entry points (setup plus one per chosen set), so only the user starts them with @setup etc.
+// Run from a clone: node install/opencode.mjs [coach] [assistant] [guardrails] [backoffice]
+// (none: coach and assistant; again after git pull to update)
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";

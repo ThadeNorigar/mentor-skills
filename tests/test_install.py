@@ -1,5 +1,6 @@
-"""Installation je Skillset (h9m.24): install/opencode.mjs und install/goose.mjs mit
-optionalem Argument assistant oder coach, dazu die npx-Befehle im README.
+"""Installation je Skillset (h9m.24, alle vier Sets seit mentor-skills-vwt): install/opencode.mjs
+und install/goose.mjs nehmen jede Kombination aus coach, assistant, guardrails und backoffice, ohne
+Argument Coach und Assistent; dazu die npx-Befehle im README.
 
 Die Skript-Tests ersetzen `npx` durch ein Protokoll-Skript: geprüft wird, welche Skills das
 Skript anfordert und was es in die Konfiguration schreibt, alles in einem Wegwerf-HOME.
@@ -17,10 +18,11 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS_CLI = "skills@1.10.1"
-# Nur die Einstiege der Installations-Sets: install/sets.mjs kennt assistant und coach. Leitplanken
-# und Backoffice haben dort keinen Weg; die volle Liste aus ADR 0011 hält tests/test_einstiege_doku.py.
-ENTRIES = {"setup", "assistant", "coach"}
-SETS = ("assistant", "coach")
+SETS = ("assistant", "coach", "guardrails", "backoffice")
+DEFAULT = ("assistant", "coach")  # ohne Argument, so steht es in alten Anleitungen
+# Auswahlen für die Skript-Tests: jedes Set allein, ohne Argument, gemischte Paare, alle vier.
+CHOICES = [(s,) for s in SETS] + [(), ("coach", "backoffice"), ("guardrails", "assistant"),
+                                  ("backoffice", "guardrails", "coach"), SETS]
 
 
 def set_skills(name: str) -> set[str]:
@@ -28,8 +30,21 @@ def set_skills(name: str) -> set[str]:
     return {p.parent.name for p in folder.glob("*/SKILL.md")}
 
 
-ALL = set_skills("assistant") | set_skills("coach")
-SET_ENTRIES = {"assistant": {"setup", "assistant"}, "coach": {"setup", "coach"}, None: ENTRIES}
+def skills_of(chosen: tuple[str, ...]) -> set[str]:
+    return set().union(*(set_skills(s) for s in chosen or DEFAULT))
+
+
+def entries_of(chosen: tuple[str, ...]) -> set[str]:
+    """Einstiege (ADR 0011): setup immer, dazu der Einstieg jedes gewählten Sets."""
+    return {"setup", *(chosen or DEFAULT)}
+
+
+ALL_ENTRIES = entries_of(SETS)
+
+
+def test_each_set_has_its_entry_and_setup():
+    for name in SETS:
+        assert {"setup", name} <= set_skills(name), name
 
 
 def node() -> str:
@@ -76,20 +91,28 @@ def opencode_denied(home: Path) -> list[str]:
             if r["action"] == "skill" and r["effect"] == "deny"]
 
 
-@pytest.mark.parametrize("chosen", [*SETS, None])
-def test_opencode_installs_set_and_denies_its_entries(tmp_path, chosen):
-    result, calls = run_script("opencode", tmp_path, *([chosen] if chosen else []))
+@pytest.mark.parametrize("chosen", CHOICES, ids=lambda c: "+".join(c) or "default")
+def test_opencode_installs_sets_and_denies_their_entries(tmp_path, chosen):
+    result, calls = run_script("opencode", tmp_path, *chosen)
     assert result.returncode == 0, result.stderr
     assert len(calls) == 1
-    assert requested(calls[0]) == (set_skills(chosen) if chosen else ALL)
-    assert sorted(opencode_denied(tmp_path)) == sorted(SET_ENTRIES[chosen])
+    assert requested(calls[0]) == skills_of(chosen)
+    assert sorted(opencode_denied(tmp_path)) == sorted(entries_of(chosen))
 
 
-def test_opencode_second_set_keeps_first_sets_rules(tmp_path):
+def test_opencode_later_sets_keep_earlier_sets_rules(tmp_path):
     run_script("opencode", tmp_path, "assistant")
-    result, _ = run_script("opencode", tmp_path, "coach")
+    run_script("opencode", tmp_path, "backoffice", "coach")
+    result, _ = run_script("opencode", tmp_path, "guardrails")
     assert result.returncode == 0, result.stderr
-    assert sorted(opencode_denied(tmp_path)) == sorted(ENTRIES)
+    assert sorted(opencode_denied(tmp_path)) == sorted(ALL_ENTRIES)
+
+
+def test_opencode_same_set_twice_counts_once(tmp_path):
+    result, calls = run_script("opencode", tmp_path, "coach", "coach")
+    assert result.returncode == 0, result.stderr
+    assert requested(calls[0]) == set_skills("coach")
+    assert sorted(opencode_denied(tmp_path)) == ["coach", "setup"]
 
 
 # --- Goose ---
@@ -100,31 +123,34 @@ def goose_commands(home: Path) -> list[str]:
     return [c["command"] for c in json.loads(line.removeprefix("slash_commands:"))]
 
 
-@pytest.mark.parametrize("chosen", [*SETS, None])
-def test_goose_installs_set_and_wires_its_entries(tmp_path, chosen):
-    result, calls = run_script("goose", tmp_path, *([chosen] if chosen else []))
+@pytest.mark.parametrize("chosen", CHOICES, ids=lambda c: "+".join(c) or "default")
+def test_goose_installs_sets_and_wires_their_entries(tmp_path, chosen):
+    result, calls = run_script("goose", tmp_path, *chosen)
     assert result.returncode == 0, result.stderr
     assert len(calls) == 1
-    assert requested(calls[0]) == (set_skills(chosen) if chosen else ALL) - ENTRIES
-    assert sorted(goose_commands(tmp_path)) == sorted(SET_ENTRIES[chosen])
+    assert requested(calls[0]) == skills_of(chosen) - ALL_ENTRIES
+    assert sorted(goose_commands(tmp_path)) == sorted(entries_of(chosen))
     recipes = {p.stem for p in (tmp_path / ".local/share/mentor-skills/goose").glob("*.yaml")}
-    assert recipes == SET_ENTRIES[chosen]
+    assert recipes == entries_of(chosen)
 
 
-def test_goose_second_set_keeps_first_sets_commands(tmp_path):
+def test_goose_later_sets_keep_earlier_sets_commands(tmp_path):
     run_script("goose", tmp_path, "assistant")
-    result, _ = run_script("goose", tmp_path, "coach")
+    run_script("goose", tmp_path, "backoffice", "coach")
+    result, _ = run_script("goose", tmp_path, "guardrails")
     assert result.returncode == 0, result.stderr
-    assert sorted(goose_commands(tmp_path)) == sorted(ENTRIES)
+    assert sorted(goose_commands(tmp_path)) == sorted(ALL_ENTRIES)
 
 
 # --- Fehlerfall ---
 
 @pytest.mark.parametrize("script", ["opencode", "goose"])
-def test_unknown_set_fails_without_installing(tmp_path, script):
-    result, calls = run_script(script, tmp_path, "coatch")
-    assert result.returncode != 0
-    assert "coatch" in result.stderr and "assistant" in result.stderr and "coach" in result.stderr
+@pytest.mark.parametrize("args", [("coatch",), ("coach", "backofice"), ("setup",), ("all",)])
+def test_unknown_set_fails_without_installing(tmp_path, script, args):
+    result, calls = run_script(script, tmp_path, *args)
+    assert result.returncode == 2
+    assert args[-1] in result.stderr
+    assert all(s in result.stderr for s in SETS)
     assert calls == []
     assert not (tmp_path / ".config").exists()
 
@@ -145,6 +171,7 @@ def readme_commands() -> dict[str, list[list[str]]]:
 
 
 def classify(words: list[str]) -> str | None:
+    """Set eines npx-Befehls; None für `-s '*'` (alle vier)."""
     names = requested(words)
     if names == {"'*'"}:
         return None
@@ -157,25 +184,67 @@ def test_readme_has_npx_command_per_set_and_agent():
     commands = readme_commands()
     assert set(commands) == set(NPX_AGENTS)
     for agent, lines in commands.items():
-        assert sorted(map(str, map(classify, lines))) == ["None", "assistant", "coach"], agent
+        assert sorted(map(str, map(classify, lines))) == sorted(["None", *SETS]), agent
 
 
-def test_readme_installs_everything_only_on_the_both_sets_path():
+def test_readme_installs_everything_only_on_the_all_sets_path():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     assert text.count("-s '*'") == len(NPX_AGENTS)
+
+
+def test_readme_names_all_four_sets_for_claude_and_the_scripts():
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    for name in SETS:
+        assert f"/plugin install mentor-skills-{name}@mentor-skills" in text, name
+    for script in ("opencode", "goose"):
+        lines = re.findall(rf"^node mentor-skills/install/{script}\.mjs(.*)$", text, flags=re.M)
+        chosen = [tuple(line.split()) for line in lines]
+        assert () in chosen, script  # ohne Argument wie in alten Anleitungen
+        assert set().union(*map(set, chosen)) == set(SETS), script
+
+
+def test_readme_says_where_backoffice_and_guardrails_lack_their_scripts():
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert text.count("without their scripts") >= 1
+
+
+def npx_install(tmp_path: Path, words: list[str]) -> subprocess.CompletedProcess:
+    npx = shutil.which("npx") or shutil.which(
+        "npx", path=str(Path.home() / ".local/node-v22.23.5-linux-x64/bin"))
+    if npx is None:
+        pytest.skip("npx fehlt")
+    args = [str(ROOT) if w == "ThadeNorigar/mentor-skills" else w for w in words[1:]]
+    env = {**os.environ, "HOME": str(tmp_path), "NO_COLOR": "1", "DISABLE_TELEMETRY": "1",
+           "PATH": f"{Path(npx).parent}{os.pathsep}{os.environ['PATH']}"}
+    result = subprocess.run([npx, "-y", SKILLS_CLI, *args[1:]], capture_output=True,
+                            text=True, env=env, cwd=tmp_path, timeout=300)
+    assert result.returncode == 0, result.stdout + result.stderr
+    return result
 
 
 @pytest.mark.parametrize("agent", list(NPX_AGENTS))
 @pytest.mark.parametrize("chosen", SETS)
 def test_npx_set_command_installs_only_that_set(tmp_path, agent, chosen):
-    npx = shutil.which("npx")
-    if npx is None:
-        pytest.skip("npx fehlt")
     words = next(w for w in readme_commands()[agent] if classify(w) == chosen)
-    args = [str(ROOT) if w == "ThadeNorigar/mentor-skills" else w for w in words[1:]]
-    env = {**os.environ, "HOME": str(tmp_path), "NO_COLOR": "1", "DISABLE_TELEMETRY": "1"}
-    result = subprocess.run([npx, "-y", SKILLS_CLI, *args[1:]], capture_output=True,
-                            text=True, env=env, cwd=tmp_path, timeout=300)
-    assert result.returncode == 0, result.stdout + result.stderr
+    npx_install(tmp_path, words)
     landed = {p.name for p in (tmp_path / NPX_AGENTS[agent]).iterdir()}
     assert landed == set_skills(chosen)
+
+
+def test_npx_star_installs_exactly_the_four_sets(tmp_path):
+    words = next(w for w in readme_commands()["codex"] if classify(w) is None)
+    npx_install(tmp_path, words)
+    landed = {p.name for p in (tmp_path / NPX_AGENTS["codex"]).iterdir()}
+    assert landed == skills_of(SETS)
+
+
+def test_npx_drops_the_linked_scripts(tmp_path):
+    """Beleg für den Hinweis im README: skills@1.10.1 übernimmt keine Symlinks, und die Skripte
+    von Backoffice und Leitplanken sind Symlinks auf backoffice/ und guardrails/. Fällt dieser
+    Test, kommen die Skripte an; dann den Hinweis im README streichen."""
+    words = next(w for w in readme_commands()["codex"] if classify(w) == "backoffice")
+    npx_install(tmp_path, words)
+    linked = [p for p in (ROOT / "skills/backoffice/backoffice-quote/scripts").iterdir() if p.is_symlink()]
+    assert linked
+    target = tmp_path / NPX_AGENTS["codex"] / "backoffice-quote" / "scripts"
+    assert not any((target / p.name).exists() for p in linked)
