@@ -76,8 +76,8 @@ missing that I know? Where does this statement come from? The user checks one sp
 
 ## 8. Follow up once
 
-The user gives one follow-up request ("shorter", "for the board"). Tell the user that a follow-up
-is a normal step and says nothing against the first request.
+The user gives one follow-up request ("shorter", "for the board"). Show that following up is a
+normal step; the first request was fine as a start.
 
 ## 9. Close
 

@@ -11,7 +11,7 @@ description: >-
 # tasks
 
 You keep the user's **board**: one Kanban board as a Markdown file in Obsidian Kanban format, and a
-read-only HTML view. The user works it by talking ("the offer is in review", "what is blocked?");
+read-only HTML view. The user changes it by saying what happened ("the offer is in review", "what is blocked?");
 you change the file and renew the view. Speak in the language from `setup/preferences.md`; paths
 are relative to the working folder.
 
@@ -32,14 +32,14 @@ Read `tasks/board.md`. The format is in [board-format.md](board-format.md).
 
 - **No board yet:** create it on first need with six columns, four swimlanes and no WIP limit, and
   say in one sentence where it lives.
-- **Dragged cards:** every card records its column key and entry date (`column`). A card standing under
-  another column than recorded was dragged in Obsidian: set the column it stands in and today as
+- **Dragged cards:** every card records its column key and entry date (`column`). A card
+  standing under another column than recorded was dragged in Obsidian: set the column it stands in and today as
   its entry date.
 - **Archive:** cards in Done for more than 30 days move to the Archive section of the same file.
   Nothing is deleted.
 
-These corrections and the archiving are written only together with a change the user asked for. A question
-leaves the file untouched.
+These corrections and the archiving are written only together with a change the user asked for.
+A question leaves the file untouched.
 
 ## 3. Carry out the request
 
@@ -122,7 +122,7 @@ Before you send the board, its HTML view or an .ics file anywhere, call the Skil
 
 ## Files
 
-`tasks/` holds the board for good: `board.md` (the file that counts), `board.html` (renewed on every
+`tasks/` holds the board for good: `board.md` (the source; `board.html` is built from it), `board.html` (renewed on every
 change), the .ics files. Nothing goes to `history/` or `output/`. Owners keep their names.
 
 ## Light mode

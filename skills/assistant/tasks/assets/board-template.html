@@ -53,7 +53,7 @@ kanban-plugin: board
     de: {h: "Board", n: "Nur zum Ansehen. Ändern Sie das Board im Gespräch mit dem Agenten.", lanes: ["Expedite", "Fester Termin", "Standard", "Ohne Termin"],
       blocked: "blockiert", overdue: "überfällig", stale: "{d} Tage in dieser Spalte", wip: "über WIP-Limit", due: "fällig", days: ["seit {d} Tag hier", "seit {d} Tagen hier", "seit heute hier"], age: ["vor {d} Tag angelegt", "vor {d} Tagen angelegt", "heute angelegt"], owner: "zuständig"}
   };
-  function zahl(formen, d) { return formen[d === 0 ? 2 : d === 1 ? 0 : 1].replace("{d}", d); }
+  function zahl(formen, d) { return formen[d <= 0 ? 2 : d === 1 ? 0 : 1].replace("{d}", d); }
   var src = document.getElementById("board");
   var lang = (src.getAttribute("data-lang") || "en").slice(0, 2);
   var T = L[lang] || L.en;

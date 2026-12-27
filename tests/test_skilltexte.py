@@ -32,14 +32,17 @@ MUSTER = {
                      "Let's look at the board."),
     "chat_reste": (re.compile(r"(I hope this helps|Great question|Feel free to|Happy to help)", I),
                    "I hope this helps with your slides."),
-    # Eigenbezeichnungen, die nur dieses Projekt kennt; „Mirror“ ist im Coach ein Begriff (ADR 0012)
-    # und gehört nicht als Schrittname in den Assistenten.
-    "kunstwoerter": (re.compile(r"\b(Mirror|Heal(?:ing)?|Gegenwind\w*)\b"), "## 4. Mirror"),
+    "kunstwoerter": (re.compile(r"\b(Heal(?:ing)?|Gegenwind\w*)\b"), "Heal: every card records its column."),
+}
+# Muster nur für einzelne Bereiche: „Mirror“ ist im Coach ein Begriff (ADR 0012) und gehört nicht als
+# Schrittname in den Assistenten.
+NUR_IM_BEREICH = {
+    "mirror": (("assistant",), re.compile(r"\bMirror\b"), "## 4. Mirror"),
 }
 
 
-def texte():
-    for bereich in BEREICHE:
+def texte(bereiche=BEREICHE):
+    for bereich in bereiche:
         for pfad in sorted((ROOT / "skills" / bereich).rglob("*")):
             if pfad.is_symlink() or not pfad.is_file():
                 continue
@@ -47,10 +50,32 @@ def texte():
                 yield pfad
 
 
+def treffer(ausdruck, pfade):
+    """Ganzer Text mit flachem Leerraum: Ein Muster über einen Zeilenumbruch fällt auch auf."""
+    gefunden = []
+    for pfad in pfade:
+        flach = " ".join(pfad.read_text(encoding="utf-8").split())
+        name = pfad.relative_to(ROOT) if pfad.is_relative_to(ROOT) else pfad.name
+        gefunden += [f"{name}: {m.group(0)!r}" for m in ausdruck.finditer(flach)]
+    return gefunden
+
+
 @pytest.mark.parametrize("schluessel", sorted(MUSTER))
 def test_jedes_muster_findet_sein_beispiel(schluessel):
     ausdruck, beispiel = MUSTER[schluessel]
     assert ausdruck.search(beispiel), schluessel
+
+
+@pytest.mark.parametrize("schluessel", sorted(NUR_IM_BEREICH))
+def test_jedes_bereichsmuster_findet_sein_beispiel(schluessel):
+    _, ausdruck, beispiel = NUR_IM_BEREICH[schluessel]
+    assert ausdruck.search(beispiel), schluessel
+
+
+def test_muster_ueber_einen_zeilenumbruch_faellt_auf(tmp_path):
+    pfad = tmp_path / "SKILL.md"
+    pfad.write_text("Everything works, I hope\nthis helps.\n", encoding="utf-8")
+    assert treffer(MUSTER["chat_reste"][0], [pfad]) == ["SKILL.md: 'I hope this helps'"]
 
 
 def test_bereiche_haben_texte():
@@ -60,12 +85,15 @@ def test_bereiche_haben_texte():
 @pytest.mark.parametrize("schluessel", sorted(MUSTER))
 def test_skill_texte_ohne_ki_muster(schluessel):
     ausdruck, _ = MUSTER[schluessel]
-    treffer = []
-    for pfad in texte():
-        for nr, zeile in enumerate(pfad.read_text(encoding="utf-8").splitlines(), 1):
-            for m in ausdruck.finditer(zeile):
-                treffer.append(f"{pfad.relative_to(ROOT)}:{nr}: {m.group(0)!r}")
-    assert not treffer, "\n".join(treffer)
+    gefunden = treffer(ausdruck, texte())
+    assert not gefunden, "\n".join(gefunden)
+
+
+@pytest.mark.parametrize("schluessel", sorted(NUR_IM_BEREICH))
+def test_skill_texte_ohne_bereichsmuster(schluessel):
+    bereiche, ausdruck, _ = NUR_IM_BEREICH[schluessel]
+    gefunden = treffer(ausdruck, texte(bereiche))
+    assert not gefunden, "\n".join(gefunden)
 
 
 # Sichtbare Texte der Board-Ansicht (deutsch): ausgeschriebene Tage, kein „Besitzer“ einer Karte.
