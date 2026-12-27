@@ -129,8 +129,8 @@ On the user's yes, in the same turn:
    translated: `Geschlossen <YYYY-MM-DD>: keine Antwort nach zwei Follow-ups`.
 3. Say in one sentence that the case is closed.
 
-No, or no answer: the case stays open and stays in the overview as due to close. A third follow-up does not
-exist; when the user wants to write to the customer anyway, that mail is theirs, through `mail`.
+No, or no answer: the case stays open and stays in the overview as due to close. There is no third
+follow-up; when the user wants to write to the customer anyway, that mail is theirs, through `mail`.
 
 ## Limits
 

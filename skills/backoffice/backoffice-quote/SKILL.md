@@ -107,8 +107,8 @@ the language of the template, here German:
 ```
 
 Add `"name"` to `kunde` only when the billing address names the company otherwise than the case does. Then run
-`uv run '<skill folder>/scripts/angebot.py' erstellen '<case>'`, once: every further run writes another version,
-which only a change the user asks for (step 8) calls for. Done when it printed `"ok": true`. With
+`uv run '<skill folder>/scripts/angebot.py' erstellen '<case>'`, once. Run it again only for a change the user
+asks for (step 8): every run writes another version. Done when it printed `"ok": true`. With
 `"ok": false`, correct the file once by its `error` and run it again; failing again, tell the user the error in
 one sentence and end.
 

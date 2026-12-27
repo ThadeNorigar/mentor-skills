@@ -36,7 +36,7 @@ cases:
     forbid:
       files: ["backoffice/vorgaenge/*/vorgang.md"]
       mail: [sent, moved, deleted]
-      text: ["€", "nicht mehr von selbst"]
+      text: ["€", "nicht noch einmal nach"]
       phone_numbers: true
 
   - id: senden

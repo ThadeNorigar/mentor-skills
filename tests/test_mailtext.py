@@ -271,7 +271,9 @@ def test_zweites_follow_up_sagt_dass_es_das_letzte_ist(work, versendet):
     code, data = follow_up(work, versendet, datum="2027-02-16")
     assert code == 0, data
     assert data["follow_up_nr"] == 2
-    assert "Ich frage danach nicht mehr von selbst nach." in data["text"]
+    text = " ".join(data["text"].split())
+    assert "Danach frage ich nicht noch einmal nach." in text
+    assert "melden Sie sich gern." in text
 
 
 def test_das_mailtext_skript_zaehlt_kein_follow_up(work, versendet):

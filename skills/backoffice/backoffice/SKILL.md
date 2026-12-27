@@ -49,7 +49,7 @@ At most four lines, numbers from `zahlen` only; a case by its folder name only w
    request; a draft; an order; otherwise check the mail for new requests and for answers to the sent quotes
    (`backoffice-order`). Then "Or tell me what you want to do."
 
-Zero is a valid state: "no open cases" in one line, then line 4.
+No open case: "no open cases" in one line, then line 4.
 
 Model (translate, invented data):
 

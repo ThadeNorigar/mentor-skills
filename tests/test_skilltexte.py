@@ -6,22 +6,27 @@ Bereichs in BEREICHE, dazu die Vorlage `template.yaml` von team-rules. Jedes Mus
 Beispiel, das es finden muss. „Not X but Y“ und Dreierketten bleiben Urteil: Ein echter Unterschied („a link, not proof of a cause“) ist Inhalt.
 
 Ein Bereich kommt dazu, wenn sein Kind des Epics die Texte überarbeitet hat (crb.3: assistant,
-crb.2: base und coach, crb.4: guardrails).
+crb.2: base und coach, crb.4: guardrails, crb.5: backoffice). Die deutschen Texte der Beispielfirma
+(`backoffice/beispielfirma`, Mailvorlagen und Einstellungen) prüft dieser Test mit den deutschen Mustern
+aus `tests/test_schreibregeln.py`.
 """
 
 import re
 from pathlib import Path
 
 import pytest
+from test_schreibregeln import MUSTER as MUSTER_DE
 
 ROOT = Path(__file__).resolve().parent.parent
-BEREICHE = ("assistant", "base", "coach", "guardrails")
+BEREICHE = ("assistant", "backoffice", "base", "coach", "guardrails")
 
-# Wörtliche Nutzerzitate, an denen ein Muster bewusst stehen bleibt, je Muster und Datei. Ein Zitat in der
+# Wörtliche Nutzerzitate und feste Formate, an denen ein Muster bewusst stehen bleibt, je Muster und Datei. Ein Zitat in der
 # description zeigt dem Modell, wie ein Mensch fragt; „does the block really hold?“ sagt man so im Büro,
 # ohne „really“ klingt die Frage nach einem Formular. In einer Regel des Skills ist „really“ weiter verboten.
 ZITATE = {
     ("verstaerker", "skills/guardrails/rollout/SKILL.md"): ('"does the block really hold?"',),
+    # Der Projektname „Kunde – Leistungsart“ ist ein Format, das vertrag.py und die Zeiterfassung teilen, kein Bindeglied.
+    ("gedankenstrich", "skills/backoffice/backoffice-project/SKILL.md"): ('"<customer> – <service type>"',),
 }
 
 I = re.IGNORECASE
@@ -128,6 +133,41 @@ def test_skill_texte_ohne_ki_muster(schluessel):
 def test_skill_texte_ohne_bereichsmuster(schluessel):
     bereiche, ausdruck, _ = NUR_IM_BEREICH[schluessel]
     gefunden = treffer(ausdruck, texte(bereiche))
+    assert not gefunden, "\n".join(gefunden)
+
+
+BEISPIELFIRMA = ROOT / "backoffice" / "beispielfirma"
+
+
+def texte_beispielfirma():
+    return sorted(p for p in BEISPIELFIRMA.rglob("*.md") if p.is_file())
+
+
+def test_beispielfirma_hat_texte():
+    assert len(texte_beispielfirma()) >= 4
+
+
+@pytest.mark.parametrize("schluessel", sorted(MUSTER_DE))
+def test_beispielfirma_ohne_deutsche_ki_muster(schluessel):
+    ausdruck, _ = MUSTER_DE[schluessel]
+    gefunden = treffer(ausdruck, texte_beispielfirma())
+    assert not gefunden, "\n".join(gefunden)
+
+
+# Die Kurzbeschreibung in agents/openai.yaml liest ein Mensch in der Liste der Skills. „after a yes“ ist dort
+# eine gestelzte Formel wie „nach Ihrem Ja“ (docs/schreibregeln.md); in den Regeln des SKILL.md bleibt „the
+# user's yes“ der Begriff für die Freigabe.
+JA_FORMEL = (re.compile(r"\b(?:after|without|on) (?:a|your|the user's) yes\b", I), "PDF, send after a yes")
+
+
+def test_ja_formel_findet_ihr_beispiel():
+    assert JA_FORMEL[0].search(JA_FORMEL[1])
+
+
+def test_kurzbeschreibungen_ohne_ja_formel():
+    pfade = [p for p in texte() if p.name == "openai.yaml"]
+    assert pfade
+    gefunden = treffer(JA_FORMEL[0], pfade)
     assert not gefunden, "\n".join(gefunden)
 
 
