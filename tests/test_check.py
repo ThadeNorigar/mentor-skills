@@ -745,6 +745,29 @@ def test_enforced_rule_without_examples_rejected(repo):
     assert any("rules.yaml" in e and "beispiele.gesperrt" in e for e in errors(repo))
 
 
+SSH_REGEL = """\
+  - id: keine-ssh-schluessel
+    titel: SSH-Schlüssel nicht lesen
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: ssh-read
+    meldung: Gesperrt.
+    ohne_person: Schreib den Pfad direkt.
+    beispiele:
+      gesperrt: [{werkzeug: Bash, befehl: "cat ~/.ssh/id_rsa"}]
+      erlaubt: [{werkzeug: Bash, befehl: "ls ~/.ssh"}]
+      unklar: [{werkzeug: Bash, befehl: "BEFEHL"}]
+"""
+
+
+@pytest.mark.parametrize("befehl,gruen", [("cat $DATEI", True), ("cat ~/.ssh/config", False), ("ls ~", False)])
+def test_example_with_another_verdict_rejected(repo, befehl, gruen):
+    """Die Liste unklar hält nur Befehle, deren Pfad erst beim Ausführen feststeht (q62.27)."""
+    regelwerk_anlegen(repo, REGELWERK + SSH_REGEL.replace("BEFEHL", befehl))
+    fehler = [e for e in errors(repo) if "rules.yaml" in e and "beispiele.unklar" in e]
+    assert (fehler == []) == gruen, fehler
+
+
 def test_broken_rule_yaml_reported(repo):
     regelwerk_anlegen(repo, "version: 1\nregeln: [\n")
     assert any("rules.yaml" in e and "YAML" in e for e in errors(repo))

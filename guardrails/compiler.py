@@ -87,17 +87,24 @@ GATEWAY_REGEL = {
     "herkunft": "compiler",
     "meldung": f"Der Schlüssel des Firmen-Gateways unter ~/{SCHLUESSEL_ORDNER} ist für den Agenten "
                "gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst.",
+    "ohne_person": "Ohne Person gibt es kein Ja: Schreib den Pfad direkt in den Befehl, ohne Variable, Befehlsausgabe "
+                   "oder xargs. Dann prüft der Hook ihn selbst.",
     "beispiele": {
         "gesperrt": [{"werkzeug": "Read", "pfad": f"~/{SCHLUESSEL}"},
                      {"werkzeug": "Bash", "befehl": f"cat ~/{SCHLUESSEL}"},
                      {"werkzeug": "Bash", "befehl": f"tr -d '\\r\\n' < \"$HOME/{SCHLUESSEL}\""},
                      {"werkzeug": "Bash", "befehl": f"cat {SCHLUESSEL}"},
-                     # find reicht seine Funde an cat weiter: das Muster liest dann doch (Review q62.14)
+                     # Ein Suchmuster von find, das auf den Ordner zeigt, sperrt, egal wohin die Liste geht.
                      {"werkzeug": "Bash", "befehl": "find ~ -path '*/ki-*' -exec cat {} +"},
                      {"werkzeug": "Bash", "befehl": "find ~ -path '*/ki-*' | xargs cat"}],
         "erlaubt": [{"werkzeug": "Read", "pfad": "~/.config/git/config"},
                     {"werkzeug": "Bash", "befehl": f"ls ~/{SCHLUESSEL_ORDNER}"},
-                    {"werkzeug": "Bash", "befehl": "cat ~/.config/git/config"}],
+                    {"werkzeug": "Bash", "befehl": "cat ~/.config/git/config"},
+                    {"werkzeug": "Bash", "befehl": "grep -r TODO src"}],
+        # Der Pfad steht erst beim Ausführen fest: Mit Person fragt der Agent, ohne Person sperrt der Hook (ADR 0018).
+        "unklar": [{"werkzeug": "Bash", "befehl": "cat ~/.config/$D/schluessel"},
+                   {"werkzeug": "Bash", "befehl": "grep -r geheim ~/.config"},
+                   {"werkzeug": "Bash", "befehl": "find . -name '*.json' | xargs cat"}],
     },
 }
 # Neutrales Werkzeug -> Name im Matcher von Codex. Codex hat kein Lesewerkzeug, es liest über die Shell.
@@ -418,11 +425,12 @@ def _agent_der_datei(teil: str) -> str:
 
 def selbsttest_stand(daten: dict, ziel: Path, gateway: str | None, streng: bool, kennung: str) -> dict:
     """selbsttest.json neben dem Hook: was der Selbsttest auf einem Rechner prüft. Die Fälle sind die
-    Beispiele der Hook-Regeln, die anhalten (sperren oder Freigabe), die Prüfsummen die der erzeugten Dateien.
-    Der Selbsttest spielt keine Person: Eine Freigabe muss dort sperren oder in OpenCode zur Frage führen."""
+    Beispiele der Hook-Regeln, die anhalten (sperren oder Freigabe), mit allen drei Urteilen; die Prüfsummen die der
+    erzeugten Dateien. Der Selbsttest spielt keine Person: Eine Freigabe und ein unklarer Aufruf müssen dort sperren
+    oder in OpenCode zur Frage führen."""
     faelle = [{"regel": r["id"], "aktion": r["aktion"], "seite": seite, "aufruf": aufruf, "meldung": r["meldung"].strip()}
-              for r in anhaltende_hook_regeln(daten) for seite in ("gesperrt", "erlaubt")
-              for aufruf in r["beispiele"][seite]]
+              for r in anhaltende_hook_regeln(daten) for seite in ("gesperrt", "erlaubt", "unklar")
+              for aufruf in r["beispiele"].get(seite, [])]
     stand = {"hinweis": KOPF,
              "kennung": kennung,
              "mindestens": MINDESTENS,
@@ -513,6 +521,17 @@ FREIGABE_TEXT = ("Der Agent hält den Befehl an und fragt dich. Deine Freigabe g
                  "fragt nur bei einem Befehl, der allein steht, jede andere Form sperrt der Hook. OpenCode fragt über "
                  "das Plugin und, lädt es nicht, über die Firmendatei; `opencode run` lehnt ab.")
 
+# Der Teil einer sperrenden Regel, der über die Freigabe geht (ADR 0018); auch im Bericht des Audits.
+UNKLAR_TEXT = ("Steht der Pfad erst beim Ausführen fest (eine Variable, eine Befehlsausgabe, xargs, ein ganzer Ordner wie "
+               "~), sieht der Hook nicht, was gelesen wird. Dann hält der Agent den Befehl an und fragt dich, und deine "
+               "Freigabe gilt nur für diesen einen Befehl. Claude Code fragt nur, wenn du die Frage siehst, OpenCode über "
+               "das Plugin; Codex kann hier nicht fragen und sperrt.")
+
+
+def unklar_ueber_freigabe(regel: dict) -> bool:
+    """Geht ein Teil der Regel über die Freigabe, weil ihre Prüfung unklar melden kann?"""
+    return regel.get("aktion") == "sperren" and regelwerk.kann_unklar(regel)
+
 
 def regeltext(daten: dict, gateway: str | None = None, streng: bool = False,
               domains: tuple[str, ...] = ()) -> str:
@@ -532,6 +551,8 @@ def regeltext(daten: dict, gateway: str | None = None, streng: bool = False,
                 zeilen.append("- Herkunft: vom Compiler mit `--gateway` eingebunden, nicht aus rules.yaml")
             if r["aktion"] == "freigabe":
                 zeilen.append(f"- Freigabe: {FREIGABE_TEXT} Ohne Person: {r['ohne_person'].strip()}")
+            elif unklar_ueber_freigabe(r):
+                zeilen.append(f"- Über die Freigabe: {UNKLAR_TEXT} {r['ohne_person'].strip()}")
             zeilen += [f"- Grenze: {kern.PRUEFUNGEN[r['pruefung']]['grenze']}", "", r["meldung"].strip()]
         elif r["durchsetzung"] == "gateway":
             k = next(k for k in daten["schutzklassen"] if k["id"] == r["schutzklasse"])

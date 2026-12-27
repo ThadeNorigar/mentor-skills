@@ -325,8 +325,8 @@ def _hook_faelle():
         for regel in regeln_mit_gateway(rules):
             if regel["durchsetzung"] != "hook" or regelwerk.wirkung(regel) != regelwerk.ERZWUNGEN:
                 continue
-            for seite in ("gesperrt", "erlaubt"):
-                for aufruf in regel["beispiele"][seite]:
+            for seite in ("gesperrt", "erlaubt", "unklar"):  # unklar hält ohne Person an wie gesperrt
+                for aufruf in regel["beispiele"].get(seite, []):
                     yield pytest.param(rules, regel["id"], seite, aufruf,
                                        id=f"{rules.parent.name}-{regel['id']}-{seite}-{aufruf}")
 
@@ -349,7 +349,7 @@ def test_beispiel_haelt_in_codex(adapter_pakete, rules, regel_id, seite, aufruf)
     gruppe = requirements(adapter_pakete[rules])["hooks"]["PreToolUse"][0]
     eingabe = codex_bash(aufruf["befehl"]) if aufruf["werkzeug"] == "Bash" else codex_patch(aufruf["patch"])
     ergebnis = codex_ruft(gruppe, eingabe)
-    assert (ergebnis.returncode == 2 and regel_id in ergebnis.stderr) == (seite == "gesperrt")
+    assert (ergebnis.returncode == 2 and regel_id in ergebnis.stderr) == (seite in ("gesperrt", "unklar"))
 
 
 @pytest.mark.parametrize("rules,regel_id,seite,aufruf", list(_hook_faelle()))
@@ -359,7 +359,7 @@ def test_beispiel_haelt_im_opencode_plugin(adapter_pakete, rules, regel_id, seit
     werkzeug = {"Bash": "shell", "Read": "read", "Edit": "edit", "Write": "write"}[aufruf["werkzeug"]]
     eingabe = {"command": aufruf["befehl"]} if "befehl" in aufruf else {"path": aufruf["pfad"]}
     antwort = plugin_ruft(adapter_pakete[rules], werkzeug, eingabe)
-    assert (not antwort["durch"] and regel_id in antwort["meldung"]) == (seite == "gesperrt")
+    assert (not antwort["durch"] and regel_id in antwort["meldung"]) == (seite in ("gesperrt", "unklar"))
 
 
 # --- Regeltext nennt die Lücken je Agent -----------------------------------

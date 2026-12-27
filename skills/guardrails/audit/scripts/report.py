@@ -36,7 +36,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from guardrails import regelwerk  # noqa: E402
-from guardrails.compiler import GATEWAY_REGEL  # noqa: E402
+from guardrails.compiler import GATEWAY_REGEL, UNKLAR_TEXT, unklar_ueber_freigabe  # noqa: E402
 from guardrails.auswertung import (GATEWAY, HOOK, REGELSTAND, SELBSTTEST, WENIGE, dateien,  # noqa: E402
                                    gateway_teil, hook_teil, lies, regelstand_teil, selbsttest_teil)
 
@@ -77,6 +77,10 @@ def bericht(daten: dict, eintraege: dict, quellen: dict, unlesbar: int, zeitraum
                             r["selbsttest"]] for rid, r in hook.items()])
     else:
         zeilen += ["Kein Eintrag im Zeitraum.", ""]
+    ueber_freigabe = [r for r in regeln.values() if unklar_ueber_freigabe(r)]
+    if ueber_freigabe:
+        zeilen += ["Diese Regeln sperren, und ein Teil geht über die Freigabe; er zählt unter „Gefragt“:", ""]
+        zeilen += [f"- {r['titel']} (`{r['id']}`): {UNKLAR_TEXT}" for r in ueber_freigabe] + [""]
     gw = ergebnis[GATEWAY] = gateway_teil(eintraege.get(GATEWAY, []))
     klassen = {k["id"]: k for k in daten.get("schutzklassen") or []}
     zeilen += ["## Gateway", ""]

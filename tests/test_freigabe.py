@@ -106,7 +106,7 @@ def test_unklar_wird_zur_freigabe(unklar_pruefung, aktion, befehl, person, erwar
 
 def test_ohne_person_nennt_die_meldung_den_weg_ohne_frage(unklar_pruefung):
     ergebnis = unklar_pruefung.entscheide({"werkzeug": "Bash", "befehl": "cat $DATEI"}, [_regel("sperren")], False)
-    assert ergebnis["meldung"] == "Probe greift. Nenne den Pfad direkt."
+    assert ergebnis["meldung"] == f"Probe greift. {unklar_pruefung.UNKLAR_SATZ} Nenne den Pfad direkt."
     assert ergebnis["treffer"] == [{"regel": "probe-regel", "aktion": "freigabe", "gefragt": False}]
 
 

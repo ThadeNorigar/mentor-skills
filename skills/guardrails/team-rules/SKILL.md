@@ -78,7 +78,9 @@ and confirms or corrects.
 6. **Write** `guardrails/rules.yaml` from the template with the answers. Every gateway class
    except the base class keeps exactly one rule with `durchsetzung: gateway`. Every enforced rule
    keeps `beispiele` with `gesperrt` and `erlaubt` that fit its new keywords and detectors:
-   invented text, a listed name only where `person` is the only detector of the class. Leave out
+   invented text, a listed name only where `person` is the only detector of the class. A hook rule
+   whose check can answer `unklar` (path known only at run time, as for SSH keys) also keeps the
+   list `unklar` and `ohne_person`. Leave out
    `modelle` and `modell`: model-register adds them. Done when the file is written.
 7. **Check.** Run, from the working folder, `uv run '<skill folder>/scripts/check_rules.py'
    'guardrails/rules.yaml'`. `"ok": false`: fix every entry in `errors` and run it again. Done when

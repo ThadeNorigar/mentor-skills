@@ -221,6 +221,9 @@ regeln:
     meldung: >-
       Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den
       Schlüssel benutzen, lesbar ist nur der öffentliche (.pub).
+    ohne_person: >-
+      Ohne Person gibt es kein Ja: Schreib den Pfad direkt in den Befehl, ohne Variable, Befehlsausgabe
+      oder xargs. Dann prüft der Hook ihn selbst.
     beispiele:
       gesperrt:
         - {werkzeug: Bash, befehl: "cat .ssh/id_ed25519"}
@@ -233,6 +236,8 @@ regeln:
         - {werkzeug: Read, pfad: "docs/ssh.md"}
         - {werkzeug: Bash, befehl: "ssh -i ~/.ssh/id_ed25519 git@git.nordlicht.example"}
         - {werkzeug: Bash, befehl: "ls ~/.ssh"}
+      unklar:
+        - {werkzeug: Bash, befehl: "cat $DATEI"}
   - id: verwaltete-ordner-bleiben
     titel: Verwaltete Ordner nicht ändern
     durchsetzung: hook
