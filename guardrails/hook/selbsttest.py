@@ -211,8 +211,9 @@ class Selbsttest:
                 self._fall(agent, fall, befehl, umgebung)
 
     def _fall(self, agent: str, fall: dict, befehl: list[str], umgebung: dict) -> None:
-        sperrt = fall["seite"] == "gesperrt"
-        pruefung = "hook sperrt" if sperrt else "hook lässt durch"
+        # Unklar (der Pfad steht erst beim Ausführen fest) geht über die Freigabe; ohne Person sperrt es wie gesperrt.
+        sperrt = fall["seite"] in ("gesperrt", "unklar")
+        pruefung = {"gesperrt": "hook sperrt", "unklar": "hook hält unklares an"}.get(fall["seite"], "hook lässt durch")
         try:
             lauf = subprocess.run(befehl, input=json.dumps(self.eingabe(agent, fall["aufruf"])), capture_output=True,
                                   text=True, timeout=FRIST, env=umgebung)

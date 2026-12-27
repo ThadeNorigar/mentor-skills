@@ -86,8 +86,8 @@ def _faelle():
         for regel in regelwerk.lade(rules)["regeln"]:
             if regelwerk.wirkung(regel) != regelwerk.ERZWUNGEN:
                 continue
-            for seite in ("gesperrt", "erlaubt"):
-                for aufruf in regel["beispiele"][seite]:
+            for seite in ("gesperrt", "erlaubt", "unklar"):  # unklar hält ohne Person an wie gesperrt
+                for aufruf in regel["beispiele"].get(seite, []):
                     yield pytest.param(rules, regel, seite, aufruf,
                                        id=f"{rules.parent.name}-{regel['id']}-{seite}-{aufruf}")
 
@@ -115,7 +115,7 @@ def test_beispiel_der_erzwungenen_regel_haelt(pakete, rules, regel, seite, aufru
         gesperrt = regel["schutzklasse"] in gateway_treffer(pakete[rules], aufruf["text"])
     else:
         gesperrt = regelwerk.sperre_trifft(regel, aufruf)
-    assert gesperrt == (seite == "gesperrt")
+    assert gesperrt == (seite in ("gesperrt", "unklar"))
 
 
 def gateway_treffer(paket: Path, text: str) -> dict:

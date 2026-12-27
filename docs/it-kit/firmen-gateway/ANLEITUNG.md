@@ -281,8 +281,8 @@ python3 /etc/claude-code/mentor-skills-guardrails/selbsttest.py --gateway --ausg
 
 `selbsttest.py` liegt mit dem Hook im Paket und prüft je Agent: Datei am Ziel gleich dem Paket und nur
 lesbar, Version mindestens die geprüfte, der Hook-Befehl genau wie in der verwalteten Datei mit jedem
-gesperrten und jedem erlaubten Beispiel aus `rules.yaml` (läuft er nicht, etwa weil Python fehlt, ist
-das rot), der Sandkasten von Codex, in der Stufe streng bubblewrap, socat und WSL2 ohne Windows-Zugriff.
+gesperrten, jedem erlaubten und jedem unklaren Beispiel aus `rules.yaml` (ein unklares muss ohne Person
+sperren; läuft der Hook nicht, etwa weil Python fehlt, ist das rot), der Sandkasten von Codex, in der Stufe streng bubblewrap, socat und WSL2 ohne Windows-Zugriff.
 Mit `--gateway` nennt das Gateway mit dem Schlüssel der Person genau die eingetragenen Modelle und
 verweigert jede gesperrte Anfrage, bevor ein Modell sie sieht; Token zählt es im Haus, nicht beim Anbieter,
 und eine erlaubte Anfrage geht durch (Gegenprobe, kostet ein Token). Mit `--ausgang` darf kein KI-Anbieter

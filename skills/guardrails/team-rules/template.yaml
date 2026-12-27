@@ -183,12 +183,18 @@ regeln:
     meldung: >-
       Files under .ssh are blocked (rule no-ssh-key-read); ssh and git may use the key, only the public
       one (.pub) is readable.
+    ohne_person: >-
+      Without a person there is no yes: write the path directly into the command, without a variable,
+      command output or xargs. Then the hook checks it itself.
     beispiele:
       gesperrt:
         - {werkzeug: Bash, befehl: "cat .ssh/id_ed25519"}
         - {werkzeug: Read, pfad: "~/.ssh/id_ed25519"}
       erlaubt:
         - {werkzeug: Read, pfad: "~/.ssh/id_ed25519.pub"}
+        - {werkzeug: Bash, befehl: "grep -r TODO src"}
+      unklar:
+        - {werkzeug: Bash, befehl: "cat $FILE"}
   - id: managed-folders-stay
     titel: Managed folders not changed
     durchsetzung: hook

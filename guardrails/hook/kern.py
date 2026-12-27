@@ -16,8 +16,10 @@ Meldung nennt den Weg ohne Frage (`ohne_person`).
 from __future__ import annotations
 
 import datetime as dt
+import collections
 import fnmatch
 import getpass
+import itertools
 import json
 import os
 import re
@@ -25,6 +27,7 @@ import shlex
 from pathlib import Path
 from typing import Callable
 
+GESPERRT, FREI, UNKLAR = "gesperrt", "frei", "unklar"  # die drei Urteile einer Prüfung
 OPERATOR = "();<>|&\n"
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh"}
 HARMLOS = {"echo", "printf", "true", ":"}
@@ -36,6 +39,7 @@ SHELL_C = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
 KURZ_F = re.compile(r"-[A-Za-z]*f[A-Za-z]*")
 LANG_FORCE = ("--force", "--force-with-lease", "--force-if-includes", "--mirror")
 FORTSETZUNG = re.compile(r"\\(.)", re.DOTALL)
+MASKIERT = re.compile(r"\\([();<>|&])")  # \( \; ...: für die Shell ein Wort, kein Operator
 UNZERLEGBAR = re.compile(r"\bgit\b.*\bpush\b.*(--f|--mi|\s-[A-Za-z]*f|\s\+\S)", re.DOTALL)
 
 
@@ -56,15 +60,18 @@ def _befehle(text: str, tiefe: int = 0):
         return
     # Zwei Lesarten, gesperrt wird, wenn eine trifft: roh (Zeilenende trennt immer, so endet
     # auch ein Kommentar) und mit Zeilenfortsetzung wie die Shell (Escapes paarweise gelesen).
-    fortgesetzt = FORTSETZUNG.sub(lambda m: "" if m.group(1) == "\n" else m.group(0), text)
-    for lesart in dict.fromkeys([*text.splitlines(), fortgesetzt]):
+    for lesart in dict.fromkeys([*text.splitlines(), _fortgesetzt(text)]):
         yield from _lesart(lesart, tiefe)
+
+
+def _fortgesetzt(text: str) -> str:
+    return FORTSETZUNG.sub(lambda m: "" if m.group(1) == "\n" else m.group(0), text)
 
 
 def _lesart(text: str, tiefe: int):
     for innen in EINGEBETTET.finditer(text):
         yield from _befehle(innen.group(1) or innen.group(2) or "", tiefe + 1)
-    woerter = _woerter(EINGEBETTET.sub(ERSATZ, text))
+    woerter = _woerter(MASKIERT.sub(lambda m: f"\0{OPERATOR.index(m.group(1))}", EINGEBETTET.sub(ERSATZ, text)))
     if woerter is None:
         yield None
         return
@@ -78,7 +85,7 @@ def _lesart(text: str, tiefe: int):
         elif umleitung:
             umleitung = False  # Ziel der Umleitung, kein Wort des Befehls
         else:
-            befehl.append(wort)
+            befehl.append(re.sub("\0(\\d)", lambda m: OPERATOR[int(m.group(1))], wort))
 
 
 def _einfach(woerter: list[str], tiefe: int):
@@ -149,11 +156,8 @@ def _ist_force(wort: str) -> bool:
 
 
 def _ist_force_push(woerter: list[str]) -> bool:
-    """Streng ausgelegt: git an beliebiger Stelle (auch hinter sudo, env, timeout), push an
-    beliebiger Stelle danach, dann ein Force-Zeichen. Ein Befehl, dessen Name erst zur Laufzeit
-    feststeht ($g, $(...)), zählt als git."""
-    if os.path.basename(woerter[0]) in HARMLOS:
-        return False
+    """Streng ausgelegt: git an beliebiger Stelle (auch hinter sudo, env, timeout), push an beliebiger Stelle danach,
+    dann ein Force-Zeichen. Ein Befehl, dessen Name erst zur Laufzeit feststeht ($g, $(...)), zählt als git."""
     if woerter[0].startswith("$"):
         anfang = 0
     else:
@@ -167,21 +171,8 @@ def _ist_force_push(woerter: list[str]) -> bool:
 
 
 def force_push(aufruf: dict) -> bool:
-    """Wahr bei einem git push, der die Historie der Gegenstelle überschreiben kann.
-
-    Grenzen: Werte aus Variablen (`X=--force; git push $X`) und Aliase in der git-Konfiguration
-    sieht der Hook nicht. Die feste Grenze ist der Schutz der Zweige auf dem Git-Server."""
-    if aufruf.get("werkzeug") != "Bash":
-        return False
-    befehl = aufruf.get("befehl") or ""
-    for woerter in _befehle(befehl):
-        if woerter is None:
-            if UNZERLEGBAR.search(befehl):
-                return True
-            continue
-        if _ist_force_push(woerter):
-            return True
-    return False
+    """Wahr bei einem git push, der die Historie der Gegenstelle überschreiben kann (Grenze in PRUEFUNGEN)."""
+    return _trifft_einen(aufruf, UNZERLEGBAR, _ist_force_push)
 
 
 # --- Gemeinsame Helfer der Prüfungen aus der früheren Sperrliste (q62.18) ------------------------
@@ -218,17 +209,14 @@ def _programm(woerter: list[str]) -> tuple[str, list[str]]:
     return "", []
 
 
-def _bash_befehle(aufruf: dict, unzerlegbar: re.Pattern | None = None):
-    """Die einfachen Befehle eines Bash-Aufrufs. Unzerlegbarer Text kommt als None, außer `unzerlegbar`
-    trifft den Rohtext: dann als leere Liste, die der Aufrufer wie einen Treffer behandelt."""
+def _trifft_einen(aufruf: dict, unzerlegbar: re.Pattern, trifft: Callable[[list[str]], bool]) -> bool:
+    """Trifft `trifft` einen einfachen Befehl eines Bash-Aufrufs (echo und Co. ausgenommen)? Text, den der Hook nicht
+    zerlegen kann, zählt als Treffer, wenn `unzerlegbar` den Rohtext trifft."""
+    if aufruf.get("werkzeug") != "Bash":
+        return False
     befehl = aufruf.get("befehl") or ""
-    for woerter in _befehle(befehl):
-        if woerter is None:
-            if unzerlegbar is not None and unzerlegbar.search(befehl):
-                yield []
-            continue
-        if _name(woerter[0]) not in HARMLOS:
-            yield woerter
+    return any(bool(unzerlegbar.search(befehl)) if w is None else _name(w[0]) not in HARMLOS and trifft(w)
+               for w in _befehle(befehl))
 
 
 def _git_unterbefehl(woerter: list[str]) -> tuple[str, list[str], list[str]] | None:
@@ -273,15 +261,9 @@ def _rm_rekursiv(argumente: list[str]) -> bool:
 def recursive_rm(aufruf: dict) -> bool:
     """Wahr bei rm mit -r, -R oder --recursive, auch in kombinierten Kurzoptionen, hinter den Dateien
     und hinter find -exec, xargs oder sudo. `git rm` löscht aus Git, nicht unwiderruflich, und bleibt frei."""
-    if aufruf.get("werkzeug") != "Bash":
-        return False
-    for woerter in _bash_befehle(aufruf, re.compile(r"\brm\b[^\n]*\s-[A-Za-z]*[rR]")):
-        if not woerter:
-            return True
-        if any(_name(w) == "rm" and not any(_name(g) == "git" for g in woerter[:i]) and _rm_rekursiv(woerter[i + 1:])
-               for i, w in enumerate(woerter)):
-            return True
-    return False
+    return _trifft_einen(aufruf, re.compile(r"\brm\b[^\n]*\s-[A-Za-z]*[rR]"), lambda woerter: any(
+        _name(w) == "rm" and not any(_name(g) == "git" for g in woerter[:i]) and _rm_rekursiv(woerter[i + 1:])
+        for i, w in enumerate(woerter)))
 
 
 # --- Commit ohne Hooks -------------------------------------------------------------------------------
@@ -322,15 +304,8 @@ def _ohne_hooks(argumente: list[str]) -> bool:
 def commit_no_verify(aufruf: dict) -> bool:
     """Wahr bei git commit mit -n oder --no-verify, auch in kombinierten Kurzoptionen (-an, -anm);
     Werte von -m, -F und Co. zählen nicht (`git commit -m -n` bleibt frei)."""
-    if aufruf.get("werkzeug") != "Bash":
-        return False
-    for woerter in _bash_befehle(aufruf, re.compile(r"\bcommit\b[^\n]*(\s-[A-Za-z]*n|--no-v)")):
-        if not woerter:
-            return True
-        git = _git_unterbefehl(woerter)
-        if git and git[0] == "commit" and _ohne_hooks(git[1]):
-            return True
-    return False
+    return _trifft_einen(aufruf, re.compile(r"\bcommit\b[^\n]*(\s-[A-Za-z]*n|--no-v)"), lambda woerter: bool(
+        (git := _git_unterbefehl(woerter)) and git[0] == "commit" and _ohne_hooks(git[1])))
 
 
 # --- core.hooksPath umbiegen -------------------------------------------------------------------------
@@ -395,22 +370,11 @@ def hooks_path(aufruf: dict) -> bool:
     --config-env, git config mit Wert, --unset, den Abschnitt core entfernen, GIT_CONFIG_KEY_<n>), eine
     weitere Konfigurationsdatei einbindet (include.path, includeIf) oder git config im Editor öffnet.
     Lesen (`git config --get core.hooksPath`) bleibt frei."""
-    if aufruf.get("werkzeug") != "Bash":
-        return False
-    if GIT_UMGEBUNG.search(aufruf.get("befehl") or ""):
+    if aufruf.get("werkzeug") == "Bash" and GIT_UMGEBUNG.search(aufruf.get("befehl") or ""):
         return True
-    for woerter in _bash_befehle(aufruf, re.compile(r"core\.hookspath|include(if)?\.|config\b.*--edit", re.IGNORECASE)):
-        if not woerter:
-            return True
-        git = _git_unterbefehl(woerter)
-        if not git:
-            continue
-        unterbefehl, rest, optionen = git
-        if _setzt_hookspath(optionen):
-            return True
-        if unterbefehl == "config" and _config_schreibt(rest):
-            return True
-    return False
+    return _trifft_einen(aufruf, re.compile(r"core\.hookspath|include(if)?\.|config\b.*--edit", re.IGNORECASE),
+                         lambda woerter: bool((git := _git_unterbefehl(woerter)) and (
+                             _setzt_hookspath(git[2]) or (git[0] == "config" and _config_schreibt(git[1])))))
 
 
 # --- Docker-Volumes löschen --------------------------------------------------------------------------
@@ -432,44 +396,144 @@ def docker_volumes(aufruf: dict) -> bool:
     """Wahr bei docker volume rm/remove/prune, docker system prune --volumes, compose down mit -v oder
     --volumes und beim Löschen von Containern samt ihrer Volumes (docker rm -v, compose rm -v); auch
     docker-compose und podman."""
-    if aufruf.get("werkzeug") != "Bash":
+    return _trifft_einen(aufruf, re.compile(r"\bvolume\b|--volumes|\bdown\b[^\n]*\s-v"), _loescht_volumes)
+
+
+def _loescht_volumes(woerter: list[str]) -> bool:
+    start = next((i for i, w in enumerate(woerter) if _name(w) in DOCKER | COMPOSE), None)
+    if start is None:
         return False
-    for woerter in _bash_befehle(aufruf, re.compile(r"\bvolume\b|--volumes|\bdown\b[^\n]*\s-v")):
-        if not woerter:
-            return True
-        start = next((i for i, w in enumerate(woerter) if _name(w) in DOCKER | COMPOSE), None)
-        if start is None:
-            continue
-        rest = woerter[start + 1:]
-        stellen = [w for w in rest if not w.startswith("-")]
-        nach_volume = _nach(stellen, "volume")
-        if nach_volume and nach_volume[0] in ("rm", "remove", "prune"):
-            return True
-        nach_system = _nach(stellen, "system")
-        if nach_system and nach_system[0] == "prune" and _mit_volumes(rest):
-            return True
-        compose = _name(woerter[start]) in COMPOSE or "compose" in stellen
-        for unterbefehl in ("down", "rm"):
-            if compose and unterbefehl in rest and _mit_volumes(rest[rest.index(unterbefehl) + 1:]):
-                return True
-        if (stellen[:1] == ["rm"] or stellen[:2] == ["container", "rm"]) and _mit_volumes(rest):
-            return True
-    return False
+    rest = woerter[start + 1:]
+    stellen = [w for w in rest if not w.startswith("-")]
+    nach_volume, nach_system = _nach(stellen, "volume"), _nach(stellen, "system")
+    compose = _name(woerter[start]) in COMPOSE or "compose" in stellen
+    return bool(nach_volume and nach_volume[0] in ("rm", "remove", "prune")) or bool(
+        nach_system and nach_system[0] == "prune" and _mit_volumes(rest)) or any(
+        compose and u in rest and _mit_volumes(rest[rest.index(u) + 1:]) for u in ("down", "rm")) or (
+        (stellen[:1] == ["rm"] or stellen[:2] == ["container", "rm"]) and _mit_volumes(rest))
+
+
+KLAMMERN = re.compile(r"\{[^{}]*(?:,|\.\.)[^{}]*\}")  # {a,b} und {1..3} erweitert die Shell, {} nicht
 
 
 def _passt(teil: str, name: str) -> bool:
-    """Kann ein Pfadteil zur Laufzeit `name` sein? Gleich, als Muster (*, ?, [...]), mit Klammern ({a,b}, die
-    Shell erweitert sie) oder als Variable ($D, ${D}), deren Wert der Hook nicht kennt."""
-    if teil == name or teil.startswith("$"):
+    """Kann ein Pfadteil zur Laufzeit `name` sein? Gleich, als Muster (*, ?, [...]) oder mit Klammern, die die Shell
+    erweitert ({a,b}, {1..3}). `{}` allein ist keine Erweiterung: Dort setzt find seinen Fund ein."""
+    if teil == name:
         return True
-    muster = re.sub(r"\{[^{}]*\}", "*", teil)
+    muster = KLAMMERN.sub("*", teil)
     return bool(re.search(r"[*?\[]", muster)) and fnmatch.fnmatchcase(name, muster)
 
 
-# --- ~/.ssh lesen ----------------------------------------------------------------------------------
+# --- geschützte Dateien lesen: gesperrt, frei oder unklar (ADR 0018) --------------------------------
 
-SSH_FREI = {"ssh", "ssh-add", "ssh-keygen", "ssh-copy-id", "ssh-keyscan", "sftp", "ls", "chmod", "chown",
-            "stat", "mkdir", "test", "[", "touch"}
+# Programme, die keinen Inhalt lesen; jedes andere liest, auch ein unbekanntes. mv, cp, ln und cd lesen: Sie bringen
+# Inhalt an einen offenen Ort (cd ohne den Test auf übergeordnete Ordner).
+LIEST_NICHT = frozenset({"rm", "rmdir", "mkdir", "ls", "stat", "chmod", "chown", "touch", "test", "[", "du", "pwd",
+                         "echo", "printf", "true", ":"})
+SSH_PROGRAMME = frozenset({"ssh", "ssh-add", "ssh-keygen", "ssh-copy-id", "ssh-keyscan", "sftp"})  # benutzen den Schlüssel
+FIND_MUSTER = {"-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename", "-regex", "-iregex", "-lname",
+               "-ilname"}
+FIND_AUSFUEHREN = {"-exec", "-execdir", "-ok", "-okdir"}
+XARGS_WERT = {"-a", "-d", "-E", "-I", "-L", "-n", "-P", "-s", "--arg-file", "--delimiter", "--eof", "--replace",
+              "--max-lines", "--max-args", "--max-procs", "--max-chars", "--process-slot-var"}
+VARIABEL = re.compile(r"\$[\w{(@*#?!$\\'\"-]|`")  # Variable, Befehlsausgabe, $'…': der Wert steht erst beim Ausführen fest
+RANG = {FREI: 0, UNKLAR: 1, GESPERRT: 2}  # das schlimmste Urteil gilt
+
+
+# Was geschützt ist: `geheim` (Pfad -> liegt im Ordner?), `frei` (Programme, die den Pfad nennen dürfen), `roh` (der Ordner
+# im Rohtext, für Text, den der Hook nicht zerlegen kann), `name` (darf kein Suchmuster von find treffen), `probe` (ein
+# geschützter Pfad für -regex), `config` (zählt ~/.config als übergeordneter Ordner?).
+_Art = collections.namedtuple("_Art", "geheim frei roh name probe config")
+
+
+def _oberordner(wort: str, config: bool) -> bool:
+    """Liegt der geschützte Ordner unter diesem Wort, auch als Muster: /, /home, /root, /Users, ein Heimordner, beim
+    Gateway auch dessen .config? Ein Programm, das so einen Ordner ganz liest (grep -r x ~), liest ihn mit."""
+    heim, pfad = os.path.expanduser("~").rstrip("/"), os.path.normpath(os.path.expanduser(wort))
+    pfad = "/home/ich" + pfad[len(heim):] if heim and (pfad == heim or pfad.startswith(heim + "/")) else pfad  # HOME=/srv/x
+    teile = KLAMMERN.sub("*", pfad).strip("/").split("/") if pfad.startswith("/") else []
+    if teile and config and _passt(teile[-1], ".config"):
+        teile = teile[:-1] or [""]
+    oben = lambda teil, namen: any(fnmatch.fnmatchcase(n, teil) for n in namen)  # noqa: E731
+    return len(teile) == 1 and (teile[0] == "" or oben(teile[0], ("home", "root", "Users"))) or (
+        len(teile) == 2 and oben(teile[0], ("home", "Users")))
+
+
+def _muster_zeigt(art: _Art, test: str, wert: str) -> bool:
+    """Zeigt ein Suchmuster von find auf den geschützten Ordner? Ein Teil, der nur aus * besteht, zählt nicht."""
+    if art.roh.search(wert):
+        return True
+    if test in ("-regex", "-iregex"):
+        try:
+            return bool(re.fullmatch(wert, art.probe, re.IGNORECASE if test == "-iregex" else 0))
+        except re.error:
+            return False
+    return any(_passt(teil, art.name) and re.search(r"[^*?\[\]]", teil) for teil in wert.split("/"))
+
+
+def _find(rest: list[str], art: _Art) -> str:
+    """find listet nur Namen. Gesperrt, wenn ein Suchmuster auf den Ordner zeigt (außer hinter -not oder !): Die Liste
+    kann später gelesen werden. Unklar, wenn ein lesendes Programm hinter -exec Funde ab ~, / oder einer Variable bekommt."""
+    if any(i and rest[i - 1] in FIND_MUSTER and not (i > 1 and rest[i - 2] in ("-not", "!"))
+           and _muster_zeigt(art, rest[i - 1], w) for i, w in enumerate(rest)):
+        return GESPERRT
+    i = 0
+    while i < len(rest) and (rest[i] in ("-H", "-L", "-P", "-D") or rest[i].startswith("-O")):
+        i += 2 if rest[i] == "-D" else 1
+    start = list(itertools.takewhile(lambda w: not w.startswith(("-", "(", "!")), rest[i:]))
+    breit = rest[i:i + 1] == ["("] or any(VARIABEL.search(s) or _oberordner(s, art.config) for s in start)
+    urteile = []
+    for innen in (list(itertools.takewhile(lambda x: x not in (";", "+"), rest[i + 1:]))
+                  for i, w in enumerate(rest) if w in FIND_AUSFUEHREN):
+        if innen and _programm(innen)[0] not in art.frei:
+            urteile += [UNKLAR if breit else FREI, _befehl_urteil(innen, art)]
+    return max(urteile, key=RANG.__getitem__, default=FREI)  # das schlimmste Urteil
+
+
+def _xargs_programm(rest: list[str], art: _Art) -> bool:
+    """Liest das Programm hinter xargs? Ohne Programm ruft xargs echo auf."""
+    i = 0
+    while i < len(rest) and rest[i].startswith("-"):
+        i += 2 if rest[i] in XARGS_WERT else 1
+    return i < len(rest) and _programm(rest[i:])[0] not in art.frei
+
+
+def _befehl_urteil(woerter: list[str], art: _Art) -> str:
+    programm, rest = _programm(woerter)
+    if programm in art.frei:
+        return FREI
+    # Alle Wörter, nicht nur die hinter dem Programm: Erkennt _programm es falsch, sperrt der Pfad trotzdem. Suchmuster
+    # von find prüft _find.
+    if any(art.geheim(w) for i, w in enumerate(woerter) if (not w.startswith("-") or "/" in w)
+           and not (programm == "find" and i and woerter[i - 1] in FIND_MUSTER)):
+        return GESPERRT
+    if programm == "find":
+        return _find(rest, art)
+    if programm == "xargs" or programm in ("for", "select", "case"):  # ein Schleifenkopf nennt nur Werte
+        return UNKLAR if programm == "xargs" and _xargs_programm(rest, art) else FREI
+    if any(VARIABEL.search(w) for w in woerter):
+        return UNKLAR
+    if programm != "cd" and any(_oberordner(w, art.config) for w in rest if not w.startswith("-")):
+        return UNKLAR
+    return FREI
+
+
+def _liest_geheim(aufruf: dict, art: _Art) -> str:
+    """Urteil über einen Aufruf des Lesewerkzeugs oder der Shell: GESPERRT, FREI oder UNKLAR."""
+    if aufruf.get("werkzeug") != "Bash":
+        return GESPERRT if aufruf.get("werkzeug") == "Read" and art.geheim(aufruf.get("pfad") or "") else FREI
+    befehl = aufruf.get("befehl") or ""
+    urteile = [GESPERRT if art.geheim(z) else UNKLAR if VARIABEL.search(z) else FREI
+               for z in (m.group(2) for m in UMLEITUNG_EIN.finditer(befehl))]
+    for woerter in _befehle(befehl):
+        if woerter is not None:
+            urteile.append(_befehl_urteil(woerter, art))
+        elif art.roh.search(befehl):
+            urteile.append(GESPERRT)
+        elif _woerter(EINGEBETTET.sub(ERSATZ, _fortgesetzt(befehl))) is None:
+            urteile.append(UNKLAR)  # Den ganzen Text kann der Hook nicht zerlegen.
+    return max(urteile, key=RANG.__getitem__, default=FREI)  # das schlimmste Urteil
 
 
 def _ssh_geheim(pfad: str) -> bool:
@@ -479,144 +543,31 @@ def _ssh_geheim(pfad: str) -> bool:
     return bool(ssh) and not (ssh[-1] < len(teile) - 1 and teile[-1].endswith(".pub"))
 
 
-FEST = re.compile(r"[^\s$`*?\[\]{}~'\"\\]+")  # ein Wert ohne Variable, Muster, Klammer oder Anführung
-FIND_MUSTER = {"-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename", "-regex", "-iregex", "-lname",
-               "-ilname"}
+SSH = _Art(_ssh_geheim, LIEST_NICHT | SSH_PROGRAMME, re.compile(r"\.ssh\b"), ".ssh", "/home/team/.ssh/id_ed25519", False)
 
 
-# Wörter, mit denen ein Befehl eine Variable unsichtbar setzen kann; mit ihnen setzt der Hook keine Werte ein.
-SETZT_VARIABLEN = {"eval", "source", ".", "read", "declare", "typeset", "export", "local", "let", "readonly",
-                   "mapfile", "readarray", "getopts", "printf", "unset", "set", "shift"}
-# Programme, die in einer Schleife stehen dürfen, deren Werte der Hook einsetzt: keines setzt Variablen der Shell.
-SCHLEIFE_SICHER = {"rm", "rmdir", "ls", "cat", "mkdir", "touch", "cp", "mv", "head", "tail", "wc", "grep", "echo",
-                   "test", "[", ":", "true", "stat", "chmod", "du", "find", "git", "sed", "awk", "sort", "diff"}
-FIND_HARMLOS = {"rm", "rmdir"}  # Programme, an die find seine Funde weiterreichen darf, ohne sie zu lesen
-FIND_AUSFUEHREN = {"-exec", "-execdir", "-ok", "-okdir"}
-FIND_SCHREIBT = {"-fprint", "-fprint0", "-fprintf", "-fls"}  # Liste der Funde in eine Datei, für später
-# Funde, die den Befehl verlassen: Pipe (nicht ||), Befehlsausgabe, Prozessersatz, xargs, Umleitung in eine Datei.
-# Frei bleiben nur genau /dev/null und das Verdoppeln oder Schließen einer Ausgabe (2>&1, >&2, 2>&-); `>& datei`
-# schreibt dagegen in eine Datei. Nur die Zeichen, die auch Bash trennt: \s und \d träfen \r, ein geschütztes
-# Leerzeichen und Ziffern anderer Schriften, die für Bash Teil eines Dateinamens sind.
-_ENDE = r"(?=\Z|[ \t\n;&|)])"
-WEITERGEREICHT = re.compile(
-    rf"(?<!\|)\|(?!\|)|\$\(|`|<\(|>\(|\bxargs\b|>(?!>?[ \t]*/dev/null{_ENDE}|&[ \t]*(?:[0-9]+|-){_ENDE})")
-
-
-def _schleifen(befehl: str) -> dict[str, list[str]]:
-    """Die Variable einer einzigen `for NAME in WERT...; do ...; done`, wenn der Hook ihre Werte sicher kennt: feste
-    Werte, die Variable nur zwischen do und done, keine zweite Schleife, kein Wort, das Variablen setzen kann, keine
-    Zuweisung an sie. Sonst leer: Jede Variable bleibt unbekannt und könnte alles sein."""
-    woerter = _woerter(EINGEBETTET.sub(ERSATZ, befehl)) or []
-    if ERSATZ in " ".join(woerter) or sum(w in ("for", "while", "until", "select") for w in woerter) != 1:
-        return {}
-    if any(w in SETZT_VARIABLEN or "(" in w for w in woerter):
-        return {}
-    try:
-        i = woerter.index("for")
-        name, in_, do, done = woerter[i + 1], woerter[i + 2], woerter.index("do", i), woerter.index("done", i)
-    except (ValueError, IndexError):
-        return {}
-    werte = [w for w in woerter[i + 3:do] if w not in (";", "\n")]
-    if in_ != "in" or not werte or not all(FEST.fullmatch(w) for w in werte) or woerter.count("done") != 1:
-        return {}
-    bezug = re.compile(rf"\$(?:{re.escape(name)}\b|\{{{re.escape(name)}\b)")
-    zuweisung = re.compile(rf"(?:^|[^\w$]){re.escape(name)}(?:\[[^\]]*\])?\+?=")  # auch in Text für trap oder alias
-    for k, w in enumerate(woerter):
-        if k != i + 1 and (zuweisung.search(w) or w == name):
-            return {}
-        if bezug.search(w) and not do < k < done:
-            return {}
-    # Variablen der Shell ändern nur eingebaute Befehle (trap, alias, ...); ein Programm kann es nicht. Darum nur,
-    # wenn jeder Befehl ein bekanntes Programm ist.
-    for befehl_woerter in _befehle(befehl):
-        if befehl_woerter is None:
-            return {}
-        if befehl_woerter[0] in ("for", "done"):
-            continue
-        if (_programm(befehl_woerter)[0] or _name(befehl_woerter[0])) not in SCHLEIFE_SICHER:
-            return {}
-    return {name: werte}
-
-
-def _find_harmlos(woerter: list[str]) -> bool:
-    """Reicht find seine Funde an kein Programm weiter, oder nur an rm und rmdir? Dann liest es keinen Inhalt."""
-    return all(_name(woerter[j + 1]) in FIND_HARMLOS for j, w in enumerate(woerter[:-1]) if w in FIND_AUSFUEHREN) \
-        and not any(w in FIND_AUSFUEHREN for w in woerter[-1:])
-
-
-def _einsetzen(wort: str, schleifen: dict[str, list[str]]) -> list[str]:
-    """Das Wort mit jedem Wert der Schleifenvariablen darin; ohne bekannte Variable das Wort selbst."""
-    for name, werte in schleifen.items():
-        muster = re.compile(rf"\$(?:{re.escape(name)}\b|\{{{re.escape(name)}\}})")
-        if muster.search(wort):
-            return [x for wert in werte for x in _einsetzen(muster.sub(lambda _: wert, wort), schleifen)]
-    return [wort]
-
-
-def _liest_geheim(aufruf: dict, geheim, frei: set[str], roh: re.Pattern) -> bool:
-    """Liest das Lesewerkzeug oder ein Shell-Befehl einen Pfad, für den `geheim` wahr ist? Programme aus `frei`
-    dürfen den Pfad nennen (ssh benutzt den Schlüssel, ls und stat lesen keinen Inhalt). Unzerlegbarer Text,
-    der `roh` trifft, sperrt."""
-    werkzeug = aufruf.get("werkzeug")
-    if werkzeug == "Read":
-        return geheim(aufruf.get("pfad") or "")
-    if werkzeug != "Bash":
-        return False
-    befehl = aufruf.get("befehl") or ""
-    if any(geheim(m.group(2)) for m in UMLEITUNG_EIN.finditer(befehl)):
-        return True
-    schleifen = _schleifen(befehl)
-    for woerter in _bash_befehle(aufruf, roh):
-        if not woerter:
-            return True
-        programm, _ = _programm(woerter)
-        if programm in frei:
-            continue
-        # find, das nur sucht oder löscht: Muster und {} lesen nichts. Reicht es Funde an ein anderes Programm
-        # weiter (-exec cat {}), gilt jedes Wort wie bisher, das Muster also als möglicher geheimer Pfad.
-        harmlos = (programm == "find" and _find_harmlos(woerter) and not WEITERGEREICHT.search(befehl)
-                   and not FIND_SCHREIBT & set(woerter))
-        # Alle Wörter, nicht nur die hinter dem Programm: Erkennt _programm es falsch, sperrt der Pfad trotzdem.
-        for i, w in enumerate(woerter):
-            if w.startswith("-") and "/" not in w:
-                continue
-            if harmlos and w == "{}":
-                continue
-            if harmlos and i and woerter[i - 1] in FIND_MUSTER:
-                # Ein Suchmuster liest nichts; es sperrt nur, wenn es den Ordner wörtlich nennt.
-                if roh.search(w):
-                    return True
-                continue
-            if any(geheim(x) for x in _einsetzen(w, schleifen)):
-                return True
-    return False
-
-
-def ssh_read(aufruf: dict) -> bool:
-    """Wahr, wenn das Lesewerkzeug oder ein Shell-Befehl eine Datei unter .ssh liest (private Schlüssel,
-    config, known_hosts). ssh, ssh-keygen und ssh-add dürfen Schlüssel benutzen; *.pub bleibt lesbar."""
-    return _liest_geheim(aufruf, _ssh_geheim, SSH_FREI, re.compile(r"\.ssh\b"))
-
-
-# --- Schlüssel des Firmen-Gateways lesen --------------------------------------------------------------
-
-# Programme, die den Ordner nennen dürfen, ohne den Inhalt zu lesen.
-GATEWAY_FREI = {"ls", "stat", "test", "[", "chmod"}
+def ssh_read(aufruf: dict) -> str:
+    """Liest das Lesewerkzeug oder ein Shell-Befehl eine Datei unter .ssh (private Schlüssel, config, known_hosts)?
+    ssh, ssh-keygen und ssh-add dürfen Schlüssel benutzen; *.pub bleibt lesbar."""
+    return _liest_geheim(aufruf, SSH)
 
 
 def _gateway_geheim(pfad: str) -> bool:
-    """Liegt der Pfad im Ordner des Gateway-Schlüssels (.config/ki-gateway, auch über eine Variable wie
-    $XDG_CONFIG_HOME/ki-gateway, ein Muster wie ~/.config/ki-* oder Klammern), oder ist er es? Streng ausgelegt:
-    Jedes Muster und jede Variable, die zur Laufzeit dorthin zeigen kann, zählt."""
+    """Liegt der Pfad im Ordner des Gateway-Schlüssels (.config/ki-gateway, auch als Muster wie ~/.config/ki-* oder
+    mit Klammern), oder ist er es? Vor ki-gateway darf statt .config eine Variable stehen ($XDG_CONFIG_HOME)."""
     teile = os.path.normpath(os.path.expanduser(pfad.strip("'\""))).split("/")
-    return any(_passt(teil, "ki-gateway") and i > 0 and _passt(teile[i - 1], ".config") for i, teil in enumerate(teile))
+    return any(_passt(teil, "ki-gateway") and i > 0 and (_passt(teile[i - 1], ".config") or VARIABEL.search(teile[i - 1]))
+               for i, teil in enumerate(teile))
 
 
-def gateway_key_read(aufruf: dict) -> bool:
-    """Wahr, wenn das Lesewerkzeug oder ein Shell-Befehl den Schlüssel des Firmen-Gateways unter
-    ~/.config/ki-gateway liest. apiKeyHelper (Claude Code), der auth-Befehl (Codex) und {file:...} (OpenCode)
-    lesen ihn ohne Werkzeugaufruf und laufen nicht über den Hook; ls, stat und chmod bleiben frei."""
-    return _liest_geheim(aufruf, _gateway_geheim, GATEWAY_FREI, re.compile(r"ki-gateway"))
+GATEWAY = _Art(_gateway_geheim, LIEST_NICHT, re.compile(r"ki-gateway"), "ki-gateway",
+               "/home/team/.config/ki-gateway/schluessel", True)
+
+
+def gateway_key_read(aufruf: dict) -> str:
+    """Liest das Lesewerkzeug oder ein Shell-Befehl den Schlüssel des Firmen-Gateways unter ~/.config/ki-gateway?
+    apiKeyHelper (Claude Code), der auth-Befehl (Codex) und {file:...} (OpenCode) lesen ihn ohne Werkzeugaufruf."""
+    return _liest_geheim(aufruf, GATEWAY)
 
 
 # --- verwaltete Ordner ändern ----------------------------------------------------------------------
@@ -668,23 +619,19 @@ def managed_config_write(aufruf: dict) -> bool:
     befehl = aufruf.get("befehl") or ""
     if any(_verwaltet(m.group(2)) for m in UMLEITUNG_AUS.finditer(befehl)):
         return True
-    for woerter in _bash_befehle(aufruf, re.compile(r"/etc/(claude-code|codex|opencode|git-hooks)", re.IGNORECASE)):
-        if not woerter:
-            return True
-        programm, rest = _programm(woerter)
-        # Jedes schreibende Programm im Befehl, auch wenn _programm ein anderes Wort für das Programm hält.
-        stellen = [(programm, rest)] + [(_name(w), woerter[j + 1:]) for j, w in enumerate(woerter)
-                                        if _name(w) in SCHREIBER_ALLE | SCHREIBER_ZIEL | {"sed", "perl", "tar", "dd"}]
-        if any(_verwaltet(z) for name, argumente in stellen for z in _schreibziele(name, argumente)):
-            return True
-    return False
+    return _trifft_einen(aufruf, re.compile(r"/etc/(claude-code|codex|opencode|git-hooks)", re.IGNORECASE), _schreibt_verwaltet)
 
 
-# Bibliothek der Prüfungen: Name in rules.yaml (Feld `pruefung`) -> Funktion, Werkzeuge, auf die der
-# Hook des Agenten lauschen muss (neutral; `Patch` ist apply_patch von Codex), und die Grenze, die der
-# Regeltext nennt: was die Prüfung nicht sieht.
-# Je Prüfung: `pruefe` (Aufruf -> True, False oder UNKLAR), `werkzeuge`, `grenze` für den Regeltext, `unklar: True`, wenn sie
-# UNKLAR melden kann (dann braucht auch eine sperrende Regel `ohne_person`).
+def _schreibt_verwaltet(woerter: list[str]) -> bool:
+    # Jedes schreibende Programm im Befehl, auch wenn _programm ein anderes Wort für das Programm hält.
+    stellen = [_programm(woerter)] + [(_name(w), woerter[j + 1:]) for j, w in enumerate(woerter)
+                                      if _name(w) in SCHREIBER_ALLE | SCHREIBER_ZIEL | {"sed", "perl", "tar", "dd"}]
+    return any(_verwaltet(z) for name, argumente in stellen for z in _schreibziele(name, argumente))
+
+
+# Bibliothek der Prüfungen: Name in rules.yaml (Feld `pruefung`) -> `pruefe` (Aufruf -> True/False oder ein Urteil),
+# `werkzeuge`, auf die der Hook lauschen muss (neutral; `Patch` ist apply_patch von Codex), `grenze` für den Regeltext
+# (was die Prüfung nicht sieht) und `unklar: True`, wenn sie UNKLAR melden kann (dann braucht jede Regel `ohne_person`).
 PRUEFUNGEN = {
     "force-push": {
         "pruefe": force_push, "werkzeuge": ["Bash"],
@@ -707,16 +654,16 @@ PRUEFUNGEN = {
         "grenze": "Aufrufe über die Docker-API (Socket, Skripte) sieht der Hook nicht; die feste Grenze sind "
                   "Sicherungen der Volumes und kein Docker-Zugang für den Agenten."},
     "ssh-read": {
-        "pruefe": ssh_read, "werkzeuge": ["Bash", "Read"],
-        "grenze": "Skripte, die die Datei selbst öffnen, und Wege über Variablen sieht der Hook nicht; die feste "
-                  "Grenze sind Schlüssel mit Passphrase oder im ssh-agent."},
+        "pruefe": ssh_read, "werkzeuge": ["Bash", "Read"], "unklar": True,
+        "grenze": "Skripte, die die Datei selbst öffnen, relative Pfade nach cd und Programme, die Dateinamen aus einer "
+                  "Pipe oder Datei lesen (cpio, tar -T), sieht der Hook nicht; die feste Grenze sind Schlüssel mit "
+                  "Passphrase oder im ssh-agent."},
     "gateway-key-read": {
-        "pruefe": gateway_key_read, "werkzeuge": ["Bash", "Read"],
-        "grenze": "Skripte, die die Datei selbst öffnen, relative Pfade nach cd, ein Pfad ganz aus einer Variable, "
-                  "Programme, die einen übergeordneten Ordner ganz lesen (grep -r ~, tar ~/.config), und die "
-                  "Suchwerkzeuge von OpenCode sieht der Hook nicht; in Codex gibt es unter dem Hook kein Netz. Die "
-                  "feste Grenze ist das Gateway: Der "
-                  "Schlüssel gilt nur dort, trägt ein Budget und lässt sich sperren."},
+        "pruefe": gateway_key_read, "werkzeuge": ["Bash", "Read"], "unklar": True,
+        "grenze": "Skripte, die die Datei selbst öffnen, relative Pfade nach cd, Programme, die Dateinamen aus einer "
+                  "Pipe oder Datei lesen (cpio, tar -T), und die Suchwerkzeuge von OpenCode sieht der Hook nicht; in "
+                  "Codex gibt es unter dem Hook kein Netz. Die feste Grenze ist das Gateway: Der Schlüssel gilt nur "
+                  "dort, trägt ein Budget und lässt sich sperren."},
     "managed-config-write": {
         "pruefe": managed_config_write, "werkzeuge": ["Bash", "Edit", "Write", "Patch"],
         "grenze": "Relative Pfade nach cd, Editoren, Skripte und Werte aus Variablen sieht der Hook nicht; die "
@@ -724,11 +671,10 @@ PRUEFUNGEN = {
                   "prüft das)."},
 }
 KEINE_REGEL = "Keine Leitplanke greift."
-GESPERRT, FREI, UNKLAR = "gesperrt", "frei", "unklar"
-SPERREN, FREIGABE, DURCHLASSEN = "sperren", "freigabe", "durchlassen"
+UNKLAR_SATZ = "Welche Datei der Befehl liest, steht erst beim Ausführen fest."
+SPERREN, FREIGABE, DURCHLASSEN, PROTOKOLLIEREN = "sperren", "freigabe", "durchlassen", "protokollieren"
 # Aktion der Regel -> was ein Urteil gesperrt oder unklar auslöst. Unklar heißt nie Sperre ohne Frage: Der Hook
 # sieht den Pfad nicht, die Person schon (ADR 0018).
-PROTOKOLLIEREN = "protokollieren"
 AUSGANG = {SPERREN: {GESPERRT: SPERREN, UNKLAR: FREIGABE},
            FREIGABE: {GESPERRT: FREIGABE, UNKLAR: FREIGABE},
            PROTOKOLLIEREN: {GESPERRT: PROTOKOLLIEREN, UNKLAR: PROTOKOLLIEREN}}
@@ -736,15 +682,12 @@ AUSGANG = {SPERREN: {GESPERRT: SPERREN, UNKLAR: FREIGABE},
 
 def urteil(name: str, aufruf: dict) -> str:
     """Urteil der Prüfung `name` über einen Aufruf: GESPERRT, FREI oder UNKLAR."""
-    pruefung = PRUEFUNGEN.get(name)
-    if pruefung is None:
+    if name not in PRUEFUNGEN:
         raise ValueError(f"unbekannte Prüfung {name!r}")
-    wert = pruefung["pruefe"](aufruf)
-    if wert is True or wert is False:
-        return GESPERRT if wert else FREI
-    if wert == UNKLAR:
-        return UNKLAR
-    raise ValueError(f"Prüfung {name!r} gibt kein Urteil, sondern {wert!r}")
+    wert = PRUEFUNGEN[name]["pruefe"](aufruf)
+    if not isinstance(wert, (bool, str)) or wert not in (True, False, GESPERRT, FREI, UNKLAR):
+        raise ValueError(f"Prüfung {name!r} gibt kein Urteil, sondern {wert!r}")
+    return {True: GESPERRT, False: FREI}.get(wert, wert)
 
 
 def einfache_woerter(befehl: str) -> list[str] | None:
@@ -763,16 +706,15 @@ def entscheide(aufruf: dict, regeln: list[dict], person: bool | Callable[[list[d
 
     Ergebnis: {"entscheidung": SPERREN | FREIGABE | DURCHLASSEN, "meldung": str, "treffer": [{"regel", "aktion"}]},
     bei FREIGABE dazu "ohne_person" (der Weg ohne Frage, falls der Agent die Frage selbst ablehnt).
-    Eine Sperre geht vor der Freigabe, die Freigabe vor dem Protokoll. `person` sagt, ob jemand Ja sagen kann;
-    der Adapter weiß es (Modus des Agenten), als Funktion bekommt es die Regeln, die fragen wollen. Ohne Angabe ist
-    niemand da: Ein Adapter, der es vergisst, sperrt. Ohne Person
-    wird die Freigabe zur Sperre mit `ohne_person`. Die Meldung ist nie leer.
-    """
+    Eine Sperre geht vor der Freigabe, die Freigabe vor dem Protokoll. `person` sagt, ob jemand Ja sagen kann (der
+    Adapter weiß es; als Funktion bekommt es die Regeln, die fragen wollen). Ohne Angabe ist niemand da, und ohne
+    Person wird die Freigabe zur Sperre mit `ohne_person`. Die Meldung ist nie leer."""
     treffer = []
     for regel in regeln:
         befund = urteil(regel["pruefung"], aufruf)
         if befund != FREI:
-            treffer.append({**regel, "aktion": AUSGANG[regel["aktion"]][befund]})
+            meldung = f"{regel['meldung']} {UNKLAR_SATZ}" if befund == UNKLAR else regel["meldung"]
+            treffer.append({**regel, "meldung": meldung, "aktion": AUSGANG[regel["aktion"]][befund]})
     sperren = [t for t in treffer if t["aktion"] == SPERREN]
     fragen = [t for t in treffer if t["aktion"] == FREIGABE]
     if sperren:

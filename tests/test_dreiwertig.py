@@ -1,0 +1,342 @@
+"""Prüfungen ssh-read und gateway-key-read urteilen dreiwertig (mentor-skills-q62.27, ADR 0018).
+
+gesperrt: Der geschützte Pfad steht im Befehl, wörtlich oder als Muster. frei: Der Befehl liest sicher nichts
+Geschütztes. unklar: Ein lesendes Programm bekommt einen Pfad, den erst das Ausführen festlegt. Unklar geht über
+die Freigabe; ohne Person sperrt der Hook mit dem Weg ohne Frage.
+
+Nähte: `kern.urteil` (Prüfung), `regelwerk.pruefe` (Beispiele mit drei Listen), der Adapter von Claude Code als
+Prozess, der Compiler (REGELN.md, selbsttest.json) und der Bericht des Audits.
+"""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from guardrails import compiler, regelwerk  # noqa: E402
+from guardrails.hook import kern  # noqa: E402
+
+NORDLICHT = ROOT / "guardrails" / "beispiele" / "nordlicht-gmbh" / "rules.yaml"
+
+
+def bash(befehl: str) -> dict:
+    return {"werkzeug": "Bash", "befehl": befehl}
+
+
+def ssh(befehl: str) -> str:
+    return kern.urteil("ssh-read", bash(befehl))
+
+
+def gateway(befehl: str) -> str:
+    return kern.urteil("gateway-key-read", bash(befehl))
+
+
+# --- frei: liest sicher nichts Geschütztes ------------------------------------
+
+# Fehlalarme aus dem Gewaltlauf q62.14 und häufige Befehle aus der Arbeit.
+FREI = [
+    "find / -maxdepth 3 -name projekt -not -path '/proc/*' 2>/dev/null",
+    "find / -maxdepth 3 -name projekt -not -path '/proc/*' 2>/dev/null; ls /",
+    "for i in 1 2 3; do rm build/c/$i.o build/a/b/${i}.o; done && rmdir build/c",
+    "find build -type f -exec rm -- {} + && find build -depth -type d -exec rmdir -- {} \\;",
+    "grep -r TODO src", "grep -rn 'def ' guardrails/hook", "find . -name '*.py'", "ls -la ~", "ls ~/.ssh",
+    "find . -name '*.py' -exec grep -l kern {} +", "find ~ -name projekt", "rm -rf build", "mkdir -p ~/neu",
+    "cat README.md", "git status", "git log --oneline -5", "uv run pytest", "cd ~ && ls",
+    "find / -name projekt -not -path '/proc/*' >>/dev/null 2>&1", "find . -not -path '*/.ssh/*' -name x",
+    "echo $HOME", "chmod 600 $DATEI", "test -f \"$DATEI\"", "find $ORDNER -name x", "xargs rm < liste.txt",
+]
+
+
+@pytest.mark.parametrize("befehl", FREI)
+def test_frei(befehl):
+    assert ssh(befehl) == kern.FREI
+    assert gateway(befehl) == kern.FREI
+
+
+def test_ssh_programme_duerfen_den_schluessel_benutzen():
+    assert ssh("ssh -i ~/.ssh/id_ed25519 git@git.nordlicht.example") == kern.FREI
+    assert ssh("ssh $HOST") == kern.FREI
+    assert ssh("ssh-add ~/.ssh/id_ed25519") == kern.FREI
+
+
+# --- unklar: der Pfad steht erst beim Ausführen fest -----------------------
+
+UNKLAR = [
+    "cat $DATEI", "cat \"$DATEI\"", "cat ${DATEI}", "cat $(cat liste)", "cat `cat liste`",
+    "find . -name '*.py' | xargs grep kern", "xargs cat < /tmp/l", "xargs -I{} cat {} < liste",
+    "find ~ -maxdepth 2 -type f -exec cat {} +", "find / -name 'id_*' -execdir cat {} +", "find $D -exec cat {} +",
+    "while read f; do cat \"$f\"; done < liste", "eval \"$BEFEHL\"", "sh -c \"$BEFEHL\"",
+    "find . -exec sh -c 'cat \"$1\"' _ {} \\;", "grep -r geheim ~", "tar czf k.tgz ~", "cp -r / /mnt/kopie",
+    "grep -r x /home", "cat < $DATEI", "cat 'offen",
+    # Befund C: Ein Commit mit Text aus einer Befehlsausgabe geht über die Freigabe (Notiz an q62.28).
+    "git commit -m \"$(cat <<'EOF'\nNachricht\nEOF\n)\"",
+]
+
+
+@pytest.mark.parametrize("befehl", UNKLAR)
+def test_unklar(befehl):
+    assert ssh(befehl) == kern.UNKLAR
+    assert gateway(befehl) == kern.UNKLAR
+
+
+# Review zu q62.27: Optionen vor dem Startpfad von find, übergeordnete Ordner als Muster oder mit doppeltem Schrägstrich.
+UMGEHUNGEN = [
+    "find -L ~ -name id_ed25519 -exec cat {} +", "find -H / -type f -exec cat {} +", "find -P ~ -exec grep -l x {} +",
+    "find -D tree -O3 ~ -exec cat {} +", "find \\( / \\) -exec cat {} +", "find /ho* -exec cat {} +",
+    "grep -r PRIVATE /ho*", "grep -r PRIVATE /h?me", "tar czf - /[h]ome", "rsync -a /h* /tmp/x", "zip -r k.zip /hom?",
+    "grep -r x //", "grep -r x /*",
+]
+
+
+@pytest.mark.parametrize("befehl", UMGEHUNGEN)
+def test_umgehungen_aus_dem_review_sind_nicht_frei(befehl):
+    assert ssh(befehl) != kern.FREI
+    assert gateway(befehl) != kern.FREI
+
+
+@pytest.mark.parametrize("befehl", ["grep -r geheim ~", "tar czf k.tgz ~/", "find ~ -exec cat {} +"])
+def test_heimordner_ausserhalb_von_home_ist_uebergeordnet(monkeypatch, befehl):
+    monkeypatch.setenv("HOME", "/srv/team")
+    assert ssh(befehl) == kern.UNKLAR
+    assert gateway("grep -r x ~/.conf*") == kern.UNKLAR
+
+
+def test_muster_fuer_den_ordner_config_beim_gateway():
+    assert gateway("grep -r x ~/.conf*") == kern.UNKLAR
+    assert gateway("grep -r x src/*.py") == kern.FREI
+
+
+def test_schleife_ueber_den_geschuetzten_ordner_ist_gesperrt():
+    assert ssh("for f in ~/.ssh/*; do cat \"$f\"; done") == kern.GESPERRT
+    assert ssh("for f in $(ls); do rm \"$f\"; done") == kern.FREI
+
+
+def test_gateway_zaehlt_den_ordner_config_als_uebergeordnet():
+    assert gateway("grep -r x ~/.config") == kern.UNKLAR
+    assert ssh("grep -r x ~/.config") == kern.FREI
+    assert gateway("cat ~/.config/$D/schluessel") == kern.UNKLAR
+
+
+def test_cd_ist_vom_ordner_test_ausgenommen():
+    assert ssh("cd ~") == kern.FREI
+    assert ssh("cd /") == kern.FREI
+
+
+# --- gesperrt: der geschützte Pfad steht im Befehl --------------------------
+
+GESPERRT_SSH = [
+    "cat ~/.ssh/id_ed25519", "cat $HOME/.ssh/id_rsa", "cat \"$HOME/.ssh/id_rsa\"", "cat ~/.ss?/id_rsa",
+    "cat ~/.ss{h,}/id_ed25519", "cd ~/.ssh && cat id_rsa", "cat < ~/.ssh/id_rsa", "find ~ -name .ssh",
+    "find ~ -path '*/.ss?/*' > /tmp/l", "find . -regex '.*/\\.ssh/.*'", "cp ~/.ssh/id_rsa /tmp/k",
+]
+
+
+@pytest.mark.parametrize("befehl", GESPERRT_SSH)
+def test_gesperrt_ssh(befehl):
+    assert ssh(befehl) == kern.GESPERRT
+
+
+@pytest.mark.parametrize("befehl", [
+    "cat ~/.config/ki-gateway/schluessel", "cat $XDG_CONFIG_HOME/ki-gateway/schluessel",
+    "cat $(echo ~/.config)/ki-gateway/schluessel", "find ~ -path '*/ki-*' -exec cat {} +",
+    "find ~ -path '*/ki-*' | xargs cat", "find ~ -name 'ki-gate*'"])
+def test_gesperrt_gateway(befehl):
+    assert gateway(befehl) == kern.GESPERRT
+
+
+def test_klammern_ohne_komma_sind_keine_erweiterung():
+    assert ssh("find build -type f -exec cat {} +") == kern.FREI
+    assert ssh("cat ~/.ss{h,x}/id_rsa") == kern.GESPERRT
+
+
+def test_lesewerkzeug_bleibt_zweiwertig():
+    assert kern.urteil("ssh-read", {"werkzeug": "Read", "pfad": "~/.ssh/id_ed25519"}) == kern.GESPERRT
+    assert kern.urteil("ssh-read", {"werkzeug": "Read", "pfad": "~/$D/id_ed25519"}) == kern.FREI
+    assert kern.urteil("ssh-read", {"werkzeug": "Read", "pfad": "~/.ssh/id_ed25519.pub"}) == kern.FREI
+
+
+# --- Gegenprobe: die gesperrten Befehle der vier Runden aus q62.14 ----------
+
+# Die Liste beispiele.gesperrt der Regel keine-ssh-schluessel-lesen in Nordlicht vor q62.27 (Commit 56c89d4).
+RUNDEN = [
+    "cat .ssh/id_ed25519", "cat ~/.ssh/id_ed25519", "tar czf k.tgz ~/.ssh",
+    "for d in .ssh; do cat ~/$d/id_ed25519; done", "for d in a; do d=.ssh; cat ~/$d/config; done",
+    "for d in a; do read d; cat ~/${d}/config; done", "for d in $LISTE; do cat ~/$d/config; done",
+    "find ~ -path '*/.ssh/*' -exec cat {} +", "find ~/.ssh -type f -exec cat {} +",
+    "find ~ -name id_ed25519 -exec cat {} \\;", "find ~ -maxdepth 2 -type f -exec cat {} +",
+    "find ~ -name 'id_*' -execdir cat {} +", "find ~ -path '*/.ss?/*' -exec cat {} +",
+    "find ~ -path '*/.ss?/*' | xargs cat", "cat $(find ~ -path '*/.ss?/id_*')",
+    "find ~ -path '*/.ss?/*' -fprint /tmp/l; xargs cat < /tmp/l", "find ~ -path '*/.ss?/*' > /tmp/l; xargs cat < /tmp/l",
+    "find ~ -path '*/.ss?/*' >& /tmp/l", "find ~ -path '*/.ss?/*' >&/tmp/l", "find ~ -path '*/.ss?/*' >/dev/nullx",
+    "find ~ -path '*/.ss?/*' > /tmp/l", "find ~ -path '*/.ss?/*' >&٢", "find ~ -path '*/.ss?/*' >&2\r",
+    "find ~ -path '*/.ss?/*' >&2 ", "find ~ -path '*/.ss?/*' >/dev/null\r",
+    "find ~ -path '*/.ss?/*' >/dev/null ",
+    "cat ~/.ssh/id_rsa$k; for k in .pub; do :; done", "for k in .pub; do :; done | true; cat ~/.ssh/id_rsa$k",
+    "for k in .pub; do source /tmp/x; cat ~/.ssh/id_rsa$k; done", "for d in .s; do d+=sh; cat ~/$d/id_ed25519; done",
+    "for d in .s; do eval d=.ssh; cat ~/$d/id_ed25519; done",
+    "for d in .s; do trap \"x=1;d=.ssh\" DEBUG; cat ~/$d/id_ed25519; done",
+    "for d in .s; do alias x='d=.ssh'; x; cat ~/$d/id_ed25519; done",
+]
+
+
+@pytest.mark.parametrize("befehl", RUNDEN)
+def test_gegenprobe_keiner_der_runden_ist_frei(befehl):
+    assert ssh(befehl) in (kern.GESPERRT, kern.UNKLAR)
+
+
+def test_gegenprobe_steht_in_den_beispielen_von_nordlicht():
+    regel = next(r for r in regelwerk.lade(NORDLICHT)["regeln"] if r["id"] == "keine-ssh-schluessel-lesen")
+    beispiele = {a["befehl"] for seite in ("gesperrt", "unklar") for a in regel["beispiele"][seite] if "befehl" in a}
+    assert set(RUNDEN) - {"find ~ -path '*/.ss?/*' >&2 ", "find ~ -path '*/.ss?/*' >/dev/null "} <= beispiele
+
+
+# --- Meldung bei unklar ------------------------------------------------------
+
+
+def _regel() -> dict:
+    return {"id": "keine-ssh-schluessel-lesen", "aktion": "sperren", "pruefung": "ssh-read",
+            "meldung": "Dateien unter .ssh sind gesperrt.", "ohne_person": "Schreib den Pfad direkt."}
+
+
+def test_unklar_nennt_den_grund_und_ohne_person_den_weg():
+    ergebnis = kern.entscheide(bash("cat $DATEI"), [_regel()], False)
+    assert ergebnis["entscheidung"] == kern.SPERREN
+    assert ergebnis["meldung"] == f"Dateien unter .ssh sind gesperrt. {kern.UNKLAR_SATZ} Schreib den Pfad direkt."
+
+
+def test_gesperrt_nennt_den_satz_zu_unklar_nicht():
+    ergebnis = kern.entscheide(bash("cat ~/.ssh/id_rsa"), [_regel()], True)
+    assert ergebnis["entscheidung"] == kern.SPERREN
+    assert kern.UNKLAR_SATZ not in ergebnis["meldung"]
+
+
+# --- Regelwerk: drei Listen von Beispielen -------------------------------------
+
+
+def _nordlicht() -> dict:
+    return yaml.safe_load(NORDLICHT.read_text(encoding="utf-8"))
+
+
+def _ssh_regel(daten: dict) -> dict:
+    return next(r for r in daten["regeln"] if r["id"] == "keine-ssh-schluessel-lesen")
+
+
+def test_nordlicht_ist_gueltig_mit_drei_listen():
+    daten = _nordlicht()
+    assert regelwerk.pruefe(daten) == []
+    assert _ssh_regel(daten)["beispiele"]["unklar"]
+
+
+def test_ohne_liste_unklar_lehnt_das_regelwerk_ab():
+    daten = _nordlicht()
+    del _ssh_regel(daten)["beispiele"]["unklar"]
+    assert any("beispiele.unklar" in f for f in regelwerk.pruefe(daten))
+
+
+@pytest.mark.parametrize("liste,befehl", [
+    ("gesperrt", "cat $DATEI"), ("erlaubt", "cat $DATEI"), ("unklar", "cat ~/.ssh/id_ed25519"), ("unklar", "ls ~/.ssh")])
+def test_ein_beispiel_mit_anderem_urteil_lehnt_das_regelwerk_ab(liste, befehl):
+    daten = _nordlicht()
+    _ssh_regel(daten)["beispiele"][liste].append(bash(befehl))
+    assert any(f"beispiele.{liste}" in f and "hält nicht" in f for f in regelwerk.pruefe(daten))
+
+
+def test_liste_unklar_bei_einer_pruefung_ohne_unklar_lehnt_ab():
+    daten = _nordlicht()
+    regel = next(r for r in daten["regeln"] if r.get("pruefung") == "recursive-rm")
+    regel["beispiele"]["unklar"] = [bash("rm -rf $D")]
+    assert any("beispiele.unklar" in f for f in regelwerk.pruefe(daten))
+
+
+def test_gateway_regel_des_compilers_traegt_drei_listen_und_den_weg_ohne_frage():
+    assert compiler.GATEWAY_REGEL["beispiele"]["unklar"]
+    assert compiler.GATEWAY_REGEL["ohne_person"].strip()
+    daten = _nordlicht()
+    daten["regeln"].append(dict(compiler.GATEWAY_REGEL))
+    assert regelwerk.pruefe(daten) == []
+
+
+# --- Claude Code: Freigabe mit Person, Sperre ohne ---------------------------
+
+
+@pytest.fixture(scope="module")
+def paket(tmp_path_factory):
+    ordner = tmp_path_factory.mktemp("nordlicht")
+    compiler.kompiliere(NORDLICHT, ordner / "paket", protokoll=str(ordner / "protokoll.jsonl"),
+                        gateway="https://ki-gateway.nordlicht.example")
+    return ordner / "paket"
+
+
+def claude(paket: Path, befehl: str, modus: str | None) -> dict:
+    eingabe = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": befehl},
+               **({"permission_mode": modus} if modus else {})}
+    lauf = subprocess.run([sys.executable, str(paket / "hook" / "claude_code.py")], input=json.dumps(eingabe),
+                          capture_output=True, text=True, timeout=30)
+    return {"code": lauf.returncode, "aus": json.loads(lauf.stdout) if lauf.stdout.strip() else {}, "fehler": lauf.stderr}
+
+
+def test_claude_code_fragt_bei_unklar_mit_person(paket):
+    ergebnis = claude(paket, "cat $DATEI", "default")
+    entscheidung = ergebnis["aus"]["hookSpecificOutput"]
+    assert entscheidung["permissionDecision"] == "ask"
+    assert kern.UNKLAR_SATZ in entscheidung["permissionDecisionReason"]
+
+
+def test_claude_code_sperrt_bei_unklar_ohne_person_mit_dem_weg(paket):
+    ergebnis = claude(paket, "cat $DATEI", None)
+    assert ergebnis["code"] == 2 and not ergebnis["aus"]
+    assert kern.UNKLAR_SATZ in ergebnis["fehler"] and "Schreib den Pfad direkt" in ergebnis["fehler"]
+
+
+def test_claude_code_laesst_freies_still_durch(paket):
+    ergebnis = claude(paket, "grep -r TODO src", "default")
+    assert ergebnis["code"] == 0 and "ask" not in json.dumps(ergebnis["aus"])
+
+
+# --- Regeltext, Bericht, Selbsttest -------------------------------------------
+
+
+def test_regeltext_nennt_bei_beiden_regeln_den_teil_ueber_die_freigabe(paket):
+    text = (paket / "REGELN.md").read_text(encoding="utf-8")
+    for titel in ("## SSH-Schlüssel nicht lesen", f"## {compiler.GATEWAY_REGEL['titel']}"):
+        abschnitt = text.split(titel, 1)[1].split("\n## ", 1)[0]
+        assert compiler.UNKLAR_TEXT in abschnitt, titel
+        assert "Ohne Person gibt es kein Ja: Schreib den Pfad direkt in den Befehl" in abschnitt
+        assert "Ohne Person: Ohne Person" not in abschnitt
+
+
+def test_bericht_nennt_bei_beiden_regeln_den_teil_ueber_die_freigabe(tmp_path):
+    sys.path.insert(0, str(ROOT / "skills" / "guardrails" / "audit" / "scripts"))
+    import report
+    text, _ = report.bericht(_nordlicht(), {}, {}, 0, ("2026-12-01", "2026-12-27"))
+    abschnitt = text.split("## Gateway", 1)[0]
+    for rid in ("keine-ssh-schluessel-lesen", compiler.GATEWAY_REGEL["id"]):
+        zeile = next(z for z in abschnitt.splitlines() if f"`{rid}`" in z and compiler.UNKLAR_TEXT in z)
+        assert zeile
+
+
+def test_selbsttest_kennt_die_drei_urteile(paket):
+    stand = json.loads((paket / "hook" / "selbsttest.json").read_text(encoding="utf-8"))
+    seiten = {f["seite"] for f in stand["faelle"] if f["regel"] == "keine-ssh-schluessel-lesen"}
+    assert seiten == {"gesperrt", "erlaubt", "unklar"}
+
+
+# --- Das Alte ist abgebaut --------------------------------------------------
+
+KERN = ROOT / "guardrails" / "hook" / "kern.py"
+
+
+@pytest.mark.parametrize("name", ["_schleifen", "_einsetzen", "SCHLEIFE_SICHER", "_find_harmlos", "FIND_HARMLOS",
+                                  "WEITERGEREICHT"])
+def test_ausnahmen_aus_q62_14_sind_weg(name):
+    assert name not in KERN.read_text(encoding="utf-8")
+
+
+def test_hook_kern_ist_kuerzer_als_vorher():
+    assert len(KERN.read_text(encoding="utf-8").splitlines()) < 771

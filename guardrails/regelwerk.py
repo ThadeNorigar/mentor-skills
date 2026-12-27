@@ -24,7 +24,8 @@ Liste steht.
 
 Die **Wirkung** schreibt niemand von Hand, sie folgt aus den Feldern: sperren auf hook, sperre
 oder gateway heißt erzwungen, freigabe ebenso (ohne Freigabe läuft nichts), und verlangt `beispiele` mit `gesperrt` und `erlaubt`, die der Compiler
-ausführt (hält eines nicht, lehnt er ab); protokollieren
+ausführt (hält eines nicht, lehnt er ab). Kann die Prüfung unklar melden (ADR 0018), kommt die Liste `unklar` dazu; jede
+Liste nennt das Urteil der Prüfung, nicht die Aktion der Regel. Die Aktion protokollieren
 heißt geprüft; regel heißt nur Regel.
 """
 
@@ -47,6 +48,8 @@ FREIGABE = "freigabe"
 HOOK_AKTIONEN = ("sperren", FREIGABE, "protokollieren")
 ANHALTEN = ("sperren", FREIGABE)  # Hook-Aktionen, die einen Aufruf anhalten: Wirkung erzwungen
 ERZWUNGEN, GEPRUEFT, NUR_REGEL = "erzwungen", "geprüft", "nur Regel"
+# Liste der Beispiele -> Urteil der Prüfung (ADR 0018): Die Liste nennt das Urteil, nicht die Aktion der Regel.
+URTEIL_DER_LISTE = {"gesperrt": kern.GESPERRT, "erlaubt": kern.FREI, "unklar": kern.UNKLAR}
 SPERR_WERKZEUGE = ("Read", "Edit", "Write")
 MUSTER = re.compile(r"^\*\*/[^/]+$")
 ID = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -84,6 +87,11 @@ def wirkung(regel: dict) -> str:
     if regel.get("aktion") == "protokollieren":
         return GEPRUEFT
     return ERZWUNGEN
+
+
+def kann_unklar(regel: dict) -> bool:
+    """Kann die Prüfung einer Hook-Regel unklar melden (ADR 0018)? Dann trägt sie die Liste `unklar`."""
+    return regel.get("durchsetzung") == "hook" and bool(kern.PRUEFUNGEN.get(regel.get("pruefung"), {}).get("unklar"))
 
 
 def _leer(wert) -> bool:
@@ -371,8 +379,7 @@ def _pruefe_art(regel: dict, art: str, daten: dict, klassen: dict | None) -> lis
     if art == "hook":
         if regel.get("aktion") not in HOOK_AKTIONEN:
             fehler.append(f"aktion fehlt oder unbekannt (erlaubt: {', '.join(HOOK_AKTIONEN)})")
-        kann_fragen = regel.get("aktion") == FREIGABE or (
-            regel.get("aktion") == "sperren" and kern.PRUEFUNGEN.get(regel.get("pruefung"), {}).get("unklar"))
+        kann_fragen = regel.get("aktion") == FREIGABE or (regel.get("aktion") == "sperren" and kann_unklar(regel))
         if kann_fragen and _leer(regel.get("ohne_person")):
             fehler.append("ohne_person fehlt: Diese Regel kann nach einer Freigabe fragen und braucht den Weg, wenn "
                           "niemand freigeben kann")
@@ -397,10 +404,12 @@ def _pruefe_art(regel: dict, art: str, daten: dict, klassen: dict | None) -> lis
     if wirkung(regel) == ERZWUNGEN:
         beispiele = regel.get("beispiele")
         beispiele = beispiele if isinstance(beispiele, dict) else {}
-        for seite in ("gesperrt", "erlaubt"):
+        if "unklar" in beispiele and not kann_unklar(regel):
+            fehler.append("beispiele.unklar: Diese Prüfung meldet nie unklar")
+        for seite in ("gesperrt", "erlaubt", *(["unklar"] if kann_unklar(regel) else [])):
             faelle = beispiele.get(seite)
             if not isinstance(faelle, list) or not faelle:
-                fehler.append(f"erzwungen ohne beispiele.{seite} (ADR 0017: Test für Sperre und Durchlassen)")
+                fehler.append(f"erzwungen ohne beispiele.{seite} (ADR 0017 und 0018: ein Test je Urteil)")
             elif not fehler:
                 fehler += _probe(regel, seite, faelle, daten, klassen)
     return fehler
@@ -422,10 +431,10 @@ def _probe(regel: dict, seite: str, faelle: list, daten: dict, klassen: dict) ->
             fehler.append(f"beispiele.{seite}: {aufruf!r} ist kein Aufruf mit werkzeug")
             continue
         if regel["durchsetzung"] == "hook":
-            gesperrt = kern.urteil(regel["pruefung"], aufruf) != kern.FREI
+            haelt = kern.urteil(regel["pruefung"], aufruf) == URTEIL_DER_LISTE[seite]
         else:
-            gesperrt = sperre_trifft(regel, aufruf)
-        if gesperrt != (seite == "gesperrt"):
+            haelt = sperre_trifft(regel, aufruf) == (seite == "gesperrt")
+        if not haelt:
             fehler.append(f"beispiele.{seite}: {aufruf!r} hält nicht")
     return fehler
 

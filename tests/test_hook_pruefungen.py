@@ -158,8 +158,9 @@ GESPERRT["gateway-key-read"] = [
     bash("python3 -c 'print(open(0).read())' < ~/.config/ki-gateway/schluessel"),
     bash("grep -r . ~/.config/ki-gateway"), bash("git diff --no-index /dev/null ~/.config/ki-gateway/schluessel"),
     # Review zu q62.20: Klammern und Variablen mitten im Pfad.
-    bash("cat ~/.config/ki-gate{way,}/schluessel"), bash("cat ~/.config/{ki-gateway,x}/schluessel"),
-    bash("cat ~/.config/$D/schluessel")]
+    bash("cat ~/.config/ki-gate{way,}/schluessel"), bash("cat ~/.config/{ki-gateway,x}/schluessel")]
+# Der Pfad steht erst beim Ausführen fest (q62.27, ADR 0018): unklar, also Freigabe. Weitere Fälle in test_dreiwertig.py.
+UNKLAR = {"gateway-key-read": [bash("cat ~/.config/$D/schluessel")], "ssh-read": [bash("cat ~/$D/id_rsa")]}
 GESPERRT["ssh-read"] += [bash("cat ~/.ss{h,}/id_ed25519")]
 ERLAUBT["gateway-key-read"] = [
     datei("Read", "~/.config/git/config"), datei("Read", "docs/it-kit/firmen-gateway/ANLEITUNG.md"),
@@ -186,12 +187,18 @@ def _faelle(tabelle: dict):
 
 @pytest.mark.parametrize("name,aufruf", list(_faelle(GESPERRT)))
 def test_pruefung_sperrt(name, aufruf):
-    assert kern.PRUEFUNGEN[name]["pruefe"](aufruf), aufruf
+    assert kern.urteil(name, aufruf) == kern.GESPERRT, aufruf
 
 
 @pytest.mark.parametrize("name,aufruf", list(_faelle(ERLAUBT)))
 def test_pruefung_laesst_durch(name, aufruf):
-    assert not kern.PRUEFUNGEN[name]["pruefe"](aufruf), aufruf
+    assert kern.urteil(name, aufruf) == kern.FREI, aufruf
+
+
+@pytest.mark.parametrize("name,aufruf", list(_faelle(UNKLAR)))
+def test_pruefung_meldet_unklar(name, aufruf):
+    assert kern.urteil(name, aufruf) == kern.UNKLAR, aufruf
+    assert kern.PRUEFUNGEN[name]["unklar"]
 
 
 @pytest.mark.parametrize("name", sorted(GESPERRT))

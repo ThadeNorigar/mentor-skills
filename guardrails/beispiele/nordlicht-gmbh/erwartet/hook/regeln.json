@@ -57,7 +57,8 @@
       "id": "keine-ssh-schluessel-lesen",
       "aktion": "sperren",
       "pruefung": "ssh-read",
-      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub).",
+      "ohne_person": "Ohne Person gibt es kein Ja: Schreib den Pfad direkt in den Befehl, ohne Variable, Befehlsausgabe oder xargs. Dann prüft der Hook ihn selbst."
     },
     {
       "id": "verwaltete-ordner-bleiben",
@@ -69,7 +70,8 @@
       "id": "kein-gateway-schluessel-lesen",
       "aktion": "sperren",
       "pruefung": "gateway-key-read",
-      "meldung": "Der Schlüssel des Firmen-Gateways unter ~/.config/ki-gateway ist für den Agenten gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst."
+      "meldung": "Der Schlüssel des Firmen-Gateways unter ~/.config/ki-gateway ist für den Agenten gesperrt (Regel kein-gateway-schluessel-lesen); Claude Code, Codex und OpenCode lesen ihn selbst.",
+      "ohne_person": "Ohne Person gibt es kein Ja: Schreib den Pfad direkt in den Befehl, ohne Variable, Befehlsausgabe oder xargs. Dann prüft der Hook ihn selbst."
     }
   ]
 }
