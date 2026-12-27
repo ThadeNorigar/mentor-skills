@@ -824,7 +824,8 @@ def test_bloecke_mindestens_so_hoch_wie_vor_hxf():
 
 
 def test_knoten_nicht_kleiner_als_vor_hxf():
-    """In 11aedd5 waren die Knoten mit zwei Zeilen 36 bis 48 hoch; jeder Knoten hat jetzt zwei Zeilen."""
+    """In 11aedd5 waren die Knoten mit zwei Zeilen 36 bis 48 hoch. Jeder Skill-Knoten hat jetzt zwei
+    Zeilen; Sie und die beiden Fragen sind keine Skills."""
     for nid, (x, y, w, h) in knoten(KARTE.read_text(encoding="utf-8")).items():
         if nid not in ("sie", "f1", "f2"):
             assert h >= 40, (nid, h)
@@ -866,3 +867,10 @@ def test_kopf_einklappbar_mit_unveraendertem_text():
     assert re.search(r"\.landkarte \.kopf\.zu \.zwei,\s*\.landkarte \.kopf\.zu \.vorort\{display:none\}", css)
     skript = text.split('<script id="landkarte-skript">', 1)[1]
     assert 'getElementById("kopfKnopf")' in skript and 'classList.toggle("zu"' in skript
+
+
+def test_fehlerfall_kleines_backoffice_faellt_auf():
+    text = KARTE.read_text(encoding="utf-8")
+    m = re.search(r'\{bereich:"backoffice",plugin:"[a-z-]+",titel:"[^"]*",x:\d+,y:\d+,w:\d+,h:(\d+)', text)
+    _, x, y, w, h = bereiche(text[:m.start(1)] + "108" + text[m.end(1):])["backoffice"]
+    assert w * h < VOR_HXF_BACKOFFICE
