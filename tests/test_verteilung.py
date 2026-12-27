@@ -3,6 +3,7 @@
 Braucht `npx` und Netz (lädt skills@SKILLS_CLI). Fehlt npx, wird übersprungen.
 """
 
+import json
 import os
 import re
 import shutil
@@ -50,3 +51,63 @@ def test_npx_skills_lists_each_skill_once(tmp_path):
     assert {n: c for n, c in counts.items() if c != 1} == {}
     assert ENTRIES <= set(counts), f"Einstiege fehlen: {ENTRIES - set(counts)}"
     assert set(counts) == expected_skills(ROOT)
+
+
+# 5zh: Claude Code sortiert doppelte Skills nur aus, wenn beide auf dieselbe Datei zeigen
+# ("Skipping duplicate skill ... same file"). Von GitHub installiert, liegt jedes Plugin als
+# eigene Kopie im Cache, die Symlinks sind aufgelöst. Der Test baut genau diese Form nach.
+
+def claude_binary() -> str:
+    found = shutil.which("claude")
+    if found is None:
+        pytest.skip("claude fehlt")
+    return found
+
+
+def copied_marketplace(root: Path, target: Path) -> Path:
+    """Marketplace wie im Plugin-Cache nach einer Installation von GitHub: echte Kopien statt Symlinks."""
+    shutil.copytree(root / ".claude-plugin", target / ".claude-plugin")
+    shutil.copytree(root / "plugins", target / "plugins", symlinks=False)
+    return target
+
+
+def loaded_skills(claude: str, marketplace: Path, config: Path) -> list[str]:
+    """Installiert alle Plugins des Marketplace und liest die Skill-Namen aus der Startmeldung.
+
+    Ohne Anmeldung im eigenen CLAUDE_CONFIG_DIR: kein Modellaufruf, kein Kontingent.
+    """
+    config.mkdir()
+    env = {**os.environ, "CLAUDE_CONFIG_DIR": str(config), "DISABLE_TELEMETRY": "1"}
+    env.pop("ANTHROPIC_API_KEY", None)
+    env.pop("CLAUDE_CODE_OAUTH_TOKEN", None)
+
+    def run(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run([claude, *args], capture_output=True, text=True, env=env, cwd=config, timeout=120)
+
+    added = run("plugin", "marketplace", "add", str(marketplace))
+    assert added.returncode == 0, added.stdout + added.stderr
+    for plugin in json.loads((marketplace / ".claude-plugin/marketplace.json").read_text())["plugins"]:
+        installed = run("plugin", "install", f"{plugin['name']}@mentor-skills")
+        assert installed.returncode == 0, installed.stdout + installed.stderr
+    started = run("-p", "x", "--output-format", "stream-json", "--verbose", "--max-turns", "1")
+    init = next(json.loads(l) for l in started.stdout.splitlines() if '"subtype":"init"' in l)
+    return [s.split(":")[-1] for s in init["skills"] if s.startswith("mentor-skills-")]
+
+
+def doubled(names: list[str]) -> dict[str, int]:
+    return {n: c for n, c in Counter(names).items() if c != 1}
+
+
+@pytest.mark.xfail(strict=True, reason="mentor-skills-5zh: Basis-Skills doppelt, Lösung nach dem Grilling")
+def test_claude_code_shows_each_skill_once_when_installed_from_github(tmp_path):
+    names = loaded_skills(claude_binary(), copied_marketplace(ROOT, tmp_path / "markt"), tmp_path / "cfg")
+    assert doubled(names) == {}
+    assert set(names) == expected_skills(ROOT)
+
+
+def test_claude_code_check_catches_a_doubled_skill(tmp_path):
+    markt = copied_marketplace(ROOT, tmp_path / "markt")
+    coach = markt / "plugins/mentor-skills-coach/skills/coach"
+    shutil.copytree(coach, markt / "plugins/mentor-skills-assistant/skills/coach")
+    names = loaded_skills(claude_binary(), markt, tmp_path / "cfg")
+    assert doubled(names).get("coach") == 2
