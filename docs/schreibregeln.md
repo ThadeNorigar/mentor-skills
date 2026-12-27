@@ -30,7 +30,7 @@ zuverlässig, beim Schreiben und in der Abnahme darauf achten.
 | Gestelzte Formeln | „ohne Ihr Ja“, „nach Ihrem Ja“, „ein Ja je Versand“ | „wenn Sie es freigegeben haben“, „nach Ihrer Freigabe“ | `test:ihr_ja` |
 | Meta-Kommentar | „Es ist wichtig zu …“, „Zu beachten ist“ | die Sache selbst sagen | `test:meta_kommentar` |
 | Angehängte Deutung | „…, was seine Stärke unterstreicht“ | Tatsache stehen lassen, Wertung weg | `test:analyse_anhang` |
-| Kunstwörter und Eigenbezeichnungen | ein Wort, das nur im Projekt so heißt: „Gegenwind“, „Spiegel“, „Weiche“, „Fremd-Skill“, „Modellweg“, „KI-Paket“, „Datenübergang“, „Mit KI reden“ | das sagen, was passiert: „widerspricht“, „Frage“, „Skill von Anthropic“, „Besser fragen“ | `test:kunstwoerter` (Wortliste), sonst Urteil |
+| Kunstwörter und Eigenbezeichnungen | ein Wort, das nur im Projekt so heißt: „Spiegel“, „Weiche“, „Fremd-Skill“, „Modellweg“, „KI-Paket“, „Datenübergang“, „Mit KI reden“ | das sagen, was passiert: „widerspricht“, „Frage“, „Skill von Anthropic“, „Besser fragen“ | `test:kunstwoerter` (Wortliste), sonst Urteil |
 | Doppeldeutige Kurzformen | eine knappe Beschriftung, die man auch anders lesen kann: Pille „Erstes Mal“ | sagen, was man tun will: „Einrichten“ | `test:doppeldeutig` (Wortliste), sonst Urteil |
 | Dreierketten als Stilmittel | drei Adjektive oder drei Satzteile, nur weil drei gut klingt | so viele, wie es wirklich gibt | Urteil |
 

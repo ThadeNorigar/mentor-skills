@@ -51,9 +51,9 @@ MUSTER = {
     "meta_kommentar": (re.compile(r"\b(es ist wichtig zu|wichtig ist(?: es)?, dass|zu beachten ist|"
                                   r"es sei darauf hingewiesen)", I),
                        "Es ist wichtig zu wissen, dass die KI irren kann."),
-    "kunstwoerter": (re.compile(r"\b(Gegenwind\w*|Spiegel\b|Weiche\b|Fremd-Skill\w*|Modellweg\w*|Datenübergang\w*|"
+    "kunstwoerter": (re.compile(r"\b(Spiegel\b|Weiche\b|Fremd-Skill\w*|Modellweg\w*|Datenübergang\w*|"
                                 r"KI-Paket\w*|Führungs-Experiment\w*|Mitläufer\w*|Mit KI reden)\b"),
-                     "Der Gegenwind läuft in jeder Sitzung mit."),
+                     "Der Modellweg steht in den Einstellungen."),
     "doppeldeutig": (re.compile(r"\b(?:Erstes|erstes|ersten|erste) Mal\b"),
                      "Pille: Erstes Mal"),
     "analyse_anhang": (re.compile(r", was (?:\w+ ){1,3}(?:unterstreicht|verdeutlicht|belegt)\b"),
@@ -158,7 +158,7 @@ def test_regeldatei_nennt_genau_die_geprueften_muster():
 
 
 @pytest.mark.parametrize("einschub,name", [
-    ("<h4>Gegenwind</h4><p>Zudem fragt die KI nach.</p>", "satzanfang"),
+    ("<h4>Widerspruch</h4><p>Zudem fragt die KI nach.</p>", "satzanfang"),
     ("<p>Der Coach fragt &mdash; und Sie antworten.</p>", "gedankenstrich"),
 ])
 def test_fehlerfall_auslese_je_block_und_mit_entities(einschub, name):

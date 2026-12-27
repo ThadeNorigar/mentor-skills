@@ -175,7 +175,7 @@ The write attempt failed: this is a chat without storage.
    - the line from `ai-access`, left out without a checked plan
    - "No storage: save results yourself."
 
-   Say that the user can later add the line "Gegenwind: …" that `pushback` gives them.
+   Say that the user can later add the line "Widerspruch: …" that `pushback` gives them.
 5. Skip skill catalogue and templates. One sentence: the full setup needs a working folder; open
    the agent in a folder of its own and run `/setup` there. End.
 

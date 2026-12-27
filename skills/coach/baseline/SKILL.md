@@ -222,7 +222,7 @@ project instructions, next to the block from `/setup`:
 
 - "Profil (Stand <date>):" (translated), then one line per topic: role, goals, strengths,
   derailers, sticking points, values, energy, focus topics with self-rating in words.
-- The "Gegenwind: …" line from `pushback`, if it is new.
+- The "Widerspruch: …" line from `pushback`, if it is new.
 - Health only after a yes in the conversation, otherwise neutral.
 
 Add one sentence: without storage, the coach remembers only what is in the block. On stopping

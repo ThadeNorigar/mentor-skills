@@ -265,7 +265,7 @@ zu den genannten Rechnern ins Netz.
 - **Linux braucht** bubblewrap und socat (`apt install bubblewrap socat`), auf Ubuntu ab 24.04 dazu das
   Profil für `/usr/bin/bwrap` aus Abschnitt 4.
 
-**Ehrliche Wirkung.** Die Sandbox gilt nur für Bash (dazu PowerShell und Monitor), nicht für die Lese-
+**Was die Sandbox nicht abdeckt.** Die Sandbox gilt nur für Bash (dazu PowerShell und Monitor), nicht für die Lese-
 und Schreibwerkzeuge, Hooks und MCP-Server, und sie ist laut Doku von Claude Code keine
 Sicherheitsgrenze. Für OpenCode und Codex setzt die Stufe nichts; Codex läuft ohnehin nur in seinem
 Sandkasten. Die eigene Umgebung bleibt „nur Regel“, bis die IT sie eingerichtet hat und der Selbsttest

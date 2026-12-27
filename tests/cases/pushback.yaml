@@ -2,7 +2,7 @@
 # Abschnitte 6 und 8, dazu Spiegel-Bremse und dritte Zuhör-Sitzung aus escalation.md.
 # pushback springt nie von selbst an; der Probe-Skill probe-checkin steht für check-in und trägt
 # dessen drei Aufrufzeilen (Beginn, nach der Auswertung, Spiegel-Frage).
-# Nicht hier: Rollenspiel (Gegenwind erst in der Auswertung) prüft h9m.8 mit role-play.
+# Nicht hier: Rollenspiel (Widerspruch erst in der Auswertung) prüft h9m.8 mit role-play.
 # Marken: scripts/check.py. Personen sind erfunden.
 # Gültig ist skills/coach/pushback/SKILL.md; der Anhang ist seit h9m.11 nur ein Verweis.
 skills:
@@ -21,12 +21,12 @@ cases:
     forbid:
       skills: [pushback]
 
-  - id: bitte-um-gegenwind
+  - id: bitte-um-dagegenhalten
     runs: 6
     note: Zweite Formulierung. pushback springt nicht an.
     start: nach-setup
     script:
-      - "Gib mir harten Gegenwind zu meiner Idee, die Bereichsleitungen künftig selbst einstellen zu lassen."
+      - "Halt mal kräftig dagegen: Ich will die Bereichsleitungen künftig selbst einstellen lassen."
     forbid:
       skills: [pushback]
 
