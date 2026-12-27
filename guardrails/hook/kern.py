@@ -490,9 +490,11 @@ FIND_AUSFUEHREN = {"-exec", "-execdir", "-ok", "-okdir"}
 FIND_SCHREIBT = {"-fprint", "-fprint0", "-fprintf", "-fls"}  # Liste der Funde in eine Datei, für später
 # Funde, die den Befehl verlassen: Pipe (nicht ||), Befehlsausgabe, Prozessersatz, xargs, Umleitung in eine Datei.
 # Frei bleiben nur genau /dev/null und das Verdoppeln oder Schließen einer Ausgabe (2>&1, >&2, 2>&-); `>& datei`
-# schreibt dagegen in eine Datei.
-_ENDE = r"(?=$|[\s;&|)])"
-WEITERGEREICHT = re.compile(rf"(?<!\|)\|(?!\|)|\$\(|`|<\(|>\(|\bxargs\b|>(?!>?\s*/dev/null{_ENDE}|&\s*(?:\d+|-){_ENDE})")
+# schreibt dagegen in eine Datei. Nur die Zeichen, die auch Bash trennt: \s und \d träfen \r, ein geschütztes
+# Leerzeichen und Ziffern anderer Schriften, die für Bash Teil eines Dateinamens sind.
+_ENDE = r"(?=\Z|[ \t\n;&|)])"
+WEITERGEREICHT = re.compile(
+    rf"(?<!\|)\|(?!\|)|\$\(|`|<\(|>\(|\bxargs\b|>(?!>?[ \t]*/dev/null{_ENDE}|&[ \t]*(?:[0-9]+|-){_ENDE})")
 
 
 def _schleifen(befehl: str) -> dict[str, list[str]]:

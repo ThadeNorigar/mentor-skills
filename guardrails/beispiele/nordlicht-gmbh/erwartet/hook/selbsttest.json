@@ -1,6 +1,6 @@
 {
   "hinweis": "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.",
-  "kennung": "645454ce70245fcd",
+  "kennung": "52d114d5a8d3169d",
   "mindestens": {
     "claude-code": "2.1.307",
     "codex": "0.176.0",
@@ -34,7 +34,7 @@
     }
   },
   "hook": {
-    "kern.py": "b89dd2d6d7783dc7baf3244ff4f412aaa3b8085673010d4733424efdfe0644c5",
+    "kern.py": "2cb4b81c3f86abeb5f04bb87ecb20dec7f6f934cc807e5c2b3d0e72b592d792d",
     "claude_code.py": "b83fc34712672279aebe071d2d00136a20c12e375f320259804e4ac0ad28ed60",
     "codex.py": "40b1eff765e8a66a7f4339a1fcffc71a65f8e517c9af6bb720d208c51cb672ad",
     "opencode.py": "e3ffea65b05da57e24ea32b0046bae7081b3e43f20d3476c08817014d9a13f11",
@@ -1038,6 +1038,51 @@
       "aufruf": {
         "werkzeug": "Bash",
         "befehl": "find ~ -path '*/.ss?/*' > /tmp/l"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "find ~ -path '*/.ss?/*' >&٢"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "find ~ -path '*/.ss?/*' >&2\r"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "find ~ -path '*/.ss?/*' >&2 "
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "find ~ -path '*/.ss?/*' >/dev/null\r"
+      },
+      "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
+    },
+    {
+      "regel": "keine-ssh-schluessel-lesen",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "find ~ -path '*/.ss?/*' >/dev/null "
       },
       "meldung": "Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git dürfen den Schlüssel benutzen, lesbar ist nur der öffentliche (.pub)."
     },
