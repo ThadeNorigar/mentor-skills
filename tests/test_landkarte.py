@@ -592,3 +592,55 @@ def test_unterzeilen_bei_1280_mindestens_10_px():
         assert svg_schrift(text, klasse) * 1230 / breite >= 10, klasse
     assert re.search(r"const KLEINSTE=\{lbl:[\d.]+,sl:%s,cmd:%s\}" % (f'{svg_schrift(text, "sl"):g}', f'{svg_schrift(text, "cmd"):g}'), text), \
         "fitTexts hält Unterzeilen und Befehle auf ihrer Größe"
+
+
+# --- Plugin-Farben nach Entscheidung Adrian 27.12.2026 (mentor-skills-bie) --------------------------
+
+FAMILIE = {"assistent": "olive", "backoffice": "olive", "leitplanken": "wine", "coach": "grau", "basis": "grau"}
+
+
+def familie(wert: str) -> str:
+    """CI-Familie einer oklch()-Farbe: grau, olive oder wine. Die hellen Stufen von Olive und Wine sind
+    kaum bunter als Grau (olive.50 0,009, gray.500 0,012); getrennt wird über den Farbton, den die
+    Graustufen nie treffen (34 bis 106 Grad)."""
+    L, C, H = map(float, re.fullmatch(r"oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)", wert).groups())
+    if 110 <= H <= 125 and C >= 0.009:
+        return "olive"
+    if 15 <= H <= 30 and C >= 0.01:
+        return "wine"
+    return "grau" if C < 0.02 else f"fremd ({H:g})"
+
+
+def helligkeit(wert: str) -> float:
+    return float(re.match(r"oklch\(\s*([\d.]+)", wert).group(1))
+
+
+def test_plugin_farben_wie_entschieden():
+    """Assistent Olive, Backoffice dunkles Olive, Leitplanken Wein, Coach Grau, Basis neutral, in jedem Modus."""
+    falsch = []
+    for modus, v in modi(KARTE.read_text(encoding="utf-8")).items():
+        for p, soll in FAMILIE.items():
+            for teil in ("", "-flaeche"):
+                ist = familie(wert(v, f"--p-{p}{teil}"))
+                if ist != soll:
+                    falsch.append(f"{modus}: --p-{p}{teil} {ist} statt {soll}")
+    assert falsch == []
+
+
+def test_backoffice_dunkler_als_assistent():
+    """Assistent und Backoffice teilen das Olive und unterscheiden sich über die Helligkeit: Rahmen und
+    Knoten des Backoffice sind in jedem Modus dunkler, hell um mindestens 0,1."""
+    for modus, v in modi(KARTE.read_text(encoding="utf-8")).items():
+        abstand = 0.1 if modus == "hell" else 0.05
+        for teil in ("-flaeche", "-knoten"):
+            a, b = (helligkeit(wert(v, f"--p-{p}{teil}")) for p in ("assistent", "backoffice"))
+            assert a - b >= abstand, (modus, teil, a, b)
+
+
+def test_fehlerfall_falsche_familie_faellt_auf():
+    assert familie("oklch(0.4158 0.1484 26.59)") == "wine"
+    assert familie("oklch(0.5084 0.0891 120.11)") == "olive"
+    assert familie("oklch(0.2161 0.0061 56.04)") == "grau"
+    assert familie("oklch(0.9629 0.0108 17.34)") == "wine", "wine.50"
+    assert familie("oklch(0.9848 0.0013 106.42)") == "grau", "gray.50"
+    assert familie("oklch(0.6 0.15 260)").startswith("fremd")
