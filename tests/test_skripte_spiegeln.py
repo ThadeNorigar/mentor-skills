@@ -176,3 +176,18 @@ def test_spiegeln_bringt_jede_aenderung_bis_ins_plugin(kopie):
     assert (kopie / QUOTE / "scripts/vorgang.py").read_text(encoding="utf-8") == "# neu\n"
     assert (kopie / COACH / "SKILL.md").read_text(encoding="utf-8") == "neu\n"
     assert not (kopie / "plugins/mentor-skills-coach/skills/minutes").exists()
+
+
+def test_fehlender_bereich_loescht_das_plugin_nicht(kopie):
+    """Review 1fu: Fehlt skills/<bereich> ganz (Tippfehler in PLUGINS, halber Checkout), meldet das Skript es
+    und lässt die Kopien im Plugin stehen, statt sie als fremd zu löschen."""
+    shutil.rmtree(kopie / "skills/coach")
+    sp.plugins_spiegeln(kopie)
+    assert (kopie / COACH / "SKILL.md").is_file()
+    assert "skills/coach: folder missing, fix PLUGINS in scripts/skripte_spiegeln.py" in sp.plugin_abweichungen(kopie)
+
+
+def test_fremder_symlink_im_plugin_wird_einmal_gemeldet(kopie):
+    (kopie / "plugins/mentor-skills-coach/skills/alt").symlink_to("../../../skills/coach/coach")
+    fehler = [f for f in sp.plugin_abweichungen(kopie) if "skills/alt" in f]
+    assert fehler == ["plugins/mentor-skills-coach/skills/alt: does not belong in mentor-skills-coach"]

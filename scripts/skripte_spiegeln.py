@@ -21,6 +21,7 @@ from __future__ import annotations
 import filecmp
 import shutil
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -122,43 +123,61 @@ def abweichungen(root: Path = ROOT) -> list[str]:
     return errs
 
 
-def _plugin_eintraege(root: Path) -> tuple[list[tuple[str, str]], list[str]]:
-    """(Quelle, Ziel) je Skill eines Plugins, dazu die Einträge in plugins/<plugin>/skills/ ohne Skill im Bereich."""
-    kopien, fremd = [], []
+LINK_IM_PLUGIN = "symlink, copy the folder instead (scripts/skripte_spiegeln.py)"
+
+
+@dataclass(frozen=True)
+class PluginKopie:
+    """Ein Skill eines Plugins: Quelle skills/<bereich>/<name>, Ziel plugins/<plugin>/skills/<name>."""
+    plugin: str
+    name: str
+    quelle: str
+
+    @property
+    def rel(self) -> str:
+        return f"plugins/{self.plugin}/skills/{self.name}"
+
+
+def _plugin_eintraege(root: Path) -> tuple[list[PluginKopie], list[tuple[str, str]], list[str]]:
+    """Kopien je Skill, fremde Einträge (Plugin, Pfad) in plugins/<plugin>/skills/ und fehlende Bereiche.
+
+    Fehlt skills/<bereich>, gilt im Plugin nichts als fremd: sonst löschte plugins_spiegeln alles."""
+    kopien, fremd, fehlt = [], [], []
     for plugin, bereich in PLUGINS.items():
         quelle = root / "skills" / bereich
-        skills = sorted(p.name for p in quelle.iterdir() if p.is_dir()) if quelle.is_dir() else []
-        kopien += [(f"skills/{bereich}/{n}", f"plugins/{plugin}/skills/{n}") for n in skills]
+        if not quelle.is_dir():
+            fehlt.append(f"skills/{bereich}")
+            continue
+        skills = sorted(p.name for p in quelle.iterdir() if p.is_dir())
+        kopien += [PluginKopie(plugin, n, f"skills/{bereich}/{n}") for n in skills]
         sdir = root / "plugins" / plugin / "skills"
         da = sorted(p.name for p in sdir.iterdir() if not p.name.startswith(".")) if sdir.is_dir() else []
-        fremd += [f"plugins/{plugin}/skills/{n}" for n in da if n not in skills]
-    return kopien, fremd
+        fremd += [(plugin, f"plugins/{plugin}/skills/{n}") for n in da if n not in skills]
+    return kopien, fremd, fehlt
 
 
-def _plugin_abweichung(root: Path, quelle: str, rel: str) -> list[str]:
-    dst = root / rel
+def _plugin_abweichung(root: Path, k: PluginKopie) -> list[str]:
+    dst = root / k.rel
     if dst.is_symlink():
-        return [f"{rel}: symlink, copy the folder instead (scripts/skripte_spiegeln.py)"]
+        return [f"{k.rel}: {LINK_IM_PLUGIN}"]
     if not dst.exists():
-        plugin, name = rel.split("/")[1], rel.rsplit("/", 1)[1]
-        return [f"plugins/{plugin}: skill {name} missing"]
+        return [f"plugins/{k.plugin}: skill {k.name} missing"]
     if not dst.is_dir():
-        return [f"{rel}: not a folder, copy {quelle} (scripts/skripte_spiegeln.py)"]
-    return _ordner_abweichung(root, quelle, rel)
+        return [f"{k.rel}: not a folder, copy {k.quelle} (scripts/skripte_spiegeln.py)"]
+    return _ordner_abweichung(root, k.quelle, k.rel)
 
 
 def plugin_abweichungen(root: Path = ROOT) -> list[str]:
     """Jeder Symlink unter plugins/, jeder fehlende oder fremde Skill eines Plugins, jede abweichende Kopie."""
     root = Path(root)
-    kopien, fremd = _plugin_eintraege(root)
-    eigene = {root / rel for _, rel in kopien}
-    errs = [f"{p.relative_to(root)}: symlink, copy the folder instead (scripts/skripte_spiegeln.py)"
-            for p in sorted((root / "plugins").rglob("*")) if p.is_symlink() and p not in eigene]
-    for quelle, rel in kopien:
-        errs += _plugin_abweichung(root, quelle, rel)
-    for rel in fremd:
-        plugin = rel.split("/")[1]
-        errs.append(f"{rel}: does not belong in {plugin}")
+    kopien, fremd, fehlt = _plugin_eintraege(root)
+    gemeldet = {root / k.rel for k in kopien} | {root / rel for _, rel in fremd}
+    errs = [f"{b}: folder missing, fix PLUGINS in scripts/skripte_spiegeln.py" for b in fehlt]
+    errs += [f"{p.relative_to(root)}: {LINK_IM_PLUGIN}"
+             for p in sorted((root / "plugins").rglob("*")) if p.is_symlink() and p not in gemeldet]
+    for k in kopien:
+        errs += _plugin_abweichung(root, k)
+    errs += [f"{rel}: does not belong in {plugin}" for plugin, rel in fremd]
     return errs
 
 
@@ -172,18 +191,18 @@ def _entfernen(pfad: Path) -> None:
 def plugins_spiegeln(root: Path = ROOT) -> list[str]:
     """Kopiert jeden abweichenden Skill in sein Plugin und entfernt fremde; gibt die geänderten Ziele zurück."""
     root = Path(root)
-    kopien, fremd = _plugin_eintraege(root)
+    kopien, fremd, _ = _plugin_eintraege(root)
     geschrieben = []
-    for rel in fremd:
+    for _, rel in fremd:
         _entfernen(root / rel)
         geschrieben.append(rel)
-    for quelle, rel in kopien:
-        if not _plugin_abweichung(root, quelle, rel):
+    for k in kopien:
+        if not _plugin_abweichung(root, k):
             continue
-        _entfernen(root / rel)
-        (root / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(root / quelle, root / rel, ignore=shutil.ignore_patterns(*BYTECODE))
-        geschrieben.append(rel)
+        _entfernen(root / k.rel)
+        (root / k.rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(root / k.quelle, root / k.rel, ignore=shutil.ignore_patterns(*BYTECODE))
+        geschrieben.append(k.rel)
     return geschrieben
 
 

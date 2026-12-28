@@ -16,9 +16,10 @@ Ein Repo `mentor-skills`, drei Skill-Ordner `skills/base/`, `skills/assistant/`,
 
 Bauart (27.11.2026, Bead mentor-skills-h9m.1): Jedes Plugin hat einen eigenen Ordner
 `plugins/<name>/` mit `.claude-plugin/plugin.json` (nm6.29: `"source": "./"` mit Skill-Liste
-scheitert in claude.ai). Sein Ordner `skills/` enthält nur Symlinks auf `skills/base/*` und
+scheitert in claude.ai). Sein Ordner `skills/` enthielt bis 1fu nur Symlinks auf `skills/base/*` und
 den eigenen Bereich (Entscheidung Adrian, 27.11.2026; bis 5zh, seitdem nur den eigenen Bereich). `scripts/check.py` prüfte, dass jeder
-Basis-Skill in beiden Plugins liegt und jeder Eintrag ein Symlink ist (seit 5zh: Nachtrag unten).
+Basis-Skill in beiden Plugins liegt und jeder Eintrag ein Symlink ist (seit 5zh und 1fu: Nachträge unten;
+heute liegen dort Kopien, geschrieben von `scripts/skripte_spiegeln.py`).
 
 ## Folgen
 
