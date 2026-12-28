@@ -17,7 +17,7 @@ Ein Repo `mentor-skills`, drei Skill-Ordner `skills/base/`, `skills/assistant/`,
 Bauart (27.11.2026, Bead mentor-skills-h9m.1): Jedes Plugin hat einen eigenen Ordner
 `plugins/<name>/` mit `.claude-plugin/plugin.json` (nm6.29: `"source": "./"` mit Skill-Liste
 scheitert in claude.ai). Sein Ordner `skills/` enthält nur Symlinks auf `skills/base/*` und
-den eigenen Bereich (Entscheidung Adrian, 27.11.2026). `scripts/check.py` prüfte, dass jeder
+den eigenen Bereich (Entscheidung Adrian, 27.11.2026; bis 5zh, seitdem nur den eigenen Bereich). `scripts/check.py` prüfte, dass jeder
 Basis-Skill in beiden Plugins liegt und jeder Eintrag ein Symlink ist (seit 5zh: Nachtrag unten).
 
 ## Folgen
@@ -42,9 +42,12 @@ Basis-Skill in beiden Plugins liegt und jeder Eintrag ein Symlink ist (seit 5zh:
 
 - Die fünf Basis-Skills liegen nur noch im Plugin `mentor-skills-base`. Die vier Sets tragen keine
   Basis-Skills mehr, sondern `"dependencies": ["mentor-skills-base"]` in ihrer `plugin.json`. Claude
-  Code installiert die Basis mit dem ersten Set mit und zeigt jeden Skill einmal, auch von GitHub
-  (geprüft mit 2.1.307, 2.1.319 und 2.1.322; Test
-  `tests/test_verteilung.py::test_claude_code_shows_each_skill_once_when_installed_from_github`).
+  Code installiert die Basis mit dem ersten Set mit und zeigt jeden Skill einmal, auch wenn der Cache
+  Kopien statt Symlinks hält wie nach einer Installation von GitHub. Geprüft am 27.12. mit 2.1.322
+  (Prototyp, Neuinstallation), am 28.12. mit 2.1.307 und 2.1.319 (Neuinstallation, Update, Deinstallation,
+  über einen Git-Server wie GitHub). Der Test
+  `tests/test_verteilung.py::test_claude_code_shows_each_skill_once_when_installed_from_github` baut den
+  Cache mit Kopien nach und installiert nicht von GitHub.
 - Kein Feld `version` in `marketplace.json` und `plugin.json`: Mit fester Nummer erkennt Claude Code
   kein Update, ohne zählt jeder Commit. `scripts/check.py` verbietet das Feld.
 - Der Einstieg heißt in der Liste `mentor-skills-base:setup`; Texte schreiben weiter `/setup`.

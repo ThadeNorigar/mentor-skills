@@ -94,7 +94,7 @@ check date, install way, install date.
 
 ## mentor-skills plugins
 
-Four plugins come from https://github.com/ThadeNorigar/mentor-skills: the assistant
+Four sets come from https://github.com/ThadeNorigar/mentor-skills: the assistant
 (`mentor-skills-assistant`), the coach (`mentor-skills-coach`), the guardrails for a team
 (`mentor-skills-guardrails`) and the backoffice for a small consultancy (`mentor-skills-backoffice`).
 Each of the four brings the shared base along, in Claude as the plugin `mentor-skills-base`; it is not a

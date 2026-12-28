@@ -295,7 +295,8 @@ def test_harmless_words_pass(repo):
     assert errors(repo) == []
 
 
-@pytest.mark.parametrize("prefix", ["mentor-skills-coach:check-in", "mentor-skills-assistant:minutes"])
+@pytest.mark.parametrize("prefix", ["mentor-skills-coach:check-in", "mentor-skills-assistant:minutes",
+                                    "mentor-skills-base:setup"])
 def test_plugin_prefix_in_text(repo, prefix):
     path = repo / "skills/base/privacy/SKILL.md"
     path.write_text(path.read_text() + f"\nThen call {prefix}.\n")

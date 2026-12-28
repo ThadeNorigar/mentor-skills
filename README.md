@@ -33,7 +33,7 @@ way again.
 
 Each set brings the base skills (`setup`, `ai-access`, `privacy`, `escalation`, `mail`). In Claude they
 are a plugin of their own, `mentor-skills-base`, that comes along with every set. If you add a set later,
-run its command; the base skills stay installed only once.
+run its command; the base skills stay installed only once (for claude.ai and Claude Desktop see below).
 
 **Guardrails and backoffice need a shell with [`uv`](https://docs.astral.sh/uv/)**, the backoffice also
 LibreOffice for the PDFs; ways without admin rights are in `docs/research/2026-12-25-docx-zu-pdf.md`

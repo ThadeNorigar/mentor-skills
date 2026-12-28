@@ -11,7 +11,7 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
 
 ## Aufbau (siehe ADR 0001)
 
-- `skills/base/`: in allen Plugins (Setup mit Vorlagen und Skill-Katalog, KI-Zugang, Datenschutz,
+- `skills/base/`: Plugin `mentor-skills-base`, das jedes Set mitbringt (Setup mit Vorlagen und Skill-Katalog, KI-Zugang, Datenschutz,
   Eskalationsregel)
 - `skills/assistant/`: persönlicher Assistent, bindet vorhandene Skills ein
 - `skills/coach/`: Coaching-Kern

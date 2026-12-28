@@ -676,7 +676,8 @@ const E = [
 ];
 
 const RAHMEN = [
-  {bereich:"basis",plugin:"mentor-skills-base",titel:"Basis",x:8,y:146,w:214,h:240,zeilen:["Basis","kommt immer mit"],gestrichelt:true},
+  {bereich:"basis",plugin:"mentor-skills-base",titel:"Basis",x:8,y:146,w:214,h:240,zeilen:["Basis","Plugin mentor-skills-base"],gestrichelt:true,
+   installation:"Die Basis kommt mit jedem anderen Plugin. Fehlt /setup nach der Installation, installieren Sie mentor-skills-base dazu."},
   {bereich:"coach",plugin:"mentor-skills-coach",titel:"Coach",x:360,y:8,w:930,h:150},
   {bereich:"assistent",plugin:"mentor-skills-assistant",titel:"Assistent",x:360,y:166,w:930,h:262},
   {bereich:"backoffice",plugin:"mentor-skills-backoffice",titel:"Backoffice",x:360,y:436,w:930,h:170},
@@ -891,7 +892,7 @@ function openPlugin(b){
     const body=koerper("");
     body.appendChild(vorlage("t-plugin-"+b.bereich));
     const ids=DATA.skills.filter(s=>s.bereich===b.bereich).map(s=>s.id);
-    body.insertAdjacentHTML("beforeend",`<h4>Skills im Plugin</h4>${chips(ids)}<h4>Installation</h4><p>${b.bereich==="basis"?"Sie installieren die Basis nicht selbst. Sie kommt mit jedem anderen Plugin.":"Einzeln oder zusammen mit den anderen Plugins. Die Basis kommt immer mit: Einrichten, KI-Zugang, Mail, Datenschutz und Eskalation."}</p>`);
+    body.insertAdjacentHTML("beforeend",`<h4>Skills im Plugin</h4>${chips(ids)}<h4>Installation</h4><p>${b.installation||"Einzeln oder zusammen mit den anderen Plugins. Die Basis kommt immer mit: Einrichten, KI-Zugang, Mail, Datenschutz und Eskalation."}</p>`);
     bindChips(body);
   });
 }
