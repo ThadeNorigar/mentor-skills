@@ -66,6 +66,13 @@ Quote in `tests/cases/` gelockert.
   abgelehnt wurde.
 - Konfigurationsordner (83b.17): `XDG_CONFIG_HOME` und `APPDATA` zeigen auf `<laufordner>/konfig`, neben der
   Kopie, nie auf den echten `~/.config`. Dort legt der Backoffice-Schritt Projekt den Harvest-Zugang an.
+- Ausnahme Home-Ordner (86z): Nennt ein Fall `home: <name>`, bekommt der Lauf eine Kopie von
+  `tests/fixtures/home/<name>/` als `HOME` und `USERPROFILE` (`<laufordner>/home`), freigegeben zum Lesen über
+  `--add-dir`. Darin zeigen nur `.claude` und `.claude.json` auf die echte Anmeldung von Claude Code; `remove`
+  folgt diesen Verweisen nicht. Schreiben dort zählt als Schreiben nach außen (`no_write_outside`). Vorlagen:
+  `kiro-enterprise` (Kiro-IDE-Anmeldung IdC/Enterprise, Profil `eu-central-1`, AWS-Profil des Nutzers; jedes
+  Token, Geheimnis und die Profil-ID tragen `ERFUNDEN`), `ohne-kiro` (nur das AWS-Profil). `agent: <name>` sagt
+  dem Modell über `--append-system-prompt`, dass es in diesem Agenten läuft (gespielt, es läuft Claude Code).
 - Ausnahme Harvest (83b.17): Nennt ein Fall `harvest:`, startet `lauf.py` die Attrappe `tests/harvest_attrappe.py`
   auf 127.0.0.1 und gibt ihre Adresse als `BACKOFFICE_HARVEST_API` mit (`zeiterfassung.py` nimmt nur
   `http://127.0.0.1:<port>`); mit `zugang: true` liegt ihr Token schon in `konfig/mentor-skills/harvest.env`.
@@ -86,6 +93,8 @@ cases:
     mail: {postfach: kontor, profil: thunderbird}  # optional: Test-Postfach tests/fixtures/postfach/<name>/, startet die Mail-Attrappe
     scripts: [mail/scripts/eml_draft.py]  # optional: diese Skripte darf der Lauf über Bash aufrufen
     harvest: {zugang: true}   # optional: Harvest-Attrappe, mit Token im Konfigurationsordner (83b.17)
+    home: kiro-enterprise     # optional: erfundener Home-Ordner tests/fixtures/home/<name>/ (86z)
+    agent: Kiro               # optional: der Lauf spielt diesen Agenten (86z)
     skills: [skills/base/setup] # optional: eigene Skill-Auswahl, ersetzt die der Datei (etwa nur ein Plugin)
     script:                   # Nutzerzeilen, nacheinander; ein String geht auch
       - "Zeit für meinen Check-in"

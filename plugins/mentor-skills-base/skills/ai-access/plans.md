@@ -1,6 +1,6 @@
 # Checked plans
 
-List date: **2026-12-21**. Write this date as `plan_list_version`. Which plan fits whom:
+List date: **2026-12-29**. Write this date as `plan_list_version`. Which plan fits whom:
 [advice.md](advice.md).
 
 A **plan** is agent + model provider + tier. It is checked when three points hold: region,
@@ -162,15 +162,34 @@ follow; you guide, the user types every key into the agent's own settings, never
 
 ## Kiro Enterprise (Frankfurt)
 
-- Company only. Runs in: Kiro (IDE or CLI). Install way: README, untested.
+- Company only. A self-employed person with an own AWS account for the business counts as the
+  company. Runs in: Kiro (IDE or CLI). Install way: README, untested.
 - Model provider: AWS, through Kiro's own Bedrock account. Kiro offers no Mistral model and takes
   no own keys or endpoints (evidence 2026-12-13).
-  Tier: Kiro through the company's AWS account, with sign-in through the company's identity
-  provider. A single subscription with Google, GitHub or Builder ID stores data in the US with
-  training on: known unsuitable.
-- Expected region: Kiro profile Europe (Frankfurt). Claude, MiniMax and Qwen models stay in the EU;
-  GPT, Grok, Kimi, DeepSeek, GLM and Claude Fable route outside it. Advise a fixed EU model.
-- Read: nothing; ask, the IT sets the profile region.
+  Tier: Kiro through an AWS account of the company or of the own business, with sign-in through
+  IAM Identity Center ("Your organization"). A single subscription with Google, GitHub or Builder ID
+  stores data in the US with training on: known unsuitable.
+- Expected region: Kiro profile Europe (Frankfurt), `eu-central-1`. Claude, MiniMax and Qwen models
+  stay in the EU; GPT, Grok, Kimi, DeepSeek, GLM and Claude Fable route outside it. Advise a fixed
+  EU model.
+- Read: the sign-in and the profile region, before you ask (evidence 2026-12-29). Write
+  `endpoint: Kiro profile <region>` and `region: Frankfurt (read)` for `eu-central-1`.
+  - Kiro CLI: `kiro-cli whoami`. Its first line names the sign-in: "Logged in with IAM Identity
+    Center" fits; Builder ID, Google or GitHub is a single subscription. The line
+    `arn:aws:codewhisperer:<region>:...` under "Profile" names the region.
+  - Kiro IDE, sign-in: `kiro-auth-token.json` in the folder `.aws/sso/cache` of the home folder
+    (Windows `%USERPROFILE%\.aws\sso\cache`). Only the fields `authMethod` and `provider`:
+    `IdC` with `Enterprise` fits; `social` (Google, Github) or `BuilderId` is a single subscription.
+  - Kiro IDE, region: `profile.json` in `Kiro/User/globalStorage/kiro.kiroagent`, below
+    `%APPDATA%` on Windows, `~/Library/Application Support` on macOS, `~/.config` on Linux. The
+    region is the part after `codewhisperer:` in the profile address (`arn`).
+  - These files hold access tokens. Read them with a command that prints only the named fields
+    where you can; never repeat a token, the e-mail, the start address or the account number.
+    Leave the other files in `.aws/sso/cache` alone (they hold a client secret), and also
+    `.aws/config`, `.aws/credentials` and every AWS command or console.
+  - Nothing found: ask how the user signs in to Kiro (through the organization with IAM Identity
+    Center, or with Builder ID, Google or GitHub) and which region the Kiro profile has; whoever
+    set up Kiro in the AWS console sees it there.
 - DPA: the AWS DPA through the AWS service terms, no separate step (evidence 2026-11-19).
 - Training switch: none, content of enterprise users is not used. `training_off: not applicable`.
 - Independence: low. AWS and the model makers are US companies.
