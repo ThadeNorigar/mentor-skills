@@ -1,0 +1,3 @@
+interface:
+  display_name: "Backoffice setup"
+  short_description: "Set up service types, conditions, templates and follow-up rules for the backoffice"

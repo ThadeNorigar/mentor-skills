@@ -68,7 +68,8 @@ def test_skripte_des_skills_sind_kopien_aus_backoffice():
 
 def test_plugin_enthaelt_den_skill():
     link = ROOT / "plugins/mentor-skills-backoffice/skills/backoffice-project"
-    assert link.is_symlink() and link.resolve() == SKILL.resolve()
+    assert link.is_dir() and not link.is_symlink()  # Kopie, Gleichheit prüft sp.plugin_abweichungen (1fu)
+    assert (link / "SKILL.md").read_bytes() == (SKILL / "SKILL.md").read_bytes()
 
 
 def test_einstieg_nennt_die_zeiterfassung_nicht_mehr_als_ungebaut():

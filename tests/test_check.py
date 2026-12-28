@@ -6,6 +6,7 @@ dann genau einen Verstoß. Die Skills hier sind Probe-Skills, keine echten.
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -45,7 +46,7 @@ def write_skill(root, area, name, *, locked=False, body="Probe skill body.\n", e
 
 
 def link_all(root):
-    """Legt die Plugin-Ordner mit Symlinks auf den eigenen Bereich an; die Sets setzen die Basis voraus."""
+    """Legt die Plugin-Ordner mit Kopien des eigenen Bereichs an; die Sets setzen die Basis voraus."""
     entries = []
     for plugin, area in PLUGINS.items():
         pdir = root / "plugins" / plugin
@@ -57,7 +58,7 @@ def link_all(root):
         (pdir / "skills").mkdir(exist_ok=True)
         (root / "skills" / area).mkdir(parents=True, exist_ok=True)
         for skill in sorted((root / "skills" / area).iterdir()):
-            os.symlink(os.path.relpath(skill, pdir / "skills"), pdir / "skills" / skill.name)
+            shutil.copytree(skill, pdir / "skills" / skill.name)
         entries.append({"name": plugin, "source": f"./plugins/{plugin}", "description": "Probe."})
     (root / ".claude-plugin").mkdir(exist_ok=True)
     (root / ".claude-plugin" / "marketplace.json").write_text(
@@ -79,7 +80,11 @@ def repo(tmp_path):
     return tmp_path
 
 
-def errors(root):
+def errors(root, *, spiegeln=True):
+    """Fehler der Prüfung, vorher die Skills in die Plugins kopiert wie mit scripts/skripte_spiegeln.py (1fu).
+    Die Tests der Plugin-Kopien selbst prüfen mit spiegeln=False."""
+    if spiegeln:
+        check.skripte_spiegeln.plugins_spiegeln(root)
     return check.check(root)
 
 
@@ -167,15 +172,15 @@ def test_non_entry_with_openai_policy(repo):
 
 
 def test_base_skill_missing_in_base_plugin(repo):
-    (repo / "plugins/mentor-skills-base/skills/privacy").unlink()
-    assert any("privacy" in e and "mentor-skills-base" in e and "missing" in e for e in errors(repo))
+    shutil.rmtree(repo / "plugins/mentor-skills-base/skills/privacy")
+    assert any("privacy" in e and "mentor-skills-base" in e and "missing" in e for e in errors(repo, spiegeln=False))
 
 
 def test_base_skill_in_a_set_plugin_is_reported(repo):
     """5zh: Ein Basis-Skill in einem Set erscheint nach der Installation von GitHub doppelt."""
     pdir = repo / "plugins/mentor-skills-coach/skills"
-    os.symlink(os.path.relpath(repo / "skills/base/privacy", pdir), pdir / "privacy")
-    assert "plugins/mentor-skills-coach/skills/privacy: does not belong in mentor-skills-coach" in errors(repo)
+    shutil.copytree(repo / "skills/base/privacy", pdir / "privacy")
+    assert "plugins/mentor-skills-coach/skills/privacy: does not belong in mentor-skills-coach" in errors(repo, spiegeln=False)
 
 
 @pytest.mark.parametrize("deps", [None, [], ["mentor-skills-coach"]])
@@ -217,23 +222,28 @@ def test_version_in_marketplace_rejected(repo):
 
 def test_area_skill_in_wrong_plugin(repo):
     pdir = repo / "plugins/mentor-skills-coach/skills"
-    os.symlink(os.path.relpath(repo / "skills/assistant/minutes", pdir), pdir / "minutes")
-    assert any("minutes" in e and "mentor-skills-coach" in e for e in errors(repo))
+    shutil.copytree(repo / "skills/assistant/minutes", pdir / "minutes")
+    assert any("minutes" in e and "mentor-skills-coach" in e for e in errors(repo, spiegeln=False))
 
 
-def test_plugin_skill_is_copy_not_symlink(repo):
+def test_plugin_skill_as_symlink_is_reported(repo):
+    """1fu: Unter Windows mit core.symlinks=false wird ein Symlink zur Textdatei, das Plugin bringt nichts."""
     link = repo / "plugins/mentor-skills-assistant/skills/minutes"
-    link.unlink()
-    link.mkdir()
-    (link / "SKILL.md").write_text("---\nname: minutes\ndescription: Copy.\n---\n")
-    assert any("minutes" in e and "symlink" in e for e in errors(repo))
+    shutil.rmtree(link)
+    os.symlink(os.path.relpath(repo / "skills/assistant/minutes", link.parent), link)
+    assert any("minutes" in e and "symlink" in e for e in errors(repo, spiegeln=False))
 
 
-def test_symlink_points_elsewhere(repo):
+def test_plugin_copy_of_another_skill_is_reported(repo):
     link = repo / "plugins/mentor-skills-assistant/skills/minutes"
-    link.unlink()
-    os.symlink(os.path.relpath(repo / "skills/base/privacy", link.parent), link)
-    assert any("minutes" in e for e in errors(repo))
+    shutil.rmtree(link)
+    shutil.copytree(repo / "skills/base/privacy", link)
+    assert "plugins/mentor-skills-assistant/skills/minutes/SKILL.md: differs from skills/assistant/minutes/SKILL.md" \
+        in errors(repo, spiegeln=False)
+
+
+def test_plugin_copies_equal_to_their_skills_pass(repo):
+    assert errors(repo, spiegeln=False) == []
 
 
 def test_plugin_json_name_mismatch(repo):
@@ -408,8 +418,6 @@ def test_backoffice_schritt_ohne_privacy_wird_gemeldet(repo):
     """Gesamt-Review 83b, Befund 10: jeder Backoffice-Schritt liest Kundendaten und ruft privacy (ADR 0014)."""
     write_fallbacks(repo)
     write_skill(repo, "backoffice", "backoffice-request")
-    os.symlink("../../../skills/backoffice/backoffice-request",
-               repo / "plugins/mentor-skills-backoffice/skills/backoffice-request")
     assert any("backoffice-request" in e and '"privacy"' in e for e in errors(repo))
     path = repo / "skills/backoffice/backoffice-request/SKILL.md"
     path.write_text(path.read_text() + 'Before you read the file, call the Skill tool with "privacy" for the handover '
@@ -420,7 +428,6 @@ def test_backoffice_schritt_ohne_privacy_wird_gemeldet(repo):
 def test_backoffice_einstieg_braucht_die_zeile_zu_classified(repo):
     write_fallbacks(repo)
     write_skill(repo, "backoffice", "backoffice", locked=True)
-    os.symlink("../../../skills/backoffice/backoffice", repo / "plugins/mentor-skills-backoffice/skills/backoffice")
     assert any("skills/backoffice/backoffice/" in e and "classified" in e for e in errors(repo))
     path = repo / "skills/backoffice/backoffice/SKILL.md"
     path.write_text(path.read_text() + "\nPrivacy fallback: line one.\n")
@@ -539,9 +546,6 @@ def write_mail(repo, links=("thunderbird-mcp", "softeria", "none"), body=FIVE):
         lines.append(f"- `{name}`: [tools/{name}.md](tools/{name}.md)")
     skill = folder / "SKILL.md"
     skill.write_text(skill.read_text() + "\n".join(lines) + "\n", encoding="utf-8")
-    for plugin in plugins_for("base"):
-        os.symlink(os.path.relpath(folder, repo / "plugins" / plugin / "skills"),
-                   repo / "plugins" / plugin / "skills" / "mail")
     return folder
 
 
@@ -653,9 +657,6 @@ def test_mail_handover_doc_missing_fails(repo):
 
 def test_mail_skill_itself_needs_no_handover(repo):
     write_skill(repo, "base", "mail", body='Call the Skill tool with "mail" never; you are mail.\n')
-    for plugin in plugins_for("base"):
-        os.symlink(os.path.relpath(repo / "skills/base/mail", repo / "plugins" / plugin / "skills"),
-                   repo / "plugins" / plugin / "skills" / "mail")
     assert errors(repo) == []
 
 
@@ -702,9 +703,6 @@ def test_handover_marker_unreadable_fails(repo, marker):
 def test_missing_handover_block_keeps_other_errors(repo):
     """Befund 6: Ein fehlender Block verwarf die schon gesammelten Fehler (return statt append)."""
     write_skill(repo, "assistant", "aaa", body='Call the Skill tool with "mail".\n\n**Mail:** x\n\n**Mail:** y\n')
-    for plugin in plugins_for("assistant"):
-        os.symlink(os.path.relpath(repo / "skills/assistant/aaa", repo / "plugins" / plugin / "skills"),
-                   repo / "plugins" / plugin / "skills" / "aaa")
     give_minutes(repo, HANDOVER)
     errs = check.check_mail_handover(repo, check.skill_dirs(repo))
     assert any("mail-handover.md" in e for e in errs)
@@ -761,8 +759,8 @@ def test_backoffice_plugin_missing_in_marketplace(repo):
 def test_backoffice_skill_belongs_only_in_backoffice_plugin(repo):
     write_skill(repo, "backoffice", "quote")
     link = repo / "plugins/mentor-skills-coach/skills/quote"
-    os.symlink(os.path.relpath(repo / "skills/backoffice/quote", link.parent), link)
-    errs = errors(repo)
+    shutil.copytree(repo / "skills/backoffice/quote", link)
+    errs = errors(repo, spiegeln=False)
     assert "plugins/mentor-skills-backoffice: skill quote missing" in errs
     assert "plugins/mentor-skills-coach/skills/quote: does not belong in mentor-skills-coach" in errs
 
@@ -770,10 +768,6 @@ def test_backoffice_skill_belongs_only_in_backoffice_plugin(repo):
 @pytest.mark.parametrize("area,entry", [("guardrails", "guardrails"), ("backoffice", "backoffice")])
 def test_new_entries_must_be_locked(repo, area, entry):
     write_skill(repo, area, entry)
-    for plugin, own in PLUGINS.items():
-        if own == area:
-            pdir = repo / "plugins" / plugin / "skills"
-            os.symlink(os.path.relpath(repo / "skills" / area / entry, pdir), pdir / entry)
     assert any(f"skills/{area}/{entry}" in e and "disable-model-invocation" in e for e in errors(repo))
 
 

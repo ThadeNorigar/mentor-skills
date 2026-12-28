@@ -93,12 +93,13 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   Vertrag für freie Mitarbeitende (83b.13): nur `backoffice/vertrag.py`, Skill `backoffice-contract`. Angaben aus `vertrag-eingabe.json`
   im Vorgang; Füllen, PDF und Prüfungen nimmt es aus `angebot.py` (der Skill kopiert beide samt `vorgang.py`, `einrichtung.py`,
   `beispielfirma`). Das Skript setzt keinen Status; `vertrag-versendet` setzt der Skill nach dem Versand über `vorgang.py`.
-- **Skripte in Skills** (mentor-skills-ydk): unter `skills/*/*/scripts/` nur Dateien, nie Symlinks, weil
+- **Skripte in Skills** (mentor-skills-ydk, für die Plugins 1fu): unter `skills/*/*/scripts/` nur Dateien, nie Symlinks, weil
   `npx skills` (Codex, OpenCode, Goose, Mistral Vibe, Kiro) keine Symlinks übernimmt. Quelle bleibt `backoffice/`,
   `guardrails/` (ohne `beispiele/`) bzw. `team-rules/scripts/check_rules.py`; die Kopien schreibt nur
   `scripts/skripte_spiegeln.py` nach der Tabelle `SPIEGEL`. Ändern nur an der Quelle, dann
-  `uv run python scripts/skripte_spiegeln.py` und beides committen. `check.py` meldet jede abweichende, fehlende
-  oder überzählige Kopie (Inhalt und Ausführungsrecht) und jeden Symlink unter `skills/`
+  `uv run python scripts/skripte_spiegeln.py` und beides committen; das Skript kopiert danach jeden Skill in sein
+  Plugin unter `plugins/`. `check.py` meldet jede abweichende, fehlende
+  oder überzählige Kopie (Inhalt und Ausführungsrecht) und jeden Symlink unter `skills/` und `plugins/`
   (`tests/test_skripte_spiegeln.py`); echte Installation samt Skriptlauf: `test_installed_scripts_run`. Neuer Skill mit
   fremdem Skript: Eintrag in `SPIEGEL`, dann spiegeln.
 - Matrix Modellweg × Datenart × Paket (q62.4): `skills/base/ai-access/matrix.md`, einzige Quelle der
@@ -108,11 +109,12 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   ruft der Nutzer auf; alle anderen Skills springen von selbst an (ADR 0011)
 - `plugins/mentor-skills-assistant/`, `plugins/mentor-skills-coach/`, `plugins/mentor-skills-guardrails/`,
   `plugins/mentor-skills-backoffice/`, `plugins/mentor-skills-base/`:
-  je `.claude-plugin/plugin.json`, in `skills/` nur Symlinks auf den eigenen Bereich; die Basis liegt nur in
+  je `.claude-plugin/plugin.json`, in `skills/` Kopien der Skills des eigenen Bereichs, nie Symlinks (1fu: unter
+  Windows mit `core.symlinks=false` werden sie Textdateien und das Plugin bringt keinen Skill); die Basis liegt nur in
   `mentor-skills-base`, die vier Sets tragen `"dependencies": ["mentor-skills-base"]`, kein Feld `version`
   (5zh, ADR 0001; `check.py` prüft beides, `install/sets.mjs` nimmt die Basis für npx dazu). Neuer Skill: Ordner unter
-  `skills/<bereich>/` anlegen, Symlink in jedes betroffene Plugin
-  (`ln -s ../../../skills/<bereich>/<name> plugins/<plugin>/skills/<name>`) und in
+  `skills/<bereich>/` anlegen, `uv run python scripts/skripte_spiegeln.py` kopiert ihn in sein Plugin (Tabelle
+  `PLUGINS` dort, `check.py` meldet jede veraltete Kopie), und in
   `docs/landkarte.html` einen Eintrag im JSON-Block plus einen Knoten im Array `N`
   (`tests/test_landkarte.py` gleicht beides mit `skills/` und den Aufrufzeilen ab). Neues Plugin: Rahmen im Array
   `RAHMEN` der Karte; jeder Skill liegt im Rahmen seines Plugins (Test). Form und

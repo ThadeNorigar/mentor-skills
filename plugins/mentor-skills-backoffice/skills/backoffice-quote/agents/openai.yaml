@@ -1,0 +1,3 @@
+interface:
+  display_name: "Backoffice: quote"
+  short_description: "Quote priced from your conditions, as PDF, sent once you approve it"

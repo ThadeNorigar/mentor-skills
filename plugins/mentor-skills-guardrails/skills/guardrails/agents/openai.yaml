@@ -1,0 +1,5 @@
+interface:
+  display_name: "Guardrails"
+  short_description: "See where your team's guardrails stand and take the next step"
+policy:
+  allow_implicit_invocation: false

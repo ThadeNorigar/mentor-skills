@@ -1,0 +1,3 @@
+interface:
+  display_name: "Model register"
+  short_description: "Register the gateway's models per protection class, checked for region, DPA and training off"

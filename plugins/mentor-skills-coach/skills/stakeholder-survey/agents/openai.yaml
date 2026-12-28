@@ -1,0 +1,3 @@
+interface:
+  display_name: "Stakeholder Survey"
+  short_description: "Short feedforward survey to people around you, then compare with your self-rating"

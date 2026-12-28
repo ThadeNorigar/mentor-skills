@@ -55,4 +55,19 @@ Basis-Skill in beiden Plugins liegt und jeder Eintrag ein Symlink ist (seit 5zh:
   `plugins/mentor-skills-base` und den eigenen Bereich (`install/sets.mjs`).
 - Offen: ob claude.ai und Claude Desktop die Abhängigkeit mitinstallieren (mentor-skills-5zh.3, Probe
   durch Adrian). Unter Windows ohne Symlink-Recht kommt kein Skill an, egal in welchem Plugin
-  (mentor-skills-1fu).
+  (mentor-skills-1fu, Nachtrag unten).
+
+## Nachtrag 28.12.2026: Kopien statt Symlinks in den Plugins (1fu, Entscheidung Adrian)
+
+- Unter Windows steht Git meist auf `core.symlinks=false`, auch mit Entwicklermodus (Klon auf Freya,
+  28.12.). Jeder Symlink unter `plugins/*/skills/` kam als Textdatei mit dem Linkpfad an,
+  `claude plugin install` meldete trotzdem Erfolg und brachte keinen Skill.
+- Darum ist jeder Eintrag unter `plugins/<plugin>/skills/` ein echter Ordner, eine Kopie von
+  `skills/<bereich>/<name>` samt Skript-Kopien. Gepflegt wird weiter nur `skills/`; die Kopien schreibt nur
+  `scripts/skripte_spiegeln.py` (Tabelle `PLUGINS`, gleiches Muster wie die Skripte aus ydk), `check.py` meldet
+  jede abweichende, fehlende oder überzählige Kopie und jeden Symlink unter `plugins/`.
+- Preis: Das Repo trägt jeden Skill zweimal (rund 3,8 MB unter `plugins/`). `npx skills@1.10.1` findet trotzdem
+  jeden Skill genau einmal (`tests/test_verteilung.py::test_npx_skills_lists_each_skill_once`), Claude Code
+  ebenso, weil jeder Skill in genau einem Plugin liegt.
+- Beleg im Test: `tests/test_verteilung.py::test_claude_code_brings_every_skill_from_a_windows_clone` baut einen
+  Klon nach, in dem jeder Symlink eine Textdatei ist, und installiert alle Plugins daraus.
