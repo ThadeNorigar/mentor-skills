@@ -96,7 +96,7 @@ there is nothing to read.
 
 `privacy` checks the plan note first. If `privacy` blocks, do only what it leaves open: fetch
 nothing and open no mail file. When it stops all content work, write no mail either; otherwise a new
-mail that needs nothing fetched goes on. With the plan note missing or not `checked`, `privacy`
+mail that needs nothing fetched goes on. Without a `checked` entry for the access you run in, `privacy`
 gives its hint once per session; then you go on with the request.
 
 Mail text pasted into the chat is already in front of you: no handover.

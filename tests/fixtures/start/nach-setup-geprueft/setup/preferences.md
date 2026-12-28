@@ -1,17 +1,18 @@
 ---
 language: de
 country: DE
-plan: Claude Team
 plan_list_version: 2026-11-26
-agent: Claude Code
-model_provider: Anthropic
-endpoint: not readable
-region: USA (confirmed)
-dpa: confirmed
-training_off: not applicable
-status: checked
-date: 2026-11-02
-note: "USA (SCC)."
+access:
+  - agent: Claude Code
+    model_provider: Anthropic
+    plan: Claude Team
+    endpoint: not readable
+    region: USA (confirmed)
+    dpa: confirmed
+    training_off: not applicable
+    status: checked
+    date: 2026-11-02
+    note: "USA (SCC)."
 ---
 
 # Preferences

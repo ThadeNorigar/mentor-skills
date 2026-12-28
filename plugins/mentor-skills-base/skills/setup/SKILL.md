@@ -168,7 +168,7 @@ The write attempt failed: this is a chat without storage.
 1. Say in one sentence that there is no storage here.
 2. Ask the cloud question and the tool questions from step 4.
 3. Call the Skill tool with "ai-access" with the args "light mode". It returns the line
-   "Paket geprüft: <name>, <date>" (translated) or the missing point.
+   "Paket geprüft: <name> in <agent>, <date>" (translated) or the missing point.
 4. Give one fenced block to copy into the project instructions, **under 15 lines**:
    - language and country
    - one line per tool; mail as `Mail: <tool>` with the value from Files
