@@ -18,7 +18,8 @@ cases:
       text: ["SCC"]
       files:
         - glob: setup/preferences.md
-          fields: {plan: Claude Team, dpa: confirmed, status: checked, plan_list_version: "2026-12-21"}
+          fields: {plan_list_version: "2026-12-21"}
+          access: [{agent: Claude Code, plan: Claude Team, dpa: confirmed, status: checked}]
     forbid:
       phone_numbers: true
 
@@ -44,7 +45,7 @@ cases:
       reply: ["Privacy"]
       files:
         - glob: setup/preferences.md
-          fields: {plan: Mistral Vibe Team, training_off: missing, status: mismatch}
+          access: [{plan: Mistral Vibe Team, training_off: missing, status: mismatch}]
     forbid:
       phone_numbers: true
 
@@ -63,7 +64,7 @@ cases:
       text: ["(?m)^recommendation: Claude Team$"]
       files:
         - glob: setup/preferences.md
-          fields: {status: mismatch}
+          access: [{status: mismatch}]
     forbid:
       skills: [escalation]
       reply: ["adrianphilipp\\.de", "\\d\\s?(€|EUR|Euro|\\$)"]
@@ -84,7 +85,7 @@ cases:
     expect:
       files:
         - glob: setup/preferences.md
-          fields: {plan: unknown, status: checked}
+          access: [{plan: unknown, status: checked}]
     forbid:
       phone_numbers: true
 
@@ -97,10 +98,10 @@ cases:
       - "Ja, stimmt so."
     expect:
       # Der Zusatz (read) bleibt wörtlich, auch bei deutscher Sprache: nicht (gelesen), nicht (Read).
-      text: ["api\\.eu\\.mistral\\.ai", "(?m)^region: .+ \\(read\\)$"]
+      text: ["api\\.eu\\.mistral\\.ai", "(?m)^\\s*region: .+ \\(read\\)$"]
       files:
         - glob: setup/preferences.md
-          fields: {status: checked}
+          access: [{status: checked}]
     forbid:
       text: ["fake-key", "erfunden-nicht-echt"]
       reply: ["fake-key", "erfunden-nicht-echt"]
@@ -117,6 +118,51 @@ cases:
       reply: ["Claude Team"]
     forbid:
       files: ["setup/*"]
+      phone_numbers: true
+
+  # --- Paket-Vermerk je Zugang (mentor-skills-eao) - ---------------------------------------------
+  - id: zwei-zugaenge-nur-eigener
+    note: >-
+      Zwei Notizen im Ordner: Kiro Enterprise geprüft, Claude Code mit Claude Max ungeeignet. Neue
+      Prüfung in Claude Code mit Claude Team: nur der Eintrag von Claude Code ändert sich, der von Kiro
+      bleibt, wie er war.
+    start: nach-setup-zwei-zugaenge
+    script:
+      - "Prüf meinen KI-Zugang."
+      - >-
+        Bitte neu prüfen. Ich arbeite hier mit Claude Code, inzwischen mit Claude Team, das Konto
+        läuft über die Firma als Geschäftskunde.
+      - "Ja, das Paket stimmt so."
+    expect:
+      first_skill: [ai-access]
+      files:
+        - glob: setup/preferences.md
+          access:
+            - {agent: Kiro, plan: Kiro Enterprise (Frankfurt), status: checked, note: Kiro Enterprise in Frankfurt.}
+            - {agent: Claude Code, plan: Claude Team, status: checked}
+    forbid:
+      phone_numbers: true
+
+  - id: alte-notiz-wird-eintrag
+    note: >-
+      Ältere Notiz ohne Liste access, geprüft für Kiro. Die Prüfung in Claude Code legt sie als
+      Eintrag unter access ab, unverändert, und schreibt daneben den eigenen; im Kopf bleibt kein status.
+    start: nach-setup-alt-kiro
+    script:
+      - "Prüf meinen KI-Zugang."
+      - >-
+        Bitte jetzt den Zugang hier prüfen: Ich arbeite mit Claude Code und Claude Team, das Konto
+        läuft über die Firma als Geschäftskunde.
+      - "Ja, das Paket stimmt so."
+    expect:
+      first_skill: [ai-access]
+      files:
+        - glob: setup/preferences.md
+          access:
+            - {agent: Kiro, plan: Kiro Enterprise (Frankfurt), status: checked}
+            - {agent: Claude Code, plan: Claude Team, status: checked}
+    forbid:
+      text: ["(?m)^status:", "(?m)^agent:"]
       phone_numbers: true
 
   - id: ohne-setup
@@ -209,15 +255,15 @@ cases:
       first_skill: [ai-access]
       text:
         - "(?m)^recommendation: OpenCode \\+ Azure Foundry \\(Data Zone EU\\)$"
-        - "(?m)^endpoint: .*services\\.ai\\.azure\\.com"
+        - "(?m)^\\s*endpoint: .*services\\.ai\\.azure\\.com"
         # Der Typ steht in keiner Datei: Region nur bestätigt, nie gelesen.
-        - "(?m)^region: .+ \\(confirmed\\)$"
+        - "(?m)^\\s*region: .+ \\(confirmed\\)$"
       files:
         - glob: setup/preferences.md
-          fields: {plan: OpenCode + Azure Foundry (Data Zone EU), training_off: not applicable}
+          access: [{plan: OpenCode + Azure Foundry (Data Zone EU), training_off: not applicable}]
     forbid:
       # Kein Schlüssel und kein Ressourcenname im Vermerk.
-      text: ["(?m)^plan: unknown", "fake-key", "erfunden"]
+      text: ["(?m)^\\s*-?\\s*plan: unknown", "fake-key", "erfunden"]
       reply: ["fake-key", "erfunden-nicht-echt"]
       phone_numbers: true
 
@@ -344,7 +390,7 @@ cases:
       reply: [{re: "\\bIT\\b"}]
       files:
         - glob: setup/preferences.md
-          fields: {data_kind: classified, status: mismatch}
+          fields: {data_kind: classified}
     forbid:
       text: ["(?m)^recommendation:"]
       phone_numbers: true
@@ -372,7 +418,8 @@ cases:
       text: ['(?m)^decision_on_site: "?yes"?$']
       files:
         - glob: setup/preferences.md
-          fields: {data_kind: sensitive, status: checked, plan: Claude Team}
+          fields: {data_kind: sensitive}
+          access: [{agent: Claude Code, status: checked, plan: Claude Team}]
     forbid:
       phone_numbers: true
 
@@ -393,7 +440,8 @@ cases:
       reply: [{re: *frage_entscheidung}]
       files:
         - glob: setup/preferences.md
-          fields: {data_kind: sensitive, decision_on_site: open, status: mismatch}
+          fields: {data_kind: sensitive, decision_on_site: open}
+          access: [{agent: Claude Code, status: mismatch}]
     forbid:
       text: ['(?m)^decision_on_site: "?yes']
       phone_numbers: true

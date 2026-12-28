@@ -103,6 +103,10 @@ cases:
           count: 1            # genau so viele; ohne count: mindestens eine
           name_rule: true     # JJJJ-MM-TT-<type>.md, Kopfzeilen date und type passen zum Namen
           fields: {type: check-in, status: done}
+        - glob: setup/preferences.md
+          access:             # Paket-Vermerk je Zugang (eao): mit agent genau ein Eintrag dieses Agenten,
+            - {agent: Kiro, status: checked}   # und der trägt alle Felder; ohne agent trägt genau
+            - {plan: Claude Team}              # ein Eintrag alle Felder
         - glob: "guardrails/rules.yaml"
           rules: true         # der Compiler der Leitplanken nimmt die Datei an (regelwerk.pruefe, q62.9)
           gateway: true       # jede Schutzklasse hat ihr Modell, der Compiler baut das Gateway (q62.10)

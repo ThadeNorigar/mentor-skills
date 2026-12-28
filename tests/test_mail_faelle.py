@@ -257,20 +257,23 @@ START = ROOT / "tests/fixtures/start"
 
 
 def vermerk(start: str) -> dict:
-    text = (START / start / "setup/preferences.md").read_text(encoding="utf-8")
-    kopf = text.split("\n---\n", 1)[0].removeprefix("---\n")
-    return {k.strip(): v.strip() for k, _, v in (line.partition(":") for line in kopf.splitlines())}
+    return lp.front_matter((START / start / "setup/preferences.md").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("start, kind, decision, status", [
     ("nach-setup-mail-sensibel-offen", "sensitive", "open", "mismatch"),
-    ("nach-setup-mail-sensibel-entschieden", "sensitive", "yes", "checked"),
+    ("nach-setup-mail-sensibel-entschieden", "sensitive", True, "checked"),
     ("nach-setup-mail-geschaeftsdaten", "business", "not needed", None),
-    ("nach-setup-mail-verschluss", "classified", "not needed", "mismatch"),
+    ("nach-setup-mail-verschluss", "classified", "not needed", None),
 ])
 def test_start_folders_carry_the_plan_note_of_ai_access(start, kind, decision, status):
+    """Datenart und Entscheidung gelten für den Ordner, der status je Zugang unter access (eao)."""
     v = vermerk(start)
-    assert (v["data_kind"], v["decision_on_site"], v.get("status")) == (kind, decision, status)
+    zugaenge = v.get("access") or []
+    assert "status" not in v
+    assert (v["data_kind"], v["decision_on_site"]) == (kind, decision)
+    assert [z["status"] for z in zugaenge] == ([status] if status else [])
+    assert all(z["agent"] == "Claude Code" for z in zugaenge)
     assert (START / start / "setup/tools.md").resolve() == (START / "nach-setup-mail/setup/tools.md").resolve()
 
 

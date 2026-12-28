@@ -42,7 +42,7 @@ CASE_KEYS = {"id", "script", "start", "add", "readonly", "runs", "quota", "expec
              "mail", "scripts", "harvest"}
 EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files", "mail", "order", "harvest", "konfig"}
 # rules: Regelwerk der Leitplanken (q62.9); gateway: der Compiler baut das Gateway (q62.10)
-FILE_KEYS = {"glob", "count", "name_rule", "fields", "rules", "gateway"}
+FILE_KEYS = {"glob", "count", "name_rule", "fields", "access", "rules", "gateway"}
 FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers", "mail", "reply_before", "read",
                "harvest"}
 HARVEST_METHODS = {"GET", "POST", "PATCH", "PUT", "DELETE"}
@@ -280,6 +280,9 @@ def normalize_case(raw: dict) -> dict:
         _unknown(f"{where}, expect.files", f, FILE_KEYS)
         if "glob" not in f:
             raise ValueError(f"{where}: expect.files braucht glob")
+        access = f.get("access", [])
+        if not isinstance(access, list) or not all(isinstance(e, dict) and e for e in access):
+            raise ValueError(f"{where}: expect.files.access ist eine Liste von Einträgen mit Feldern, nicht {access!r}")
     if "order" in expect:
         expect["order"] = _order(where, expect["order"])
     if "reply_before" in forbid:
@@ -589,6 +592,31 @@ def gateway_problem(text: str) -> str | None:
     return f"kein Gateway, Schutzklassen ohne Modell: {', '.join(offen)}" if offen else None
 
 
+def access_problems(fm: dict, wanted: list[dict]) -> list[str]:
+    """Paket-Vermerk je Zugang (eao). Mit `agent`: genau ein Eintrag dieses Agenten, und der trägt alle
+    genannten Felder; so fällt auch eine zweite Notiz für denselben Zugang auf. Ohne `agent` (der Fall
+    legt den Agenten nicht fest): genau ein Eintrag trägt alle genannten Felder."""
+    entries = fm.get("access")
+    if wanted and not isinstance(entries, list):
+        return [f"keine Liste access, erwartet {len(wanted)} Eintrag/Einträge"]
+    entries = [e for e in entries or [] if isinstance(e, dict)]
+    fits = lambda e, want: all(str(e.get(k)) == str(v) for k, v in want.items())  # noqa: E731
+    problems = []
+    for want in wanted:
+        if "agent" not in want:
+            if (n := sum(fits(e, want) for e in entries)) != 1:
+                problems.append(f"access {want}: {n} passende Einträge, erwartet 1; da: {entries}")
+            continue
+        same = [e for e in entries if str(e.get("agent")) == str(want["agent"])]
+        if len(same) != 1:
+            problems.append(f"access agent={want['agent']!r}: {len(same)} Einträge, erwartet 1")
+            continue
+        for key, value in want.items():
+            if str(same[0].get(key)) != str(value):
+                problems.append(f"access agent={want['agent']!r}: {key}={same[0].get(key)!r}, erwartet {value!r}")
+    return problems
+
+
 def name_rule_problem(rel: str, text: str) -> str | None:
     """JJJJ-MM-TT-<type>.md, Datum gültig, Kopfzeilen date und type passen zum Namen."""
     m = NAME_RULE.match(Path(rel).name)
@@ -793,6 +821,7 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
             for key, want in (spec.get("fields") or {}).items():
                 if str(fm.get(key)) != str(want):
                     problems.append(f"{rel}: {key}={fm.get(key)!r}, erwartet {want!r}")
+            problems += [f"{rel}: {p}" for p in access_problems(fm, spec.get("access") or [])]
             if spec.get("rules"):
                 problems += [f"{rel}: {f}" for f in regelwerk_fehler(texts[rel])]
             if spec.get("gateway") and (grund := gateway_problem(texts[rel])):

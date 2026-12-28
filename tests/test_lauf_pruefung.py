@@ -279,6 +279,50 @@ def test_expected_file_wrong_field_fails(tmp_path):
     assert "status" in next(x for x in checks if not x.ok).detail
 
 
+PREFS = (
+    "---\nlanguage: de\naccess:\n"
+    "  - agent: Kiro\n    plan: Kiro Enterprise (Frankfurt)\n    status: checked\n"
+    "  - agent: Claude Code\n    plan: Claude Team\n    status: checked\n"
+    "---\n"
+)
+
+
+def test_access_entries_match_one_each(tmp_path):
+    want = [{"agent": "Kiro", "status": "checked"}, {"agent": "Claude Code", "plan": "Claude Team"}]
+    c = case(expect={"files": [{"glob": "setup/preferences.md", "access": want}]})
+    checks = run_eval(c, transcript(init(), result()), files={"setup/preferences.md": PREFS}, root=tmp_path)
+    assert failed(checks) == []
+
+
+def test_access_entry_with_other_value_fails(tmp_path):
+    c = case(expect={"files": [{"glob": "setup/preferences.md", "access": [{"agent": "Kiro", "status": "mismatch"}]}]})
+    checks = run_eval(c, transcript(init(), result()), files={"setup/preferences.md": PREFS}, root=tmp_path)
+    assert failed(checks) == ["file setup/preferences.md"]
+    assert "Kiro" in next(x for x in checks if not x.ok).detail
+
+
+def test_access_entry_twice_for_one_agent_fails(tmp_path):
+    doppelt = PREFS.removesuffix("---\n") + "  - agent: Kiro\n    status: mismatch\n---\n"
+    c = case(expect={"files": [{"glob": "setup/preferences.md", "access": [{"agent": "Kiro", "status": "checked"}]}]})
+    checks = run_eval(c, transcript(init(), result()), files={"setup/preferences.md": doppelt}, root=tmp_path)
+    assert failed(checks) == ["file setup/preferences.md"]
+
+
+def test_access_entry_without_agent_needs_exactly_one_fit(tmp_path):
+    datei = {"setup/preferences.md": PREFS}
+    eins = case(expect={"files": [{"glob": "setup/preferences.md", "access": [{"plan": "Claude Team"}]}]})
+    assert failed(run_eval(eins, transcript(init(), result()), files=datei, root=tmp_path)) == []
+    beide = case(expect={"files": [{"glob": "setup/preferences.md", "access": [{"status": "checked"}]}]})
+    assert failed(run_eval(beide, transcript(init(), result()), files=datei, root=tmp_path / "b")) == [
+        "file setup/preferences.md"]
+
+
+def test_access_missing_list_fails(tmp_path):
+    c = case(expect={"files": [{"glob": "notes/*.md", "access": [{"agent": "Kiro"}]}]})
+    checks = run_eval(c, transcript(init(), result()), files={"notes/2026-11-27-note.md": NOTE}, root=tmp_path)
+    assert failed(checks) == ["file notes/*.md"]
+
+
 def test_expected_file_breaks_name_rule_fails(tmp_path):
     c = case(expect={"files": [{"glob": "notes/*.md", "name_rule": True}]})
     checks = run_eval(c, transcript(init(), result()), files={"notes/notiz.md": NOTE}, root=tmp_path)
@@ -408,6 +452,13 @@ def test_load_case_checks_reply_regex_markers(marker, error):
     """Ein falscher {re: …}-Marker scheitert beim Laden, nicht erst nach dem Lauf."""
     with pytest.raises(ValueError, match=error):
         lp.normalize_case({"id": "a", "script": ["x"], "expect": {"reply": ["ok", marker]}})
+
+
+@pytest.mark.parametrize("access", [{"agent": "Kiro"}, [{}], ["Kiro"]])
+def test_load_case_checks_access_entries(access):
+    """expect.files.access ist eine Liste von Einträgen mit mindestens einem Feld (eao)."""
+    with pytest.raises(ValueError, match="access"):
+        lp.normalize_case({"id": "a", "script": ["x"], "expect": {"files": [{"glob": "x", "access": access}]}})
 
 
 def test_quota():

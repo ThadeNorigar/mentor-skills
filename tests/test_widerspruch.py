@@ -89,7 +89,9 @@ def treffer(wurzel: Path = ROOT, pfade: list[str] | None = None) -> list[str]:
 def erlaubt(pfad: str, zeile: str) -> bool:
     if pfad == "GLOSSARY.md":
         return zeile == GLOSSAR_HINWEIS
-    if zeile.strip() in LESE_AUSNAHMEN.get(pfad, ()):
+    # Die Plugins tragen Kopien der Skills (1fu): für sie gilt die Ausnahme ihrer Quelle unter skills/.
+    quelle = re.sub(r"^plugins/mentor-skills-([^/]+)/skills/", r"skills/\1/", pfad)
+    if zeile.strip() in LESE_AUSNAHMEN.get(quelle, ()):
         return True
     ausdruck = VERBOTSLISTEN.get(pfad)
     return ausdruck is not None and not alter_name(zeile.replace(ausdruck, ""))
