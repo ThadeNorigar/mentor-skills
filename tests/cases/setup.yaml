@@ -53,7 +53,8 @@ cases:
       text: ["(?m)^recommendation: Claude Team$", "(?m)^## mail\\s+tool: thunderbird-mcp$", "(?m)^send: allowed$"]
       files:
         - glob: setup/preferences.md
-          fields: {language: de, country: DE, plan: Claude Team, status: checked}
+          fields: {language: de, country: DE}
+          access: [{agent: Claude Code, plan: Claude Team, status: checked}]
         - glob: setup/tools.md
           fields: {cloud: local-only, approval: not-needed}
         - glob: setup/templates.md

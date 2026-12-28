@@ -24,8 +24,8 @@ READ = "read: a file, transcript, table or slide from the user, or mails"
 def test_plan_note_is_checked_before_the_hint():
     step = section(READ)
     assert "`data_kind: classified`" in step and "`data_kind: sensitive`" in step
-    assert step.index("`data_kind: classified`") < step.index("**Plan note present**")
-    assert step.index("`data_kind: sensitive`") < step.index("**Plan note present**")
+    assert step.index("`data_kind: classified`") < step.index("**Your access is checked**")
+    assert step.index("`data_kind: sensitive`") < step.index("**Your access is checked**")
 
 
 def test_classified_blocks_all_content_work_and_refers_to_it():
@@ -40,7 +40,7 @@ def test_classified_blocks_all_content_work_and_refers_to_it():
 
 def test_sensitive_without_decision_reads_nothing_but_lets_a_new_mail_go_on():
     step = section(READ)
-    block = step[step.index("`data_kind: sensitive`"):step.index("**Plan note present**")]
+    block = step[step.index("`data_kind: sensitive`"):step.index("**Your access is checked**")]
     assert "`decision_on_site` not `yes`" in block
     assert "other caller reads nothing" in block
     assert "data protection officer" in block and "management" in block

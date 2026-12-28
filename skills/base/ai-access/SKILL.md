@@ -10,8 +10,9 @@ You advise on and check the user's AI access against the **checked plans** in
 [plans.md](plans.md). A plan is agent + model provider + tier. The **advice** leads to one
 recommended plan; the **check** tests three points: **region**, **data processing agreement
 (DPA)**, **training off**. You write both into the **plan note** in `setup/preferences.md`;
-`privacy` reads its `status`. You guide through the setup steps in `plans.md`; the user types every
-key into the agent's own settings, and switches stay as the user sets them.
+`privacy` reads the `status` of the entry for the access it runs in. You guide through the setup
+steps in `plans.md`; the user types every key into the agent's own settings, and switches stay
+as the user sets them.
 
 Speak the language in `setup/preferences.md` (`language`); without it, the user's language.
 
@@ -28,8 +29,10 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
 
 ## Which path
 
-1. **Read the note.** `setup/preferences.md` holds a plan note: show plan, recommendation, date
-   and status in one line and ask whether to check again or leave it. Is its `plan_list_version`
+1. **Read the note.** `setup/preferences.md` holds an entry for the access you run in (see
+   **Your entry**): show plan, recommendation, date and status in one line and ask whether to
+   check again or leave it. Entries of other agents only get one line: "Also checked here:
+   <agent>, <plan>, <status>." Is its `plan_list_version`
    older than the list date in `plans.md`, say so and recommend checking again. Leave it: end,
    change nothing.
 2. **Advice first** when `/setup` calls you, when the user asks which AI or plan fits, or wants to
@@ -44,8 +47,8 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
    approved company AI decides alone. The kind of data sets a floor for the operator, from
    [matrix.md](matrix.md); write `data_kind` and `decision_on_site` into the plan note.
    `classified`: no plan fits, refer the user to their IT and end; check nothing. The plan note then holds `data_kind: classified`,
-   `status: mismatch` and `note: "No plan fits the data, ask IT."`; remove `plan`,
-   `recommendation` and the check fields of an older note.
+   `decision_on_site: not needed` and `note: "No plan fits the data, ask IT."` in the head;
+   remove `recommendation`. Leave the entries under `access`: `classified` stops every access.
 2. Recognise the agent you run in (from your own system text) and settle **stay or switch** as
    advice.md describes, with the reasons as bullet points.
 3. Write `recommendation` and `plan_list_version` into the plan note as soon as the
@@ -76,7 +79,8 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
    whether the data protection officer or the management (where there is none) has decided since,
    or whether the user is one of them. Decided: `decision_on_site: yes`. Not decided, or no clear
    answer: leave `open`. Ask nothing here for any other note.
-7. **Result.** Write the plan note; keep `data_kind` and `decision_on_site` as they stand after
+7. **Result.** Write your entry under `access` (see **Your entry**); keep `data_kind` and
+   `decision_on_site` as they stand after
    step 6, never drop them. Then:
    - All three points hold: `status: checked` and one sentence: "Checked. From now on the
      assistant reads your files without a notice." Add that which files about other people go
@@ -101,14 +105,14 @@ DPA and training off, one sentence of explanation each. All three confirmed: `st
 reason in one sentence, then the advice; never block.
 
 **Plan change** (the user says so, or runs `/setup` again for AI access): the advice, then the
-check of the new plan. The new note replaces the old one.
+check of the new plan. The new check replaces your entry; entries of other agents stay.
 
 **No `setup/` folder:** write nothing. Give the result as the line from light mode and say that
 `/setup` keeps it for good.
 
 **Light mode** (`/setup` passes "light mode", or you have no file access): advice and check
 run as questions only (check steps 1, 3 to 5). Write nothing; return the line "Paket geprüft:
-<name>, <YYYY-MM-DD>", translated into the user's language. A point is missing: no line, name the
+<name> in <agent>, <YYYY-MM-DD>", translated into the user's language. A point is missing: no line, name the
 point and the recommended plan.
 
 ## The plan note
@@ -119,28 +123,45 @@ language; never keys, account numbers or account names. The head must stay valid
 value in double quotes when it holds a colon. Field names and the choices split by `|`
 stay word for word in English: `region: EU (read)`.
 
+The head holds what belongs to the folder: the recommendation, the kind of data and the decision
+on site. Under `access` it holds one **entry** per access, because the same folder can be opened
+in several agents (Claude Code today, Kiro tomorrow), and a check holds only for the access you
+checked.
+
 ```yaml
-plan: <name from plans.md> | unknown
 recommendation: <name from plans.md, the plan from the advice>
 data_kind: business | sensitive | customer-clause | classified   (only after question 2)
 decision_on_site: yes | open | not needed                         (only after question 2)
 plan_list_version: <list date of plans.md>
-agent: <agent as confirmed>
-model_provider: <provider>
-endpoint: <address or profile without key> | not readable
-region: <place> (read | confirmed)
-dpa: confirmed | missing
-training_off: confirmed | not applicable | missing
-status: checked | mismatch
-date: <YYYY-MM-DD of the check>
-note: "<one sentence, such as USA (SCC).>"
+access:
+  - agent: <agent as confirmed, such as Claude Code, Kiro, Codex>
+    model_provider: <provider>
+    plan: <name from plans.md> | unknown
+    endpoint: <address or profile without key> | not readable
+    region: <place> (read | confirmed)
+    dpa: confirmed | missing
+    training_off: confirmed | not applicable | missing
+    status: checked | mismatch
+    date: <YYYY-MM-DD of the check>
+    note: "<one sentence, such as USA (SCC).>"
 ```
 
 `note` always stands in double quotes, with no double quotes inside: it often holds a colon.
 
 A known US link of the operator goes into `note`; it does not change the status. Without a check
-yet, the note holds only `recommendation`, `plan_list_version` and, after question 2, `data_kind`
-and `decision_on_site`. The note does not expire.
+yet, the head holds only `recommendation`, `plan_list_version` and, after question 2, `data_kind`
+and `decision_on_site`, and no `access`. The note does not expire.
+
+**Your entry.** An access is agent + model provider. Your entry is the one with the agent you run
+in (from your own system text) and the provider you checked. A plan for another agent is checked
+there: name the switch steps from Advice, step 4, and write no entry for it. Write only your entry: replace it
+when it is there, otherwise add it at the end of `access`. Never change or remove the entry of
+another agent or provider, also not when the new check differs from it.
+
+**Older note.** A note from before this list has the check fields (`plan`, `agent`, `status`, ...)
+right in the head, without `access`. When you write, move them into one entry under `access` first,
+unchanged, then write your entry as above. Names the older note no `agent`, drop its check fields:
+it belongs to no known access.
 
 `decision_on_site` matters for `sensitive`: `yes` when the user answered question 3, or the
 question in check step 6, with the decision of the data protection officer or the management (or is

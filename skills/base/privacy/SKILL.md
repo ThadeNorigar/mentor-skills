@@ -29,14 +29,32 @@ crosses one of the three handovers.
 
 ## Find the notes first
 
-Read `setup/preferences.md` (language, plan note with `status`) and, for `store`, the newest
+Read `setup/preferences.md` (language, plan note) and, for `store`, the newest
 `*-profile.md` in the history folder named in `setup/storage.md` (default `history/`).
+
+**Your entry.** The plan note keeps `data_kind` and `decision_on_site` for the whole folder, and
+under `access` one entry per access (agent and model provider, with the plan checked), each with
+its own `status`.
+The same folder can be opened in several agents, and a check holds only for the access it
+checked. Before the first read and before every send, find your entry:
+
+1. Name the agent you run in from your own system text (Claude Code, Kiro, Codex, OpenCode, ...).
+2. Keep the entries with that `agent`. None left: your access is unchecked.
+3. Your system text shows another provider or plan than an entry (Claude Max instead of Claude
+   Team, Bedrock instead of Anthropic): that entry is not yours. Several entries left and you
+   cannot tell which one runs: unchecked.
+4. An older note without `access`, with `status` and `agent` right in the head, is one entry. It
+   names no `agent`, or another one: unchecked.
+
+A `checked` of another agent never counts for you. Unchecked means the same as a missing plan
+note: the hint in `read`, step 2.
 
 - **`setup/` is missing:** say in one sentence that the user should open the agent in their
   working folder or start `/setup`. Search nowhere else and create nothing. For `read`, treat the
   plan note as missing and go on; for `store`, nothing is stored.
-- **Light mode** (no files, a copy block instead): the plan note is the line "Paket geprüft: <name>,
-  <date>" (or its translation) in the copy block; it carries no `data_kind`. There is no history, so
+- **Light mode** (no files, a copy block instead): the plan note is the line "Paket geprüft: <name> in
+  <agent>, <date>" (or its translation) in the copy block; it carries no `data_kind`. It counts
+  only when <agent> is the agent you run in; an older line without an agent counts as missing. There is no history, so
   `store` does not occur.
 
 ## read: a file, transcript, table or slide from the user, or mails
@@ -65,9 +83,9 @@ read (`mail` before a new mail) also calls you; for it only this check applies, 
   `decision_on_site: yes`:** no block; go on with steps 1 and 2 below, the hint included:
   `data_kind` and `decision_on_site` never replace `status: checked`.
 
-1. **Plan note present** (`status: checked` in `setup/preferences.md`, or the copy-block line in
-   light mode): stay silent and let the calling skill go on.
-2. **Plan note missing or not `checked`:** look at the file. If it holds other people's data or
+1. **Your access is checked** (`status: checked` in your entry, see **Your entry**, or the
+   copy-block line with your agent in light mode): stay silent and let the calling skill go on.
+2. **Plan note missing, no entry of yours, or not `checked`:** look at the file. If it holds other people's data or
    special-category data, give the **hint** once per session, then let the calling skill go on.
    No yes is needed; you never hold the task up. Model for the hint (translate):
 
@@ -127,7 +145,8 @@ the yes, subject and salutation included. Not a send: a file saved in the workin
 request mail to the user's IT about their own tools.
 
 With **`data_kind: classified`** in the plan note, nothing goes out and there is no preview: tell
-the calling skill to send nothing and refer to the IT, as in `read`.
+the calling skill to send nothing and refer to the IT, as in `read`. Find your entry before the
+first send (see **Your entry**); the preview is the same either way.
 
 1. Give a short **preview** of what goes out: recipient and channel, the people it names (count and
    where), the special-category data (what and where). The preview ends on the question, and your

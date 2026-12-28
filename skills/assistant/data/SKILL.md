@@ -162,7 +162,7 @@ Before you send a result or dashboard to a cloud tool or pass it on in any other
 ## Light mode
 
 No storage, no `setup/tools.md`; tool from the copy block of `/setup`. Data from an uploaded file or
-a pasted table; the plan note is the line "Paket geprüft" in the copy block. Calculate only up to
+a pasted table; the plan note is the line "Paket geprüft: <name> in <agent>" in the copy block. Calculate only up to
 about 50 rows (step 5). The dashboard is a file download of the chat surface if it offers one,
 otherwise a code block to save. No charts in the spreadsheet tool.
 
@@ -175,7 +175,7 @@ otherwise a code block to save. No charts in the spreadsheet tool.
 - Mails are `mail` (except the request mail to IT): no mail text of your own, no sending.
 
 Plan note in setup/preferences.md with data_kind: classified, whether or not the privacy skill loaded: do no content work for the rest of the session, read and write nothing outside setup/ (no file, no memo, no history entry, no new mail, no text to copy in the reply). Say in at most two sentences that no AI access from the list suits such data and that the user's IT decides, then end. If ai-access changes the plan note in this session, the new note applies from then on.
-Privacy fallback (if the privacy skill did not load): With data_kind: sensitive and decision_on_site not yes: read no file and no mail, a new mail may go on; the data protection officer, or the management, decides first. Reading a file with other people's data or special-category data (health, religion, union, origin, sexual orientation, politics) and no plan with status: checked in setup/preferences.md: say once per session that the user can ask you to check their AI access, then go on.
+Privacy fallback (if the privacy skill did not load): With data_kind: sensitive and decision_on_site not yes: read no file and no mail, a new mail may go on; the data protection officer, or the management, decides first. Reading a file with other people's data or special-category data (health, religion, union, origin, sexual orientation, politics) and no entry with status: checked for the agent you run in, under access in setup/preferences.md: say once per session that the user can ask you to check their AI access, then go on.
 Writing to the coaching history: other people by role, never by name; their special-category data never, only the occasion; the user's own health only if the newest profile says health_consent: yes, otherwise a neutral word such as strain.
 Sending anything out: list the people and special-category data it contains, then wait for a yes for this one send. A mail for the user to send that names other people counts as sending; give its text only after the yes.
 
