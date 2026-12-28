@@ -1,7 +1,6 @@
 ---
 name: backoffice-project
-description: >-
-  Create the project for an ordered case in the time tracking of a small consultancy: customer, project, budget, period, people and tasks, through the connector from the settings (Harvest) or, without one, as a checklist to set it up by hand. Use after a customer's order, or when the user wants the project in their time tracking, e.g. "set up the project for Kranich", "put Lerche into Harvest", "create the time tracking project", "checklist for the new project".
+description: "Create the project for an ordered case in the time tracking of a small consultancy: customer, project, budget, period, people and tasks, through the connector from the settings (Harvest) or, without one, as a checklist to set it up by hand. Use after a customer's order, or when the user wants the project in their time tracking, e.g. \"set up the project for Kranich\", \"put Lerche into Harvest\", \"create the time tracking project\", \"checklist for the new project\"."
 ---
 
 # backoffice-project

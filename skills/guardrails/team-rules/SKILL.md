@@ -1,7 +1,6 @@
 ---
 name: team-rules
-description: >-
-  Set the team's AI rules with the leader in a conversation: which data go to which model route, protection classes from a template, bans and approvals, each rule with the effect the code computes. Writes guardrails/rules.yaml. Use when /guardrails hands over, or when the user says things like "I want to set how my team works with AI", "which data can my team give to AI?", "add a rule" or "change our guardrails".
+description: "Set the team's AI rules with the leader in a conversation: which data go to which model route, protection classes from a template, bans and approvals, each rule with the effect the code computes. Writes guardrails/rules.yaml. Use when /guardrails hands over, or when the user says things like \"I want to set how my team works with AI\", \"which data can my team give to AI?\", \"add a rule\" or \"change our guardrails\"."
 ---
 
 # team-rules

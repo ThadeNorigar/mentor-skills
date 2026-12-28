@@ -1,7 +1,6 @@
 ---
 name: ai-access
-description: >-
-  Advise on and check the user's AI access (agent, model provider, plan tier): five questions (company AI, kind of data, operator, help, payment) lead to one recommended plan from plans.md, then a check of EU region, data processing agreement and training off. Records the result in setup/preferences.md. Use at the end of /setup, after the privacy skill reports a missing plan check, or when the user says things like "which AI should I use?", "check my AI access", "is my AI GDPR-compliant?", "is my data safe with this AI?" or "I want to switch agent, model or provider".
+description: "Advise on and check the user's AI access (agent, model provider, plan tier): five questions (company AI, kind of data, operator, help, payment) lead to one recommended plan from plans.md, then a check of EU region, data processing agreement and training off. Records the result in setup/preferences.md. Use at the end of /setup, after the privacy skill reports a missing plan check, or when the user says things like \"which AI should I use?\", \"check my AI access\", \"is my AI GDPR-compliant?\", \"is my data safe with this AI?\" or \"I want to switch agent, model or provider\"."
 ---
 
 # ai-access

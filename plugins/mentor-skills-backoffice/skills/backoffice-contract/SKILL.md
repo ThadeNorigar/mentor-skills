@@ -1,7 +1,6 @@
 ---
 name: backoffice-contract
-description: >-
-  Write the contract for a freelancer (Vertrag über freie Mitarbeit) on an ordered case in the backoffice of a small consultancy: fill the owner's Word template with the service, period, rate, budget, billing and time tracking, make the PDF, and send it to the freelancer only after the user's yes, with the CC rule for contracts; then mark the case as contract sent. Use when the user wants a freelancer contracted for an ordered job, e.g. "contract for Ida Sperling for Kranich", "send the freelancer contract", "Tom does the second moderation, make his contract".
+description: "Write the contract for a freelancer (Vertrag über freie Mitarbeit) on an ordered case in the backoffice of a small consultancy: fill the owner's Word template with the service, period, rate, budget, billing and time tracking, make the PDF, and send it to the freelancer only after the user's yes, with the CC rule for contracts; then mark the case as contract sent. Use when the user wants a freelancer contracted for an ordered job, e.g. \"contract for Ida Sperling for Kranich\", \"send the freelancer contract\", \"Tom does the second moderation, make his contract\"."
 ---
 
 # backoffice-contract

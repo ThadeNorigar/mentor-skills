@@ -1,10 +1,6 @@
 ---
 name: stakeholder-survey
-description: >-
-  Use when the user wants to know how people around them see them (team, peers,
-  boss, board), or wants feedback on a development goal from others, or brings back answers
-  to such a survey. Drafts a short forward-looking survey of 2-6 questions the user sends
-  themselves, then compares the answers with the user's self-rating.
+description: Use when the user wants to know how people around them see them (team, peers, boss, board), or wants feedback on a development goal from others, or brings back answers to such a survey. Drafts a short forward-looking survey of 2-6 questions the user sends themselves, then compares the answers with the user's self-rating.
 ---
 
 # stakeholder-survey

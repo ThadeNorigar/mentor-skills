@@ -1,7 +1,6 @@
 ---
 name: coach
-description: >-
-  Start or continue your leadership coaching: shows where you stand and suggests the next step.
+description: "Start or continue your leadership coaching: shows where you stand and suggests the next step."
 disable-model-invocation: true
 ---
 

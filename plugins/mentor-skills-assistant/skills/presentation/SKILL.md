@@ -1,14 +1,6 @@
 ---
 name: presentation
-description: >-
-  Builds a slide deck for a talk or meeting the user has to give: restates the brief
-  (template, topic, length, audience), gets an outline approved, then produces the
-  slides in the user's company template. Use when the user needs slides, a deck or a
-  pitch for an upcoming meeting, board session or talk. Not for written reports or
-  letters (document) and not for analysing a table without slides (data); slides from
-  a table start here and get the numbers from data. Not for rehearsing the Q&A
-  (role-play). Not for mails, also not for mailing the deck (mail). If the user only names an upcoming talk without saying what they want,
-  ask once: build slides or rehearse.
+description: "Builds a slide deck for a talk or meeting the user has to give: restates the brief (template, topic, length, audience), gets an outline approved, then produces the slides in the user's company template. Use when the user needs slides, a deck or a pitch for an upcoming meeting, board session or talk. Not for written reports or letters (document) and not for analysing a table without slides (data); slides from a table start here and get the numbers from data. Not for rehearsing the Q&A (role-play). Not for mails, also not for mailing the deck (mail). If the user only names an upcoming talk without saying what they want, ask once: build slides or rehearse."
 ---
 
 # presentation

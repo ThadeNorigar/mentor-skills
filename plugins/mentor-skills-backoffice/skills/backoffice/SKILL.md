@@ -1,7 +1,6 @@
 ---
 name: backoffice
-description: >-
-  Start or continue your backoffice: shows new requests, open quotes, due follow-ups and orders, and hands a task to the step that does it.
+description: "Start or continue your backoffice: shows new requests, open quotes, due follow-ups and orders, and hands a task to the step that does it."
 disable-model-invocation: true
 ---
 

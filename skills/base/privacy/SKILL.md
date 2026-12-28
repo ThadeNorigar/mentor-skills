@@ -1,11 +1,6 @@
 ---
 name: privacy
-description: >-
-  Data handover check for other people's data and special-category data (health,
-  religion, union, origin, sexual orientation, politics). Other skills call it before reading a
-  file the user provides, before writing to the coaching history, and before sending anything
-  out (mail with its head lines, a mail the user sends, cloud tool, survey). Also supplies the
-  data-location note for setup.
+description: Data handover check for other people's data and special-category data (health, religion, union, origin, sexual orientation, politics). Other skills call it before reading a file the user provides, before writing to the coaching history, and before sending anything out (mail with its head lines, a mail the user sends, cloud tool, survey). Also supplies the data-location note for setup.
 ---
 
 # privacy

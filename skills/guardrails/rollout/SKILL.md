@@ -1,7 +1,6 @@
 ---
 name: rollout
-description: >-
-  Build the rule package from guardrails/rules.yaml with the company gateway, or with a gateway on one person's own machine (single machine), guide the IT through installing it on every machine and the gateway, and prove each block with a self-test. Covers the firewall and the optional strict level. Use after model-register, when the user brings a self-test result, or says things like "roll out our guardrails", "install the rules on our machines", "does the block really hold?" or "only the gateway may go out".
+description: Build the rule package from guardrails/rules.yaml with the company gateway, or with a gateway on one person's own machine (single machine), guide the IT through installing it on every machine and the gateway, and prove each block with a self-test. Covers the firewall and the optional strict level. Use after model-register, when the user brings a self-test result, or says things like "roll out our guardrails", "install the rules on our machines", "does the block really hold?" or "only the gateway may go out".
 ---
 
 # rollout

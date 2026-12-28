@@ -1,7 +1,6 @@
 ---
 name: backoffice-quote
-description: >-
-  Write the quote (Angebot) for a case in the backoffice of a small consultancy: price it from the conditions of its service type with every step of the calculation shown, fill the owner's Word template, make the PDF, and send it in the customer's thread only after the user's yes, with the CC rule for quotes; then file the sent mail in the case. Use when the user wants a quote written, changed or sent, e.g. "write the quote for Kranich", "make the offer for Lerche", "take the travel costs out of the quote", "send the quote".
+description: "Write the quote (Angebot) for a case in the backoffice of a small consultancy: price it from the conditions of its service type with every step of the calculation shown, fill the owner's Word template, make the PDF, and send it in the customer's thread only after the user's yes, with the CC rule for quotes; then file the sent mail in the case. Use when the user wants a quote written, changed or sent, e.g. \"write the quote for Kranich\", \"make the offer for Lerche\", \"take the travel costs out of the quote\", \"send the quote\"."
 ---
 
 # backoffice-quote

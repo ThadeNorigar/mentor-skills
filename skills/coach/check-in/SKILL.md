@@ -1,10 +1,6 @@
 ---
 name: check-in
-description: >-
-  Weekly ten-minute check-in that reviews last week's small leadership experiment
-  (what happened, did the hypothesis hold, what got in the way) and sets the next one with a
-  hypothesis. Use when the user wants their weekly check-in or to look back on their week;
-  setting development goals is development-plan.
+description: Weekly ten-minute check-in that reviews last week's small leadership experiment (what happened, did the hypothesis hold, what got in the way) and sets the next one with a hypothesis. Use when the user wants their weekly check-in or to look back on their week; setting development goals is development-plan.
 ---
 
 # check-in

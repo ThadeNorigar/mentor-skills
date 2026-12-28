@@ -1,15 +1,6 @@
 ---
 name: document
-description: >-
-  Use when the user wants a written document drafted, revised, filled in or converted:
-  a letter, memo, report, concept paper, statement or form, as a Word, PDF or Google
-  Docs file. Also use when the user hands over a written document to read and wants
-  an answer or assessment from it. Restates the brief first, uses the company template.
-  Not for mails, to read, write or send (mail), slides (presentation), questions about
-  tables or numbers, even inside a PDF (data), or notes from a meeting recording or
-  transcript (minutes). If the user only names an upcoming
-  conversation without saying what they want, ask once: write it down or rehearse
-  (role-play); without role-play installed, offer a written conversation guide.
+description: "Use when the user wants a written document drafted, revised, filled in or converted: a letter, memo, report, concept paper, statement or form, as a Word, PDF or Google Docs file. Also use when the user hands over a written document to read and wants an answer or assessment from it. Restates the brief first, uses the company template. Not for mails, to read, write or send (mail), slides (presentation), questions about tables or numbers, even inside a PDF (data), or notes from a meeting recording or transcript (minutes). If the user only names an upcoming conversation without saying what they want, ask once: write it down or rehearse (role-play); without role-play installed, offer a written conversation guide."
 ---
 
 # document

@@ -1,12 +1,6 @@
 ---
 name: minutes
-description: >-
-  Use when the user hands over a meeting transcript or meeting notes (Teams or Zoom .vtt or .docx,
-  Google Meet transcript, pasted text, own notes) or asks for minutes, decisions or action items
-  from a meeting, e.g. "write minutes from this transcript", "what did we decide?", "who has to
-  do what by when?". If the user gives an audio or video recording, explains how to get a
-  transcript first. Not for other written documents (document), tables and numbers (data) or mails, also not
-  for mailing the minutes (mail).
+description: Use when the user hands over a meeting transcript or meeting notes (Teams or Zoom .vtt or .docx, Google Meet transcript, pasted text, own notes) or asks for minutes, decisions or action items from a meeting, e.g. "write minutes from this transcript", "what did we decide?", "who has to do what by when?". If the user gives an audio or video recording, explains how to get a transcript first. Not for other written documents (document), tables and numbers (data) or mails, also not for mailing the minutes (mail).
 ---
 
 # minutes

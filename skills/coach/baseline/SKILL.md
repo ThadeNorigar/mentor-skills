@@ -1,10 +1,6 @@
 ---
 name: baseline
-description: >-
-  Baseline interview of about 30 minutes that builds the coaching profile: role,
-  goals, strengths, derailers, sticking points, values, energy, focus topics. Use when the user
-  wants to start coaching or asks where they stand as a leader. Always asks first whether there
-  is time now.
+description: "Baseline interview of about 30 minutes that builds the coaching profile: role, goals, strengths, derailers, sticking points, values, energy, focus topics. Use when the user wants to start coaching or asks where they stand as a leader. Always asks first whether there is time now."
 ---
 
 # baseline

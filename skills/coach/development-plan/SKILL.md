@@ -1,11 +1,6 @@
 ---
 name: development-plan
-description: >-
-  Turn the user's profile into a development plan: one or two behaviour goals with
-  success criteria, observers and review dates, plus a weekly check-in calendar file; also
-  reviews or sharpens a running plan. Takes about 30 minutes, so first ask whether the user has
-  time now. Use when /coach hands over or the user wants to set, review or rework development
-  goals. Weekly experiments belong to check-in.
+description: "Turn the user's profile into a development plan: one or two behaviour goals with success criteria, observers and review dates, plus a weekly check-in calendar file; also reviews or sharpens a running plan. Takes about 30 minutes, so first ask whether the user has time now. Use when /coach hands over or the user wants to set, review or rework development goals. Weekly experiments belong to check-in."
 ---
 
 # development-plan

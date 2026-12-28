@@ -1,7 +1,6 @@
 ---
 name: backoffice-follow-up
-description: >-
-  Follow up on sent quotes without an answer in the backoffice of a small consultancy: find the cases whose follow-up date has come, prepare the follow-up mail from the owner's template (at most two per quote), sent only after the user's yes, and after the second one propose closing the case. Use when the user wants to follow up on quotes or asks what is due, e.g. "which follow-ups are due?", "write the follow-up to Amsel", "Dohle never answered, what now?".
+description: "Follow up on sent quotes without an answer in the backoffice of a small consultancy: find the cases whose follow-up date has come, prepare the follow-up mail from the owner's template (at most two per quote), sent only after the user's yes, and after the second one propose closing the case. Use when the user wants to follow up on quotes or asks what is due, e.g. \"which follow-ups are due?\", \"write the follow-up to Amsel\", \"Dohle never answered, what now?\"."
 ---
 
 # backoffice-follow-up

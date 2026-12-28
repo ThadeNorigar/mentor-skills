@@ -1,7 +1,6 @@
 ---
 name: backoffice-order
-description: >-
-  Read the customer's answer to a sent quote in the backoffice of a small consultancy: propose whether it is an order (Zusage), a question (Rückfrage) or a no (Absage), quote the sentence that carries it, and record it in the case only after the user's yes. Use when a customer answered a quote or the user wants to know whether one did, e.g. "Kranich answered the quote", "did Lerche accept?", "check the answers to my quotes", "Reiher said no".
+description: "Read the customer's answer to a sent quote in the backoffice of a small consultancy: propose whether it is an order (Zusage), a question (Rückfrage) or a no (Absage), quote the sentence that carries it, and record it in the case only after the user's yes. Use when a customer answered a quote or the user wants to know whether one did, e.g. \"Kranich answered the quote\", \"did Lerche accept?\", \"check the answers to my quotes\", \"Reiher said no\"."
 ---
 
 # backoffice-order

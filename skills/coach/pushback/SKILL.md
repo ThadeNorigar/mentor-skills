@@ -1,10 +1,6 @@
 ---
 name: pushback
-description: >-
-  Pushback rules every coach skill applies: permission, base level raised or lowered
-  by evidence, listen-only sessions, and the mirror. Only a coach skill calls it, when it starts a
-  session or debriefs. A user asking for honesty or contradiction is no reason to load it: answer
-  them directly.
+description: "Pushback rules every coach skill applies: permission, base level raised or lowered by evidence, listen-only sessions, and the mirror. Only a coach skill calls it, when it starts a session or debriefs. A user asking for honesty or contradiction is no reason to load it: answer them directly."
 ---
 
 # pushback

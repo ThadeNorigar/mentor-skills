@@ -45,16 +45,49 @@ BRANDS = [
 PREFIX = re.compile(r"\b(" + "|".join(map(re.escape, PLUGINS)) + r"):[a-z]")
 
 
+def head_text(path: Path) -> str | None:
+    """Der Kopf zwischen den beiden `---`, ungeparst."""
+    match = re.match(r"---\n(.*?)\n---\n", path.read_text(encoding="utf-8"), re.DOTALL)
+    return match.group(1) if match else None
+
+
 def read_head(path: Path) -> dict | None:
-    text = path.read_text(encoding="utf-8")
-    match = re.match(r"---\n(.*?)\n---\n", text, re.DOTALL)
-    if not match:
+    text = head_text(path)
+    if text is None:
         return None
     try:
-        head = yaml.safe_load(match.group(1))
+        head = yaml.safe_load(text)
     except yaml.YAMLError:
         return None
     return head if isinstance(head, dict) else None
+
+
+ONE_LINE = ("name", "description")
+
+
+def check_head_lines(path: Path, rel: str) -> list[str]:
+    """name und description stehen je auf ihrer Kopfzeile, ganz (0iw).
+
+    Kiro liest den Kopf zeilenweise ohne YAML: Von `description: >-` sah das Modell nur „>-“,
+    Anführungszeichen sieht es mit. Darum gilt ein Wert nur, wenn die Zeile allein ihn ergibt."""
+    text = head_text(path)
+    head = read_head(path)
+    if text is None or head is None:
+        return []
+    lines = text.split("\n")
+    errs = []
+    for key in ONE_LINE:
+        if key not in head:
+            continue
+        own = next((line for line in lines if line.startswith(f"{key}:")), "")
+        try:
+            alone = yaml.safe_load(own)
+        except yaml.YAMLError:
+            alone = None
+        if alone != {key: head[key]}:
+            errs.append(f"{rel}: {key} must stay on one line, no block scalar (>-, |) or continuation line, "
+                        "Kiro reads only that line (0iw)")
+    return errs
 
 
 def skill_dirs(root: Path) -> dict[str, list[Path]]:
@@ -79,6 +112,7 @@ def check_skill(folder: Path, rel: str) -> list[str]:
     desc = head.get("description")
     if not isinstance(desc, str) or not desc.strip():
         errs.append(f"{rel}/SKILL.md: description missing")
+    errs += check_head_lines(skill_md, f"{rel}/SKILL.md")
 
     openai = folder / "agents" / "openai.yaml"
     policy = {}

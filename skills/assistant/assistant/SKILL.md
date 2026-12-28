@@ -1,7 +1,6 @@
 ---
 name: assistant
-description: >-
-  Start here for everyday work: see what the assistant can do and hand over your first task.
+description: "Start here for everyday work: see what the assistant can do and hand over your first task."
 disable-model-invocation: true
 ---
 

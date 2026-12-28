@@ -1,12 +1,6 @@
 ---
 name: mail
-description: >-
-  Mail and inbox: list new mails, read and summarise mails from a sender, a whole thread or a
-  period, also from pasted mail text or .eml files; write replies and new mails with CC and
-  attachments, sent only after the user's yes; tell whether and when a mail went out; save a
-  mail as a file; sort mails into folders by a plan the user confirms. Use when the user asks about
-  their mails, wants one written or the inbox sorted, e.g. "what's new in my inbox?", "what did Brandt write?", "sum up the thread on the
-  offer", "mails since Monday", "reply to Brandt with the offer attached, Jana in CC", "sort my inbox".
+description: "Mail and inbox: list new mails, read and summarise mails from a sender, a whole thread or a period, also from pasted mail text or .eml files; write replies and new mails with CC and attachments, sent only after the user's yes; tell whether and when a mail went out; save a mail as a file; sort mails into folders by a plan the user confirms. Use when the user asks about their mails, wants one written or the inbox sorted, e.g. \"what's new in my inbox?\", \"what did Brandt write?\", \"sum up the thread on the offer\", \"mails since Monday\", \"reply to Brandt with the offer attached, Jana in CC\", \"sort my inbox\"."
 ---
 
 # mail

@@ -1,7 +1,6 @@
 ---
 name: backoffice-setup
-description: >-
-  Set up the backoffice of a small consultancy, starting from an invented example company: service types with required details, conditions for pricing, Word templates with placeholders, follow-up period, CC rules, time tracking. Use when /backoffice finds no backoffice/einstellungen/, or when the user wants to change one of these settings.
+description: "Set up the backoffice of a small consultancy, starting from an invented example company: service types with required details, conditions for pricing, Word templates with placeholders, follow-up period, CC rules, time tracking. Use when /backoffice finds no backoffice/einstellungen/, or when the user wants to change one of these settings."
 ---
 
 # backoffice-setup

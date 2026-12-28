@@ -32,7 +32,7 @@ def plugins_for(area):
 def write_skill(root, area, name, *, locked=False, body="Probe skill body.\n", extra_head=""):
     folder = root / "skills" / area / name
     folder.mkdir(parents=True)
-    head = f"name: {name}\ndescription: >-\n  Probe skill {name}. Use when testing.\n"
+    head = f"name: {name}\ndescription: Probe skill {name}. Use when testing.\n"
     if locked:
         head += "disable-model-invocation: true\n"
     head += extra_head
@@ -117,6 +117,40 @@ def test_missing_description(repo):
     path = repo / "skills/base/privacy/SKILL.md"
     path.write_text("---\nname: privacy\n---\n\nBody.\n")
     assert any("privacy" in e and "description" in e for e in errors(repo))
+
+
+# 0iw: Kiro liest den Kopf zeilenweise, ohne YAML. Von description: >- sah das Modell nur ">-".
+@pytest.mark.parametrize("head", [
+    "name: privacy\ndescription: >-\n  Probe skill privacy. Use when testing.\n",
+    "name: privacy\ndescription: |\n  Probe skill privacy. Use when testing.\n",
+    "name: privacy\ndescription: >\n  Probe skill privacy.\n  Use when testing.\n",
+    "name: privacy\ndescription: Probe skill privacy.\n  Use when testing.\n",
+    "name: privacy\ndescription: \"Probe skill privacy:\n  use when testing.\"\n",
+    "name: >-\n  privacy\ndescription: Probe skill privacy. Use when testing.\n",
+])
+def test_head_value_over_several_lines_fails(repo, head):
+    (repo / "skills/base/privacy/SKILL.md").write_text(f"---\n{head}---\n\nBody.\n", encoding="utf-8")
+    assert any("privacy" in e and "one line" in e for e in errors(repo))
+
+
+@pytest.mark.parametrize("line", [
+    "description: \"Probe skill privacy: use when testing.\"",
+    "description: 'Probe skill privacy: it''s for testing.'",
+    "description: Probe skill privacy. Use when testing.",
+])
+def test_head_value_on_one_line_passes(repo, line):
+    (repo / "skills/base/privacy/SKILL.md").write_text(f"---\nname: privacy\n{line}\n---\n\nBody.\n", encoding="utf-8")
+    assert errors(repo) == []
+
+
+def test_real_skills_carry_name_and_description_on_one_line():
+    """Jede echte SKILL.md, auch die Plugin-Kopien: kein Blockskalar, keine Folgezeile (0iw).
+
+    Liest bewusst das echte Repo: Das Bead verlangt den Beleg als Test, unabhängig vom pre-commit-Hook."""
+    pfade = sorted(ROOT.glob("skills/*/*/SKILL.md")) + sorted(ROOT.glob("plugins/*/skills/*/SKILL.md"))
+    assert pfade
+    fehler = [e for p in pfade for e in check.check_head_lines(p, str(p.relative_to(ROOT)))]
+    assert fehler == []
 
 
 def test_folder_without_skill_md(repo):

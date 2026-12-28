@@ -1,11 +1,6 @@
 ---
 name: tasks
-description: >-
-  Use when the user wants to note, move, finish or review their own or delegated tasks or to-dos
-  on their board, e.g. "add a task: budget draft by Dec 15", "the offer is in review now",
-  "what is blocked?", "what does Kim still owe me?", "show my board", or agrees to put the action
-  items from minutes onto the board. Keeps one Kanban board in the working folder with swimlanes
-  and time per column. Not for writing minutes (minutes) or for coaching experiments.
+description: "Use when the user wants to note, move, finish or review their own or delegated tasks or to-dos on their board, e.g. \"add a task: budget draft by Dec 15\", \"the offer is in review now\", \"what is blocked?\", \"what does Kim still owe me?\", \"show my board\", or agrees to put the action items from minutes onto the board. Keeps one Kanban board in the working folder with swimlanes and time per column. Not for writing minutes (minutes) or for coaching experiments."
 ---
 
 # tasks

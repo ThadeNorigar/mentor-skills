@@ -1,7 +1,6 @@
 ---
 name: guardrails
-description: >-
-  Start or continue your team's guardrails: shows where rules, models, package and self-test stand and suggests the next step.
+description: "Start or continue your team's guardrails: shows where rules, models, package and self-test stand and suggests the next step."
 disable-model-invocation: true
 ---
 

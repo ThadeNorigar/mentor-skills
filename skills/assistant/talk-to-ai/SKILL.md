@@ -1,12 +1,6 @@
 ---
 name: talk-to-ai
-description: >-
-  Coach the user to talk to AI well while finishing a real task of their own: say the goal, give
-  context, set the format, refine and check the result, and dictate instead of type. Use when the
-  user wants to learn how to ask or brief the AI, or is frustrated with the answers, e.g. "teach me
-  to prompt", "how do I ask the AI properly?", "why are your answers so generic?", "you don't
-  understand me", "how can I dictate instead of typing?" or "is Win+H safe?". Not for plain
-  requests to make slides, documents, data analyses or minutes; those skills do the work.
+description: "Coach the user to talk to AI well while finishing a real task of their own: say the goal, give context, set the format, refine and check the result, and dictate instead of type. Use when the user wants to learn how to ask or brief the AI, or is frustrated with the answers, e.g. \"teach me to prompt\", \"how do I ask the AI properly?\", \"why are your answers so generic?\", \"you don't understand me\", \"how can I dictate instead of typing?\" or \"is Win+H safe?\". Not for plain requests to make slides, documents, data analyses or minutes; those skills do the work."
 ---
 
 # talk-to-ai

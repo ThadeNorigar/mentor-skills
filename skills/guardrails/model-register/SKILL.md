@@ -1,7 +1,6 @@
 ---
 name: model-register
-description: >-
-  Register which models the team's gateway may reach, one per protection class, each checked for region, data processing agreement and training off. Writes models into guardrails/rules.yaml, so the gateway gets built. Use after team-rules, or when the user says things like "which model may handle our staff data?", "register our models", "replace a model" or "the gateway has no model yet".
+description: Register which models the team's gateway may reach, one per protection class, each checked for region, data processing agreement and training off. Writes models into guardrails/rules.yaml, so the gateway gets built. Use after team-rules, or when the user says things like "which model may handle our staff data?", "register our models", "replace a model" or "the gateway has no model yet".
 ---
 
 # model-register

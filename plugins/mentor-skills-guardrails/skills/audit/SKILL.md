@@ -1,7 +1,6 @@
 ---
 name: audit
-description: >-
-  Write the evidence report of the team's guardrails for the data protection officer or the management: blocks, redirects, refusals, unregistered models and self-tests from the logs, without content and without names, plus a proposal for every rule that holds only as text. Use when the user brings logs, or says things like "we need proof for our DPO", "what did the guardrails block last month?" or "which of our rules are not enforced?".
+description: "Write the evidence report of the team's guardrails for the data protection officer or the management: blocks, redirects, refusals, unregistered models and self-tests from the logs, without content and without names, plus a proposal for every rule that holds only as text. Use when the user brings logs, or says things like \"we need proof for our DPO\", \"what did the guardrails block last month?\" or \"which of our rules are not enforced?\"."
 ---
 
 # audit

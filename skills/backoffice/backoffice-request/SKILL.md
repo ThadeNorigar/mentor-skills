@@ -1,7 +1,6 @@
 ---
 name: backoffice-request
-description: >-
-  Take a customer's request into the backoffice of a small consultancy: find the mail, file it as a case (or add it to the case it belongs to), check it against the required details of its service type and, when details are missing, prepare the request for details, sent only after the user's yes. Use when the user wants a new request taken in, checked or answered with questions, e.g. "take in the request from Kranich", "is the Lerche request complete?", "Lerche answered my questions".
+description: "Take a customer's request into the backoffice of a small consultancy: find the mail, file it as a case (or add it to the case it belongs to), check it against the required details of its service type and, when details are missing, prepare the request for details, sent only after the user's yes. Use when the user wants a new request taken in, checked or answered with questions, e.g. \"take in the request from Kranich\", \"is the Lerche request complete?\", \"Lerche answered my questions\"."
 ---
 
 # backoffice-request
