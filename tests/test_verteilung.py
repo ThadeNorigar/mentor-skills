@@ -71,8 +71,8 @@ def copied_marketplace(root: Path, target: Path) -> Path:
     return target
 
 
-def loaded_skills(claude: str, marketplace: Path, config: Path) -> list[str]:
-    """Installiert alle Plugins des Marketplace und liest die Skill-Namen aus der Startmeldung.
+def loaded_skills(claude: str, marketplace: Path, config: Path, only: list[str] | None = None) -> list[str]:
+    """Installiert alle Plugins des Marketplace (oder nur `only`) und liest die Skill-Namen aus der Startmeldung.
 
     Ohne Anmeldung im eigenen CLAUDE_CONFIG_DIR: kein Modellaufruf, kein Kontingent.
     """
@@ -86,8 +86,9 @@ def loaded_skills(claude: str, marketplace: Path, config: Path) -> list[str]:
 
     added = run("plugin", "marketplace", "add", str(marketplace))
     assert added.returncode == 0, added.stdout + added.stderr
-    for plugin in json.loads((marketplace / ".claude-plugin/marketplace.json").read_text())["plugins"]:
-        installed = run("plugin", "install", f"{plugin['name']}@mentor-skills")
+    names = only or [p["name"] for p in json.loads((marketplace / ".claude-plugin/marketplace.json").read_text())["plugins"]]
+    for name in names:
+        installed = run("plugin", "install", f"{name}@mentor-skills")
         assert installed.returncode == 0, installed.stdout + installed.stderr
     started = run("-p", "x", "--output-format", "stream-json", "--verbose", "--max-turns", "1")
     init = next(json.loads(l) for l in started.stdout.splitlines() if '"subtype":"init"' in l)
@@ -98,11 +99,23 @@ def doubled(names: list[str]) -> dict[str, int]:
     return {n: c for n, c in Counter(names).items() if c != 1}
 
 
-@pytest.mark.xfail(strict=True, reason="mentor-skills-5zh: Basis-Skills doppelt, Lösung nach dem Grilling")
+def base_skills(root: Path) -> set[str]:
+    return {p.parent.name for p in root.glob("skills/base/*/SKILL.md")}
+
+
 def test_claude_code_shows_each_skill_once_when_installed_from_github(tmp_path):
     names = loaded_skills(claude_binary(), copied_marketplace(ROOT, tmp_path / "markt"), tmp_path / "cfg")
     assert doubled(names) == {}
     assert set(names) == expected_skills(ROOT)
+
+
+def test_one_set_brings_the_base_along(tmp_path):
+    """Nur den Coach installiert: Claude Code holt mentor-skills-base als Abhängigkeit mit (5zh)."""
+    names = loaded_skills(claude_binary(), copied_marketplace(ROOT, tmp_path / "markt"), tmp_path / "cfg",
+                          only=["mentor-skills-coach"])
+    assert doubled(names) == {}
+    assert base_skills(ROOT) <= set(names), base_skills(ROOT) - set(names)
+    assert "coach" in names
 
 
 def test_claude_code_check_catches_a_doubled_skill(tmp_path):

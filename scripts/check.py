@@ -27,7 +27,11 @@ from guardrails import regelwerk  # noqa: E402
 AREAS = ("base", "assistant", "coach", "guardrails", "backoffice")
 ENTRIES = {"setup", "assistant", "coach", "guardrails", "backoffice"}  # ADR 0011
 PLUGINS = {"mentor-skills-assistant": "assistant", "mentor-skills-coach": "coach",
-           "mentor-skills-guardrails": "guardrails", "mentor-skills-backoffice": "backoffice"}
+           "mentor-skills-guardrails": "guardrails", "mentor-skills-backoffice": "backoffice",
+           "mentor-skills-base": "base"}
+# 5zh: Die Basis ist ein eigenes Plugin, jedes Set setzt es voraus. Lägen die Basis-Skills in jedem Set,
+# zeigte Claude Code sie nach der Installation von GitHub einmal je Set (docs/research/2026-12-27-basis-skills-doppelt.md).
+BASE_PLUGIN = "mentor-skills-base"
 
 # ADR 0004 und Spec: keine fremden Marken. DiSC und DISC nur in dieser Schreibung,
 # damit „disc“ als englisches Wort durchgeht.
@@ -127,9 +131,15 @@ def check_plugins(root: Path, skills: dict[str, list[Path]]) -> list[str]:
             errs.append(f"plugins/{plugin}: .claude-plugin/plugin.json missing")
         else:
             data = json.loads(manifest.read_text(encoding="utf-8"))
+            rel = f"plugins/{plugin}/.claude-plugin/plugin.json"
             if data.get("name") != plugin:
-                errs.append(f"plugins/{plugin}/.claude-plugin/plugin.json: name '{data.get('name')}' differs from '{plugin}'")
-        expected = {p.name: p for a in ("base", area) for p in skills[a]}
+                errs.append(f"{rel}: name '{data.get('name')}' differs from '{plugin}'")
+            want = [] if plugin == BASE_PLUGIN else [BASE_PLUGIN]
+            if data.get("dependencies", []) != want:
+                errs.append(f"{rel}: dependencies {data.get('dependencies')} instead of {want} (5zh)")
+            if "version" in data:
+                errs.append(f"{rel}: field version blocks updates, leave it out so each commit counts (5zh)")
+        expected = {p.name: p for p in skills[area]}
         sdir = pdir / "skills"
         present = {p.name: p for p in sdir.iterdir() if not p.name.startswith(".")} if sdir.is_dir() else {}
         for name, target in expected.items():
@@ -158,6 +168,9 @@ def check_marketplace(root: Path) -> list[str]:
             errs.append(f"marketplace.json: plugin {plugin} missing")
         elif entry.get("source") != f"./plugins/{plugin}":
             errs.append(f"marketplace.json: {plugin} has source '{entry.get('source')}' instead of ./plugins/{plugin} (nm6.29)")
+    for name, entry in entries.items():
+        if "version" in entry:
+            errs.append(f"marketplace.json: {name} has field version, leave it out so each commit counts (5zh)")
     return errs
 
 

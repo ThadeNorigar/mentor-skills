@@ -11,7 +11,7 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
 
 ## Aufbau (siehe ADR 0001)
 
-- `skills/base/`: in allen Plugins (Setup mit Vorlagen und Skill-Katalog, KI-Zugang, Datenschutz,
+- `skills/base/`: Plugin `mentor-skills-base`, das jedes Set mitbringt (Setup mit Vorlagen und Skill-Katalog, KI-Zugang, Datenschutz,
   Eskalationsregel)
 - `skills/assistant/`: persönlicher Assistent, bindet vorhandene Skills ein
 - `skills/coach/`: Coaching-Kern
@@ -107,8 +107,10 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
 - Einstiege: nur `/setup`, `/assistant`, `/coach`, `/guardrails` (ab q62.12) und `/backoffice` (ab 83b.7)
   ruft der Nutzer auf; alle anderen Skills springen von selbst an (ADR 0011)
 - `plugins/mentor-skills-assistant/`, `plugins/mentor-skills-coach/`, `plugins/mentor-skills-guardrails/`,
-  `plugins/mentor-skills-backoffice/`:
-  je `.claude-plugin/plugin.json`, in `skills/` nur Symlinks auf `skills/base/*` und den eigenen Bereich. Neuer Skill: Ordner unter
+  `plugins/mentor-skills-backoffice/`, `plugins/mentor-skills-base/`:
+  je `.claude-plugin/plugin.json`, in `skills/` nur Symlinks auf den eigenen Bereich; die Basis liegt nur in
+  `mentor-skills-base`, die vier Sets tragen `"dependencies": ["mentor-skills-base"]`, kein Feld `version`
+  (5zh, ADR 0001; `check.py` prüft beides, `install/sets.mjs` nimmt die Basis für npx dazu). Neuer Skill: Ordner unter
   `skills/<bereich>/` anlegen, Symlink in jedes betroffene Plugin
   (`ln -s ../../../skills/<bereich>/<name> plugins/<plugin>/skills/<name>`) und in
   `docs/landkarte.html` einen Eintrag im JSON-Block plus einen Knoten im Array `N`
@@ -130,7 +132,7 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   `/plugin marketplace add https://github.com/marmbiz/humanizer-de.git`, dann
   `/plugin install humanizer-de@humanizer-de` und `/reload-plugins`; Codex:
   `codex plugin marketplace add marmbiz/humanizer-de`, dann in `/plugins` installieren.
-- `.claude-plugin/marketplace.json`: alle vier Plugins, `source` je Plugin-Ordner
+- `.claude-plugin/marketplace.json`: alle fünf Plugins (vier Sets und die Basis), `source` je Plugin-Ordner
 - `docs/research/`: Recherchen mit Quellen, `docs/adr/`: Entscheidungen, `GLOSSARY.md`: Begriffe
 - `docs/it-kit/firmen-gateway/`: Kit für die IT einer Firma: nur, was kein Compiler erzeugt (Compose,
   Schlüssel-Skript, Secret-Prüfung). Verwaltete Einstellungen, Gateway-Konfiguration und Budget kommen aus

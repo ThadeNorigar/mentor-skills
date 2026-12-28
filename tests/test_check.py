@@ -18,7 +18,14 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import check  # noqa: E402
 
 PLUGINS = {"mentor-skills-assistant": "assistant", "mentor-skills-coach": "coach",
-           "mentor-skills-guardrails": "guardrails", "mentor-skills-backoffice": "backoffice"}
+           "mentor-skills-guardrails": "guardrails", "mentor-skills-backoffice": "backoffice",
+           "mentor-skills-base": "base"}
+BASE_PLUGIN = "mentor-skills-base"
+
+
+def plugins_for(area):
+    """Plugins, in die ein Skill des Bereichs gehört: die Basis nur ins Basis-Plugin (5zh)."""
+    return [plugin for plugin, own in PLUGINS.items() if own == area]
 
 
 def write_skill(root, area, name, *, locked=False, body="Probe skill body.\n", extra_head=""):
@@ -38,22 +45,19 @@ def write_skill(root, area, name, *, locked=False, body="Probe skill body.\n", e
 
 
 def link_all(root):
-    """Legt die Plugin-Ordner mit Symlinks auf base und den eigenen Bereich an."""
+    """Legt die Plugin-Ordner mit Symlinks auf den eigenen Bereich an; die Sets setzen die Basis voraus."""
     entries = []
     for plugin, area in PLUGINS.items():
         pdir = root / "plugins" / plugin
         (pdir / ".claude-plugin").mkdir(parents=True, exist_ok=True)
-        (pdir / ".claude-plugin" / "plugin.json").write_text(
-            json.dumps({"name": plugin, "description": "Probe.", "license": "MIT"}),
-            encoding="utf-8",
-        )
+        manifest = {"name": plugin, "description": "Probe.", "license": "MIT"}
+        if plugin != BASE_PLUGIN:
+            manifest["dependencies"] = [BASE_PLUGIN]
+        (pdir / ".claude-plugin" / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
         (pdir / "skills").mkdir(exist_ok=True)
         (root / "skills" / area).mkdir(parents=True, exist_ok=True)
-        for src_area in ("base", area):
-            for skill in sorted((root / "skills" / src_area).iterdir()):
-                os.symlink(
-                    os.path.relpath(skill, pdir / "skills"), pdir / "skills" / skill.name
-                )
+        for skill in sorted((root / "skills" / area).iterdir()):
+            os.symlink(os.path.relpath(skill, pdir / "skills"), pdir / "skills" / skill.name)
         entries.append({"name": plugin, "source": f"./plugins/{plugin}", "description": "Probe."})
     (root / ".claude-plugin").mkdir(exist_ok=True)
     (root / ".claude-plugin" / "marketplace.json").write_text(
@@ -162,9 +166,53 @@ def test_non_entry_with_openai_policy(repo):
 # --- Plugins und Manifeste ---------------------------------------------
 
 
-def test_base_skill_missing_in_one_plugin(repo):
-    (repo / "plugins/mentor-skills-coach/skills/privacy").unlink()
-    assert any("privacy" in e and "mentor-skills-coach" in e for e in errors(repo))
+def test_base_skill_missing_in_base_plugin(repo):
+    (repo / "plugins/mentor-skills-base/skills/privacy").unlink()
+    assert any("privacy" in e and "mentor-skills-base" in e and "missing" in e for e in errors(repo))
+
+
+def test_base_skill_in_a_set_plugin_is_reported(repo):
+    """5zh: Ein Basis-Skill in einem Set erscheint nach der Installation von GitHub doppelt."""
+    pdir = repo / "plugins/mentor-skills-coach/skills"
+    os.symlink(os.path.relpath(repo / "skills/base/privacy", pdir), pdir / "privacy")
+    assert "plugins/mentor-skills-coach/skills/privacy: does not belong in mentor-skills-coach" in errors(repo)
+
+
+@pytest.mark.parametrize("deps", [None, [], ["mentor-skills-coach"]])
+def test_set_plugin_without_base_dependency(repo, deps):
+    path = repo / "plugins/mentor-skills-coach/.claude-plugin/plugin.json"
+    data = json.loads(path.read_text())
+    if deps is None:
+        del data["dependencies"]
+    else:
+        data["dependencies"] = deps
+    path.write_text(json.dumps(data))
+    assert any("mentor-skills-coach" in e and "dependencies" in e for e in errors(repo))
+
+
+def test_base_plugin_depends_on_nothing(repo):
+    path = repo / "plugins/mentor-skills-base/.claude-plugin/plugin.json"
+    data = json.loads(path.read_text())
+    data["dependencies"] = ["mentor-skills-coach"]
+    path.write_text(json.dumps(data))
+    assert any("mentor-skills-base" in e and "dependencies" in e for e in errors(repo))
+
+
+def test_version_in_plugin_json_rejected(repo):
+    """5zh: Mit festem `version` erkennt Claude Code kein Update; ohne zählt jeder Commit."""
+    path = repo / "plugins/mentor-skills-coach/.claude-plugin/plugin.json"
+    data = json.loads(path.read_text())
+    data["version"] = "0.1.0"
+    path.write_text(json.dumps(data))
+    assert any("mentor-skills-coach" in e and "version" in e for e in errors(repo))
+
+
+def test_version_in_marketplace_rejected(repo):
+    path = repo / ".claude-plugin/marketplace.json"
+    data = json.loads(path.read_text())
+    data["plugins"][0]["version"] = "0.1.0"
+    path.write_text(json.dumps(data))
+    assert any("marketplace" in e and "version" in e for e in errors(repo))
 
 
 def test_area_skill_in_wrong_plugin(repo):
@@ -247,7 +295,8 @@ def test_harmless_words_pass(repo):
     assert errors(repo) == []
 
 
-@pytest.mark.parametrize("prefix", ["mentor-skills-coach:check-in", "mentor-skills-assistant:minutes"])
+@pytest.mark.parametrize("prefix", ["mentor-skills-coach:check-in", "mentor-skills-assistant:minutes",
+                                    "mentor-skills-base:setup"])
 def test_plugin_prefix_in_text(repo, prefix):
     path = repo / "skills/base/privacy/SKILL.md"
     path.write_text(path.read_text() + f"\nThen call {prefix}.\n")
@@ -490,7 +539,7 @@ def write_mail(repo, links=("thunderbird-mcp", "softeria", "none"), body=FIVE):
         lines.append(f"- `{name}`: [tools/{name}.md](tools/{name}.md)")
     skill = folder / "SKILL.md"
     skill.write_text(skill.read_text() + "\n".join(lines) + "\n", encoding="utf-8")
-    for plugin in PLUGINS:
+    for plugin in plugins_for("base"):
         os.symlink(os.path.relpath(folder, repo / "plugins" / plugin / "skills"),
                    repo / "plugins" / plugin / "skills" / "mail")
     return folder
@@ -604,7 +653,7 @@ def test_mail_handover_doc_missing_fails(repo):
 
 def test_mail_skill_itself_needs_no_handover(repo):
     write_skill(repo, "base", "mail", body='Call the Skill tool with "mail" never; you are mail.\n')
-    for plugin in PLUGINS:
+    for plugin in plugins_for("base"):
         os.symlink(os.path.relpath(repo / "skills/base/mail", repo / "plugins" / plugin / "skills"),
                    repo / "plugins" / plugin / "skills" / "mail")
     assert errors(repo) == []
@@ -653,7 +702,7 @@ def test_handover_marker_unreadable_fails(repo, marker):
 def test_missing_handover_block_keeps_other_errors(repo):
     """Befund 6: Ein fehlender Block verwarf die schon gesammelten Fehler (return statt append)."""
     write_skill(repo, "assistant", "aaa", body='Call the Skill tool with "mail".\n\n**Mail:** x\n\n**Mail:** y\n')
-    for plugin in PLUGINS:
+    for plugin in plugins_for("assistant"):
         os.symlink(os.path.relpath(repo / "skills/assistant/aaa", repo / "plugins" / plugin / "skills"),
                    repo / "plugins" / plugin / "skills" / "aaa")
     give_minutes(repo, HANDOVER)

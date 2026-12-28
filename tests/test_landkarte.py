@@ -140,13 +140,13 @@ def bereiche(text: str) -> dict[str, tuple]:
 
 def ausserhalb(text: str) -> list[str]:
     """Skills eines Plugins, deren Knoten nicht im Rahmen ihres Bereichs liegt. Bausteine stehen im
-    eigenen Band darunter, die Basis links ohne Rahmen."""
+    eigenen Band rechts."""
     rahmen = bereiche(text)
     skills = {s["id"]: s for s in karte()["skills"]}
     falsch = []
     for sid, *zahlen in KNOTEN.findall(text):
         s = skills[sid]
-        if s["bereich"] == "basis" or s["kat"] == "baustein":
+        if s["kat"] == "baustein":
             continue
         x, y, w, h = map(int, zahlen)
         if s["bereich"] not in rahmen:
@@ -159,12 +159,21 @@ def ausserhalb(text: str) -> list[str]:
 
 
 def test_jedes_plugin_hat_seinen_bereich_auf_der_karte():
-    """Vier Plugins im Marketplace, vier Rahmen auf der Karte, jeder mit dem Namen seines Plugins."""
+    """Fünf Plugins im Marketplace, fünf Rahmen auf der Karte, jeder mit dem Namen seines Plugins.
+    Die Basis ist seit 5zh ein eigenes Plugin, das jedes Set mitbringt."""
     text = KARTE.read_text(encoding="utf-8")
     plugins = {p["name"] for p in json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))["plugins"]}
     rahmen = bereiche(text)
     assert {r[0] for r in rahmen.values()} == plugins
     assert rahmen["leitplanken"][0] == "mentor-skills-guardrails"
+    assert rahmen["basis"][0] == "mentor-skills-base"
+
+
+def test_karte_sagt_nicht_mehr_die_basis_sei_kein_plugin():
+    """5zh: Das Alte ist abgebaut. Die Basis ist ein Plugin, nicht mehr eine Kopie in jedem."""
+    text = KARTE.read_text(encoding="utf-8")
+    for alt in ("kein eigenes Plugin", "in jedem Plugin", "in allen Plugins", "const BASIS"):
+        assert alt not in text, alt
 
 
 def test_jeder_skill_liegt_im_rahmen_seines_plugins():
@@ -566,17 +575,14 @@ def test_rahmen_und_knoten_tragen_die_farbe_ihres_plugins():
     assert re.search(r"--p-\$\{[^}]+\}-knoten", skript), "Knoten"
 
 
-BASIS = re.compile(r"const BASIS = \{x:(\d+),y:(\d+),w:(\d+),h:(\d+)")
-
-
 def im_basisrahmen(text: str) -> set[str]:
-    bx, by, bw, bh = map(int, BASIS.search(text).groups())
+    _, bx, by, bw, bh = bereiche(text)["basis"]
     return {sid for sid, x, y, w, h in KNOTEN.findall(text)
             if bx <= int(x) and int(x) + int(w) <= bx + bw and by <= int(y) and int(y) + int(h) <= by + bh}
 
 
 def test_mail_steht_in_der_basis_und_assistent_und_backoffice_fuehren_hin():
-    """Mail liegt in skills/base und steckt in jedem Plugin. Die Karte zeigt es: Mail im Rahmen der
+    """Mail liegt in skills/base, im Plugin mentor-skills-base. Die Karte zeigt es: Mail im Rahmen der
     Basis, beschriftete Kanten von Assistent und Backoffice zu Mail."""
     text = KARTE.read_text(encoding="utf-8")
     assert (ROOT / "skills" / "base" / "mail" / "SKILL.md").exists()

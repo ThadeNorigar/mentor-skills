@@ -28,8 +28,9 @@ CHOICES = [(s,) for s in SETS] + [(), ("coach", "backoffice"), ("guardrails", "a
 
 
 def set_skills(name: str) -> set[str]:
-    folder = ROOT / "plugins" / f"mentor-skills-{name}" / "skills"
-    return {p.parent.name for p in folder.glob("*/SKILL.md")}
+    """Ein Set bringt seinen Bereich und das Basis-Plugin, das es voraussetzt (5zh)."""
+    return {p.parent.name for plugin in (f"mentor-skills-{name}", "mentor-skills-base")
+            for p in (ROOT / "plugins" / plugin / "skills").glob("*/SKILL.md")}
 
 
 def skills_of(chosen: tuple[str, ...]) -> set[str]:
