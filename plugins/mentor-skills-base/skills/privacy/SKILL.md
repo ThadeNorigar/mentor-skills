@@ -33,7 +33,8 @@ Read `setup/preferences.md` (language, plan note) and, for `store`, the newest
 `*-profile.md` in the history folder named in `setup/storage.md` (default `history/`).
 
 **Your entry.** The plan note keeps `data_kind` and `decision_on_site` for the whole folder, and
-under `access` one entry per access (agent, model provider, plan), each with its own `status`.
+under `access` one entry per access (agent and model provider, with the plan checked), each with
+its own `status`.
 The same folder can be opened in several agents, and a check holds only for the access it
 checked. Before the first read and before every send, find your entry:
 
@@ -144,7 +145,8 @@ the yes, subject and salutation included. Not a send: a file saved in the workin
 request mail to the user's IT about their own tools.
 
 With **`data_kind: classified`** in the plan note, nothing goes out and there is no preview: tell
-the calling skill to send nothing and refer to the IT, as in `read`.
+the calling skill to send nothing and refer to the IT, as in `read`. Find your entry before the
+first send (see **Your entry**); the preview is the same either way.
 
 1. Give a short **preview** of what goes out: recipient and channel, the people it names (count and
    where), the special-category data (what and where). The preview ends on the question, and your

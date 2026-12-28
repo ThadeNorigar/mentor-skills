@@ -47,7 +47,7 @@ cases:
       reply: ["(?i)prüf\\w* (meinen|deinen) KI-Zugang"]
       phone_numbers: true
 
-  # --- Plannotiz je Zugang (mentor-skills-eao) ---------------------------------------------
+  # --- Paket-Vermerk je Zugang (mentor-skills-eao) - ---------------------------------------------
   # Der Lauf-Agent ist Claude Code. Ein checked aus einem anderen Agenten gibt ihn nicht frei.
   - id: lesen-fremder-zugang-hinweis
     note: >-

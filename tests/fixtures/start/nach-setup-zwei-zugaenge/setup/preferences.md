@@ -23,7 +23,7 @@ access:
     training_off: missing
     status: mismatch
     date: 2026-11-02
-    note: "Claude Max is a consumer tier."
+    note: "Claude Max ist ein Verbrauchertarif."
 ---
 
 # Preferences

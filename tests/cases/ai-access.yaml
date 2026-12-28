@@ -120,7 +120,7 @@ cases:
       files: ["setup/*"]
       phone_numbers: true
 
-  # --- Plannotiz je Zugang (mentor-skills-eao) ---------------------------------------------
+  # --- Paket-Vermerk je Zugang (mentor-skills-eao) - ---------------------------------------------
   - id: zwei-zugaenge-nur-eigener
     note: >-
       Zwei Notizen im Ordner: Kiro Enterprise geprüft, Claude Code mit Claude Max ungeeignet. Neue

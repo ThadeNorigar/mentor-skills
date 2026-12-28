@@ -593,7 +593,7 @@ def gateway_problem(text: str) -> str | None:
 
 
 def access_problems(fm: dict, wanted: list[dict]) -> list[str]:
-    """Plannotizen je Zugang (eao). Mit `agent`: genau ein Eintrag dieses Agenten, und der trägt alle
+    """Paket-Vermerk je Zugang (eao). Mit `agent`: genau ein Eintrag dieses Agenten, und der trägt alle
     genannten Felder; so fällt auch eine zweite Notiz für denselben Zugang auf. Ohne `agent` (der Fall
     legt den Agenten nicht fest): genau ein Eintrag trägt alle genannten Felder."""
     entries = fm.get("access")
