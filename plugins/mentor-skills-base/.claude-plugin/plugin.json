@@ -1,0 +1,13 @@
+{
+  "name": "mentor-skills-base",
+  "description": "Shared base of all mentor-skills sets: setup, AI access, privacy, escalation, mail. Comes along with each set, no need to install it on its own.",
+  "author": {
+    "name": "Adrian Philipp"
+  },
+  "license": "MIT",
+  "keywords": [
+    "setup",
+    "privacy",
+    "skills"
+  ]
+}

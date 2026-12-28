@@ -31,8 +31,9 @@ way again.
 | Guardrails | `mentor-skills-guardrails` | `guardrails` | rules for the team's AI work, enforced as code |
 | Backoffice | `mentor-skills-backoffice` | `backoffice` | requests, quotes, follow-ups, orders, time tracking, contracts for a small consultancy |
 
-Each set brings the base skills (`setup`, `ai-access`, `privacy`, `escalation`, `mail`). If you add a
-set later, run its command; the base skills stay installed only once.
+Each set brings the base skills (`setup`, `ai-access`, `privacy`, `escalation`, `mail`). In Claude they
+are a plugin of their own, `mentor-skills-base`, that comes along with every set. If you add a set later,
+run its command; the base skills stay installed only once.
 
 **Guardrails and backoffice need a shell with [`uv`](https://docs.astral.sh/uv/)**, the backoffice also
 LibreOffice for the PDFs; ways without admin rights are in `docs/research/2026-12-25-docx-zu-pdf.md`
@@ -66,15 +67,18 @@ Add the marketplace once, then install each set you want, in any combination:
 /plugin install mentor-skills-backoffice@mentor-skills
 ```
 
-Leave out the lines of the sets you do not want. The shared base skills appear only once, even with
-several plugins. Then restart Claude Code. Entry point: `/setup`, then the entry point of each set
+Leave out the lines of the sets you do not want. Each set installs the base plugin `mentor-skills-base`
+along with it, so the shared base skills appear only once, even with several sets. Then restart Claude
+Code. Entry point: `/setup` (in the list: `mentor-skills-base:setup`), then the entry point of each set
 (`/coach`, `/assistant`, `/guardrails`, `/backoffice`).
 
 ### Claude Desktop, claude.ai
 
 Customize > Plugins > Add > Add marketplace `ThadeNorigar/mentor-skills`, then install the sets you
 want: `mentor-skills-coach`, `mentor-skills-assistant`, `mentor-skills-guardrails`,
-`mentor-skills-backoffice`. Entry point: `/setup`. Guardrails and backoffice are untested here and
+`mentor-skills-backoffice`. The base plugin `mentor-skills-base` should come along; that is not tested
+here yet. If `/setup` is missing, install `mentor-skills-base` as well. Entry point: `/setup`. Guardrails
+and backoffice are untested here and
 need a shell.
 
 ### Codex

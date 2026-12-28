@@ -1,6 +1,6 @@
 # 0001 Zwei Plugins aus einem Repo, gemeinsame Basis
 
-**Status:** angenommen, 17.11.2026 (Adrian). Ergänzt 22.12.2026: drittes Plugin `mentor-skills-guardrails` mit derselben Basis (ADR 0017, mentor-skills-q62.1). Ergänzt 25.12.2026: viertes Plugin `mentor-skills-backoffice` mit derselben Basis (Spec `docs/specs/2026-12-16-backoffice.md`, mentor-skills-83b.4).
+**Status:** angenommen, 17.11.2026 (Adrian). Ergänzt 22.12.2026: drittes Plugin `mentor-skills-guardrails` mit derselben Basis (ADR 0017, mentor-skills-q62.1). Ergänzt 25.12.2026: viertes Plugin `mentor-skills-backoffice` mit derselben Basis (Spec `docs/specs/2026-12-16-backoffice.md`, mentor-skills-83b.4). Geändert 28.12.2026: Die Basis ist ein eigenes Plugin `mentor-skills-base` (mentor-skills-5zh, Nachtrag unten).
 
 ## Kontext
 
@@ -17,8 +17,8 @@ Ein Repo `mentor-skills`, drei Skill-Ordner `skills/base/`, `skills/assistant/`,
 Bauart (27.11.2026, Bead mentor-skills-h9m.1): Jedes Plugin hat einen eigenen Ordner
 `plugins/<name>/` mit `.claude-plugin/plugin.json` (nm6.29: `"source": "./"` mit Skill-Liste
 scheitert in claude.ai). Sein Ordner `skills/` enthält nur Symlinks auf `skills/base/*` und
-den eigenen Bereich (Entscheidung Adrian, 27.11.2026). `scripts/check.py` prüft, dass jeder
-Basis-Skill in beiden Plugins liegt und jeder Eintrag ein Symlink ist.
+den eigenen Bereich (Entscheidung Adrian, 27.11.2026). `scripts/check.py` prüfte, dass jeder
+Basis-Skill in beiden Plugins liegt und jeder Eintrag ein Symlink ist (seit 5zh: Nachtrag unten).
 
 ## Folgen
 
@@ -37,3 +37,19 @@ Basis-Skill in beiden Plugins liegt und jeder Eintrag ein Symlink ist.
 - Geprüft (h9m.10, 04.12.2026, skills 1.10.1): `npx skills add` findet trotz Symlinks jeden der
   18 Skills genau einmal, abgesichert in `tests/test_verteilung.py`. Codex dagegen verwirft beim
   Plugin-Install die Symlinks; es installiert deshalb über `npx skills` (ADR 0002).
+
+## Nachtrag 28.12.2026: Die Basis wird ein eigenes Plugin (5zh, Entscheidung Adrian)
+
+- Die fünf Basis-Skills liegen nur noch im Plugin `mentor-skills-base`. Die vier Sets tragen keine
+  Basis-Skills mehr, sondern `"dependencies": ["mentor-skills-base"]` in ihrer `plugin.json`. Claude
+  Code installiert die Basis mit dem ersten Set mit und zeigt jeden Skill einmal, auch von GitHub
+  (geprüft mit 2.1.307, 2.1.319 und 2.1.322; Test
+  `tests/test_verteilung.py::test_claude_code_shows_each_skill_once_when_installed_from_github`).
+- Kein Feld `version` in `marketplace.json` und `plugin.json`: Mit fester Nummer erkennt Claude Code
+  kein Update, ohne zählt jeder Commit. `scripts/check.py` verbietet das Feld.
+- Der Einstieg heißt in der Liste `mentor-skills-base:setup`; Texte schreiben weiter `/setup`.
+- Codex, `npx skills` und die Skripte für OpenCode und Goose ändern sich nicht: Sie nehmen die Basis aus
+  `plugins/mentor-skills-base` und den eigenen Bereich (`install/sets.mjs`).
+- Offen: ob claude.ai und Claude Desktop die Abhängigkeit mitinstallieren (mentor-skills-5zh.3, Probe
+  durch Adrian). Unter Windows ohne Symlink-Recht kommt kein Skill an, egal in welchem Plugin
+  (mentor-skills-1fu).

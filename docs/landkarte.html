@@ -215,7 +215,6 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
 .landkarte #map .edge.dash{stroke-dasharray:5 5}
 .landkarte #map .elabel{font:500 13px var(--sans);fill:var(--ink)}
 .landkarte #map .grptxt{font:600 13px var(--sans);fill:var(--ink);letter-spacing:.05em;text-transform:uppercase}
-.landkarte #map .grpklein{font:500 13px var(--sans);fill:var(--ink)}
 .landkarte #map .rahmen{fill:var(--rf);stroke:var(--rr);stroke-opacity:.4;stroke-width:1.2}
 .landkarte #map .rahmen.basis{stroke-dasharray:6 4;stroke-opacity:.8}
 .landkarte #map .band{fill:var(--bg);stroke:none}
@@ -401,6 +400,10 @@ body{margin:0;background:oklch(0.9699 0.0013 106.42)}
   </div>
 </template>
 
+<template id="t-plugin-basis">
+  <p class="kurz">Die Basis brauchen alle anderen Plugins. /setup richtet Ihren Arbeitsordner ein, der KI-Zugang hilft bei der Wahl des Modells, Mail liest und schreibt Ihre Post. Datenschutz und Eskalation laufen bei jedem Skill mit. Die Basis ist ein eigenes Plugin, mentor-skills-base, und kommt mit jedem anderen Plugin. Auch mit mehreren Plugins haben Sie jeden Skill der Basis nur einmal.</p>
+</template>
+
 <template id="t-plugin-coach">
   <p class="kurz">Selbstcoaching für Führungskräfte. /coach zeigt, wo Ihr Coaching steht, und schlägt den nächsten Schritt vor. Dazu gehören die Standortbestimmung, der Entwicklungsplan, der Check-in jede Woche, die Feedback-Umfrage und das Rollenspiel. Zu Beginn fragt der Coach, ob er Ihnen widersprechen darf; ohne Ihre Erlaubnis coacht er nicht.</p>
 </template>
@@ -564,9 +567,9 @@ const S = Object.fromEntries(DATA.skills.map(s => [s.id, s]));
 const F = Object.fromEntries(DATA.fremd.map(f => [f.id, f]));
 const G = Object.fromEntries(DATA.geplant.map(g => [g.id, g]));
 /* Jeder Skill gehört zu einem Plugin; danach richten sich Farbe auf der Karte, Legende und Katalog.
-   Die Basis liegt in skills/base und steckt per Symlink in jedem Plugin. */
+   Die Basis liegt in skills/base und ist das Plugin mentor-skills-base, das jedes andere mitbringt (5zh). */
 const PLUGINS = {
-  basis:{name:"Basis", lang:"Basis, in jedem Plugin"},
+  basis:{name:"Basis", lang:"Basis, kommt mit jedem Plugin"},
   coach:{name:"Coach", lang:"Coach"},
   assistent:{name:"Assistent", lang:"Assistent"},
   leitplanken:{name:"Leitplanken", lang:"Leitplanken"},
@@ -578,7 +581,7 @@ const FARBE = {geplant:"fremd"};
 function farbe(p){return FARBE[p]||p;}
 function pluginVon(n){return n.s?S[n.s].bereich:n.f?"fremd":n.g?"geplant":null;}
 const ORDNER = {basis:"base", coach:"coach", assistent:"assistant", leitplanken:"guardrails", backoffice:"backoffice"};
-const PLUGIN = {basis:"in allen Plugins", coach:"Plugin mentor-skills-coach", assistent:"Plugin mentor-skills-assistant", leitplanken:"Plugin mentor-skills-guardrails", backoffice:"Plugin mentor-skills-backoffice"};
+const PLUGIN = {basis:"Plugin mentor-skills-base", coach:"Plugin mentor-skills-coach", assistent:"Plugin mentor-skills-assistant", leitplanken:"Plugin mentor-skills-guardrails", backoffice:"Plugin mentor-skills-backoffice"};
 
 const INFO = {
   sie:{titel:"Sie",kat:"Start",text:"Sie öffnen Ihr KI-Programm im Arbeitsordner. Vor dem ersten Einsatz richtet /setup alles ein. Danach starten Sie mit /coach, /assistant, /guardrails oder /backoffice oder sagen in eigenen Worten, was Sie brauchen.",wegweiser:true},
@@ -673,13 +676,13 @@ const E = [
 ];
 
 const RAHMEN = [
+  {bereich:"basis",plugin:"mentor-skills-base",titel:"Basis",x:8,y:146,w:214,h:240,zeilen:["Basis","kommt immer mit"],gestrichelt:true},
   {bereich:"coach",plugin:"mentor-skills-coach",titel:"Coach",x:360,y:8,w:930,h:150},
   {bereich:"assistent",plugin:"mentor-skills-assistant",titel:"Assistent",x:360,y:166,w:930,h:262},
   {bereich:"backoffice",plugin:"mentor-skills-backoffice",titel:"Backoffice",x:360,y:436,w:930,h:170},
   {bereich:"leitplanken",plugin:"mentor-skills-guardrails",titel:"Leitplanken",x:360,y:614,w:930,h:146}
 ];
-/* Die Basis: kein eigenes Plugin, sie kommt mit jedem. */
-const BASIS = {x:8,y:146,w:214,h:240};
+/* Die Basis (links, gestrichelt) ist ein eigenes Plugin; jedes andere bringt sie als Abhängigkeit mit. */
 
 /* Rechte Spalte, hinter den Skills: Bänder ohne Plugin. Der Titel steht umbrochen in zeilen
    (zusammengesetzt gleich titel, Test), das Band mit mitlaeufer:true öffnet den Drawer. */
@@ -713,14 +716,10 @@ function drawMap(){
   const mk=(id,col)=>{const m=el("marker",{id,viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"7",markerHeight:"7",orient:"auto-start-reverse"},defs);el("path",{d:"M0,0 L10,5 L0,10 z",fill:col},m);};
   mk("ah","var(--ink2)");mk("ahOn","var(--hl)");
   const flaeche=(p,attrs,klasse)=>el("rect",Object.assign({class:"rahmen"+(klasse?" "+klasse:""),rx:12,style:`--rf:var(--p-${p}-flaeche);--rr:var(--p-${p})`},attrs),svg);
-  // Basis: links, gestrichelt, in jedem Plugin
-  flaeche("basis",{x:BASIS.x,y:BASIS.y,width:BASIS.w,height:BASIS.h},"basis");
-  el("text",{class:"grptxt",x:BASIS.x+12,y:BASIS.y+22},svg).textContent="Basis";
-  el("text",{class:"grpklein",x:BASIS.x+12,y:BASIS.y+39},svg).textContent="in jedem Plugin";
-  // Ein Rahmen je Plugin, getönt in seiner Farbe
+  // Ein Rahmen je Plugin, getönt in seiner Farbe; die Basis gestrichelt
   RAHMEN.forEach(b=>{
-    flaeche(b.bereich,{x:b.x,y:b.y,width:b.w,height:b.h});
-    titelKnopf(svg,b.x+16,b.y+20,b.titel+" · Plugin "+b.plugin,"Plugin "+b.titel,()=>openPlugin(b));
+    flaeche(b.bereich,{x:b.x,y:b.y,width:b.w,height:b.h},b.gestrichelt?"basis":"");
+    titelKnopf(svg,b.x+16,b.y+20,b.zeilen||b.titel+" · Plugin "+b.plugin,"Plugin "+b.titel,()=>openPlugin(b));
   });
   // Rechte Spalte hinter den Skills: mitlaufende Skills und Skills von Anthropic
   BAENDER.forEach(b=>{
@@ -892,7 +891,7 @@ function openPlugin(b){
     const body=koerper("");
     body.appendChild(vorlage("t-plugin-"+b.bereich));
     const ids=DATA.skills.filter(s=>s.bereich===b.bereich).map(s=>s.id);
-    body.insertAdjacentHTML("beforeend",`<h4>Skills im Plugin</h4>${chips(ids)}<h4>Installation</h4><p>Einzeln oder zusammen mit den anderen Plugins. Die Basis kommt immer mit: Einrichten, KI-Zugang, Mail, Datenschutz und Eskalation.</p>`);
+    body.insertAdjacentHTML("beforeend",`<h4>Skills im Plugin</h4>${chips(ids)}<h4>Installation</h4><p>${b.bereich==="basis"?"Sie installieren die Basis nicht selbst. Sie kommt mit jedem anderen Plugin.":"Einzeln oder zusammen mit den anderen Plugins. Die Basis kommt immer mit: Einrichten, KI-Zugang, Mail, Datenschutz und Eskalation."}</p>`);
     bindChips(body);
   });
 }

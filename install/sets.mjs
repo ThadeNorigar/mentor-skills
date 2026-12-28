@@ -1,8 +1,8 @@
 // Which skillsets the user asked for: node install/<agent>.mjs [coach] [assistant] [guardrails]
 // [backoffice], any combination; none means coach and assistant (as older guides say).
-// A set's skills are the entries in plugins/mentor-skills-<set>/skills (base plus its own area),
-// the same folders the Claude plugins ship. Only their names count: a Windows clone without
-// symlink support checks the links out as plain files.
+// A set's skills are the entries in plugins/mentor-skills-<set>/skills plus plugins/mentor-skills-base/skills,
+// which every set needs (the Claude plugins declare it as a dependency, 5zh). Only their names count: a
+// Windows clone without symlink support checks the links out as plain files.
 import { globSync, readdirSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +20,7 @@ export function chosenSets(argv = process.argv.slice(2)) {
   }
   const sets = argv.length ? SETS.filter((s) => argv.includes(s)) : DEFAULT;
   const real = globSync("skills/*/*/SKILL.md", { cwd: repo }).map((p) => basename(dirname(p)));
-  const skills = [...new Set(sets.flatMap((s) =>
+  const skills = [...new Set(["base", ...sets].flatMap((s) =>
     readdirSync(join(repo, "plugins", `mentor-skills-${s}`, "skills"))))]
     .filter((name) => real.includes(name)).sort();
   // Entry points only the user starts (ADR 0011): setup plus the entry of each chosen set.

@@ -1,34 +1,38 @@
 {
   "name": "mentor-skills",
-  "owner": { "name": "Adrian Philipp" },
-  "description": "Self-coaching, personal assistant, guardrails and backoffice skills, in four plugins with a shared base.",
+  "owner": {
+    "name": "Adrian Philipp"
+  },
+  "description": "Self-coaching, personal assistant, guardrails and backoffice skills, in four sets with a shared base plugin.",
   "plugins": [
     {
       "name": "mentor-skills-assistant",
       "source": "./plugins/mentor-skills-assistant",
-      "description": "Personal assistant for executives, with the shared base.",
-      "version": "0.1.0",
+      "description": "Personal assistant for executives, brings the shared base along.",
       "license": "MIT"
     },
     {
       "name": "mentor-skills-coach",
       "source": "./plugins/mentor-skills-coach",
-      "description": "Self-coaching for executives, with the shared base.",
-      "version": "0.1.0",
+      "description": "Self-coaching for executives, brings the shared base along.",
       "license": "MIT"
     },
     {
       "name": "mentor-skills-guardrails",
       "source": "./plugins/mentor-skills-guardrails",
-      "description": "Guardrails for the team's AI work, enforced as code, with the shared base.",
-      "version": "0.1.0",
+      "description": "Guardrails for the team's AI work, enforced as code, brings the shared base along.",
       "license": "MIT"
     },
     {
       "name": "mentor-skills-backoffice",
       "source": "./plugins/mentor-skills-backoffice",
-      "description": "Backoffice for small consultancies, with the shared base.",
-      "version": "0.1.0",
+      "description": "Backoffice for small consultancies, brings the shared base along.",
+      "license": "MIT"
+    },
+    {
+      "name": "mentor-skills-base",
+      "source": "./plugins/mentor-skills-base",
+      "description": "Shared base (setup, AI access, privacy, escalation, mail). Comes along with each set.",
       "license": "MIT"
     }
   ]
