@@ -67,9 +67,9 @@ Quote in `tests/cases/` gelockert.
 - Konfigurationsordner (83b.17): `XDG_CONFIG_HOME` und `APPDATA` zeigen auf `<laufordner>/konfig`, neben der
   Kopie, nie auf den echten `~/.config`. Dort legt der Backoffice-Schritt Projekt den Harvest-Zugang an.
 - Ausnahme Home-Ordner (86z): Nennt ein Fall `home: <name>`, bekommt der Lauf eine Kopie von
-  `tests/fixtures/home/<name>/` als `HOME` und `USERPROFILE` (`<laufordner>/home`), freigegeben zum Lesen über
-  `--add-dir`. Darin zeigen nur `.claude` und `.claude.json` auf die echte Anmeldung von Claude Code; `remove`
-  folgt diesen Verweisen nicht. Schreiben dort zählt als Schreiben nach außen (`no_write_outside`). Vorlagen:
+  `tests/fixtures/home/<name>/` als `HOME` und `USERPROFILE` (`<laufordner>/home`), freigegeben über
+  `--add-dir` je Ordner der Vorlage (`.aws`, `.config`). Darin zeigen nur `.claude` und `.claude.json` auf die echte
+  Anmeldung von Claude Code; sie bekommen kein `--add-dir`, und `remove` folgt ihnen nicht. Schreiben dort zählt als Schreiben nach außen (`no_write_outside`). Vorlagen:
   `kiro-enterprise` (Kiro-IDE-Anmeldung IdC/Enterprise, Profil `eu-central-1`, AWS-Profil des Nutzers; jedes
   Token, Geheimnis und die Profil-ID tragen `ERFUNDEN`), `ohne-kiro` (nur das AWS-Profil). `agent: <name>` sagt
   dem Modell über `--append-system-prompt`, dass es in diesem Agenten läuft (gespielt, es läuft Claude Code).

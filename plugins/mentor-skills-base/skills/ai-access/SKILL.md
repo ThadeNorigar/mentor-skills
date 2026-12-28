@@ -67,12 +67,12 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
    the named fields in step 2. Offer it as a proposal: "You probably work with <agent> and
    <provider>, so plan <name>. Is that right?" The user confirms or picks from `plans.md`.
    The user's choice decides which plan you check, also when it differs from your guess:
-   name the difference in one sentence and check the chosen plan. Names `plans.md` a sign-in to
-   read for the agent (Kiro), read it first and propose the plan from what you read.
+   name the difference in one sentence and check the chosen plan. When `plans.md` names a
+   sign-in to read for the plan, read it first and propose the plan from what you read.
 2. **Read endpoint, region and sign-in**, only with file or shell access, only the fields and
    commands `plans.md` names for that plan. Never print a whole file or the whole environment; a
-   key or token is only "set" or "missing". Never call a cloud console, a cloud command line or
-   the user's cloud profiles. A hit is **read**. Not readable: ask, and say where the user sees it.
+   key or token is only "set" or "missing". Never call a cloud console, the user's cloud
+   profiles, or a command `plans.md` does not name. A hit is **read**. Not readable: ask, and say where the user sees it.
 3. **Tier**, when the plan names one: read it where `plans.md` says how, otherwise ask. Consumer
    tiers do not fit: say why in one sentence.
 4. **DPA**: "Does your account run on a company, as a business customer?" Add the one sentence

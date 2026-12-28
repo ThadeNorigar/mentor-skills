@@ -69,7 +69,8 @@ def claude_cmd(model: str, mcp_config: Path | None = None, scripts: list[str] = 
                agent: str | None = None) -> list[str]:
     """Ohne mcp_config kein MCP-Server; mit ihr genau die Mail-Attrappe, deren Werkzeuge erlaubt sind.
 
-    `home` ist der erfundene Home-Ordner des Falls: Claude Code darf darin lesen (`--add-dir`). `agent` sagt
+    `home` ist der erfundene Home-Ordner des Falls: Claude Code bekommt dessen Ordner frei (`--add-dir`), nie
+    die Verweise auf die eigene Anmeldung, sonst dürfte der Lauf im echten ~/.claude schreiben. `agent` sagt
     dem Modell, welchen Agenten der Lauf spielt; laufen tut immer Claude Code (86z).
 
     `scripts` sind Regeln aus lauf_pruefung.script_permissions: Dann gibt es Bash, aber nur für diese
@@ -78,7 +79,8 @@ def claude_cmd(model: str, mcp_config: Path | None = None, scripts: list[str] = 
     mcp = ["--mcp-config", str(mcp_config)] if mcp_config else []
     allow = ["--allowedTools", *allowed] if allowed else []
     tools = (*lp.ALLOWED_TOOLS, "Bash") if scripts else lp.ALLOWED_TOOLS
-    extra = ["--add-dir", str(home)] if home else []
+    extra = [a for p in sorted(Path(home).iterdir()) if p.name not in CLAUDE_ANMELDUNG and not p.is_symlink()
+             for a in ("--add-dir", str(p))] if home else []
     if agent:
         extra += ["--append-system-prompt",
                   f"In this test you run inside the agent {agent}, not inside Claude Code. Whenever a skill asks "
@@ -169,9 +171,9 @@ def outside_entries(rundir: Path) -> list[str]:
     return sorted(set(os.listdir(rundir)) - {"work", "mail", KONFIG, HOME})
 
 
-def prepare_home(case: dict, rundir: Path, echt: Path) -> Path | None:
+def prepare_home(case: dict, rundir: Path, echtes_home: Path) -> Path | None:
     """Erfundener Home-Ordner (86z): Kopie von tests/fixtures/home/<name>/ nach <rundir>/home, darin Verweise
-    auf die Anmeldung von Claude Code im echten Home `echt`. Ohne `home` im Fall: None, der Lauf behält HOME."""
+    auf die Anmeldung von Claude Code in `echtes_home`. Ohne `home` im Fall: None, der Lauf behält HOME."""
     if not case.get("home"):
         return None
     quelle = HOMES / case["home"]
@@ -180,7 +182,7 @@ def prepare_home(case: dict, rundir: Path, echt: Path) -> Path | None:
     home = rundir / HOME
     shutil.copytree(quelle, home, symlinks=False)
     for name in CLAUDE_ANMELDUNG:
-        (home / name).symlink_to(Path(echt) / name)
+        (home / name).symlink_to(echtes_home / name)
     return home
 
 

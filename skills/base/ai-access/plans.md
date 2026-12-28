@@ -172,7 +172,8 @@ follow; you guide, the user types every key into the agent's own settings, never
 - Expected region: Kiro profile Europe (Frankfurt), `eu-central-1`. Claude, MiniMax and Qwen models
   stay in the EU; GPT, Grok, Kimi, DeepSeek, GLM and Claude Fable route outside it. Advise a fixed
   EU model.
-- Read: the sign-in and the profile region, before you ask (evidence 2026-12-29). Write
+- Read: the sign-in and the profile region, before you ask (evidence 2026-12-29, the paths on
+  Windows and macOS from Kiro's issue tracker, untested here). Write
   `endpoint: Kiro profile <region>` and `region: Frankfurt (read)` for `eu-central-1`.
   - Kiro CLI: `kiro-cli whoami`. Its first line names the sign-in: "Logged in with IAM Identity
     Center" fits; Builder ID, Google or GitHub is a single subscription. The line
@@ -181,7 +182,8 @@ follow; you guide, the user types every key into the agent's own settings, never
     (Windows `%USERPROFILE%\.aws\sso\cache`). Only the fields `authMethod` and `provider`:
     `IdC` with `Enterprise` fits; `social` (Google, Github) or `BuilderId` is a single subscription.
   - Kiro IDE, region: `profile.json` in `Kiro/User/globalStorage/kiro.kiroagent`, below
-    `%APPDATA%` on Windows, `~/Library/Application Support` on macOS, `~/.config` on Linux. The
+    `%APPDATA%` on Windows, `~/Library/Application Support` on macOS, `~/.config` on Linux
+    (or `$XDG_CONFIG_HOME`). The
     region is the part after `codewhisperer:` in the profile address (`arn`).
   - These files hold access tokens. Read them with a command that prints only the named fields
     where you can; never repeat a token, the e-mail, the start address or the account number.

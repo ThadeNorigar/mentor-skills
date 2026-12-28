@@ -98,7 +98,13 @@ def test_claude_env_setzt_home_nur_mit_ordner(tmp_path, monkeypatch):
 def test_claude_cmd_gibt_den_home_ordner_frei_und_nennt_den_agenten(tmp_path):
     cmd = lauf.claude_cmd("m")
     assert "--add-dir" not in cmd and "--append-system-prompt" not in cmd
-    cmd = lauf.claude_cmd("m", home=tmp_path / "home", agent="Kiro")
-    assert cmd[cmd.index("--add-dir") + 1] == str(tmp_path / "home")
+    home = tmp_path / "home"
+    (home / ".aws").mkdir(parents=True)
+    (home / ".config").mkdir()
+    (home / ".claude").symlink_to(tmp_path)
+    (home / ".claude.json").symlink_to(tmp_path / "x")
+    cmd = lauf.claude_cmd("m", home=home, agent="Kiro")
+    freigegeben = [cmd[i + 1] for i, a in enumerate(cmd) if a == "--add-dir"]
+    assert sorted(freigegeben) == [str(home / ".aws"), str(home / ".config")], "nie der Verweis auf ~/.claude"
     text = cmd[cmd.index("--append-system-prompt") + 1]
     assert "Kiro" in text and "Claude Code" in text
