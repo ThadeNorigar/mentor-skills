@@ -1,0 +1,5 @@
+interface:
+  display_name: "Backoffice"
+  short_description: "See what is open in your backoffice and start the next step"
+policy:
+  allow_implicit_invocation: false

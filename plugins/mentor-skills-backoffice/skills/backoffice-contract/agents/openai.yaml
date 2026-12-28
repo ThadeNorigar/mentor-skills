@@ -1,0 +1,3 @@
+interface:
+  display_name: "Backoffice: contract"
+  short_description: "Freelancer contract from your Word template as PDF, sent to the person once you approve it"

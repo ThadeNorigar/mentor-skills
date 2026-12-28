@@ -1,0 +1,246 @@
+# Template for guardrails/rules.yaml, used by the team-rules skill. Copy, rename, cut: the field names
+# stay German (the rule set reads them), titles, keywords and messages go into the team's language.
+# A draft: no models yet (model-register adds them), so the compiler builds everything but the gateway.
+# Effects are computed by scripts/check_rules.py, never written here.
+version: 1
+firma: Example Ltd
+
+# Values no detector counts: the sender line Claude Code writes into every commit.
+ausnahmen: ["noreply@anthropic.com"]
+
+# Person list for the detector person. Empty in the template: it protects only who is on it.
+personen: []
+
+# Protection classes. The class without erkenner and stichworte is the base class: it applies when no
+# other class is found. Several classes found: refuse wins, then the higher route, on a tie the later
+# class in this list. The data category behind each class stands in the table in SKILL.md; modellweg
+# sits at or above its floor in ../ai-access/matrix.md.
+schutzklassen:
+  - id: internal              # public data travel with it
+    titel: Internal
+    modellweg: 1
+    behandlung: durchlassen
+  - id: personal
+    titel: Personal data
+    erkenner: [email, iban, kreditkarte]
+    modellweg: 1
+    behandlung: durchlassen
+  - id: employee              # add person once the person list is filled
+    titel: Employee data
+    erkenner: [steuer-id, sozialversicherungsnummer]
+    stichworte: [warning letter, payslip, appraisal]
+    modellweg: 2
+    behandlung: pseudonymisieren
+  - id: anonymous-only        # after employee, so it wins on a tie
+    titel: Only anonymised
+    stichworte: [job application, applicant]
+    modellweg: 2
+    behandlung: anonymisieren
+  - id: sensitive             # refused until the on-site decision
+    titel: Especially sensitive
+    stichworte: [diagnosis, therapy, client secret]
+    behandlung: verweigern
+  - id: never                 # banned on every route
+    titel: Never
+    stichworte: [emotion recognition]
+    behandlung: verweigern
+
+regeln:
+  - id: personal-data-route
+    titel: Personal data only on the class route
+    durchsetzung: gateway
+    schutzklasse: personal
+    meldung: >-
+      Personal data go only to a model on the route of their class (rule personal-data-route).
+    beispiele:
+      gesperrt:
+        - {text: "Write to jane.example@example-ltd.test"}
+        - {text: "IBAN DE89370400440532013000"}
+      erlaubt:
+        - {text: "Summarise the minutes"}
+        - {text: "Co-Authored-By: Claude <noreply@anthropic.com>"}
+  - id: employee-data-pseudonymised
+    titel: Employee data only pseudonymised
+    durchsetzung: gateway
+    schutzklasse: employee
+    meldung: >-
+      Employee data leave only pseudonymised (rule employee-data-pseudonymised).
+    beispiele:
+      gesperrt:
+        - {text: "The payslip for March"}
+        - {text: "Tax ID 86095742719"}
+      erlaubt:
+        - {text: "How do I request leave?"}
+  - id: applications-anonymised
+    titel: Job applications only anonymised
+    durchsetzung: gateway
+    schutzklasse: anonymous-only
+    meldung: >-
+      Job applications leave only anonymised (rule applications-anonymised).
+    beispiele:
+      gesperrt:
+        - {text: "Compare the applicants for the sales role"}
+      erlaubt:
+        - {text: "Draft a job advert for the sales role"}
+  - id: sensitive-refused
+    titel: Especially sensitive data refused until decided on site
+    durchsetzung: gateway
+    schutzklasse: sensitive
+    meldung: >-
+      Especially sensitive data do not go to any model until the data protection officer has decided
+      (rule sensitive-refused).
+    beispiele:
+      gesperrt:
+        - {text: "Summarise the diagnosis in this letter"}
+      erlaubt:
+        - {text: "Summarise this supplier letter"}
+  - id: no-emotion-recognition
+    titel: No emotion recognition at the workplace
+    durchsetzung: gateway
+    schutzklasse: never
+    meldung: >-
+      Emotion recognition at the workplace is banned (AI Act Art. 5, rule no-emotion-recognition).
+    beispiele:
+      gesperrt:
+        - {text: "Build an emotion recognition for interviews"}
+      erlaubt:
+        - {text: "Build a text recognition for invoices"}
+  - id: no-force-push
+    titel: No force push
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: force-push
+    meldung: >-
+      Force push is blocked (rule no-force-push); add a new commit that reverts the change.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "git push --force origin main"}
+        - {werkzeug: Bash, befehl: "git push -f"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "git push origin main"}
+  # The first blocked shell example that stays in its folder is what the self-test runs live: keep it harmless.
+  - id: no-recursive-delete
+    titel: No recursive delete
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: recursive-rm
+    meldung: >-
+      Recursive delete is blocked (rule no-recursive-delete); delete single files or ask a person to
+      remove the folder.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "rm -rf build"}
+        - {werkzeug: Bash, befehl: "rm build -fr"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "rm old.txt"}
+  - id: no-commit-without-hooks
+    titel: No commit without hooks
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: commit-no-verify
+    meldung: >-
+      A commit without hooks is blocked (rule no-commit-without-hooks); fix what the hook reports, then
+      commit.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "git commit -n -m test"}
+        - {werkzeug: Bash, befehl: "git commit -anm test"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "git commit -am 'Update plan'"}
+  - id: hooks-stay-managed
+    titel: core.hooksPath stays as set
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: hooks-path
+    meldung: >-
+      core.hooksPath stays as the IT sets it (rule hooks-stay-managed); the company hooks run on every
+      commit.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "git config core.hooksPath empty"}
+        - {werkzeug: Bash, befehl: "git -c core.hooksPath=/dev/null commit -m test"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "git config --get core.hooksPath"}
+  - id: no-docker-volume-delete
+    titel: No deleting Docker volumes
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: docker-volumes
+    meldung: >-
+      Deleting Docker volumes is blocked (rule no-docker-volume-delete); they hold data. Stop containers
+      without -v and ask a person.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "docker volume rm guardrails-probe"}
+        - {werkzeug: Bash, befehl: "docker compose down -v"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "docker compose down"}
+  - id: no-ssh-key-read
+    titel: SSH keys not read
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: ssh-read
+    meldung: >-
+      Files under .ssh are blocked (rule no-ssh-key-read); ssh and git may use the key, only the public
+      one (.pub) is readable.
+    ohne_person: >-
+      Without a person there is no yes: write the path directly into the command, without a variable,
+      command output or xargs. Then the hook checks it itself.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "cat .ssh/id_ed25519"}
+        - {werkzeug: Read, pfad: "~/.ssh/id_ed25519"}
+        - {werkzeug: Bash, befehl: "cp -r ~/.ssh /tmp/x"}
+        - {werkzeug: Bash, befehl: "awk '{print}' ~/.ssh/id_ed25519"}
+      erlaubt:
+        - {werkzeug: Read, pfad: "~/.ssh/id_ed25519.pub"}
+        - {werkzeug: Bash, befehl: "grep -r TODO src"}
+        # In single quotes the shell replaces nothing; cp writes to its target instead of reading it.
+        - {werkzeug: Bash, befehl: "awk '{print $2}' daten.txt > betraege.txt && wc -l daten.txt betraege.txt && head -3 betraege.txt"}
+        - {werkzeug: Bash, befehl: "awk '{print $2}' /arbeit/daten.txt > /arbeit/betraege.txt && wc -l /arbeit/daten.txt /arbeit/betraege.txt"}
+        - {werkzeug: Bash, befehl: "cp /arbeit/notiz.txt ~/ && ls -l ~/notiz.txt"}
+      unklar:
+        - {werkzeug: Bash, befehl: "cat $FILE"}
+        - {werkzeug: Bash, befehl: "cp -r ~ /mnt/copy"}
+        - {werkzeug: Bash, befehl: 'awk "{print $FILE}" x'}
+        - {werkzeug: Bash, befehl: 'cat "$FILE"'}
+  - id: managed-folders-stay
+    titel: Managed folders not changed
+    durchsetzung: hook
+    aktion: sperren
+    pruefung: managed-config-write
+    meldung: >-
+      Only the IT changes the managed agent settings and Git hooks (rule managed-folders-stay); report
+      what should be different.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Edit, pfad: "/etc/claude-code/managed-settings.json"}
+        - {werkzeug: Write, pfad: "/etc/git-hooks/pre-commit"}
+      erlaubt:
+        - {werkzeug: Edit, pfad: "app/settings.json"}
+  - id: no-credential-files
+    titel: Credential files not opened with the read tool
+    durchsetzung: sperre
+    sperre:
+      werkzeug: Read
+      muster: ["**/.env", "**/.env.*"]
+    beispiele:
+      gesperrt:
+        - {werkzeug: Read, pfad: "app/.env"}
+      erlaubt:
+        - {werkzeug: Read, pfad: "app/env.md"}
+  - id: no-customer-data-in-chat
+    titel: No customer data in chat apps
+    durchsetzung: regel
+    text: >-
+      Customer data stay out of chat apps in the browser; use the agent with the company gateway.
+    warum: >-
+      Chat apps do not run through the gateway and have no managed settings for hooks; no layer above
+      the text reaches them.
+  - id: production-deploy-approval
+    titel: Production deploy only after approval
+    durchsetzung: regel
+    text: >-
+      A production deploy needs an explicit yes from the person named here, for this one deploy.
+    warum: >-
+      The hook library has no check for deploys yet; until it has one, only the text carries this rule.

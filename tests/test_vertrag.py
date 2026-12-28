@@ -324,7 +324,8 @@ def test_skill_bringt_skript_und_nachbarn_als_kopie_mit():
 
 def test_plugin_enthaelt_den_skill():
     link = ROOT / "plugins/mentor-skills-backoffice/skills/backoffice-contract"
-    assert link.is_symlink() and link.resolve() == SKILL.resolve()
+    assert link.is_dir() and not link.is_symlink()  # Kopie, Gleichheit prüft sp.plugin_abweichungen (1fu)
+    assert (link / "SKILL.md").read_bytes() == (SKILL / "SKILL.md").read_bytes()
 
 
 def test_einstieg_uebergibt_den_vertrag():

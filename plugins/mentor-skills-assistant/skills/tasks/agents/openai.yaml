@@ -1,0 +1,3 @@
+interface:
+  display_name: "Tasks"
+  short_description: "Your Kanban board, kept up to date in conversation"

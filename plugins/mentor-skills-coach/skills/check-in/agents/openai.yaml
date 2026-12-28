@@ -1,0 +1,3 @@
+interface:
+  display_name: "Check-in"
+  short_description: "Weekly ten-minute check-in: debrief last week's experiment, set the next"

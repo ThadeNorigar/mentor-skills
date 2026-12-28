@@ -243,8 +243,8 @@ Die Namen der späteren Skills sind Arbeitstitel; sie werden englisch, wenn sie 
   `marketplace.json` für Claude Code, Claude Desktop und claude.ai; `npx skills add` für Codex und
   Mistral Vibe; je ein kleines Node-Skript unter `install/` für OpenCode und Goose. Codex nicht über
   `marketplace.json`: Sein Plugin-Install verwirft die Symlinks (Entscheidung Adrian, 04.12.2026,
-  Recherche `docs/research/2026-12-04-verteilung-je-agent.md`). Die Plugin-Ordner mit Symlinks
-  bleiben für Claude. `tests/test_verteilung.py` prüft, dass `npx skills add` jeden Skill genau
+  Recherche `docs/research/2026-12-04-verteilung-je-agent.md`). Die Plugin-Ordner
+  bleiben für Claude, seit 1fu mit Kopien statt Symlinks (ADR 0001, Nachtrag 28.12.2026). `tests/test_verteilung.py` prüft, dass `npx skills add` jeden Skill genau
   einmal findet.
 - Lizenz MIT, `THIRD_PARTY_NOTICES.md` für übernommene Leitplanken (magnus919/life-coach,
   promptmetrics/coach-skill, wo Text einfließt).

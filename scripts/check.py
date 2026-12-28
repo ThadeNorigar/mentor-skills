@@ -1,7 +1,7 @@
 """Prüfung ohne Modell für mentor-skills.
 
 Prüft alle SKILL.md und Manifeste nach der Spec Version 1, „Billige Prüfung ohne Modell“:
-Kopf, Sperrfelder der Einstiege, Plugin-Ordner mit Symlinks, Skripte als Kopien ihrer Quelle (skripte_spiegeln.py), Marketplace, fremde Marken,
+Kopf, Sperrfelder der Einstiege, Plugin-Ordner mit Kopien ihrer Skills, Skripte als Kopien ihrer Quelle (beides skripte_spiegeln.py), Marketplace, fremde Marken,
 Plugin-Präfixe, Testfall-Dateien ohne Skill, Rückfall-Kurzregeln bei Aufrufen von privacy und
 escalation (Wortlaut in docs/agents/fallback-rules.md), Entscheidung vor Ort (ADR 0014), Skill-Katalog mit Lizenz und Prüfdatum, eine Werkzeugdatei je
 Mail-Werkzeug (qnb.10), Regelwerke der Leitplanken unter guardrails/beispiele (ADR 0017: Pflichtfeld
@@ -26,9 +26,7 @@ from guardrails import regelwerk  # noqa: E402
 
 AREAS = ("base", "assistant", "coach", "guardrails", "backoffice")
 ENTRIES = {"setup", "assistant", "coach", "guardrails", "backoffice"}  # ADR 0011
-PLUGINS = {"mentor-skills-assistant": "assistant", "mentor-skills-coach": "coach",
-           "mentor-skills-guardrails": "guardrails", "mentor-skills-backoffice": "backoffice",
-           "mentor-skills-base": "base"}
+PLUGINS = skripte_spiegeln.PLUGINS  # Plugin -> Bereich, einzige Quelle im Spiegel-Skript (1fu)
 # 5zh: Die Basis ist ein eigenes Plugin, jedes Set setzt es voraus. Lägen die Basis-Skills in jedem Set,
 # zeigte Claude Code sie nach der Installation von GitHub einmal je Set (docs/research/2026-12-27-basis-skills-doppelt.md).
 BASE_PLUGIN = "mentor-skills-base"
@@ -122,9 +120,10 @@ def check_text(root: Path) -> list[str]:
     return errs
 
 
-def check_plugins(root: Path, skills: dict[str, list[Path]]) -> list[str]:
-    errs = []
-    for plugin, area in PLUGINS.items():
+def check_plugins(root: Path) -> list[str]:
+    """Manifeste der Plugins; ihre Skills als Kopien prüft skripte_spiegeln.plugin_abweichungen (1fu)."""
+    errs = skripte_spiegeln.plugin_abweichungen(root)
+    for plugin in PLUGINS:
         pdir = root / "plugins" / plugin
         manifest = pdir / ".claude-plugin" / "plugin.json"
         if not manifest.is_file():
@@ -139,19 +138,6 @@ def check_plugins(root: Path, skills: dict[str, list[Path]]) -> list[str]:
                 errs.append(f"{rel}: dependencies {data.get('dependencies')} instead of {want} (5zh)")
             if "version" in data:
                 errs.append(f"{rel}: field version blocks updates, leave it out so each commit counts (5zh)")
-        expected = {p.name: p for p in skills[area]}
-        sdir = pdir / "skills"
-        present = {p.name: p for p in sdir.iterdir() if not p.name.startswith(".")} if sdir.is_dir() else {}
-        for name, target in expected.items():
-            link = present.get(name)
-            if link is None:
-                errs.append(f"plugins/{plugin}: skill {name} missing")
-            elif not link.is_symlink():
-                errs.append(f"plugins/{plugin}/skills/{name}: copy instead of symlink into skills/")
-            elif link.resolve() != target.resolve():
-                errs.append(f"plugins/{plugin}/skills/{name}: symlink points to {link.resolve()}, not {target}")
-        for name in present.keys() - expected.keys():
-            errs.append(f"plugins/{plugin}/skills/{name}: does not belong in {plugin}")
     return errs
 
 
@@ -483,7 +469,7 @@ def check(root: Path) -> list[str]:
     for area, folders in skills.items():
         for folder in folders:
             errs += check_skill(folder, f"skills/{area}/{folder.name}")
-    errs += check_plugins(root, skills)
+    errs += check_plugins(root)
     errs += check_marketplace(root)
     errs += check_text(root)
     errs += check_cases(root, skills)

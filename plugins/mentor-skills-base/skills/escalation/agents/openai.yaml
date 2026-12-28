@@ -1,0 +1,3 @@
+interface:
+  display_name: "Escalation"
+  short_description: "Refers the user to a human when coaching reaches its limit"

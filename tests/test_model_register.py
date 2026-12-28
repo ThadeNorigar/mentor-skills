@@ -242,7 +242,8 @@ def test_skript_laeuft_auch_als_kopie_ohne_symlinks(tmp_path):
 def test_skill_ordner_und_plugin():
     assert (SKILL / "SKILL.md").is_file()
     link = ROOT / "plugins" / "mentor-skills-guardrails" / "skills" / "model-register"
-    assert link.is_symlink() and link.resolve() == SKILL.resolve()
+    assert link.is_dir() and not link.is_symlink()  # Kopie, Gleichheit prüft sp.plugin_abweichungen (1fu)
+    assert (link / "SKILL.md").read_bytes() == (SKILL / "SKILL.md").read_bytes()
 
 
 # --- Befunde aus dem Review -------------------------------------------------------

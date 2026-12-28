@@ -1,0 +1,3 @@
+interface:
+  display_name: "Mail"
+  short_description: "Lists, reads and summarises your mails"

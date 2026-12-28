@@ -1,0 +1,3 @@
+interface:
+  display_name: "Pushback"
+  short_description: "Sets how hard the coach pushes back: permission, level, mirror"

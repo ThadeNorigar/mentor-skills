@@ -1,8 +1,8 @@
 // Which skillsets the user asked for: node install/<agent>.mjs [coach] [assistant] [guardrails]
 // [backoffice], any combination; none means coach and assistant (as older guides say).
 // A set's skills are the entries in plugins/mentor-skills-<set>/skills plus plugins/mentor-skills-base/skills,
-// which every set needs (the Claude plugins declare it as a dependency, 5zh). Only their names count: a
-// Windows clone without symlink support checks the links out as plain files.
+// which every set needs (the Claude plugins declare it as a dependency, 5zh). Only their names count; the
+// entries are copies of skills/<area>/<name> (scripts/skripte_spiegeln.py, 1fu).
 import { globSync, readdirSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

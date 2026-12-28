@@ -1,0 +1,3 @@
+interface:
+  display_name: "AI access"
+  short_description: "Recommend a checked plan and check the AI access"

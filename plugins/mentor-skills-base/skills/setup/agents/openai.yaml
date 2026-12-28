@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup"
+  short_description: "Set up mentor-skills in this folder"
+policy:
+  allow_implicit_invocation: false

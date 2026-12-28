@@ -1,0 +1,5 @@
+interface:
+  display_name: "Coach"
+  short_description: "See where your coaching stands and take the next step"
+policy:
+  allow_implicit_invocation: false

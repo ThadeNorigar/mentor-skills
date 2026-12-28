@@ -118,6 +118,36 @@ def test_one_set_brings_the_base_along(tmp_path):
     assert "coach" in names
 
 
+def windows_clone(root: Path, target: Path) -> Path:
+    """Wie ein Klon unter Windows mit core.symlinks=false: jeder Symlink wird eine Textdatei mit seinem Ziel."""
+    shutil.copytree(root / ".claude-plugin", target / ".claude-plugin")
+    shutil.copytree(root / "plugins", target / "plugins", symlinks=True)
+    for link in [p for p in (target / "plugins").rglob("*") if p.is_symlink()]:
+        ziel = os.readlink(link)
+        link.unlink()
+        link.write_text(ziel, encoding="utf-8")
+    return target
+
+
+def test_claude_code_brings_every_skill_from_a_windows_clone(tmp_path):
+    """1fu: Mit Symlinks kam aus so einem Klon kein einziger Skill an, die Installation meldete trotzdem Erfolg."""
+    names = loaded_skills(claude_binary(), windows_clone(ROOT, tmp_path / "markt"), tmp_path / "cfg")
+    assert doubled(names) == {}
+    assert set(names) == expected_skills(ROOT)
+
+
+def test_windows_clone_turns_links_into_text(tmp_path):
+    """Fehlerfall: Der Nachbau macht aus einem Symlink wirklich eine Textdatei."""
+    quelle = tmp_path / "quelle"
+    (quelle / ".claude-plugin").mkdir(parents=True)
+    (quelle / "plugins/p/skills").mkdir(parents=True)
+    (quelle / "plugins/p/skills/a").symlink_to("../../../skills/x/a")
+    klon = windows_clone(quelle, tmp_path / "klon")
+    eintrag = klon / "plugins/p/skills/a"
+    assert eintrag.is_file() and not eintrag.is_symlink()
+    assert eintrag.read_text(encoding="utf-8") == "../../../skills/x/a"
+
+
 def test_claude_code_check_catches_a_doubled_skill(tmp_path):
     markt = copied_marketplace(ROOT, tmp_path / "markt")
     coach = markt / "plugins/mentor-skills-coach/skills/coach"
