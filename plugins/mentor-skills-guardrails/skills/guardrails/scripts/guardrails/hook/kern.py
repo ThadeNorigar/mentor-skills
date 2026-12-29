@@ -644,9 +644,24 @@ def _schreibt_verwaltet(woerter: list[str]) -> bool:
     return any(_verwaltet(z) for name, argumente in stellen for z in _schreibziele(name, argumente))
 
 
+# --- Prod-Deploy mit den Befehlen der Firma (q62.31) ------------------------------------------------
+
+
+def prod_deploy(aufruf: dict, befehle: list[str]) -> bool:
+    """Wahr bei einem Befehl, den die Firma an der Regel als Prod-Deploy einträgt (`befehle`): Sein erstes Wort steht als
+    Programm an beliebiger Stelle (auch hinter sudo, in sh -c), jedes weitere Wort irgendwo dahinter, gleich wo."""
+    zerlegt = [_woerter(b) for b in befehle] if isinstance(befehle, list) and all(isinstance(b, str) for b in befehle) else []
+    if not zerlegt or not all(zerlegt):
+        raise ValueError("prod-deploy braucht befehle")
+    roh = re.compile("|".join(rf"\b{re.escape(_name(b[0]))}\b" for b in zerlegt))
+    return _trifft_einen(aufruf, roh, lambda woerter: any(_name(w) == _name(b[0]) and set(b[1:]) <= set(woerter[i + 1:])
+                                                          for b in zerlegt for i, w in enumerate(woerter)))
+
+
 # Bibliothek der Prüfungen: Name in rules.yaml (Feld `pruefung`) -> `pruefe` (Aufruf -> True/False oder ein Urteil),
 # `werkzeuge`, auf die der Hook lauschen muss (neutral; `Patch` ist apply_patch von Codex), `grenze` für den Regeltext
 # (was die Prüfung nicht sieht) und `unklar: True`, wenn sie UNKLAR melden kann (dann braucht jede Regel `ohne_person`).
+# `befehle: True`: Die Prüfung bekommt die Befehle, die die Firma an der Regel einträgt (Feld `befehle`).
 PRUEFUNGEN = {
     "force-push": {
         "pruefe": force_push, "werkzeuge": ["Bash"],
@@ -684,6 +699,10 @@ PRUEFUNGEN = {
         "grenze": "Relative Pfade nach cd, Editoren, Skripte und Werte aus Variablen sieht der Hook nicht; die "
                   "feste Grenze sind die Dateirechte: Die Ordner gehören root und sind nur lesbar (der Selbsttest "
                   "prüft das)."},
+    "prod-deploy": {
+        "pruefe": prod_deploy, "werkzeuge": ["Bash"], "befehle": True,
+        "grenze": "Andere Wege zum Deploy (ein Skript, make, ein Alias, Werte aus Variablen, der Knopf in der CI) sieht "
+                  "der Hook nicht; die feste Grenze ist der Zugang zu Prod: nur über die CI und mit Freigabe."},
 }
 KEINE_REGEL = "Keine Leitplanke greift."
 UNKLAR_SATZ = "Welche Datei der Befehl liest, steht erst beim Ausführen fest."
@@ -695,11 +714,13 @@ AUSGANG = {SPERREN: {GESPERRT: SPERREN, UNKLAR: FREIGABE},
            PROTOKOLLIEREN: {GESPERRT: PROTOKOLLIEREN, UNKLAR: PROTOKOLLIEREN}}
 
 
-def urteil(name: str, aufruf: dict) -> str:
-    """Urteil der Prüfung `name` über einen Aufruf: GESPERRT, FREI oder UNKLAR."""
+def urteil(name: str, aufruf: dict, regel: dict | None = None) -> str:
+    """Urteil der Prüfung `name` über einen Aufruf: GESPERRT, FREI oder UNKLAR. Trägt die Prüfung `befehle: True`,
+    bekommt sie die Befehle der Regel."""
     if name not in PRUEFUNGEN:
         raise ValueError(f"unbekannte Prüfung {name!r}")
-    wert = PRUEFUNGEN[name]["pruefe"](aufruf)
+    pruefe = PRUEFUNGEN[name]["pruefe"]
+    wert = pruefe(aufruf, (regel or {}).get("befehle")) if PRUEFUNGEN[name].get("befehle") else pruefe(aufruf)
     if not isinstance(wert, (bool, str)) or wert not in (True, False, GESPERRT, FREI, UNKLAR):
         raise ValueError(f"Prüfung {name!r} gibt kein Urteil, sondern {wert!r}")
     return {True: GESPERRT, False: FREI}.get(wert, wert)
@@ -726,7 +747,7 @@ def entscheide(aufruf: dict, regeln: list[dict], person: bool | Callable[[list[d
     Person wird die Freigabe zur Sperre mit `ohne_person`. Die Meldung ist nie leer."""
     treffer = []
     for regel in regeln:
-        befund = urteil(regel["pruefung"], aufruf)
+        befund = urteil(regel["pruefung"], aufruf, regel)
         if befund != FREI:
             meldung = f"{regel['meldung']} {UNKLAR_SATZ}" if befund == UNKLAR else regel["meldung"]
             treffer.append({**regel, "meldung": meldung, "aktion": AUSGANG[regel["aktion"]][befund]})

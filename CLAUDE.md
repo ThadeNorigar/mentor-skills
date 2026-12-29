@@ -22,6 +22,8 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   (erzwungen, geprüft, nur Regel) berechnet `guardrails/regelwerk.py`, nie von Hand. Neue Prüfung:
   Funktion in `guardrails/hook/kern.py` (`PRUEFUNGEN`), Beispiele `gesperrt`/`erlaubt` an der Regel; kann sie
   unklar melden (`ssh-read`, `gateway-key-read`, q62.27), dazu `unklar` und `ohne_person` (Urteil der Prüfung, nicht Aktion).
+  Braucht sie Werte der Firma (`prod-deploy`, q62.31), trägt `PRUEFUNGEN` `"befehle": True`: `pruefe` bekommt das Feld
+  `befehle` der Regel, `regelwerk._pruefe_befehle` prüft es, das Netz für Codex und OpenCode baut `compiler.netz` daraus.
   Mit `--gateway` bindet der Compiler `compiler.GATEWAY_REGEL` (Gateway-Schlüssel) selbst ein, nicht rules.yaml.
   Adapter je Agent (q62.8) in `guardrails/hook/` (`claude_code.py`, `codex.py`, `opencode.py` plus
   Plugin-Vorlage `opencode_plugin.js`), alle über `kern.laufe`; Netz unter dem Hook je Prüfung in

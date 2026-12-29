@@ -69,6 +69,17 @@ Dateien unter .ssh sind gesperrt (Regel keine-ssh-schluessel-lesen); ssh und git
 
 Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll.
 
+## Prod-Deploy nur nach Freigabe
+
+- Wirkung: erzwungen
+- Ebene: hook
+- Kennung: `prod-deploy-nur-mit-ja`
+- Befehle: `terraform apply`, `kubectl --context prod apply`, `ssh deploy prod`
+- Freigabe: Der Agent hält den Befehl an und fragt dich. Deine Freigabe gilt nur für diesen einen Befehl. Claude Code fragt nur, wenn du die Frage siehst; im Auto-Modus und in Läufen ohne Person sperrt der Hook. Codex fragt nur bei einem Befehl, der allein steht, jede andere Form sperrt der Hook. OpenCode fragt über das Plugin und, lädt es nicht, über die Firmendatei; `opencode run` lehnt ab. Ohne Person: Kann niemand freigeben, liefere nicht aus; bitte einen Menschen, den Deploy zu starten.
+- Grenze: Andere Wege zum Deploy (ein Skript, make, ein Alias, Werte aus Variablen, der Knopf in der CI) sieht der Hook nicht; die feste Grenze ist der Zugang zu Prod: nur über die CI und mit Freigabe.
+
+Ein Deploy auf Prod braucht deine Freigabe (Regel prod-deploy-nur-mit-ja). Prüfe, ob Stand und Ziel stimmen.
+
 ## Zugangsdateien nicht mit dem Lesewerkzeug öffnen
 
 - Wirkung: erzwungen

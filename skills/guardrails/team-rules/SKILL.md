@@ -74,6 +74,18 @@ and confirms or corrects.
    volumes, SSH keys, managed folders, credential files and chat apps unless the leader cuts one.
    Done when every ban and approval the leader named sits on a layer, and every `regel` has its
    `warum`.
+
+   **Production deploy.** Ask which commands the team deploys to production with, as a person
+   types them (`ssh deploy prod`, `helm upgrade --kube-context live`), and put exactly those into
+   `befehle` of the rule `production-deploy-approval`. The template's commands are examples, never
+   the team's: never write them. A command matches when its first word is the program and every
+   other word appears after it, in any order; `--context=prod` and `--context prod` are different
+   words, so list both forms if the team uses both. Say in one sentence what the hook does not see:
+   other ways to deploy, such as a script, `make` or the button in the CI. As long as the leader has
+   not named the commands, write the rule as `durchsetzung: regel` with `text`, and as `warum` that
+   the deploy commands are not known yet; ask for them in the report, and once named, make it the
+   hook rule with `befehle`. The same `regel` with its own `warum` fits a team that deploys only
+   from the CI. Done when `befehle` holds the leader's commands, or the rule is a `regel`.
 6. **Write** `guardrails/rules.yaml` from the template with the answers. Every gateway class
    except the base class keeps exactly one rule with `durchsetzung: gateway`. Every enforced rule
    keeps `beispiele` with `gesperrt` and `erlaubt` that fit its new keywords and detectors:

@@ -50,6 +50,9 @@ prefix_rules = [
   { pattern = [{ token = "docker-compose" }, { token = "down" }, { any_of = ["-v", "--volumes"] }], decision = "forbidden", justification = "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen." },
   { pattern = [{ token = "docker" }, { token = "system" }, { token = "prune" }, { token = "--volumes" }], decision = "forbidden", justification = "Docker-Volumes zu löschen ist gesperrt (Regel keine-docker-volumes-loeschen); darin liegen Daten. Halte Container ohne -v an und frag einen Menschen." },
   { pattern = [{ token = "rm" }, { any_of = ["-r", "-R", "-rf", "-fr", "-Rf", "-fR", "-rF", "-Fr", "--recursive"] }], decision = "prompt-user", justification = "Einen Ordner samt Inhalt zu löschen braucht deine Freigabe (Regel kein-rekursives-loeschen). Prüfe, ob es der richtige Ordner ist." },
+  { pattern = [{ token = "terraform" }, { token = "apply" }], decision = "prompt-user", justification = "Ein Deploy auf Prod braucht deine Freigabe (Regel prod-deploy-nur-mit-ja). Prüfe, ob Stand und Ziel stimmen." },
+  { pattern = [{ token = "kubectl" }, { token = "--context" }, { token = "prod" }, { token = "apply" }], decision = "prompt-user", justification = "Ein Deploy auf Prod braucht deine Freigabe (Regel prod-deploy-nur-mit-ja). Prüfe, ob Stand und Ziel stimmen." },
+  { pattern = [{ token = "ssh" }, { token = "deploy" }, { token = "prod" }], decision = "prompt-user", justification = "Ein Deploy auf Prod braucht deine Freigabe (Regel prod-deploy-nur-mit-ja). Prüfe, ob Stand und Ziel stimmen." },
 ]
 
 [permissions.filesystem]

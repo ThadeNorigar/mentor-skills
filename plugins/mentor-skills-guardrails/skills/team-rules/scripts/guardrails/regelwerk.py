@@ -4,7 +4,8 @@ Jede Regel hat `id`, `titel` und das Pflichtfeld `durchsetzung`:
 
 - `hook`: `aktion` (`sperren`, `freigabe` oder `protokollieren`), `pruefung` (Name aus der Bibliothek im
   Hook-Kern), `meldung` (ein Satz: welche Regel greift, was stattdessen geht). `freigabe` hält den Aufruf an, bis
-  die Person Ja sagt (ADR 0018); dafür trägt die Regel `ohne_person`: der Weg, wenn niemand Ja sagen kann.
+  die Person Ja sagt (ADR 0018); dafür trägt die Regel `ohne_person`: der Weg, wenn niemand Ja sagen kann. Die
+  Prüfung `prod-deploy` liest dazu `befehle`, die Befehle der Firma für einen Prod-Deploy (q62.31).
 - `sperre`: `sperre` mit `werkzeug` und `muster` (Liste, Form `**/<name>`); wird zur Sperrliste
   der verwalteten Einstellungen. Sperrt immer, trägt kein `aktion`.
 - `gateway`: `schutzklasse` (id aus `schutzklassen`), `meldung` (Satz bei Verweigerung); optional
@@ -385,6 +386,7 @@ def _pruefe_art(regel: dict, art: str, daten: dict, klassen: dict | None) -> lis
                           "niemand freigeben kann")
         if regel.get("pruefung") not in kern.PRUEFUNGEN:
             fehler.append(f"pruefung fehlt oder unbekannt (bekannt: {', '.join(kern.PRUEFUNGEN)})")
+        fehler += _pruefe_befehle(regel)
         if _leer(regel.get("meldung")):
             fehler.append("meldung fehlt")
     if art == "sperre":
@@ -415,6 +417,19 @@ def _pruefe_art(regel: dict, art: str, daten: dict, klassen: dict | None) -> lis
     return fehler
 
 
+def _pruefe_befehle(regel: dict) -> list[str]:
+    """Das Feld `befehle` (q62.31): Pflicht für eine Prüfung, die es liest (prod-deploy), sonst verboten. Jeder Eintrag ist
+    ein einzelner Befehl ohne Verkettung, Umleitung oder Variable, so wie die Person ihn eintippt."""
+    braucht = bool(kern.PRUEFUNGEN.get(regel.get("pruefung"), {}).get("befehle"))
+    befehle = regel.get("befehle")
+    if not braucht:
+        return ["befehle: Diese Prüfung liest keine Befehle"] if "befehle" in regel else []
+    if not isinstance(befehle, list) or not befehle:
+        return ["befehle fehlt: Liste der Befehle, mit denen die Firma auf Prod ausliefert (etwa terraform apply)"]
+    return [f"befehle: {b!r} ist kein einzelner Befehl (ohne ; && | > und $)" for b in befehle
+            if not isinstance(b, str) or kern.einfache_woerter(b) is None]
+
+
 def _probe(regel: dict, seite: str, faelle: list, daten: dict, klassen: dict) -> list[str]:
     """Führt die Beispiele einer erzwungenen Regel aus: Ein Beispiel, das nicht hält, macht die
     Wirkung „erzwungen“ unwahr, also lehnt der Compiler ab."""
@@ -431,7 +446,7 @@ def _probe(regel: dict, seite: str, faelle: list, daten: dict, klassen: dict) ->
             fehler.append(f"beispiele.{seite}: {aufruf!r} ist kein Aufruf mit werkzeug")
             continue
         if regel["durchsetzung"] == "hook":
-            haelt = kern.urteil(regel["pruefung"], aufruf) == URTEIL_DER_LISTE[seite]
+            haelt = kern.urteil(regel["pruefung"], aufruf, regel) == URTEIL_DER_LISTE[seite]
         else:
             haelt = sperre_trifft(regel, aufruf) == (seite == "gesperrt")
         if not haelt:

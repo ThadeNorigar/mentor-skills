@@ -73,7 +73,7 @@ def test_regeln_ohne_paket_gehen_zu_rollout(tmp_path):
     code, ergebnis = stand(arbeitsordner(tmp_path))
     assert ergebnis["next"]["skill"] == "rollout"
     assert ergebnis["package"]["present"] is False
-    assert ergebnis["rules"]["effects"] == {"erzwungen": 11, "geprüft": 0, "nur Regel": 1}
+    assert ergebnis["rules"]["effects"] == {"erzwungen": 12, "geprüft": 0, "nur Regel": 1}
 
 
 def test_geaenderte_regeln_machen_das_paket_veraltet(tmp_path):

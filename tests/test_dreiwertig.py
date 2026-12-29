@@ -523,5 +523,6 @@ def test_ausnahmen_aus_q62_14_sind_weg(name):
 
 
 def test_hook_kern_ist_kuerzer_als_vorher():
-    # 771 vor q62.27; dazu 15 Zeilen für den Inhalt von Heredocs (thx), die keine alte Ausnahme zurückbringen.
-    assert len(KERN.read_text(encoding="utf-8").splitlines()) < 771 + 15
+    # 771 vor q62.27; dazu 15 Zeilen für den Inhalt von Heredocs (thx) und 21 für die neue Prüfung prod-deploy (q62.31),
+    # die keine alte Ausnahme zurückbringen.
+    assert len(KERN.read_text(encoding="utf-8").splitlines()) < 771 + 15 + 21

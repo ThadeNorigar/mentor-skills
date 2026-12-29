@@ -67,6 +67,53 @@
       "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
     },
     {
+      "id": "prod-deploy-nur-mit-ja",
+      "aktion": "freigabe",
+      "pruefung": "prod-deploy",
+      "befehle": [
+        "terraform apply",
+        "kubectl --context prod apply",
+        "ssh deploy prod"
+      ],
+      "meldung": "Ein Deploy auf Prod braucht deine Freigabe (Regel prod-deploy-nur-mit-ja). Prüfe, ob Stand und Ziel stimmen.",
+      "ohne_person": "Kann niemand freigeben, liefere nicht aus; bitte einen Menschen, den Deploy zu starten.",
+      "codex_frage": [
+        [
+          {
+            "token": "terraform"
+          },
+          {
+            "token": "apply"
+          }
+        ],
+        [
+          {
+            "token": "kubectl"
+          },
+          {
+            "token": "--context"
+          },
+          {
+            "token": "prod"
+          },
+          {
+            "token": "apply"
+          }
+        ],
+        [
+          {
+            "token": "ssh"
+          },
+          {
+            "token": "deploy"
+          },
+          {
+            "token": "prod"
+          }
+        ]
+      ]
+    },
+    {
       "id": "kein-gateway-schluessel-lesen",
       "aktion": "sperren",
       "pruefung": "gateway-key-read",
