@@ -237,10 +237,25 @@ regeln:
     warum: >-
       Chat apps do not run through the gateway and have no managed settings for hooks; no layer above
       the text reaches them.
+  # befehle: the commands the team deploys to production with, as a person types them. Replace these
+  # examples with the leader's commands; the examples below must fit them.
   - id: production-deploy-approval
     titel: Production deploy only after approval
-    durchsetzung: regel
-    text: >-
-      A production deploy needs an explicit yes from the person named here, for this one deploy.
-    warum: >-
-      The hook library has no check for deploys yet; until it has one, only the text carries this rule.
+    durchsetzung: hook
+    aktion: freigabe
+    pruefung: prod-deploy
+    befehle:
+      - terraform apply
+      - kubectl --context prod apply
+    meldung: >-
+      A production deploy needs your approval (rule production-deploy-approval); check that version and
+      target are right.
+    ohne_person: >-
+      When nobody can approve, do not deploy; ask a person to start the deploy.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "terraform apply"}
+        - {werkzeug: Bash, befehl: "kubectl apply -f app.yaml --context prod"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "terraform plan"}
+        - {werkzeug: Bash, befehl: "kubectl --context dev apply -f app.yaml"}

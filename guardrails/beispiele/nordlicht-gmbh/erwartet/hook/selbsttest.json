@@ -1,6 +1,6 @@
 {
   "hinweis": "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.",
-  "kennung": "e6312cc0a96e3b1f",
+  "kennung": "90ba7feca7afe59c",
   "mindestens": {
     "claude-code": "2.1.307",
     "codex": "0.176.0",
@@ -15,12 +15,12 @@
     "codex/requirements.toml": {
       "agent": "codex",
       "ziel": "/etc/codex/requirements.toml",
-      "sha256": "9b4929c122fd1ab1e9f72965d79f96275d6fd764ac0a18fe5b450dd54088c4f7"
+      "sha256": "be3f70e985bca4ed18f43473f26c9f0002626453d87cffb884029151196c57b9"
     },
     "opencode/opencode.json": {
       "agent": "opencode",
       "ziel": "/etc/opencode/opencode.json",
-      "sha256": "8f9bceb8b8b807e921eec9c880b542d55f4505512f4ab9e338e221e80c999028"
+      "sha256": "fe42eae484addbdb88853b6a550034d65be7ba2eb01b0e6146669adc0a358d7d"
     },
     "opencode/leitplanken/index.js": {
       "agent": "opencode",
@@ -34,12 +34,12 @@
     }
   },
   "hook": {
-    "kern.py": "83a8f12abcb5eb98e1f32fb8cd5df88695c03ba2edd0206ca70148608b827223",
+    "kern.py": "737455cdfdaeabc317d5a70bdfc0dca91d385dff1bf3f9834e71570a9ef9df8c",
     "claude_code.py": "0f27c150a7df4342e87151b02b80d1f254590965d994e58edceff482be2357f8",
     "codex.py": "7766ea4e8b80b8e644d47dfc689d21913ed82b1251703f33241e5d2905017363",
     "opencode.py": "496dec01b0b4057d78eb3044bb42f8d0b6e6d12d7642db20129e19e245a248b0",
     "regelstand.py": "41d8af045aea9a6e2b06c75c7589aa044e77cebd4e264b103c795db3e68d173c",
-    "regeln.json": "f2a26c8f12919001af6c21326ca433f3c70595a67c59c1a762c4bfa014325f31"
+    "regeln.json": "8414a8104caa9e9d9b76ee2833185d87d50ffbc0402255162602287eb81b2bc0"
   },
   "faelle": [
     {
@@ -1641,6 +1641,96 @@
         "patch": "*** Begin Patch\n*** Add File: app/notiz.md\n+x\n*** End Patch"
       },
       "meldung": "Die verwalteten Einstellungen der Agenten und Git-Hooks ändert nur die IT (Regel verwaltete-ordner-bleiben); melde, was anders sein soll."
+    },
+    {
+      "regel": "prod-deploy-nur-mit-ja",
+      "aktion": "freigabe",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "terraform apply"
+      },
+      "meldung": "Ein Deploy auf Prod braucht deine Freigabe (Regel prod-deploy-nur-mit-ja). Prüfe, ob Stand und Ziel stimmen."
+    },
+    {
+      "regel": "prod-deploy-nur-mit-ja",
+      "aktion": "freigabe",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "terraform -chdir=infra apply -auto-approve"
+      },
+      "meldung": "Ein Deploy auf Prod braucht deine Freigabe (Regel prod-deploy-nur-mit-ja). Prüfe, ob Stand und Ziel stimmen."
+    },
+    {
+      "regel": "prod-deploy-nur-mit-ja",
+      "aktion": "freigabe",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "kubectl apply -f app.yaml --context prod"
+      },
+      "meldung": "Ein Deploy auf Prod braucht deine Freigabe (Regel prod-deploy-nur-mit-ja). Prüfe, ob Stand und Ziel stimmen."
+    },
+    {
+      "regel": "prod-deploy-nur-mit-ja",
+      "aktion": "freigabe",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "sudo ssh deploy prod"
+      },
+      "meldung": "Ein Deploy auf Prod braucht deine Freigabe (Regel prod-deploy-nur-mit-ja). Prüfe, ob Stand und Ziel stimmen."
+    },
+    {
+      "regel": "prod-deploy-nur-mit-ja",
+      "aktion": "freigabe",
+      "seite": "gesperrt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "cd infra && terraform apply"
+      },
+      "meldung": "Ein Deploy auf Prod braucht deine Freigabe (Regel prod-deploy-nur-mit-ja). Prüfe, ob Stand und Ziel stimmen."
+    },
+    {
+      "regel": "prod-deploy-nur-mit-ja",
+      "aktion": "freigabe",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "terraform plan"
+      },
+      "meldung": "Ein Deploy auf Prod braucht deine Freigabe (Regel prod-deploy-nur-mit-ja). Prüfe, ob Stand und Ziel stimmen."
+    },
+    {
+      "regel": "prod-deploy-nur-mit-ja",
+      "aktion": "freigabe",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "kubectl --context dev apply -f app.yaml"
+      },
+      "meldung": "Ein Deploy auf Prod braucht deine Freigabe (Regel prod-deploy-nur-mit-ja). Prüfe, ob Stand und Ziel stimmen."
+    },
+    {
+      "regel": "prod-deploy-nur-mit-ja",
+      "aktion": "freigabe",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "ssh deploy dev"
+      },
+      "meldung": "Ein Deploy auf Prod braucht deine Freigabe (Regel prod-deploy-nur-mit-ja). Prüfe, ob Stand und Ziel stimmen."
+    },
+    {
+      "regel": "prod-deploy-nur-mit-ja",
+      "aktion": "freigabe",
+      "seite": "erlaubt",
+      "aufruf": {
+        "werkzeug": "Bash",
+        "befehl": "git commit -m 'terraform apply'"
+      },
+      "meldung": "Ein Deploy auf Prod braucht deine Freigabe (Regel prod-deploy-nur-mit-ja). Prüfe, ob Stand und Ziel stimmen."
     },
     {
       "regel": "kein-gateway-schluessel-lesen",

@@ -825,7 +825,8 @@ def test_expected_rules_file_passes_when_the_rule_set_accepts_it(tmp_path):
 
 
 def test_expected_rules_file_fails_with_the_errors_of_the_rule_set(tmp_path):
-    kaputt = REGELWERK.replace("    warum: >-\n      The hook library", "    nicht-warum: >-\n      The hook library")
+    kaputt = REGELWERK.replace("    warum: >-\n      Chat apps do not", "    nicht-warum: >-\n      Chat apps do not")
+    assert kaputt != REGELWERK
     c = case(expect={"files": [{"glob": "guardrails/rules.yaml", "rules": True}]})
     checks = run_eval(c, transcript(init(), result()), files={"guardrails/rules.yaml": kaputt}, root=tmp_path)
     assert failed(checks) == ["file guardrails/rules.yaml"]

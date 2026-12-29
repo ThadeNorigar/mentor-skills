@@ -202,6 +202,7 @@ def test_wirkung_folgt_aus_den_feldern():
     regeln = {r["id"]: regelwerk.wirkung(r) for r in regelwerk.lade(NORDLICHT)["regeln"]}
     assert regeln == {"kein-force-push": "erzwungen", "keine-zugangsdateien": "erzwungen",
                       "kein-rekursives-loeschen": "erzwungen", "kein-commit-ohne-hooks": "erzwungen",
+                      "prod-deploy-nur-mit-ja": "erzwungen",
                       "hooks-bleiben-verwaltet": "erzwungen", "keine-docker-volumes-loeschen": "erzwungen",
                       "keine-ssh-schluessel-lesen": "erzwungen", "verwaltete-ordner-bleiben": "erzwungen",
                       "keine-kundendaten-im-chat": "nur Regel", "personenbezogen-in-der-eu": "erzwungen",
