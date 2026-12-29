@@ -208,7 +208,7 @@ def netz(regel: dict, agent: str) -> list:
     je Befehl seine Wörter am Anfang."""
     if not kern.PRUEFUNGEN[regel["pruefung"]].get("befehle"):
         return NETZ.get(regel["pruefung"], {}).get(agent, [])
-    woerter = [kern.einfache_woerter(b) for b in regel["befehle"]]
+    woerter = [[kern._name(w[0]), *w[1:]] for w in map(kern.einfache_woerter, regel["befehle"])]  # wie der Hook
     return [f"shell:{' '.join(w)}*" for w in woerter] if agent == "opencode" else [[{"token": x} for x in w] for w in woerter]
 
 

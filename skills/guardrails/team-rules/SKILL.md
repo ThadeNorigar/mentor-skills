@@ -78,10 +78,11 @@ and confirms or corrects.
    **Production deploy.** Ask which commands the team deploys to production with, as a person
    types them (`ssh deploy prod`, `helm upgrade --kube-context live`), and put exactly those into
    `befehle` of the rule `production-deploy-approval`. The template's commands are examples, never
-   the team's: never write them. A command matches when its first word is the program and every
-   other word appears after it, in any order; `--context=prod` and `--context prod` are different
-   words, so list both forms if the team uses both. Say in one sentence what the hook does not see:
-   other ways to deploy, such as a script, `make` or the button in the CI. As long as the leader has
+   the team's: never write them. A command matches when the program is the same, each option stands
+   with its value (`--context prod` or `--context=prod`) and the words without a hyphen come in the
+   given order; other words may stand between them. Say in one sentence what the hook does not see:
+   other ways to deploy, such as a script, `make` or the button in the CI, and other spellings of the
+   same target (`ssh deploy@prod`) unless they are listed too. As long as the leader has
    not named the commands, write the rule as `durchsetzung: regel` with `text`, and as `warum` that
    the deploy commands are not known yet; ask for them in the report, and once named, make it the
    hook rule with `befehle`. The same `regel` with its own `warum` fits a team that deploys only

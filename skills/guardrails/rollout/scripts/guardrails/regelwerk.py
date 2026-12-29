@@ -4,8 +4,8 @@ Jede Regel hat `id`, `titel` und das Pflichtfeld `durchsetzung`:
 
 - `hook`: `aktion` (`sperren`, `freigabe` oder `protokollieren`), `pruefung` (Name aus der Bibliothek im
   Hook-Kern), `meldung` (ein Satz: welche Regel greift, was stattdessen geht). `freigabe` hält den Aufruf an, bis
-  die Person Ja sagt (ADR 0018); dafür trägt die Regel `ohne_person`: der Weg, wenn niemand Ja sagen kann. Die
-  Prüfung `prod-deploy` liest dazu `befehle`, die Befehle der Firma für einen Prod-Deploy (q62.31).
+  die Person Ja sagt (ADR 0018); dafür trägt die Regel `ohne_person`: der Weg, wenn niemand Ja sagen kann. Eine
+  Prüfung mit `befehle: True` in `kern.PRUEFUNGEN` (prod-deploy, q62.31) liest dazu `befehle`, die Befehle der Firma.
 - `sperre`: `sperre` mit `werkzeug` und `muster` (Liste, Form `**/<name>`); wird zur Sperrliste
   der verwalteten Einstellungen. Sperrt immer, trägt kein `aktion`.
 - `gateway`: `schutzklasse` (id aus `schutzklassen`), `meldung` (Satz bei Verweigerung); optional

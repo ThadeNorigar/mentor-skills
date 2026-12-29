@@ -647,15 +647,50 @@ def _schreibt_verwaltet(woerter: list[str]) -> bool:
 # --- Prod-Deploy mit den Befehlen der Firma (q62.31) ------------------------------------------------
 
 
+def _geteilt(woerter: list[str]) -> list[str]:
+    return [t for w in woerter for t in (w.split("=", 1) if w.startswith("-") and "=" in w else [w])]  # --opt=wert
+
+
+def _passt_deploy(muster: list[str], woerter: list[str]) -> bool:
+    """Eine Option mit Wert im Muster (`--context prod`) muss mit diesem Wert stehen, eine Option allein irgendwo; die
+    Wörter ohne Bindestrich kommen in der Reihenfolge des Musters, andere dürfen dazwischen stehen."""
+    reihe, i = [], 0
+    while i < len(muster):
+        if not muster[i].startswith("-"):
+            reihe, i = reihe + [muster[i]], i + 1
+        elif i + 1 < len(muster) and not muster[i + 1].startswith("-"):
+            if not any(woerter[j:j + 2] == muster[i:i + 2] for j in range(len(woerter))):
+                return False
+            i += 2
+        elif muster[i] not in woerter:
+            return False
+        else:
+            i += 1
+    rest = iter(w for w in woerter if not w.startswith("-"))
+    return all(w in rest for w in reihe)
+
+
+def _deploy_programme(woerter: list[str]):
+    """(Programm, Wörter danach) eines Befehls hinter sudo, env, timeout und der Befehle, die xargs oder find -exec startet."""
+    name, rest = _programm(woerter)
+    yield name, rest
+    i = 0
+    while name == "xargs" and i < len(rest) and rest[i].startswith("-"):
+        i += 2 if rest[i] in XARGS_WERT else 1
+    for j, w in enumerate(rest):
+        if (name == "xargs" and j == i) or (name == "find" and w in FIND_AUSFUEHREN):
+            yield from _deploy_programme(list(itertools.takewhile(lambda x: x not in (";", "+"), rest[j + (name == "find"):])))
+
+
 def prod_deploy(aufruf: dict, befehle: list[str]) -> bool:
-    """Wahr bei einem Befehl, den die Firma an der Regel als Prod-Deploy einträgt (`befehle`): Sein erstes Wort steht als
-    Programm an beliebiger Stelle (auch hinter sudo, in sh -c), jedes weitere Wort irgendwo dahinter, gleich wo."""
-    zerlegt = [_woerter(b) for b in befehle] if isinstance(befehle, list) and all(isinstance(b, str) for b in befehle) else []
-    if not zerlegt or not all(zerlegt):
+    """Wahr bei einem Befehl, den die Firma an der Regel als Prod-Deploy einträgt (`befehle`): gleiches Programm, und die
+    übrigen Wörter passen (_passt_deploy). Auch in sh -c, hinter sudo, xargs und find -exec."""
+    zerlegt = [einfache_woerter(b) if isinstance(b, str) else None for b in befehle] if isinstance(befehle, list) else []
+    if not zerlegt or None in zerlegt:
         raise ValueError("prod-deploy braucht befehle")
     roh = re.compile("|".join(rf"\b{re.escape(_name(b[0]))}\b" for b in zerlegt))
-    return _trifft_einen(aufruf, roh, lambda woerter: any(_name(w) == _name(b[0]) and set(b[1:]) <= set(woerter[i + 1:])
-                                                          for b in zerlegt for i, w in enumerate(woerter)))
+    return _trifft_einen(aufruf, roh, lambda woerter: any(name == _name(b[0]) and _passt_deploy(_geteilt(b[1:]), _geteilt(rest))
+                                                          for name, rest in _deploy_programme(woerter) for b in zerlegt))
 
 
 # Bibliothek der Prüfungen: Name in rules.yaml (Feld `pruefung`) -> `pruefe` (Aufruf -> True/False oder ein Urteil),
@@ -701,8 +736,10 @@ PRUEFUNGEN = {
                   "prüft das)."},
     "prod-deploy": {
         "pruefe": prod_deploy, "werkzeuge": ["Bash"], "befehle": True,
-        "grenze": "Andere Wege zum Deploy (ein Skript, make, ein Alias, Werte aus Variablen, der Knopf in der CI) sieht "
-                  "der Hook nicht; die feste Grenze ist der Zugang zu Prod: nur über die CI und mit Freigabe."},
+        "grenze": "Andere Wege zum Deploy (ein Skript, make, ein Alias, Werte aus Variablen, der Knopf in der CI) und "
+                  "andere Schreibweisen desselben Ziels (ssh deploy@prod statt ssh deploy prod) sieht der Hook nur, wenn sie "
+                  "unter den Befehlen stehen. Die feste Grenze kann nur der Zugang zu Prod selbst sein, etwa ein Deploy "
+                  "nur über die CI mit Freigabe."},
 }
 KEINE_REGEL = "Keine Leitplanke greift."
 UNKLAR_SATZ = "Welche Datei der Befehl liest, steht erst beim Ausführen fest."

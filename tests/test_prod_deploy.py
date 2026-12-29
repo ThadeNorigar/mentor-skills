@@ -41,11 +41,18 @@ DEPLOY = [
     "kubectl apply -f app.yaml --context prod", "terraform apply -auto-approve", "terraform -chdir=infra apply",
     "cd infra && terraform apply", "bash -c 'terraform apply'", "/usr/local/bin/terraform apply",
     "timeout 600 ssh deploy prod", "echo los; ssh deploy prod",
+    # Review q62.31: --opt=wert ist dieselbe Option wie --opt wert; Programme hinter xargs und find -exec zählen.
+    "kubectl --context=prod apply -f app.yaml", "kubectl apply --context=prod", "ssh -p 22 deploy prod",
+    "xargs -n 1 terraform apply < liste", "find . -name main.tf -execdir terraform apply \\;",
 ]
 KEIN_DEPLOY = [
     "terraform plan", "kubectl --context dev apply -f app.yaml", "ssh deploy dev", "ssh deploy",
     "echo terraform apply", "git commit -m 'terraform apply'", "grep -r 'ssh deploy prod' docs", "ls prod",
     "cat terraform.apply",
+    # Fehlalarme aus dem Review q62.31: nur das Programm des Befehls zählt, eine Option nur mit ihrem Wert, und Wörter
+    # ohne Bindestrich in der eingetragenen Reihenfolge.
+    "git log --grep terraform apply", "grep -rn terraform apply", "man terraform apply", "git clone ssh deploy prod",
+    "cat notes | grep terraform apply", "kubectl --context dev apply -f x.yaml -n prod", "ssh prod deploy",
 ]
 
 
