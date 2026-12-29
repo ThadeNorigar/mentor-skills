@@ -21,8 +21,9 @@ Commands:
 
 - `beispiel`: copy the invented example company (`beispielfirma/` next to this script) into
   `backoffice/einstellungen/`, file by file; a file already there stays (`behalten`).
-- `pruefen`: check everything and print the settings, service types and placeholders. Exit code 1 on
-  any error; placeholders unknown to the example or missing against it are hints only (`hinweise`).
+- `pruefen`: check everything and print the settings (the address only as `anschrift`: `gesetzt` or
+  `fehlt`), service types and placeholders. Exit code 1 on any error; placeholders unknown to the
+  example or missing against it are hints only (`hinweise`).
 """
 
 from __future__ import annotations
@@ -47,6 +48,8 @@ KOPF = ("firma", "inhaber", "strasse", "plz_ort", "mail", "ust_satz", "angebot_g
         "cc_follow_up", "cc_vertrag")
 # Optional head keys: may be missing. `libreoffice` is the path to LibreOffice for the PDF (angebot.py).
 OPTIONAL = ("libreoffice",)
+# The address: the scripts fill it into the templates, `pruefen` prints only whether it is set (o0v).
+ANSCHRIFT = ("strasse", "plz_ort")
 ZAHLEN = ("angebot_gueltig_tage", "zahlungsziel_tage", "follow_up_tage")
 CC = {"angebot": "cc_angebot", "nachfrage": "cc_nachfrage", "follow-up": "cc_follow_up", "vertrag": "cc_vertrag"}
 ZEITERFASSUNG = ("keiner", "harvest", "kimai")
@@ -279,7 +282,20 @@ def pruefen(root: Path, a: argparse.Namespace) -> dict:
     stand, probleme, hinweise = vorlagen(base)
     fehler += probleme
     return {"ok": not fehler, "eingerichtet": True, "fehler": fehler, "hinweise": hinweise,
-            "einstellungen": werte, "leistungsarten": arten, "vorlagen": stand}
+            "einstellungen": ohne_anschrift(werte), "leistungsarten": arten, "vorlagen": stand}
+
+
+def ohne_anschrift(werte: dict) -> dict:
+    """The settings as `pruefen` prints them: street and town only as `gesetzt` or `fehlt` (o0v).
+
+    The scripts fill the templates themselves; the model never needs the address, and what a tool prints
+    stays in the agent's log.
+    """
+    if not werte:
+        return werte
+    firma = {k: v for k, v in werte["firma"].items() if k not in ANSCHRIFT}
+    firma["anschrift"] = "gesetzt" if all(werte["firma"][k] for k in ANSCHRIFT) else "fehlt"
+    return {**werte, "firma": firma}
 
 
 def beispiel(root: Path, a: argparse.Namespace) -> dict:
@@ -330,4 +346,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # Windows consoles often expect cp1252, where a name like 'Łódź' would crash the output (o0v).
+    for strom in (sys.stdout, sys.stderr):
+        strom.reconfigure(encoding="utf-8")
     sys.exit(main())

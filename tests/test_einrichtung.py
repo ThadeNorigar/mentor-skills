@@ -155,6 +155,31 @@ def test_beispielfirma_besteht_die_pruefung_mit_allen_bereichen(eingerichtet, wo
         assert v["unbekannt"] == [], name
 
 
+def test_pruefen_gibt_die_anschrift_nicht_aus(eingerichtet, work):
+    """o0v: Straße und Ort braucht nur das Skript für die Vorlage; die Ausgabe sagt nur, ob sie gesetzt sind."""
+    code, data = run(work, "pruefen")
+    assert code == 0, data
+    roh = json.dumps(data, ensure_ascii=False)
+    assert "Beispielweg 12" not in roh and "00000 Ahornstadt" not in roh
+    assert data["einstellungen"]["firma"]["anschrift"] == "gesetzt"
+    assert "strasse" not in data["einstellungen"]["firma"]
+
+
+def test_pruefen_meldet_fehlende_anschrift(eingerichtet, work):
+    kopf_setzen(eingerichtet / "einstellungen.md", "plz_ort", "")
+    code, data = run(work, "pruefen")
+    assert code == 1
+    assert data["einstellungen"]["firma"]["anschrift"] == "fehlt"
+    assert any("plz_ort" in f for f in data["fehler"])
+
+
+def test_einstellungen_liefert_den_skripten_die_anschrift(eingerichtet):
+    """Die Vorlagen brauchen Straße und Ort: `einstellungen()` liefert sie den Skripten weiter."""
+    werte, fehler = er.einstellungen(eingerichtet / "einstellungen.md")
+    assert fehler == []
+    assert werte["firma"]["strasse"] == "Beispielweg 12"
+
+
 def test_beispielfirma_ist_erfunden_ohne_telefonnummer():
     for path in BEISPIEL.rglob("*"):
         if path.suffix == ".md":

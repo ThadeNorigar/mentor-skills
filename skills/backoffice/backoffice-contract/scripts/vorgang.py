@@ -516,4 +516,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # Windows consoles often expect cp1252, where a name like 'Łódź' would crash the output (o0v).
+    for strom in (sys.stdout, sys.stderr):
+        strom.reconfigure(encoding="utf-8")
     sys.exit(main())
