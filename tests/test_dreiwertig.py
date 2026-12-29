@@ -278,11 +278,19 @@ def test_feste_woerter_aendern_die_anderen_pruefungen_nicht():
 # nur ein Zeichen. Zwei Apostrophe in einer Zeile durften den Befehl dazwischen nicht als festen Text verstecken.
 HEREDOC_OFFEN = [
     "cat <<EOF\nit's $(rm -rf /arbeit) and it's\nEOF",
-    "cat <<EOF > a.txt\nit's `rm -rf /arbeit` it's\nEOF",
+    "cat <<EOF | cat\nit's `rm -rf /arbeit` it's\nEOF",
     "cat <<-EOF\n\tit's $(rm -rf /arbeit) it's\n\tEOF",
     "cat << EOF; echo ok\nit's $(rm -rf /arbeit) it's\nEOF",
     "cat <<A <<B\nzuerst\nA\nit's $(rm -rf /arbeit) it's\nB",
     "sh -c 'cat <<EOF\nit'\"'\"'s $(rm -rf /arbeit) it'\"'\"'s\nEOF'",
+    # Aus dem Review: Ein falscher Treffer vor dem echten Heredoc darf ihn nicht ausblenden, und \r gehört zum Endwort.
+    "echo '<<Z'\ncat <<EOF\nit's $(rm -rf /arbeit) it's\nEOF",
+    "echo hi # <<'Z'\ncat <<EOF\nit's $(rm -rf /arbeit) it's\nEOF",
+    "echo \"<<'Z'\"; cat <<EOF\nit's $(rm -rf /arbeit) it's\nEOF",
+    "echo $((1<<'2'))\ncat <<EOF\nit's $(rm -rf /arbeit) it's\nEOF",
+    "cat <<$'Q'\nx\nQ\ncat <<EOF\nit's $(rm -rf /arbeit) it's\nEOF",
+    "cat <<A <<B\nB\nA\nit's $(rm -rf /arbeit) it's\nB",
+    "cat <<EOF\r\nEOF\nit's $(rm -rf /arbeit) it's\nEOF\r\n",
 ]
 
 # Mit Anführungszeichen am Endwort bleibt der ganze Inhalt wörtlich: kein Befehl läuft.
@@ -300,6 +308,12 @@ def test_die_shell_fuehrt_im_offenen_heredoc_aus_und_im_woertlichen_nicht():
                                capture_output=True, text=True)
     assert offen.stdout == "it's LAEUFT it's\n"
     assert woertlich.stdout == "it's $(echo LAEUFT) it's\n"
+
+
+@pytest.mark.parametrize("befehl", HEREDOC_OFFEN)
+def test_die_shell_fuehrt_jeden_offenen_fall_wirklich_aus(befehl):
+    lauf = subprocess.run(["bash", "-c", befehl.replace("rm -rf /arbeit", "echo LAEUFT")], capture_output=True, text=True)
+    assert "LAEUFT" in lauf.stdout
 
 
 @pytest.mark.parametrize("befehl", HEREDOC_OFFEN)
@@ -509,5 +523,5 @@ def test_ausnahmen_aus_q62_14_sind_weg(name):
 
 
 def test_hook_kern_ist_kuerzer_als_vorher():
-    # 771 vor q62.27; dazu 17 Zeilen für den Inhalt von Heredocs (thx), die keine alte Ausnahme zurückbringen.
-    assert len(KERN.read_text(encoding="utf-8").splitlines()) < 771 + 17
+    # 771 vor q62.27; dazu 15 Zeilen für den Inhalt von Heredocs (thx), die keine alte Ausnahme zurückbringen.
+    assert len(KERN.read_text(encoding="utf-8").splitlines()) < 771 + 15
