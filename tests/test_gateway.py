@@ -393,7 +393,8 @@ def test_ohne_protokoll_keine_anfrage(paket, tmp_path):
 
 
 @pytest.mark.parametrize("text", ["Steuer-ID 86 095 742 719", "Steuer-ID 860 957 427 19",
-                                  "iban de89 3704 0044 0532 0130 00"])
+                                  "iban de89 3704 0044 0532 0130 00",
+                                  "IBAN DE89 3704 0044 0532 0130 00 bitte bis Freitag"])  # q62.34
 def test_gaengige_schreibweisen_werden_erkannt(paket, text):
     _, kette = lade_kette(paket)
     try:
@@ -426,8 +427,7 @@ def test_zufaellige_hexketten_treffen_keinen_erkenner():
     """3000 Hexketten (device_id 64, Commit 40, Docker 12 Zeichen) mit festem Seed: Mit der alten Grenze
     trafen davon acht einen Erkenner."""
     import random
-    sys.path.insert(0, str(ROOT / "guardrails" / "gateway"))
-    import kette
+    kette = _kette_modul()
     zufall = random.Random(1662)
     stand = {"personen": ()}
     for laenge in (64, 40, 12) * 1000:
@@ -443,6 +443,71 @@ def test_kennung_mit_satzzeichen_daneben_wird_weiter_erkannt(paket, text):
         assert vor(kette, anthropic(text))["model"] != "modell-us"
     except Exception as fehler:  # noqa: BLE001 - Verweigerung ist auch erkannt
         assert fehler.status_code == 400
+
+
+# mentor-skills-q62.34: IBAN und Kartennummer nahmen Text dahinter mit, die Prüfziffer fiel durch, und
+# die Kette verwarf den ganzen Treffer: Die Nummer ging ungeschützt hinaus. Gefunden werden muss die
+# Nummer im Wortlaut, denn die Pseudonymisierung ersetzt genau diesen Wert.
+@pytest.mark.parametrize("text, art, wert", [
+    ("IBAN DE89 3704 0044 0532 0130 00 bitte bis Freitag", "iban", "DE89 3704 0044 0532 0130 00"),
+    ("IBAN DE89 3704 0044 0532 0130 00 bitte", "iban", "DE89 3704 0044 0532 0130 00"),
+    ("iban de89 3704 0044 0532 0130 00 an Jana", "iban", "de89 3704 0044 0532 0130 00"),
+    ("Konto AT61 1904 3002 3457 3201 und DE89 3704 0044 0532 0130 00 ok", "iban", "DE89 3704 0044 0532 0130 00"),
+    ("Karte 4111 1111 1111 1111 12 26", "kreditkarte", "4111 1111 1111 1111"),
+    ("Karte 4111 1111 1111 1111 123 Prüfnummer", "kreditkarte", "4111 1111 1111 1111"),
+    ("Karte 4111-1111-1111-1111 12 26", "kreditkarte", "4111-1111-1111-1111"),
+    # Steuer-ID, SV-Nummer und E-Mail mit Text und Ziffern dahinter (Prüfauftrag am Bead)
+    ("Steuer-ID 86095742719 bitte prüfen", "steuer-id", "86095742719"),
+    ("Steuer-ID 86095742719 12.03.2026", "steuer-id", "86095742719"),
+    ("Steuer-ID 86 095 742 719 bitte", "steuer-id", "86 095 742 719"),
+    ("SV-Nummer 65170839J003 bitte prüfen", "sozialversicherungsnummer", "65170839J003"),
+    ("SV-Nummer 65170839J003 12 26", "sozialversicherungsnummer", "65170839J003"),
+    ("Mail an kai.muster@probe-gmbh.de bitte bis Freitag", "email", "kai.muster@probe-gmbh.de"),
+])
+def test_kennung_mit_text_dahinter_wird_im_wortlaut_gefunden(text, art, wert):
+    kette = _kette_modul()
+    assert (art, wert) in kette.fundstellen(text, {"personen": ()})
+
+
+def test_hexketten_in_vierergruppen_treffen_keinen_erkenner():
+    """Seit q62.34 sucht die Kette nach einem verworfenen Treffer ab dem nächsten Zeichen weiter und
+    kürzt an Wortgrenzen; in Gruppen geschriebene Hexketten bieten viele solche Grenzen."""
+    import random
+    kette = _kette_modul()
+    zufall = random.Random(3462)
+    for _ in range(3000):
+        wert = " ".join("".join(zufall.choice("0123456789abcdef") for _ in range(4)) for _ in range(8))
+        assert kette.fundstellen(wert, {"personen": ()}) == [], wert
+
+
+def test_iban_mit_gueltiger_pruefziffer_und_falscher_laenge_ist_kein_treffer():
+    kette = _kette_modul()
+    assert kette._iban_gueltig("DE51370400440532013000123") is False  # Prüfziffer stimmt, 25 statt 22
+
+
+@pytest.mark.parametrize("iban", ["GB82 WEST 1234 5698 7654 32", "NL91 ABNA 0417 1643 00", "BE68 5390 0754 7034",
+                                  "FR14 2004 1010 0505 0001 3M02 606", "CH93 0076 2011 6238 5295 7",
+                                  "NO93 8601 1117 947", "AT61 1904 3002 3457 3201"])
+def test_beispiel_iban_je_land_wird_mit_text_dahinter_gefunden(iban):
+    assert ("iban", iban) in _kette_modul().fundstellen(f"Konto {iban} bitte bis Freitag", {"personen": ()})
+
+
+@pytest.mark.parametrize("text", [
+    "86 095 742 719 1",  # Steuer-ID in Gruppen als Teil einer längeren Ziffernfolge
+    "1 86 095 742 719",
+    "DE89 3704 0044 0532 0130 0",  # um eine Stelle zu kurz für Deutschland
+    "DE89 3704 0044 0532 0130 001",  # um eine Stelle zu lang
+    "4111 1111 1111 11112 26",  # Kartennummer mitten in einem Wort endet nicht
+])
+def test_teil_einer_laengeren_folge_ist_kein_treffer(text):
+    assert _kette_modul().fundstellen(text, {"personen": ()}) == []
+
+
+def _kette_modul():
+    if str(ROOT / "guardrails" / "gateway") not in sys.path:
+        sys.path.insert(0, str(ROOT / "guardrails" / "gateway"))
+    import kette
+    return kette
 
 
 def test_unbekanntes_modell_landet_nicht_im_wortlaut_im_protokoll(paket, tmp_path):
