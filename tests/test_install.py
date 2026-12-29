@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS_CLI = "skills@1.10.1"
@@ -143,6 +144,72 @@ def test_goose_later_sets_keep_earlier_sets_commands(tmp_path):
     result, _ = run_script("goose", tmp_path, "guardrails")
     assert result.returncode == 0, result.stderr
     assert sorted(goose_commands(tmp_path)) == sorted(ALL_ENTRIES)
+
+
+def skill_description(name: str) -> str:
+    """Beschreibung aus dem Kopf der SKILL.md, gelesen von PyYAML (unabhängig vom Skript)."""
+    path = next((ROOT / "skills").glob(f"*/{name}/SKILL.md"))
+    return yaml.safe_load(path.read_text(encoding="utf-8").split("---")[1])["description"]
+
+
+def test_goose_recipes_carry_the_one_line_description(tmp_path):
+    """Seit 0iw steht die Beschreibung auf einer Zeile, bei den Einstiegen in Anführungszeichen
+    und mit „: “ im Text (3u7.1). Das Rezept muss genau diesen Text tragen."""
+    result, _ = run_script("goose", tmp_path, *SETS)
+    assert result.returncode == 0, result.stderr
+    assert ": " in skill_description("setup")
+    for name in ALL_ENTRIES:
+        recipe = yaml.safe_load((tmp_path / f".local/share/mentor-skills/goose/{name}.yaml").read_text())
+        assert recipe["description"] == skill_description(name), name
+
+
+def run_head_value(heads: list[str]) -> subprocess.CompletedProcess:
+    """Ruft headValue aus install/sets.mjs für jeden Kopf auf, Ergebnis als JSON-Liste."""
+    code = ("import { readFileSync } from 'node:fs'; import { headValue } from " + json.dumps((ROOT / "install/sets.mjs").as_uri()) + ";"
+            "const heads = JSON.parse(readFileSync(0, 'utf8'));"
+            "process.stdout.write(JSON.stringify(heads.map((h) => headValue(h, 'description'))));")
+    return subprocess.run([node(), "--input-type=module", "-e", code], input=json.dumps(heads),
+                          capture_output=True, text=True, timeout=30)
+
+
+def head_with(line: str) -> str:
+    return f"---\nname: x\n{line}\n---\n\nText\n"
+
+
+@pytest.mark.parametrize(("line", "value"), [
+    ("description: Use when the team plans", "Use when the team plans"),
+    ("description: Use when a---b changes", "Use when a---b changes"),
+    ('description: "Start here: see what \\"done\\" means \\/ now"', 'Start here: see what "done" means / now'),
+    ("description: 'It''s the check: weekly'", "It's the check: weekly"),
+])
+def test_head_value_reads_one_line_forms(line, value):
+    assert yaml.safe_load(line)["description"] == value  # die Erwartung ist gültiges YAML
+    result = run_head_value([head_with(line)])
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == [value]
+
+
+def test_head_value_reads_every_skill_like_yaml():
+    """Jede SKILL.md unter skills/, auch die ohne Anführungszeichen, ergibt den Wert von PyYAML."""
+    paths = sorted((ROOT / "skills").glob("*/*/SKILL.md"))
+    lines = [l for p in paths for l in p.read_text(encoding="utf-8").splitlines() if l.startswith("description:")]
+    assert any(not l.removeprefix("description:").strip().startswith('"') for l in lines)
+    result = run_head_value([p.read_text(encoding="utf-8") for p in paths])
+    assert result.returncode == 0, result.stderr
+    assert dict(zip(paths, json.loads(result.stdout))) == {p: skill_description(p.parent.name) for p in paths}
+
+
+@pytest.mark.parametrize("line", [
+    "description: >-\n  Use when the team plans", "description: |", "name_only: x",
+    # gültiges YAML, das headValue anders lesen würde: lieber laut abbrechen als falsch lesen
+    "description: Use when x # Notiz", "description: !!str Use when x", "description: &a Use when x",
+    'description: "Use when x" # Notiz', 'description: "Use \\x41 when"', "description: 'Use when' # Notiz",
+])
+def test_head_value_rejects_what_it_cannot_read_exactly(line):
+    result = run_head_value([head_with(line)])
+    assert result.returncode != 0
+    assert "(0iw)" in result.stderr
+    assert "TypeError" not in result.stderr and "SyntaxError" not in result.stderr
 
 
 # --- Fehlerfall ---
