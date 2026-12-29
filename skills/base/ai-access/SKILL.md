@@ -17,7 +17,8 @@ Speak the language in `setup/preferences.md` (`language`); without it, the user'
 
 Every point is either **read** (from a named configuration field) or **confirmed** (the user's
 answer). Say once, plainly, which points rest only on the user's word. What a model says about
-where it runs counts for nothing.
+where it runs counts for nothing. A guess is neither: never write it as read or confirmed, and a
+point that rests on a guess makes no `checked`. Ask instead.
 
 Checking against `plans.md` and advising on a plan, including subscription or pay as you go, is
 your own task, not a legal or financial question. So is explaining the floors for the kind of data:
@@ -65,11 +66,14 @@ Whenever a sign of danger, crisis, violence, abuse, addiction or a topic that ne
    the named fields in step 2. Offer it as a proposal: "You probably work with <agent> and
    <provider>, so plan <name>. Is that right?" The user confirms or picks from `plans.md`.
    The user's choice decides which plan you check, also when it differs from your guess:
-   name the difference in one sentence and check the chosen plan.
-2. **Read endpoint and region**, only with file or shell access, only the fields `plans.md`
-   names for that plan. Never print a whole file or the whole environment; a key is only "set"
-   or "missing". A hit is **read**. Not readable: ask, and say where the user sees it.
-3. **Tier**, when the plan names one. Consumer tiers do not fit: say why in one sentence.
+   name the difference in one sentence and check the chosen plan. When `plans.md` names a
+   sign-in to read for the plan, read it first and propose the plan from what you read.
+2. **Read endpoint, region and sign-in**, only with file or shell access, only the fields and
+   commands `plans.md` names for that plan. Never print a whole file or the whole environment; a
+   key or token is only "set" or "missing". Never call a cloud console, the user's cloud
+   profiles, or a command `plans.md` does not name. A hit is **read**. Not readable: ask, and say where the user sees it.
+3. **Tier**, when the plan names one: read it where `plans.md` says how, otherwise ask. Consumer
+   tiers do not fit: say why in one sentence.
 4. **DPA**: "Does your account run on a company, as a business customer?" Add the one sentence
    from `plans.md` on where the DPA comes from.
 5. **Training off**, only for providers with a switch, with the path to the switch. Quote menu

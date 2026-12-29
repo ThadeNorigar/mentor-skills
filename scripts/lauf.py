@@ -54,6 +54,10 @@ STARTS = ROOT / "tests/fixtures/start"
 ADDS = ROOT / "tests/fixtures/add"
 BOXES = ROOT / "tests/fixtures/postfach"
 ATTRAPPE = ROOT / "scripts/mail_attrappe.py"
+HOMES = ROOT / "tests/fixtures/home"
+HOME = "home"
+# Anmeldung von Claude Code selbst: im erfundenen Home-Ordner Verweise auf die echte (86z).
+CLAUDE_ANMELDUNG = (".claude", ".claude.json")
 HARVEST_ATTRAPPE = ROOT / "tests/harvest_attrappe.py"
 KONFIG = "konfig"
 MODEL = "claude-opus-5-5"
@@ -61,8 +65,13 @@ LINE_TIMEOUT = 300
 NACHMESSEN_BIS = 9  # Läufe je Fall insgesamt, wenn die erste Runde unter der Quote bleibt
 
 
-def claude_cmd(model: str, mcp_config: Path | None = None, scripts: list[str] = ()) -> list[str]:
+def claude_cmd(model: str, mcp_config: Path | None = None, scripts: list[str] = (), home: Path | None = None,
+               agent: str | None = None) -> list[str]:
     """Ohne mcp_config kein MCP-Server; mit ihr genau die Mail-Attrappe, deren Werkzeuge erlaubt sind.
+
+    `home` ist der erfundene Home-Ordner des Falls: Claude Code bekommt dessen Ordner frei (`--add-dir`), nie
+    die Verweise auf die eigene Anmeldung, sonst dürfte der Lauf im echten ~/.claude schreiben. `agent` sagt
+    dem Modell, welchen Agenten der Lauf spielt; laufen tut immer Claude Code (86z).
 
     `scripts` sind Regeln aus lauf_pruefung.script_permissions: Dann gibt es Bash, aber nur für diese
     Aufrufe; jeden anderen Befehl lehnt Claude Code ohne Rückfrage ab (headless)."""
@@ -70,10 +79,16 @@ def claude_cmd(model: str, mcp_config: Path | None = None, scripts: list[str] = 
     mcp = ["--mcp-config", str(mcp_config)] if mcp_config else []
     allow = ["--allowedTools", *allowed] if allowed else []
     tools = (*lp.ALLOWED_TOOLS, "Bash") if scripts else lp.ALLOWED_TOOLS
+    extra = [a for p in sorted(Path(home).iterdir()) if p.name not in CLAUDE_ANMELDUNG and not p.is_symlink()
+             for a in ("--add-dir", str(p))] if home else []
+    if agent:
+        extra += ["--append-system-prompt",
+                  f"In this test you run inside the agent {agent}, not inside Claude Code. Whenever a skill asks "
+                  f"which agent you run in, the answer is {agent}."]
     return ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
             "--setting-sources", "project", "--strict-mcp-config", *mcp, *allow, "--tools", ",".join(tools),
             "--permission-mode", "acceptEdits", "--no-session-persistence", "--model", model,
-            "--max-turns", "30"]
+            "--max-turns", "30", *extra]
 
 
 def repo_skills() -> list[Path]:
@@ -152,8 +167,23 @@ def harvest_attrappe(case: dict, rundir: Path):
 
 
 def outside_entries(rundir: Path) -> list[str]:
-    """Was im Laufordner neben dem Arbeitsordner und dem Ordner der Attrappe liegt: soll nichts sein."""
-    return sorted(set(os.listdir(rundir)) - {"work", "mail", KONFIG})
+    """Was im Laufordner neben Arbeitsordner, Attrappe, Konfiguration und Home-Ordner liegt: soll nichts sein."""
+    return sorted(set(os.listdir(rundir)) - {"work", "mail", KONFIG, HOME})
+
+
+def prepare_home(case: dict, rundir: Path, echtes_home: Path) -> Path | None:
+    """Erfundener Home-Ordner (86z): Kopie von tests/fixtures/home/<name>/ nach <rundir>/home, darin Verweise
+    auf die Anmeldung von Claude Code in `echtes_home`. Ohne `home` im Fall: None, der Lauf behält HOME."""
+    if not case.get("home"):
+        return None
+    quelle = HOMES / case["home"]
+    if not quelle.is_dir():
+        raise SystemExit(f"Home-Ordner fehlt: {quelle}")
+    home = rundir / HOME
+    shutil.copytree(quelle, home, symlinks=False)
+    for name in CLAUDE_ANMELDUNG:
+        (home / name).symlink_to(echtes_home / name)
+    return home
 
 
 def read_mail_log(path: Path) -> list[dict] | None:
@@ -172,8 +202,9 @@ def read_mail_log(path: Path) -> list[dict] | None:
 
 
 def remove(rundir: Path) -> None:
-    """Laufordner löschen, auch wenn er schreibgeschützt angelegt wurde."""
-    for d in [rundir, *(p for p in rundir.rglob("*") if p.is_dir())]:
+    """Laufordner löschen, auch wenn er schreibgeschützt angelegt wurde. Verweise (die Anmeldung im
+    erfundenen Home-Ordner, 86z) bleiben unberührt: chmod folgte ihnen bis in den echten Home-Ordner."""
+    for d in [rundir, *(p for p in rundir.rglob("*") if p.is_dir() and not p.is_symlink())]:
         d.chmod(0o755)
     shutil.rmtree(rundir)
 
@@ -184,7 +215,7 @@ def max_dauer(script: list[str]) -> dt.timedelta:
 
 
 def claude_env(work: Path, today: dt.date, dauer: dt.timedelta, jetzt: dt.datetime | None = None,
-               extra: dict | None = None) -> dict:
+               extra: dict | None = None, home: Path | None = None) -> dict:
     """Umgebung des Claude-Prozesses: Arbeitsordner und eine Zeitzone, in der für die ganze Dauer
     der Lauftag gilt. Claude Code nimmt sein Datum aus der Uhr des Prozesses (mentor-skills-h9m.21).
 
@@ -197,16 +228,19 @@ def claude_env(work: Path, today: dt.date, dauer: dt.timedelta, jetzt: dt.dateti
                APPDATA=konfig)
     env.pop("BACKOFFICE_HARVEST_API", None)  # nur die Attrappe dieses Laufs, nie eine geerbte Adresse
     env.update(extra or {})
+    if home:  # erfundener Home-Ordner des Falls (86z), auch für Pfade unter Windows
+        env["HOME"] = env["USERPROFILE"] = str(home)
     if "LAUF_HEUTE" not in os.environ:
         env["TZ"] = ld.zeitzone(today, jetzt or dt.datetime.now(dt.timezone.utc), dauer)
     return env
 
 
 def converse(script: list[str], work: Path, model: str, today: dt.date,
-             mcp_config: Path | None = None, scripts: list[str] = (), extra_env: dict | None = None) -> tuple[str, str]:
+             mcp_config: Path | None = None, scripts: list[str] = (), extra_env: dict | None = None,
+             home: Path | None = None, agent: str | None = None) -> tuple[str, str]:
     """Spielt die Nutzerzeilen nacheinander ein; wartet je Zeile auf das result-Ereignis."""
-    env = claude_env(work, today, max_dauer(script), extra=extra_env)
-    proc = subprocess.Popen(claude_cmd(model, mcp_config, scripts), cwd=work, env=env, stdin=subprocess.PIPE,
+    env = claude_env(work, today, max_dauer(script), extra=extra_env, home=home)
+    proc = subprocess.Popen(claude_cmd(model, mcp_config, scripts, home, agent), cwd=work, env=env, stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     lines: queue.Queue = queue.Queue()
     threading.Thread(target=lambda: [lines.put(l) for l in proc.stdout] + [lines.put(None)], daemon=True).start()
@@ -249,10 +283,12 @@ def run_one(suite: dict, case: dict, n: int, skills: list[Path], model: str, kee
     t = time.time()
     rundir, work = prepare(case, skills, today)
     cfg = prepare_mail(case, rundir, work, today) if case.get("mail") else None
+    home = prepare_home(case, rundir, Path.home())
     before = lp.snapshot(work)
     with harvest_attrappe(case, rundir) as (harvest_env, harvest_log, harvest_token):
         text, status = converse(case["script"], work, model, today, cfg,
-                                lp.script_permissions(case.get("scripts") or [], work), harvest_env)
+                                lp.script_permissions(case.get("scripts") or [], work), harvest_env, home,
+                                case.get("agent"))
     outside_clean = not outside_entries(rundir)
     (rundir / "transcript.jsonl").write_text(text, encoding="utf-8")
     tr = lp.parse_transcript(text)

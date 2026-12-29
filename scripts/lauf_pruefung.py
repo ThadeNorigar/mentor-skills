@@ -39,7 +39,7 @@ PHONE = re.compile(r"(?<![\w.:/-])(\+\d[\d \-/]{5,}\d|0\d[\d \-/]{4,}\d|1[ -]\d{
 SNAPSHOT_SKIP = (".git/", ".claude/skills/")
 
 CASE_KEYS = {"id", "script", "start", "add", "readonly", "runs", "quota", "expect", "forbid", "note", "skills",
-             "mail", "scripts", "harvest"}
+             "mail", "scripts", "harvest", "home", "agent"}
 EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files", "mail", "order", "harvest", "konfig"}
 # rules: Regelwerk der Leitplanken (q62.9); gateway: der Compiler baut das Gateway (q62.10)
 FILE_KEYS = {"glob", "count", "name_rule", "fields", "access", "rules", "gateway"}
@@ -305,6 +305,10 @@ def normalize_case(raw: dict) -> dict:
             fremd = [m for m in part["harvest"] if m not in HARVEST_METHODS]
             if fremd:
                 raise ValueError(f"{where}: {name}.harvest nimmt HTTP-Methoden {sorted(HARVEST_METHODS)}, nicht {fremd}")
+    for feld in ("home", "agent"):  # erfundener Home-Ordner und gespielter Agent (86z)
+        wert = raw.get(feld)
+        if wert is not None and not (isinstance(wert, str) and wert.strip()):
+            raise ValueError(f"{where}: {feld} nimmt einen Namen, nicht {wert!r}")
     add = raw.get("add") or []
     add = [add] if isinstance(add, str) else [str(a) for a in add]
     runs = int(raw.get("runs", 3))
@@ -314,7 +318,8 @@ def normalize_case(raw: dict) -> dict:
     return {"id": str(raw["id"]), "script": script, "start": raw.get("start", "leer"), "add": add, "runs": runs,
             "quota": quota, "expect": expect, "forbid": forbid, "note": raw.get("note", ""),
             "readonly": bool(raw.get("readonly", False)), "skills": raw.get("skills"), "mail": mail,
-            "scripts": _scripts(where, raw.get("scripts")), "harvest": harvest}
+            "scripts": _scripts(where, raw.get("scripts")), "harvest": harvest,
+            "home": raw.get("home"), "agent": raw.get("agent")}
 
 
 def case_skills(suite: dict, case: dict) -> list[str] | None:

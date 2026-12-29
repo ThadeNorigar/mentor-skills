@@ -14,7 +14,8 @@ skip any the user has already answered. Offer the answers below in the user's wo
    - Microsoft Azure / Foundry, a model sold by Azure (such as Mistral) → **OpenCode + Azure Foundry
      (Data Zone EU)**
    - An own AI gateway run by the company → **Company gateway**
-   - Kiro through the company's AWS account → **Kiro Enterprise (Frankfurt)**
+   - Kiro through an AWS account of the company, or of the own business when self-employed → **Kiro
+     Enterprise (Frankfurt)**
    - Langdock → **Langdock**
    - Another one (Copilot, ChatGPT Enterprise, an own server) → no plan from the list: check it as an
      **unknown plan**. Add: ask IT whether it loads skills in the `SKILL.md` format and may write
