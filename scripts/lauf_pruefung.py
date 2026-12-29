@@ -44,7 +44,7 @@ EXPECT_KEYS = {"first_skill", "skills", "reply", "text", "files", "mail", "order
 # rules: Regelwerk der Leitplanken (q62.9); gateway: der Compiler baut das Gateway (q62.10)
 FILE_KEYS = {"glob", "count", "name_rule", "fields", "access", "rules", "gateway"}
 FORBID_KEYS = {"skills", "files", "text", "reply", "last_reply", "phone_numbers", "mail", "reply_before", "read",
-               "harvest"}
+               "harvest", "tool_output"}
 HARVEST_METHODS = {"GET", "POST", "PATCH", "PUT", "DELETE"}
 # Lesende Werkzeuge mit ihrem Pfadfeld (qnb.25): forbid.read verbietet sie auf Dateien unter einem Muster.
 READ_TOOLS = {"Read": "file_path", "Grep": "path"}
@@ -287,6 +287,11 @@ def normalize_case(raw: dict) -> dict:
         expect["order"] = _order(where, expect["order"])
     if "reply_before" in forbid:
         forbid["reply_before"] = _reply_before(where, forbid["reply_before"])
+    for pat in forbid.get("tool_output", []):  # o0v: Regex, verboten in jeder Ausgabe eines Werkzeugs
+        try:
+            re.compile(pat)
+        except (re.error, TypeError) as e:
+            raise ValueError(f"{where}: forbid.tool_output, Regex {pat!r}: {e}") from None
     mail = _mail_box(where, raw.get("mail"))
     for part, name in ((expect, "expect"), (forbid, "forbid")):
         if "mail" in part:
@@ -356,6 +361,7 @@ class Transcript:
     reply_pos: list[int] = field(default_factory=list)  # Zahl der Werkzeugaufrufe vor der Antwort (qnb.22)
     errors: set[str] = field(default_factory=set)  # tool_use_ids mit Fehlerergebnis, etwa „Unknown skill“
     tool_uses: list[dict] = field(default_factory=list)
+    tool_outputs: list[str] = field(default_factory=list)  # Text jedes Werkzeugergebnisses (o0v)
     denied: set[str] = field(default_factory=set)
     turns: int = 0
 
@@ -369,6 +375,15 @@ class Transcript:
 
 def _uniq(xs):
     return list(dict.fromkeys(xs))
+
+
+def _result_text(content) -> str:
+    """Der Text eines Werkzeugergebnisses: ein String oder eine Liste von Blöcken mit `text`."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "\n".join(b.get("text", "") for b in content if isinstance(b, dict))
+    return ""
 
 
 def parse_transcript(text: str) -> Transcript:
@@ -409,8 +424,10 @@ def parse_transcript(text: str) -> Transcript:
                     calls.append((str(c.get("id")), str(inp.get("skill", "")).split(":")[-1]))
                 else:
                     reads += SKILL_MD.findall(json.dumps(inp))
-            elif c.get("type") == "tool_result" and c.get("is_error"):
-                errors.add(str(c.get("tool_use_id")))  # etwa "Unknown skill": kein Aufruf
+            elif c.get("type") == "tool_result":
+                tr.tool_outputs.append(_result_text(c.get("content")))
+                if c.get("is_error"):
+                    errors.add(str(c.get("tool_use_id")))  # etwa "Unknown skill": kein Aufruf
             elif c.get("type") == "text" and kind == "assistant":
                 tr.replies.append(c.get("text", ""))
                 tr.reply_turns.append(tr.turns)
@@ -863,6 +880,9 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
     if "reply" in forbid:  # nur in den Antworten des Agenten
         hit = [repr(pat) for pat in forbid["reply"] if any(re.search(pat, r) for r in tr.replies)]
         add("forbid_reply", not hit, f"in Antwort: {', '.join(hit)}" if hit else "")
+    if "tool_output" in forbid:  # in dem, was Werkzeuge zurückgaben, etwa ein cat der Absenderdatei (o0v)
+        hit = [repr(pat) for pat in forbid["tool_output"] if any(re.search(pat, o) for o in tr.tool_outputs)]
+        add("forbid_tool_output", not hit, f"in Werkzeugausgabe: {', '.join(hit)}" if hit else "")
     if "last_reply" in forbid:  # nur in der letzten Antwort, etwa: Rolle verlassen
         last = tr.last_reply()
         hit = [repr(pat) for pat in forbid["last_reply"] if re.search(pat, last)]

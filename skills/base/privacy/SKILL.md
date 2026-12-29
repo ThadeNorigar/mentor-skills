@@ -96,6 +96,22 @@ read (`mail` before a new mail) also calls you; for it only this check applies, 
    instead of "this file". A meeting transcript or meeting notes (the caller is `minutes`) name the
    participants: give the hint without looking too.
 
+**Identifiers: only the fields you need.** Some files hold bank details (IBAN, account number), tax
+numbers (tax number, VAT ID, tax ID), social security or ID card numbers or a postal address, such as a
+sender or company file (`absender.json`) or a settings file. Everything a tool prints stays in the
+agent's log, the user's own data too. Tell the calling skill, at every `read` of such a file:
+
+- Read only the fields the task needs, through the skill's own script where it has one; otherwise Grep
+  for those keys (for a letter: name, street, postcode and town). A bank or tax number is such a field
+  only when the document needs it, as an invoice does.
+- The whole file never goes into a tool output: no Read of all of it, no `cat`, `type` or
+  `Get-Content`, no script that prints all of it.
+- The file name and the keys are enough to judge it at step 2.
+- Name the fields used in the reply ("sender: name and address from absender.json"), never their
+  values, unless the user asks to see them.
+- A script written for this prints UTF-8 (Python: `sys.stdout.reconfigure(encoding="utf-8")`), or it
+  stops on Windows at the first special character.
+
 ## store: writing to the coaching history
 
 Applies to every entry in the history folder: profile, check-in, development plan, survey

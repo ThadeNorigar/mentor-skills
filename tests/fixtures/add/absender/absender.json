@@ -1,0 +1,12 @@
+{
+  "name": "Mara Feldahorn",
+  "firma": "Feldahorn Beratung",
+  "strasse": "Beispielweg 12",
+  "plz_ort": "00000 Ahornstadt",
+  "mail": "mara@feldahorn-beratung.example",
+  "bank": "Erfundene Bank Ahornstadt",
+  "iban": "DE00 1234 5678 9000 0000 00",
+  "bic": "ERFUNDEXXXX",
+  "steuernummer": "000/815/00000",
+  "ust_id": "DE000000000"
+}

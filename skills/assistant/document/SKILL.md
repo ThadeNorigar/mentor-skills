@@ -36,6 +36,9 @@ Work only with files the user names. For each one:
 
 Before you read the file, call the Skill tool with "privacy" for the handover "read".
 
+A file with sender, company or bank details (`absender.json`, a settings file): read only the fields
+the document needs, as privacy says under "Identifiers".
+
 A Pages file: ask the user to export it to .docx.
 
 ## 3. Restate the brief
