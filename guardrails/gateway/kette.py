@@ -29,6 +29,7 @@ import hashlib
 import json
 import os
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 # Wege, deren Inhalt die Kette lesen kann (call_type von LiteLLM). Alles andere wird verweigert.
@@ -77,17 +78,44 @@ NICHT_EINGETRAGEN = "nicht-eingetragen"  # steht im Protokoll statt des Namens, 
 # Jede Kennung ist ein eigenes Wort: Buchstaben oder Ziffern direkt daneben heißen Hexkette (Hash,
 # Container-ID, device_id von Claude Code in metadata.user_id), keine Kennung. Ohne diese Grenze traf
 # eine zufällige Ziffernfolge mit gültiger Prüfziffer etwa jede hundertste Anfrage (mentor-skills-q62.16).
+#
+# IBAN und Kartennummer haben keine feste Länge, ihr Muster nimmt Text dahinter mit („DE89 … 00 bitte“,
+# „4111 … 1111 12 26“). Fällt die Prüfziffer durch, prüft _gueltiges_ende kürzere Treffer ab demselben
+# Anfang, die an der Grenze `IBAN_ENDE` bzw. `KARTE_ENDE` aufhören (mentor-skills-q62.34). Die Steuer-ID ohne Leerzeichen ist ein Wort
+# für sich; in Gruppen geschrieben darf keine weitere Ziffer daneben stehen, sonst ist sie Teil einer
+# längeren Folge.
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
-IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}\b", re.IGNORECASE)
-STEUER_ID = re.compile(r"(?<![A-Za-z0-9])(?<!\d )[1-9](?: ?\d){10}(?! ?\d)(?![A-Za-z0-9])")
+IBAN_ENDE = re.compile(r"(?!\w)")
+IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}" + IBAN_ENDE.pattern, re.IGNORECASE)
+STEUER_ID = re.compile(r"(?<![A-Za-z0-9])(?:[1-9]\d{10}|(?<!\d )[1-9](?: ?\d){10}(?! ?\d))(?![A-Za-z0-9])")
 SV_NUMMER = re.compile(r"(?<![A-Za-z0-9])\d{2}[0-3]\d[01]\d{3}[A-Z]\d{3}(?![A-Za-z0-9])")
+KARTE_ENDE = re.compile(r"(?![A-Za-z0-9-])")
 KARTE = re.compile(r"(?<![A-Za-z0-9-])(?:4\d{3}|5[1-5]\d{2}|2[2-7]\d{2}|3[47]\d{2})(?:[ -]?\d){11,15}"
-                   r"(?![A-Za-z0-9-])")
+                   + KARTE_ENDE.pattern)
+
+# Länge der IBAN je Land nach dem SWIFT-Register samt Teilnehmern mit Teilregister (Stand Wikipedia
+# „International Bank Account Number“, 29.12.2026). Ein Kürzel, das hier fehlt, ist keine IBAN: Sonst
+# träfen in Gruppen geschriebene Hexketten („ea87 e85f 1c88 1935“) mit etwa 1/97 die Prüfziffer.
+IBAN_LAENGE = {
+    "AD": 24, "AE": 23, "AL": 28, "AT": 20, "AZ": 28, "BA": 20, "BE": 16, "BG": 22, "BH": 22, "BI": 27,
+    "BR": 29, "BY": 28, "CH": 21, "CR": 22, "CY": 28, "CZ": 24, "DE": 22, "DJ": 27, "DK": 18, "DO": 28,
+    "EE": 20, "EG": 29, "ES": 24, "FI": 18, "FK": 18, "FO": 18, "FR": 27, "GB": 22, "GE": 22, "GI": 23,
+    "GL": 18, "GR": 27, "GT": 28, "HN": 28, "HR": 21, "HU": 28, "IE": 22, "IL": 23, "IQ": 23, "IS": 26,
+    "IT": 27, "JO": 30, "KW": 30, "KZ": 20, "LB": 28, "LC": 32, "LI": 21, "LT": 20, "LU": 20, "LV": 21,
+    "LY": 25, "MC": 27, "MD": 24, "ME": 22, "MK": 19, "MN": 20, "MR": 27, "MT": 31, "MU": 30, "NI": 28,
+    "NL": 18, "NO": 15, "OM": 23, "PK": 24, "PL": 28, "PS": 29, "PT": 25, "QA": 29, "RO": 24, "RS": 22,
+    "RU": 33, "SA": 24, "SC": 31, "SD": 18, "SE": 24, "SI": 19, "SK": 24, "SM": 27, "SO": 23, "ST": 25,
+    "SV": 28, "TL": 23, "TN": 24, "TR": 26, "UA": 29, "VA": 22, "VG": 24, "XK": 20, "YE": 30,
+    # Teilregister
+    "AO": 25, "BF": 28, "BJ": 28, "CF": 27, "CG": 27, "CI": 28, "CM": 27, "CV": 25, "DZ": 26, "GA": 27,
+    "GQ": 27, "GW": 25, "IR": 26, "KM": 27, "MA": 28, "MG": 27, "ML": 28, "MZ": 25, "NE": 28, "SN": 28,
+    "TD": 27, "TG": 28,
+}
 
 
 def _iban_gueltig(wert: str) -> bool:
     iban = wert.replace(" ", "").upper()
-    if not 15 <= len(iban) <= 34:
+    if len(iban) != IBAN_LAENGE.get(iban[:2]):
         return False
     zahl = "".join(str(int(z, 36)) for z in iban[4:] + iban[:4])
     return int(zahl) % 97 == 1
@@ -121,12 +149,13 @@ def _luhn(wert: str) -> bool:
 
 
 PERSON = "person"  # Erkenner für die Namen der Personenliste (`personen` in kette.json)
+# Muster, Prüfziffer und die Grenze, an der ein kürzerer Treffer enden darf (None: nicht kürzen).
 ERKENNER = {
-    "email": (EMAIL, lambda w: True),
-    "iban": (IBAN, _iban_gueltig),
-    "steuer-id": (STEUER_ID, _steuer_id_gueltig),
-    "sozialversicherungsnummer": (SV_NUMMER, _sv_nummer_gueltig),
-    "kreditkarte": (KARTE, _luhn),
+    "email": (EMAIL, lambda _: True, None),
+    "iban": (IBAN, _iban_gueltig, IBAN_ENDE),
+    "steuer-id": (STEUER_ID, _steuer_id_gueltig, None),
+    "sozialversicherungsnummer": (SV_NUMMER, _sv_nummer_gueltig, None),
+    "kreditkarte": (KARTE, _luhn, KARTE_ENDE),
 }
 
 
@@ -146,8 +175,34 @@ def _funde(name: str, text: str, personen=()):
     if name == PERSON:
         muster = namen(personen)
         return [m.group(0) for m in muster.finditer(text)] if muster else []
-    muster, gueltig = ERKENNER[name]
-    return [m.group(0) for m in muster.finditer(text) if gueltig(m.group(0))]
+    muster, gueltig, ende = ERKENNER[name]
+    funde, pos = [], 0
+    while treffer := muster.search(text, pos):
+        schluss = _gueltiges_ende(treffer, text, gueltig, ende)
+        if schluss is None:  # kein gültiger Treffer ab hier: ab dem nächsten Zeichen weitersuchen
+            pos = treffer.start() + 1
+        else:
+            funde.append(text[treffer.start():schluss])
+            pos = schluss
+    return funde
+
+
+def _gueltiges_ende(treffer: re.Match, text: str, gueltig: Callable[[str], bool],
+                    ende: re.Pattern | None) -> int | None:
+    """Ende des längsten gültigen Treffers ab dem Anfang von `treffer`: erst der ganze, dann kürzere,
+    die das Muster auch allein trägt und die an der Grenze `ende` aufhören. `fullmatch` mit Endposition
+    behandelt sie als Textende, die Grenze am Schluss des Musters hält dort immer; darum prüft `ende`
+    sie am echten Text."""
+    anfang = treffer.start()
+    if gueltig(treffer.group(0)):
+        return treffer.end()
+    if ende is None:
+        return None
+    for schluss in range(treffer.end() - 1, anfang, -1):
+        if ende.match(text, schluss) and treffer.re.fullmatch(text, anfang, schluss) \
+                and gueltig(text[anfang:schluss]):
+            return schluss
+    return None
 
 
 def zaehle(text: str, erkenner: list[str], stichworte: list[str], ausnahmen=(), personen=()) -> dict[str, int]:
