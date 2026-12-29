@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS_CLI = "skills@1.10.1"
@@ -143,6 +144,51 @@ def test_goose_later_sets_keep_earlier_sets_commands(tmp_path):
     result, _ = run_script("goose", tmp_path, "guardrails")
     assert result.returncode == 0, result.stderr
     assert sorted(goose_commands(tmp_path)) == sorted(ALL_ENTRIES)
+
+
+def skill_description(name: str) -> str:
+    """Beschreibung aus dem Kopf der SKILL.md, gelesen von PyYAML (unabhängig vom Skript)."""
+    path = next((ROOT / "skills").glob(f"*/{name}/SKILL.md"))
+    return yaml.safe_load(path.read_text(encoding="utf-8").split("---")[1])["description"]
+
+
+def test_goose_recipes_carry_the_one_line_description(tmp_path):
+    """Seit 0iw steht die Beschreibung auf einer Zeile, bei den Einstiegen in Anführungszeichen
+    und mit „: “ im Text (3u7.1). Das Rezept muss genau diesen Text tragen."""
+    result, _ = run_script("goose", tmp_path, *SETS)
+    assert result.returncode == 0, result.stderr
+    assert ": " in skill_description("setup")
+    for name in ALL_ENTRIES:
+        recipe = yaml.safe_load((tmp_path / f".local/share/mentor-skills/goose/{name}.yaml").read_text())
+        assert recipe["description"] == skill_description(name), name
+
+
+def head_value(head_line: str) -> subprocess.CompletedProcess:
+    """Ruft headValue aus install/sets.mjs mit einem Kopf aus genau dieser Zeile auf."""
+    code = ("import { headValue } from " + json.dumps((ROOT / "install/sets.mjs").as_uri()) + ";"
+            "process.stdout.write(JSON.stringify(headValue(process.env.HEAD_TEXT, 'description')));")
+    env = {**os.environ, "HEAD_TEXT": f"---\nname: x\n{head_line}\n---\n"}
+    return subprocess.run([node(), "--input-type=module", "-e", code],
+                          capture_output=True, text=True, env=env, timeout=30)
+
+
+@pytest.mark.parametrize(("line", "value"), [
+    ("description: Use when the team plans", "Use when the team plans"),
+    ('description: "Start here: see what \\"done\\" means \\/ now"', 'Start here: see what "done" means / now'),
+    ("description: 'It''s the check: weekly'", "It's the check: weekly"),
+])
+def test_head_value_reads_one_line_forms(line, value):
+    result = head_value(line)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == value
+
+
+@pytest.mark.parametrize("line", ["description: >-\n  Use when the team plans", "description: |", "name_only: x"])
+def test_head_value_rejects_block_scalar_and_missing_value(line):
+    result = head_value(line)
+    assert result.returncode != 0
+    assert "must be a value on one line (0iw)" in result.stderr
+    assert "TypeError" not in result.stderr
 
 
 # --- Fehlerfall ---

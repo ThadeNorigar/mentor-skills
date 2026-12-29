@@ -27,3 +27,19 @@ export function chosenSets(argv = process.argv.slice(2)) {
   const entries = ["setup", ...sets];
   return { skills, entries };
 }
+
+// One value from the head of a SKILL.md. Since 0iw each value stays on its own line (scripts/check.py,
+// check_head_lines): plain, in double quotes (JSON-compatible escapes) or in single quotes ('' is ').
+export function headValue(text, key, file = "SKILL.md") {
+  const head = text.split("---")[1] ?? "";
+  const line = head.split(/\r?\n/).find((l) => l.startsWith(`${key}:`));
+  const raw = line?.slice(key.length + 1).trim() ?? "";
+  try {
+    if (raw.startsWith('"')) return JSON.parse(raw);
+    if (raw.startsWith("'") && raw.endsWith("'") && raw.length > 1) return raw.slice(1, -1).replaceAll("''", "'");
+  } catch {}
+  if (!raw || /^["'>|]/.test(raw)) {
+    throw new Error(`mentor-skills: ${key} in ${file} must be a value on one line (0iw)`);
+  }
+  return raw;
+}

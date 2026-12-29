@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { chosenSets, repo } from "./sets.mjs";
+import { chosenSets, headValue, repo } from "./sets.mjs";
 
 const { skills: chosen, entries: ENTRIES } = chosenSets();
 const skills = globSync("skills/*/*/SKILL.md", { cwd: repo }).map((p) => join(repo, dirname(p)));
@@ -22,8 +22,8 @@ const recipeDir = join(homedir(), ".local", "share", "mentor-skills", "goose");
 mkdirSync(recipeDir, { recursive: true });
 const ours = ENTRIES.map((name) => {
   const folder = skills.find((p) => basename(p) === name);
-  const head = readFileSync(join(folder, "SKILL.md"), "utf8").split("---")[1];
-  const description = head.match(/description:\s*>-?\s*\n\s+(.+)/)[1].trim();
+  const file = join(folder, "SKILL.md");
+  const description = headValue(readFileSync(file, "utf8"), "description", file);
   const path = join(recipeDir, `${name}.yaml`);
   writeFileSync(path, [
     "version: 1.0.0",
