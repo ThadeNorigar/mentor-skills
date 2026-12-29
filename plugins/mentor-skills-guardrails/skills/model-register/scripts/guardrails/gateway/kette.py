@@ -84,15 +84,6 @@ NICHT_EINGETRAGEN = "nicht-eingetragen"  # steht im Protokoll statt des Namens, 
 # Anfang, die an der Grenze `IBAN_ENDE` bzw. `KARTE_ENDE` aufhören (mentor-skills-q62.34). Die Steuer-ID ohne Leerzeichen ist ein Wort
 # für sich; in Gruppen geschrieben darf keine weitere Ziffer daneben stehen, sonst ist sie Teil einer
 # längeren Folge.
-EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
-IBAN_ENDE = re.compile(r"(?!\w)")
-IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}" + IBAN_ENDE.pattern, re.IGNORECASE)
-STEUER_ID = re.compile(r"(?<![A-Za-z0-9])(?:[1-9]\d{10}|(?<!\d )[1-9](?: ?\d){10}(?! ?\d))(?![A-Za-z0-9])")
-SV_NUMMER = re.compile(r"(?<![A-Za-z0-9])\d{2}[0-3]\d[01]\d{3}[A-Z]\d{3}(?![A-Za-z0-9])")
-KARTE_ENDE = re.compile(r"(?![A-Za-z0-9-])")
-KARTE = re.compile(r"(?<![A-Za-z0-9-])(?:4\d{3}|5[1-5]\d{2}|2[2-7]\d{2}|3[47]\d{2})(?:[ -]?\d){11,15}"
-                   + KARTE_ENDE.pattern)
-
 # Länge der IBAN je Land nach dem SWIFT-Register samt Teilnehmern mit Teilregister (Stand Wikipedia
 # „International Bank Account Number“, 29.12.2026). Ein Kürzel, das hier fehlt, ist keine IBAN: Sonst
 # träfen in Gruppen geschriebene Hexketten („ea87 e85f 1c88 1935“) mit etwa 1/97 die Prüfziffer.
@@ -112,13 +103,27 @@ IBAN_LAENGE = {
     "TD": 27, "TG": 28,
 }
 
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+IBAN_ENDE = re.compile(r"(?!\w)")
+# Je Land genau seine Länge: Ein Kürzel, das es nicht gibt („AB12“), fängt keinen Treffer an. Sonst
+# prüfte die Kette bei jedem solchen Anfang alle kürzeren Stücke, und 1 MB Text brauchte 3 s.
+IBAN = re.compile(r"\b(?=[A-Z]{2}\d{2})(?:" + "|".join(rf"{land}\d{{2}}(?: ?[A-Z0-9]){{{laenge - 4}}}"
+                  for land, laenge in IBAN_LAENGE.items()) + ")" + IBAN_ENDE.pattern, re.IGNORECASE)
+STEUER_ID = re.compile(r"(?<![A-Za-z0-9])(?:[1-9]\d{10}|(?<!\d )[1-9](?: ?\d){10}(?! ?\d))(?![A-Za-z0-9])")
+SV_NUMMER = re.compile(r"(?<![A-Za-z0-9])\d{2}[0-3]\d[01]\d{3}[A-Z]\d{3}(?![A-Za-z0-9])")
+# Ein Bindestrich dahinter ist erlaubt, wenn höchstens zwei Ziffern folgen (Ablaufdatum „-12-26“);
+# mit Buchstaben oder mehr Ziffern ist die Nummer der Anfang einer ID.
+KARTE_ENDE = re.compile(r"(?![A-Za-z0-9])(?!-(?:\D|\d{3}))")
+KARTE = re.compile(r"(?<![A-Za-z0-9-])(?:4\d{3}|5[1-5]\d{2}|2[2-7]\d{2}|3[47]\d{2})(?:[ -]?\d){11,15}"
+                   + KARTE_ENDE.pattern)
+BUCHSTABE_ALS_ZAHL = str.maketrans({chr(ord("A") + i): str(10 + i) for i in range(26)})  # A=10 … Z=35
+
 
 def _iban_gueltig(wert: str) -> bool:
     iban = wert.replace(" ", "").upper()
     if len(iban) != IBAN_LAENGE.get(iban[:2]):
         return False
-    zahl = "".join(str(int(z, 36)) for z in iban[4:] + iban[:4])
-    return int(zahl) % 97 == 1
+    return int((iban[4:] + iban[:4]).translate(BUCHSTABE_ALS_ZAHL)) % 97 == 1
 
 
 def _steuer_id_gueltig(wert: str) -> bool:

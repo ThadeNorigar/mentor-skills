@@ -503,6 +503,41 @@ def test_teil_einer_laengeren_folge_ist_kein_treffer(text):
     assert _kette_modul().fundstellen(text, {"personen": ()}) == []
 
 
+@pytest.mark.parametrize("text, wert", [("Karte 4111-1111-1111-1111-12-26", "4111-1111-1111-1111"),
+                                        ("Karte 4111 1111 1111 1111-12/26", "4111 1111 1111 1111")])
+def test_karte_mit_ablaufdatum_hinter_bindestrich(text, wert):
+    assert _kette_modul().fundstellen(text, {"personen": ()}) == [("kreditkarte", wert)]
+
+
+@pytest.mark.parametrize("text", ["Gerät 41111111-1111-1111-1111-111111111111",  # Anfang einer ID
+                                  "Gerät 4111-1111-1111-1111-x"])
+def test_karte_vor_bindestrich_mit_mehr_als_zwei_ziffern_oder_buchstabe_ist_kein_treffer(text):
+    assert _kette_modul().fundstellen(text, {"personen": ()}) == []
+
+
+def test_unbekannte_laendercodes_bremsen_nicht():
+    """2 MB „AB12 “: Jeder Anfang sah wie eine IBAN aus und wurde Stück für Stück gekürzt (6 s). Ein Code,
+    den es nicht gibt, fängt jetzt keinen Treffer an (gemessen 0,4 s)."""
+    import time
+    anfang = time.perf_counter()
+    _kette_modul()._funde("iban", "AB12 " * 400_000)
+    assert time.perf_counter() - anfang < 2
+
+
+def test_iban_laengen_enthalten_das_swift_register():
+    """Die Tabelle gegen das IBAN-Register von SWIFT, das python-stdnum mitbringt (dazu kommen dort
+    Teilregister, die stdnum nicht führt)."""
+    from stdnum import numdb
+    from stdnum.iban import _struct_re
+    register = {}
+    for zeile in Path(numdb.__file__).with_name("iban.dat").read_text(encoding="utf-8").splitlines():
+        if 'bban="' in zeile and len(zeile.split(" ", 1)[0]) == 2:
+            bban = zeile.split('bban="')[1].split('"')[0]
+            register[zeile[:2]] = 4 + sum(int(n) for n, _ in _struct_re.findall(bban))
+    tabelle = _kette_modul().IBAN_LAENGE
+    assert len(register) > 80 and {land: tabelle.get(land) for land in register} == register
+
+
 def _kette_modul():
     if str(ROOT / "guardrails" / "gateway") not in sys.path:
         sys.path.insert(0, str(ROOT / "guardrails" / "gateway"))
