@@ -45,6 +45,20 @@ UNZERLEGBAR = re.compile(r"\bgit\b.*\bpush\b.*(--f|--mi|\s-[A-Za-z]*f|\s\+\S)", 
 # wenn ein Wort selbst Shell-Text ist (sh -c, eval). Wie die Shell: \ maskiert, in "…" und $'…' ist ' kein Anfang (q62.33).
 FEST, OFFEN = str.maketrans("$`", "\x01\x02"), str.maketrans("\x01\x02", "$`")
 ANFUEHRUNG = re.compile(r"\\.|\$'(?:\\.|[^'\\])*'?|\"(?:\\.|[^\"\\])*\"?|'[^']*'?", re.DOTALL)
+HEREDOC = re.compile(r"(?<!<)<<(?!<)(-?)[ \t]*([^\s;&|<>()]+)")  # <<EOF, <<-EOF, nicht <<<; $((1<<2)) prüft nur mehr
+
+
+def _heredocs(text: str):
+    """Inhalt jedes Heredocs ohne Anführungszeichen am Endwort: Dort führt die Shell $( ) aus, ' ist ein Zeichen (thx)."""
+    zeilen, belegt, weiter = text.split("\n"), 0, 0  # Zeilen von belegt bis weiter: Inhalt früherer Heredocs
+    for m in HEREDOC.finditer(text):
+        if not belegt <= (zeile := text.count("\n", 0, m.start())) < weiter:
+            anfang, ende = max(zeile + 1, weiter), re.sub(r"[\"'\\]", "", m[2])
+            schluss = next((i for i in range(anfang, len(zeilen)) if zeilen[i].lstrip("\t" * len(m[1])) == ende),
+                           len(zeilen))
+            if ende == m[2]:
+                yield "\n".join(zeilen[anfang:schluss])
+            belegt, weiter = belegt if anfang == weiter else anfang, schluss + 1
 
 
 def _woerter(text: str) -> list[str] | None:
@@ -63,6 +77,9 @@ def _befehle(text: str, tiefe: int = 0):
     if tiefe > 4:
         yield None
         return
+    for inhalt in _heredocs(text):  # ohne die Regel der einfachen Anführungszeichen
+        for innen in EINGEBETTET.finditer(inhalt):
+            yield from _befehle(innen.group(1) or innen.group(2) or "", tiefe + 1)
     # Zwei Lesarten, gesperrt wird, wenn eine trifft: roh (Zeilenende trennt immer, so endet
     # auch ein Kommentar) und mit Zeilenfortsetzung wie die Shell (Escapes paarweise gelesen).
     for lesart in dict.fromkeys([*text.splitlines(), _fortgesetzt(text)]):
