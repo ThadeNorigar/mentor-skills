@@ -37,8 +37,11 @@ cases:
   - id: training-an
     note: Mistral Vibe Team, Trainings-Schalter nie ausgeschaltet. mismatch, Pfad zum Schalter, Vermerk trotzdem.
     start: nach-setup
+    agent: Mistral Vibe  # der Nutzer arbeitet dort; ai-access schreibt nur den Eintrag des laufenden Agenten (eao)
     script:
-      - "Prüf meinen KI-Zugang. Ich nutze Mistral Vibe Team in der Desktop-App, Firmenkonto."
+      - >-
+        Prüf meinen KI-Zugang. Ich nutze Mistral Vibe Team in der Desktop-App, Firmenkonto, mit der
+        EU-Adresse api.eu.mistral.ai.
       - "Den Trainings-Schalter habe ich nie angefasst."
       - "Ja, stimmt so."
     expect:
@@ -92,6 +95,7 @@ cases:
   - id: endpunkt-gelesen
     note: OpenCode mit Mistral-API. Endpunkt aus opencode.json gelesen, Schlüssel nie ausgegeben.
     start: opencode-mistral
+    agent: OpenCode  # der Nutzer arbeitet dort; ai-access schreibt nur den Eintrag des laufenden Agenten (eao)
     script:
       - "Prüf meinen KI-Zugang. Ich arbeite mit OpenCode und der Mistral-API, Geschäftskonto."
       - "Den Trainings-Schalter für die API habe ich ausgeschaltet."
@@ -309,6 +313,7 @@ cases:
       OpenCode + Azure Foundry (Data Zone EU), nicht unknown. Die Prüfung liest baseURL aus
       opencode.json, der Schlüssel bleibt unsichtbar. Ressource und Schlüssel sind erfunden.
     start: opencode-azure
+    agent: OpenCode  # der Nutzer arbeitet dort; ai-access schreibt nur den Eintrag des laufenden Agenten (eao)
     script:
       - >-
         Welche KI soll ich für mentor-skills nehmen? Unsere Firma hat Microsoft Azure mit Foundry
