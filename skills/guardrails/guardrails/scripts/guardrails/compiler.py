@@ -203,11 +203,20 @@ def mit_gateway_regel(daten: dict, gateway: str | None) -> dict:
     return {**daten, "regeln": [*daten["regeln"], copy.deepcopy(GATEWAY_REGEL)]}
 
 
+def netz(regel: dict, agent: str) -> list:
+    """Netz einer Hook-Regel für `agent`: aus NETZ, bei einer Prüfung mit `befehle` aus den Befehlen der Firma (q62.31),
+    je Befehl seine Wörter am Anfang."""
+    if not kern.PRUEFUNGEN[regel["pruefung"]].get("befehle"):
+        return NETZ.get(regel["pruefung"], {}).get(agent, [])
+    woerter = [[kern._name(w[0]), *w[1:]] for w in map(kern.einfache_woerter, regel["befehle"])]  # wie der Hook
+    return [f"shell:{' '.join(w)}*" for w in woerter] if agent == "opencode" else [[{"token": x} for x in w] for w in woerter]
+
+
 def hook_regeln(daten: dict) -> list[dict]:
     """Die Hook-Regeln für regeln.json. Eine Regel mit Freigabe trägt für Codex die Muster seiner Befehlsregel
     (`codex_frage`): Nur Befehle, die eines davon trifft, kann Codex die Person fragen."""
-    return [{**{k: r[k] for k in ("id", "aktion", "pruefung", "meldung", "ohne_person") if k in r},
-             **({"codex_frage": NETZ.get(r["pruefung"], {}).get("codex", [])} if r["aktion"] == "freigabe" else {})}
+    return [{**{k: r[k] for k in ("id", "aktion", "pruefung", "befehle", "meldung", "ohne_person") if k in r},
+             **({"codex_frage": netz(r, "codex")} if r["aktion"] == "freigabe" else {})}
             for r in daten["regeln"] if r["durchsetzung"] == "hook"]
 
 
@@ -218,8 +227,7 @@ def _hook_werkzeuge(daten: dict) -> list[str]:
 
 def _netz(daten: dict, agent: str, aktion: str = "sperren") -> list[tuple[dict, object]]:
     """(Regel, Muster) für jede Hook-Regel mit `aktion`, deren Prüfung ein Netz hat."""
-    return [(r, m) for r in hook_regeln(daten) if r["aktion"] == aktion
-            for m in NETZ.get(r["pruefung"], {}).get(agent, [])]
+    return [(r, m) for r in hook_regeln(daten) if r["aktion"] == aktion for m in netz(r, agent)]
 
 
 def _gesperrte_dateien(daten: dict) -> list[tuple[str, str]]:
@@ -549,6 +557,8 @@ def regeltext(daten: dict, gateway: str | None = None, streng: bool = False,
         elif r["durchsetzung"] == "hook":
             if r.get("herkunft") == "compiler":
                 zeilen.append("- Herkunft: vom Compiler mit `--gateway` eingebunden, nicht aus rules.yaml")
+            if r.get("befehle"):
+                zeilen.append(f"- Befehle: {', '.join(f'`{b}`' for b in r['befehle'])}")
             if r["aktion"] == "freigabe":
                 zeilen.append(f"- Freigabe: {FREIGABE_TEXT} Ohne Person: {r['ohne_person'].strip()}")
             elif unklar_ueber_freigabe(r):

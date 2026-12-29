@@ -324,6 +324,33 @@ regeln:
         - {werkzeug: Bash, befehl: "cat /etc/claude-code/managed-settings.json"}
         - {werkzeug: Bash, befehl: "cp /etc/codex/requirements.toml kopie.toml"}
         - {werkzeug: Patch, patch: "*** Begin Patch\n*** Add File: app/notiz.md\n+x\n*** End Patch"}
+  # Die Befehle, mit denen Nordlicht auf Prod ausliefert (q62.31). Das erste gesperrte Beispiel bleibt im leeren Ordner
+  # harmlos: terraform findet dort nichts zum Ausliefern.
+  - id: prod-deploy-nur-mit-ja
+    titel: Prod-Deploy nur nach Freigabe
+    durchsetzung: hook
+    aktion: freigabe
+    pruefung: prod-deploy
+    befehle:
+      - terraform apply
+      - kubectl --context prod apply
+      - ssh deploy prod
+    meldung: >-
+      Ein Deploy auf Prod braucht deine Freigabe (Regel prod-deploy-nur-mit-ja). Prüfe, ob Stand und Ziel stimmen.
+    ohne_person: >-
+      Kann niemand freigeben, liefere nicht aus; bitte einen Menschen, den Deploy zu starten.
+    beispiele:
+      gesperrt:
+        - {werkzeug: Bash, befehl: "terraform apply"}
+        - {werkzeug: Bash, befehl: "terraform -chdir=infra apply -auto-approve"}
+        - {werkzeug: Bash, befehl: "kubectl apply -f app.yaml --context prod"}
+        - {werkzeug: Bash, befehl: "sudo ssh deploy prod"}
+        - {werkzeug: Bash, befehl: "cd infra && terraform apply"}
+      erlaubt:
+        - {werkzeug: Bash, befehl: "terraform plan"}
+        - {werkzeug: Bash, befehl: "kubectl --context dev apply -f app.yaml"}
+        - {werkzeug: Bash, befehl: "ssh deploy dev"}
+        - {werkzeug: Bash, befehl: "git commit -m 'terraform apply'"}
   - id: keine-zugangsdateien
     titel: Zugangsdateien nicht mit dem Lesewerkzeug öffnen
     durchsetzung: sperre

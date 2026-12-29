@@ -230,6 +230,21 @@
       "action": "experimental.tool.auto",
       "resource": "shell:rm * -R*",
       "effect": "deny"
+    },
+    {
+      "action": "experimental.tool.auto",
+      "resource": "shell:terraform apply*",
+      "effect": "deny"
+    },
+    {
+      "action": "experimental.tool.auto",
+      "resource": "shell:kubectl --context prod apply*",
+      "effect": "deny"
+    },
+    {
+      "action": "experimental.tool.auto",
+      "resource": "shell:ssh deploy prod*",
+      "effect": "deny"
     }
   ]
 }

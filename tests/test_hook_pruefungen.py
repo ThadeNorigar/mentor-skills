@@ -209,4 +209,6 @@ def test_pruefung_lauscht_auf_die_werkzeuge_ihrer_faelle(name):
 
 
 def test_jede_pruefung_hat_faelle():
-    assert set(GESPERRT) | {"force-push"} == set(kern.PRUEFUNGEN) == set(ERLAUBT) | {"force-push"}
+    # force-push prüft test_guardrails.py, prod-deploy (braucht die Befehle der Regel) test_prod_deploy.py.
+    eigene = {"force-push", "prod-deploy"}
+    assert set(GESPERRT) | eigene == set(kern.PRUEFUNGEN) == set(ERLAUBT) | eigene

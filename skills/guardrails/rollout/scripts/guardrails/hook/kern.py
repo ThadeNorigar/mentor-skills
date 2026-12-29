@@ -644,9 +644,59 @@ def _schreibt_verwaltet(woerter: list[str]) -> bool:
     return any(_verwaltet(z) for name, argumente in stellen for z in _schreibziele(name, argumente))
 
 
+# --- Prod-Deploy mit den Befehlen der Firma (q62.31) ------------------------------------------------
+
+
+def _geteilt(woerter: list[str]) -> list[str]:
+    return [t for w in woerter for t in (w.split("=", 1) if w.startswith("-") and "=" in w else [w])]  # --opt=wert
+
+
+def _passt_deploy(muster: list[str], woerter: list[str]) -> bool:
+    """Eine Option mit Wert im Muster (`--context prod`) muss mit diesem Wert stehen, eine Option allein irgendwo; die
+    Wörter ohne Bindestrich kommen in der Reihenfolge des Musters, andere dürfen dazwischen stehen."""
+    reihe, i = [], 0
+    while i < len(muster):
+        if not muster[i].startswith("-"):
+            reihe, i = reihe + [muster[i]], i + 1
+        elif i + 1 < len(muster) and not muster[i + 1].startswith("-"):
+            if not any(woerter[j:j + 2] == muster[i:i + 2] for j in range(len(woerter))):
+                return False
+            i += 2
+        elif muster[i] not in woerter:
+            return False
+        else:
+            i += 1
+    rest = iter(w for w in woerter if not w.startswith("-"))
+    return all(w in rest for w in reihe)
+
+
+def _deploy_programme(woerter: list[str]):
+    """(Programm, Wörter danach) eines Befehls hinter sudo, env, timeout und der Befehle, die xargs oder find -exec startet."""
+    name, rest = _programm(woerter)
+    yield name, rest
+    i = 0
+    while name == "xargs" and i < len(rest) and rest[i].startswith("-"):
+        i += 2 if rest[i] in XARGS_WERT else 1
+    for j, w in enumerate(rest):
+        if (name == "xargs" and j == i) or (name == "find" and w in FIND_AUSFUEHREN):
+            yield from _deploy_programme(list(itertools.takewhile(lambda x: x not in (";", "+"), rest[j + (name == "find"):])))
+
+
+def prod_deploy(aufruf: dict, befehle: list[str]) -> bool:
+    """Wahr bei einem Befehl, den die Firma an der Regel als Prod-Deploy einträgt (`befehle`): gleiches Programm, und die
+    übrigen Wörter passen (_passt_deploy). Auch in sh -c, hinter sudo, xargs und find -exec."""
+    zerlegt = [einfache_woerter(b) if isinstance(b, str) else None for b in befehle] if isinstance(befehle, list) else []
+    if not zerlegt or None in zerlegt:
+        raise ValueError("prod-deploy braucht befehle")
+    roh = re.compile("|".join(rf"\b{re.escape(_name(b[0]))}\b" for b in zerlegt))
+    return _trifft_einen(aufruf, roh, lambda woerter: any(name == _name(b[0]) and _passt_deploy(_geteilt(b[1:]), _geteilt(rest))
+                                                          for name, rest in _deploy_programme(woerter) for b in zerlegt))
+
+
 # Bibliothek der Prüfungen: Name in rules.yaml (Feld `pruefung`) -> `pruefe` (Aufruf -> True/False oder ein Urteil),
 # `werkzeuge`, auf die der Hook lauschen muss (neutral; `Patch` ist apply_patch von Codex), `grenze` für den Regeltext
 # (was die Prüfung nicht sieht) und `unklar: True`, wenn sie UNKLAR melden kann (dann braucht jede Regel `ohne_person`).
+# `befehle: True`: Die Prüfung bekommt die Befehle, die die Firma an der Regel einträgt (Feld `befehle`).
 PRUEFUNGEN = {
     "force-push": {
         "pruefe": force_push, "werkzeuge": ["Bash"],
@@ -684,6 +734,12 @@ PRUEFUNGEN = {
         "grenze": "Relative Pfade nach cd, Editoren, Skripte und Werte aus Variablen sieht der Hook nicht; die "
                   "feste Grenze sind die Dateirechte: Die Ordner gehören root und sind nur lesbar (der Selbsttest "
                   "prüft das)."},
+    "prod-deploy": {
+        "pruefe": prod_deploy, "werkzeuge": ["Bash"], "befehle": True,
+        "grenze": "Andere Wege zum Deploy (ein Skript, make, ein Alias, Werte aus Variablen, der Knopf in der CI) und "
+                  "andere Schreibweisen desselben Ziels (ssh deploy@prod statt ssh deploy prod) sieht der Hook nur, wenn sie "
+                  "unter den Befehlen stehen. Die feste Grenze kann nur der Zugang zu Prod selbst sein, etwa ein Deploy "
+                  "nur über die CI mit Freigabe."},
 }
 KEINE_REGEL = "Keine Leitplanke greift."
 UNKLAR_SATZ = "Welche Datei der Befehl liest, steht erst beim Ausführen fest."
@@ -695,11 +751,13 @@ AUSGANG = {SPERREN: {GESPERRT: SPERREN, UNKLAR: FREIGABE},
            PROTOKOLLIEREN: {GESPERRT: PROTOKOLLIEREN, UNKLAR: PROTOKOLLIEREN}}
 
 
-def urteil(name: str, aufruf: dict) -> str:
-    """Urteil der Prüfung `name` über einen Aufruf: GESPERRT, FREI oder UNKLAR."""
+def urteil(name: str, aufruf: dict, regel: dict | None = None) -> str:
+    """Urteil der Prüfung `name` über einen Aufruf: GESPERRT, FREI oder UNKLAR. Trägt die Prüfung `befehle: True`,
+    bekommt sie die Befehle der Regel."""
     if name not in PRUEFUNGEN:
         raise ValueError(f"unbekannte Prüfung {name!r}")
-    wert = PRUEFUNGEN[name]["pruefe"](aufruf)
+    pruefe = PRUEFUNGEN[name]["pruefe"]
+    wert = pruefe(aufruf, (regel or {}).get("befehle")) if PRUEFUNGEN[name].get("befehle") else pruefe(aufruf)
     if not isinstance(wert, (bool, str)) or wert not in (True, False, GESPERRT, FREI, UNKLAR):
         raise ValueError(f"Prüfung {name!r} gibt kein Urteil, sondern {wert!r}")
     return {True: GESPERRT, False: FREI}.get(wert, wert)
@@ -726,7 +784,7 @@ def entscheide(aufruf: dict, regeln: list[dict], person: bool | Callable[[list[d
     Person wird die Freigabe zur Sperre mit `ohne_person`. Die Meldung ist nie leer."""
     treffer = []
     for regel in regeln:
-        befund = urteil(regel["pruefung"], aufruf)
+        befund = urteil(regel["pruefung"], aufruf, regel)
         if befund != FREI:
             meldung = f"{regel['meldung']} {UNKLAR_SATZ}" if befund == UNKLAR else regel["meldung"]
             treffer.append({**regel, "meldung": meldung, "aktion": AUSGANG[regel["aktion"]][befund]})
