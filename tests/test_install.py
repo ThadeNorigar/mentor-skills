@@ -163,32 +163,53 @@ def test_goose_recipes_carry_the_one_line_description(tmp_path):
         assert recipe["description"] == skill_description(name), name
 
 
-def head_value(head_line: str) -> subprocess.CompletedProcess:
-    """Ruft headValue aus install/sets.mjs mit einem Kopf aus genau dieser Zeile auf."""
-    code = ("import { headValue } from " + json.dumps((ROOT / "install/sets.mjs").as_uri()) + ";"
-            "process.stdout.write(JSON.stringify(headValue(process.env.HEAD_TEXT, 'description')));")
-    env = {**os.environ, "HEAD_TEXT": f"---\nname: x\n{head_line}\n---\n"}
-    return subprocess.run([node(), "--input-type=module", "-e", code],
-                          capture_output=True, text=True, env=env, timeout=30)
+def run_head_value(heads: list[str]) -> subprocess.CompletedProcess:
+    """Ruft headValue aus install/sets.mjs für jeden Kopf auf, Ergebnis als JSON-Liste."""
+    code = ("import { readFileSync } from 'node:fs'; import { headValue } from " + json.dumps((ROOT / "install/sets.mjs").as_uri()) + ";"
+            "const heads = JSON.parse(readFileSync(0, 'utf8'));"
+            "process.stdout.write(JSON.stringify(heads.map((h) => headValue(h, 'description'))));")
+    return subprocess.run([node(), "--input-type=module", "-e", code], input=json.dumps(heads),
+                          capture_output=True, text=True, timeout=30)
+
+
+def head_with(line: str) -> str:
+    return f"---\nname: x\n{line}\n---\n\nText\n"
 
 
 @pytest.mark.parametrize(("line", "value"), [
     ("description: Use when the team plans", "Use when the team plans"),
+    ("description: Use when a---b changes", "Use when a---b changes"),
     ('description: "Start here: see what \\"done\\" means \\/ now"', 'Start here: see what "done" means / now'),
     ("description: 'It''s the check: weekly'", "It's the check: weekly"),
 ])
 def test_head_value_reads_one_line_forms(line, value):
-    result = head_value(line)
+    assert yaml.safe_load(line)["description"] == value  # die Erwartung ist gültiges YAML
+    result = run_head_value([head_with(line)])
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout) == value
+    assert json.loads(result.stdout) == [value]
 
 
-@pytest.mark.parametrize("line", ["description: >-\n  Use when the team plans", "description: |", "name_only: x"])
-def test_head_value_rejects_block_scalar_and_missing_value(line):
-    result = head_value(line)
+def test_head_value_reads_every_skill_like_yaml():
+    """Jede SKILL.md unter skills/, auch die ohne Anführungszeichen, ergibt den Wert von PyYAML."""
+    paths = sorted((ROOT / "skills").glob("*/*/SKILL.md"))
+    lines = [l for p in paths for l in p.read_text(encoding="utf-8").splitlines() if l.startswith("description:")]
+    assert any(not l.removeprefix("description:").strip().startswith('"') for l in lines)
+    result = run_head_value([p.read_text(encoding="utf-8") for p in paths])
+    assert result.returncode == 0, result.stderr
+    assert dict(zip(paths, json.loads(result.stdout))) == {p: skill_description(p.parent.name) for p in paths}
+
+
+@pytest.mark.parametrize("line", [
+    "description: >-\n  Use when the team plans", "description: |", "name_only: x",
+    # gültiges YAML, das headValue anders lesen würde: lieber laut abbrechen als falsch lesen
+    "description: Use when x # Notiz", "description: !!str Use when x", "description: &a Use when x",
+    'description: "Use when x" # Notiz', 'description: "Use \\x41 when"', "description: 'Use when' # Notiz",
+])
+def test_head_value_rejects_what_it_cannot_read_exactly(line):
+    result = run_head_value([head_with(line)])
     assert result.returncode != 0
-    assert "must be a value on one line (0iw)" in result.stderr
-    assert "TypeError" not in result.stderr
+    assert "(0iw)" in result.stderr
+    assert "TypeError" not in result.stderr and "SyntaxError" not in result.stderr
 
 
 # --- Fehlerfall ---

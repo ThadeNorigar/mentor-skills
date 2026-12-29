@@ -29,17 +29,24 @@ export function chosenSets(argv = process.argv.slice(2)) {
 }
 
 // One value from the head of a SKILL.md. Since 0iw each value stays on its own line (scripts/check.py,
-// check_head_lines): plain, in double quotes (JSON-compatible escapes) or in single quotes ('' is ').
+// check_head_lines). Read here without a YAML library, so only the plain forms count: a bare value
+// without YAML marks, double quotes with JSON escapes, or single quotes ('' is '). Anything else stops
+// the install with the reason instead of being read wrong.
 export function headValue(text, key, file = "SKILL.md") {
-  const head = text.split("---")[1] ?? "";
-  const line = head.split(/\r?\n/).find((l) => l.startsWith(`${key}:`));
-  const raw = line?.slice(key.length + 1).trim() ?? "";
-  try {
-    if (raw.startsWith('"')) return JSON.parse(raw);
-    if (raw.startsWith("'") && raw.endsWith("'") && raw.length > 1) return raw.slice(1, -1).replaceAll("''", "'");
-  } catch {}
-  if (!raw || /^["'>|]/.test(raw)) {
-    throw new Error(`mentor-skills: ${key} in ${file} must be a value on one line (0iw)`);
+  const head = text.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? "";  // as head_text in scripts/check.py
+  const raw = head.split("\n").find((l) => l.startsWith(`${key}:`))?.slice(key.length + 1).trim() ?? "";
+  const stop = (why) => { throw new Error(`mentor-skills: ${key} in ${file} ${why} (0iw)`); };
+  if (!raw || /^[>|]/.test(raw)) stop("must be a value on one line");
+  if (raw.startsWith('"')) {
+    if (!/^"(?:[^"\\\t]|\\["\\/bfnrt]|\\u[0-9a-fA-F]{4})*"$/.test(raw)) {
+      stop("needs double quotes around the whole value and only JSON escapes");
+    }
+    return JSON.parse(raw);
   }
+  if (raw.startsWith("'")) {
+    if (!/^'(?:[^']|'')*'$/.test(raw)) stop("needs single quotes around the whole value");
+    return raw.slice(1, -1).replaceAll("''", "'");
+  }
+  if (/^[!&*%@`{[]/.test(raw) || / #/.test(raw)) stop("needs quotes, it starts with a YAML mark or has a comment");
   return raw;
 }
