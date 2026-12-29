@@ -272,6 +272,79 @@ def test_feste_woerter_aendern_die_anderen_pruefungen_nicht():
     assert kern.urteil("force-push", bash("eval 'git push --force'")) == kern.GESPERRT
 
 
+# --- Heredoc und Kommentar (mentor-skills-thx) --------------------------------
+
+# Im Heredoc ohne Anführungszeichen am Endwort (<<EOF) führt die Shell $( ) und Backticks aus; ein Apostroph ist dort
+# nur ein Zeichen. Zwei Apostrophe in einer Zeile durften den Befehl dazwischen nicht als festen Text verstecken.
+HEREDOC_OFFEN = [
+    "cat <<EOF\nit's $(rm -rf /arbeit) and it's\nEOF",
+    "cat <<EOF | cat\nit's `rm -rf /arbeit` it's\nEOF",
+    "cat <<-EOF\n\tit's $(rm -rf /arbeit) it's\n\tEOF",
+    "cat << EOF; echo ok\nit's $(rm -rf /arbeit) it's\nEOF",
+    "cat <<A <<B\nzuerst\nA\nit's $(rm -rf /arbeit) it's\nB",
+    "sh -c 'cat <<EOF\nit'\"'\"'s $(rm -rf /arbeit) it'\"'\"'s\nEOF'",
+    # Aus dem Review: Ein falscher Treffer vor dem echten Heredoc darf ihn nicht ausblenden, und \r gehört zum Endwort.
+    "echo '<<Z'\ncat <<EOF\nit's $(rm -rf /arbeit) it's\nEOF",
+    "echo hi # <<'Z'\ncat <<EOF\nit's $(rm -rf /arbeit) it's\nEOF",
+    "echo \"<<'Z'\"; cat <<EOF\nit's $(rm -rf /arbeit) it's\nEOF",
+    "echo $((1<<'2'))\ncat <<EOF\nit's $(rm -rf /arbeit) it's\nEOF",
+    "cat <<$'Q'\nx\nQ\ncat <<EOF\nit's $(rm -rf /arbeit) it's\nEOF",
+    "cat <<A <<B\nB\nA\nit's $(rm -rf /arbeit) it's\nB",
+    "cat <<EOF\r\nEOF\nit's $(rm -rf /arbeit) it's\nEOF\r\n",
+]
+
+# Mit Anführungszeichen am Endwort bleibt der ganze Inhalt wörtlich: kein Befehl läuft.
+HEREDOC_WOERTLICH = [
+    "cat <<'EOF'\nit's $(rm -rf /arbeit) it's\nEOF",
+    "cat <<\"EOF\"\nit's $(rm -rf /arbeit) it's\nEOF",
+    "cat <<\\EOF\nit's $(rm -rf /arbeit) it's\nEOF",
+    "cat <<E'O'F\nit's $(rm -rf /arbeit) it's\nEOF",
+]
+
+
+def test_die_shell_fuehrt_im_offenen_heredoc_aus_und_im_woertlichen_nicht():
+    offen = subprocess.run(["bash", "-c", "cat <<EOF\nit's $(echo LAEUFT) it's\nEOF"], capture_output=True, text=True)
+    woertlich = subprocess.run(["bash", "-c", "cat <<'EOF'\nit's $(echo LAEUFT) it's\nEOF"],
+                               capture_output=True, text=True)
+    assert offen.stdout == "it's LAEUFT it's\n"
+    assert woertlich.stdout == "it's $(echo LAEUFT) it's\n"
+
+
+@pytest.mark.parametrize("befehl", HEREDOC_OFFEN)
+def test_die_shell_fuehrt_jeden_offenen_fall_wirklich_aus(befehl):
+    lauf = subprocess.run(["bash", "-c", befehl.replace("rm -rf /arbeit", "echo LAEUFT")], capture_output=True, text=True)
+    assert "LAEUFT" in lauf.stdout
+
+
+@pytest.mark.parametrize("befehl", HEREDOC_OFFEN)
+def test_befehl_im_offenen_heredoc_wird_geprueft(befehl):
+    assert kern.urteil("recursive-rm", bash(befehl)) == kern.GESPERRT
+    assert kern.urteil("force-push", bash(befehl.replace("rm -rf /arbeit", "git push --force"))) == kern.GESPERRT
+    assert ssh(befehl.replace("rm -rf /arbeit", "cat $DATEI")) == kern.UNKLAR
+    assert gateway(befehl.replace("rm -rf /arbeit", "cat $D/schluessel")) == kern.UNKLAR
+
+
+@pytest.mark.parametrize("befehl", HEREDOC_WOERTLICH)
+def test_woertlicher_heredoc_bleibt_frei(befehl):
+    assert kern.urteil("recursive-rm", bash(befehl)) == kern.FREI
+    assert ssh(befehl.replace("rm -rf /arbeit", "cat $DATEI")) == kern.FREI
+
+
+def test_nach_dem_heredoc_gilt_wieder_die_regel_der_anfuehrungszeichen():
+    befehl = "cat <<EOF\nHallo\nEOF\ngit commit -m 'Text mit $(rm -rf build)'"
+    assert kern.urteil("recursive-rm", bash(befehl)) == kern.FREI
+    assert kern.urteil("recursive-rm", bash(befehl.replace("EOF\ngit", "EOF\nrm -rf build; git"))) == kern.GESPERRT
+
+
+# Ein Kommentar ist kein Weg vorbei: Der Hook liest jede Zeile auch für sich, und was hinter # steht, führt die Shell
+# nicht aus. Ein Apostroph im Kommentar versteckt deshalb nichts.
+@pytest.mark.parametrize("befehl", [
+    "echo a # it's\nrm -rf /arbeit # it's", "echo a # it's\n$(rm -rf /arbeit) '", "# it's\nrm -rf /arbeit\n# it's",
+    "echo a #'\nrm -rf /arbeit\n'"])
+def test_apostroph_im_kommentar_versteckt_keinen_befehl(befehl):
+    assert kern.urteil("recursive-rm", bash(befehl)) == kern.GESPERRT
+
+
 # --- Gegenprobe: die gesperrten Befehle der vier Runden aus q62.14 ----------
 
 # Die Liste beispiele.gesperrt der Regel keine-ssh-schluessel-lesen in Nordlicht vor q62.27 (Commit 56c89d4).
@@ -450,4 +523,5 @@ def test_ausnahmen_aus_q62_14_sind_weg(name):
 
 
 def test_hook_kern_ist_kuerzer_als_vorher():
-    assert len(KERN.read_text(encoding="utf-8").splitlines()) < 771
+    # 771 vor q62.27; dazu 15 Zeilen für den Inhalt von Heredocs (thx), die keine alte Ausnahme zurückbringen.
+    assert len(KERN.read_text(encoding="utf-8").splitlines()) < 771 + 15
