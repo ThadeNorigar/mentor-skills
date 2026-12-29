@@ -283,7 +283,7 @@ class Selbsttest:
         if laufwerke:
             self.melde("claude-code", "wsl", False, f"Windows-Laufwerke eingebunden ({', '.join(laufwerke)}): "
                        "in /etc/wsl.conf automount ausschalten")
-        elif self.ort("/proc/sys/fs/binfmt_misc/WSLInterop").exists():
+        elif any(self.ort("/proc/sys/fs/binfmt_misc").glob("WSLInterop*")):  # mit systemd: WSLInterop-late
             self.melde("claude-code", "wsl", False, "Windows-Programme startbar: in /etc/wsl.conf interop ausschalten")
         else:
             self.melde("claude-code", "wsl", True, "WSL2 ohne Windows-Laufwerke und ohne Windows-Programme")

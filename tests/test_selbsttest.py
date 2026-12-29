@@ -201,10 +201,12 @@ def test_stufe_streng_ohne_bubblewrap_ist_rot(rechner):
 
 
 @pytest.mark.parametrize("version,mounts,interop,erwartet", [
-    ("Linux version 5.15.167.4-microsoft-standard-WSL2", "C: /mnt/c 9p rw 0 0\n", False, "Windows-Laufwerke"),
-    ("Linux version 5.15.167.4-microsoft-standard-WSL2", "", True, "Windows-Programme"),
-    ("Linux version 4.4.0-19041-Microsoft", "", False, "WSL1"),
-    ("Linux version 5.15.167.4-microsoft-standard-WSL2", "", False, None),
+    ("Linux version 5.15.167.4-microsoft-standard-WSL2", "C: /mnt/c 9p rw 0 0\n", None, "Windows-Laufwerke"),
+    ("Linux version 5.15.167.4-microsoft-standard-WSL2", "", "WSLInterop", "Windows-Programme"),
+    # Mit systemd meldet WSL Interop unter diesem Namen an (q62.21); der alte Name fehlt dann.
+    ("Linux version 6.6.87.2-microsoft-standard-WSL2", "", "WSLInterop-late", "Windows-Programme"),
+    ("Linux version 4.4.0-19041-Microsoft", "", None, "WSL1"),
+    ("Linux version 5.15.167.4-microsoft-standard-WSL2", "", None, None),
 ])
 def test_stufe_streng_unter_wsl(rechner, version, mounts, interop, erwartet):
     r = rechner(streng=True)
@@ -213,7 +215,7 @@ def test_stufe_streng_unter_wsl(rechner, version, mounts, interop, erwartet):
     (proc / "version").write_text(version)
     (proc / "mounts").write_text("none / ext4 rw 0 0\n" + mounts)
     if interop:
-        (proc / "sys" / "fs" / "binfmt_misc" / "WSLInterop").write_text("enabled")
+        (proc / "sys" / "fs" / "binfmt_misc" / interop).write_text("enabled")
     [wsl] = befunde(r.selbsttest(), "claude-code", "wsl")
     assert (wsl["ok"], erwartet is None or erwartet in wsl["befund"]) == (erwartet is None, True)
 
