@@ -697,6 +697,8 @@ def prod_deploy(aufruf: dict, befehle: list[str]) -> bool:
 # Bibliothek der Prüfungen: Name in rules.yaml (Feld `pruefung`) -> `pruefe` (Aufruf -> True/False oder ein Urteil),
 # `werkzeuge`, auf die der Hook lauschen muss (neutral; `Patch` ist apply_patch von Codex), `grenze` für den Regeltext
 # (was die Prüfung nicht sieht) und `unklar: True`, wenn sie UNKLAR melden kann (dann braucht jede Regel `ohne_person`).
+# `sandbox_ordner`: der Ordner, den in der Stufe streng die Sandbox für jeden Shell-Befehl sperrt (q62.30); dort ist UNKLAR
+# frei, wenn der Adapter sagt, dass der Befehl sicher in der Sandbox läuft.
 # `befehle: True`: Die Prüfung bekommt die Befehle, die die Firma an der Regel einträgt (Feld `befehle`).
 PRUEFUNGEN = {
     "force-push": {
@@ -720,12 +722,13 @@ PRUEFUNGEN = {
         "grenze": "Aufrufe über die Docker-API (Socket, Skripte) sieht der Hook nicht; die feste Grenze sind "
                   "Sicherungen der Volumes und kein Docker-Zugang für den Agenten."},
     "ssh-read": {
-        "pruefe": ssh_read, "werkzeuge": ["Bash", "Read"], "unklar": True,
+        "pruefe": ssh_read, "werkzeuge": ["Bash", "Read"], "unklar": True, "sandbox_ordner": "~/.ssh",
         "grenze": "Programme, die die Datei selbst öffnen oder ein Wort als Befehl ausführen (awk, watch, su -c), relative "
                   "Pfade nach cd und Programme, die Dateinamen aus einer Pipe oder Datei lesen (cpio, tar -T), sieht der "
                   "Hook nicht; die feste Grenze sind Schlüssel mit Passphrase oder im ssh-agent."},
     "gateway-key-read": {
         "pruefe": gateway_key_read, "werkzeuge": ["Bash", "Read"], "unklar": True,
+        "sandbox_ordner": "~/.config/ki-gateway",
         "grenze": "Programme, die die Datei selbst öffnen oder ein Wort als Befehl ausführen (awk, watch, su -c), relative "
                   "Pfade nach cd, Programme, die Dateinamen aus einer Pipe oder Datei lesen (cpio, tar -T), und die "
                   "Suchwerkzeuge von OpenCode sieht der Hook nicht; in Codex gibt es unter dem Hook kein Netz. Die feste "
@@ -775,17 +778,22 @@ def einfache_woerter(befehl: str) -> list[str] | None:
     return woerter
 
 
-def entscheide(aufruf: dict, regeln: list[dict], person: bool | Callable[[list[dict]], bool] = False) -> dict:
+def entscheide(aufruf: dict, regeln: list[dict], person: bool | Callable[[list[dict]], bool] = False,
+               sandbox: bool = False) -> dict:
     """Prüft einen Aufruf gegen die Hook-Regeln aus regeln.json.
 
     Ergebnis: {"entscheidung": SPERREN | FREIGABE | DURCHLASSEN, "meldung": str, "treffer": [{"regel", "aktion"}]},
     bei FREIGABE dazu "ohne_person" (der Weg ohne Frage, falls der Agent die Frage selbst ablehnt).
     Eine Sperre geht vor der Freigabe, die Freigabe vor dem Protokoll. `person` sagt, ob jemand Ja sagen kann (der
     Adapter weiß es; als Funktion bekommt es die Regeln, die fragen wollen). Ohne Angabe ist niemand da, und ohne
-    Person wird die Freigabe zur Sperre mit `ohne_person`. Die Meldung ist nie leer."""
+    Person wird die Freigabe zur Sperre mit `ohne_person`. Die Meldung ist nie leer.
+    `sandbox`: Der Aufruf läuft sicher in einer Sandbox, die die Ordner aus `sandbox_ordner` sperrt (Stufe streng). Dann
+    ist ein unklarer Shell-Befehl für diese Prüfungen frei; das Lesewerkzeug läuft nie in der Sandbox."""
     treffer = []
     for regel in regeln:
         befund = urteil(regel["pruefung"], aufruf, regel)
+        if befund == UNKLAR and in_sandbox(regel, aufruf, sandbox):
+            befund = FREI
         if befund != FREI:
             meldung = f"{regel['meldung']} {UNKLAR_SATZ}" if befund == UNKLAR else regel["meldung"]
             treffer.append({**regel, "meldung": meldung, "aktion": AUSGANG[regel["aktion"]][befund]})
@@ -811,12 +819,20 @@ def entscheide(aufruf: dict, regeln: list[dict], person: bool | Callable[[list[d
                         ({**t, "regel": t["id"]} for t in treffer)]}
 
 
+def in_sandbox(regel: dict, aufruf: dict, sandbox: bool) -> bool:
+    """Sperrt die Sandbox, was die Prüfung der Regel schützt, für diesen Aufruf?"""
+    return sandbox and aufruf.get("werkzeug") == "Bash" and bool(PRUEFUNGEN[regel["pruefung"]].get("sandbox_ordner"))
+
+
 def laufe(agent: str, aufruf: dict, regeln_pfad: Path,
-          person: bool | Callable[[list[dict]], bool] = False) -> dict:
+          person: bool | Callable[[list[dict]], bool] = False, sandbox: bool | Callable[[], bool] = False) -> dict:
     """Was jeder Adapter tut, nachdem er übersetzt hat: regeln.json lesen, entscheiden, protokollieren.
-    Wirft bei jedem Fehler; der Adapter wandelt das in eine Sperre."""
+    Die Sandbox zählt nur, wenn regeln.json den Agenten unter `sandbox` nennt (Stufe streng) und der Adapter sie für
+    sicher hält (`sandbox`, als Funktion erst gefragt, wenn sie zählt). Wirft bei jedem Fehler; der Adapter wandelt
+    das in eine Sperre."""
     stand = json.loads(Path(regeln_pfad).read_text(encoding="utf-8"))
-    ergebnis = entscheide(aufruf, stand["regeln"], person)
+    sicher = agent in stand.get("sandbox", []) and (sandbox() if callable(sandbox) else sandbox)
+    ergebnis = entscheide(aufruf, stand["regeln"], person, sicher)
     protokolliere(stand["protokoll"], agent, aufruf, ergebnis)
     return ergebnis
 

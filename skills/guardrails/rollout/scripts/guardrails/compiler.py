@@ -236,6 +236,19 @@ def _gesperrte_dateien(daten: dict) -> list[tuple[str, str]]:
             for r in daten["regeln"] if r["durchsetzung"] == "sperre" for m in r["sperre"]["muster"]]
 
 
+def lesesperre(daten: dict, streng: bool) -> list[str]:
+    """Die Ordner, die in der Stufe streng die Sandbox von Claude Code und Codex für jeden Shell-Befehl sperrt: je
+    anhaltender Hook-Regel der Ordner ihrer Prüfung (`sandbox_ordner`, q62.30). In der normalen Stufe keine."""
+    if not streng:
+        return []
+    ordner = [kern.PRUEFUNGEN[r["pruefung"]].get("sandbox_ordner") for r in anhaltende_hook_regeln(daten)]
+    return list(dict.fromkeys(o for o in ordner if o))
+
+
+# Agenten, deren Sandbox die Firma vorgibt und die Person nicht aufheben kann (Spike q62.29). OpenCode hat keine.
+SANDBOX_AGENTEN = ["claude-code", "codex"]
+
+
 def _grundmodell(daten: dict) -> str | None:
     """Das Modell der Grundklasse: Vorgabe in OpenCode und Codex, das Gateway leitet je Klasse um."""
     if not regelwerk.mit_gateway(daten):
@@ -308,10 +321,16 @@ def claude_code(daten: dict, installpfad: str, python: str, gateway: str | None 
          "timeout": REGELSTAND_FRIST}]}]
     einstellungen["hooks"] = hooks
     if streng:
+        # autoAllowBashIfSandboxed: Ab 2.1.358 fragt sonst jeder Befehl nach, und claude -p führt keinen aus; der Hook
+        # läuft weiter vor jedem Befehl. allowManagedReadPathsOnly: Ohne den Schalter hebt allowRead der Person die
+        # Lesesperre auf (docs/research/2026-12-30-lesesperre-sandbox.md).
         einstellungen["sandbox"] = {
             "enabled": True, "allowUnsandboxedCommands": False, "failIfUnavailable": True,
+            "autoAllowBashIfSandboxed": True,
             "network": {"allowManagedDomainsOnly": True,
                         "allowedDomains": sandbox_netz(gateway, domains)}}
+        if ordner := lesesperre(daten, streng):
+            einstellungen["sandbox"]["filesystem"] = {"denyRead": ordner, "allowManagedReadPathsOnly": True}
     return einstellungen
 
 
@@ -333,9 +352,10 @@ def _abschnitt(kopf: str, werte: dict) -> list[str]:
     return ["", kopf, *(f"{k} = {_toml(v)}" for k, v in werte.items())]
 
 
-def codex(daten: dict, installpfad: str, python: str, gateway: str | None) -> str:
+def codex(daten: dict, installpfad: str, python: str, gateway: str | None, streng: bool = False) -> str:
     """requirements.toml für Codex (Mindestversion CODEX_MINDESTENS): nur verwaltete Hooks, der Hook
-    sperrt auch bei eigenem Fehler, und mit Gateway-Adresse genau ein Anbieter mit fester Adresse."""
+    sperrt auch bei eigenem Fehler, und mit Gateway-Adresse genau ein Anbieter mit fester Adresse. `streng` sperrt
+    dazu die Ordner aus `lesesperre` (in der normalen Stufe nicht, sonst findet ssh in Codex keinen Schlüssel)."""
     zeilen = [f"# {KOPF}", f"# Gehört nach /etc/codex/requirements.toml. Mindestversion Codex {CODEX_MINDESTENS}: "
               "ältere Versionen verwerfen onFailure und allowed_model_providers still.",
               "allow_managed_hooks_only = true",
@@ -370,6 +390,7 @@ def codex(daten: dict, installpfad: str, python: str, gateway: str | None) -> st
     # Wirkt nur mit laufendem Sandkasten; ohne ihn startet Codex mit deny_read keine Sitzung. Muster ab
     # der Wurzel (`/**/`) lehnt Codex ab, darum nur unter dem Heimordner.
     lesen = [f"~/**/{name}" for werkzeug, name in _gesperrte_dateien(daten) if werkzeug == "Read"]
+    lesen += lesesperre(daten, streng)
     if lesen:
         zeilen += _abschnitt("[permissions.filesystem]", {"deny_read": lesen})
     return "\n".join(zeilen) + "\n"
@@ -436,7 +457,11 @@ def selbsttest_stand(daten: dict, ziel: Path, gateway: str | None, streng: bool,
     Beispiele der Hook-Regeln, die anhalten (sperren oder Freigabe), mit allen drei Urteilen; die Prüfsummen die der
     erzeugten Dateien. Der Selbsttest spielt keine Person: Eine Freigabe und ein unklarer Aufruf müssen dort sperren
     oder in OpenCode zur Frage führen."""
-    faelle = [{"regel": r["id"], "aktion": r["aktion"], "seite": seite, "aufruf": aufruf, "meldung": r["meldung"].strip()}
+    ordner = lesesperre(daten, streng)
+    # `sandbox`: In der Stufe streng lässt der Hook diesen unklaren Shell-Befehl in Claude Code und Codex durch (q62.30).
+    faelle = [{"regel": r["id"], "aktion": r["aktion"], "seite": seite, "aufruf": aufruf, "meldung": r["meldung"].strip(),
+               **({"sandbox": True} if seite == "unklar" and aufruf["werkzeug"] == "Bash"
+                  and kern.PRUEFUNGEN[r["pruefung"]].get("sandbox_ordner") in ordner else {})}
               for r in anhaltende_hook_regeln(daten) for seite in ("gesperrt", "erlaubt", "unklar")
               for aufruf in r["beispiele"].get(seite, [])]
     stand = {"hinweis": KOPF,
@@ -447,8 +472,8 @@ def selbsttest_stand(daten: dict, ziel: Path, gateway: str | None, streng: bool,
              "hook": {name: _pruefsumme(ziel / "hook" / name) for name in (*HOOK_DATEIEN, "regeln.json")
                       if name != "selbsttest.py"},
              "faelle": faelle,
-             "codex_lesesperre": any(w == "Read" for w, _ in _gesperrte_dateien(daten)),
-             "streng": streng, "gateway": None}
+             "codex_lesesperre": any(w == "Read" for w, _ in _gesperrte_dateien(daten)) or bool(lesesperre(daten, streng)),
+             "streng": streng, "lesesperre": ordner, "gateway": None}
     if gateway and (modell := _grundmodell(daten)):
         verweigert = [{"regel": r["id"], "text": b["text"]} for r in daten["regeln"] if r["durchsetzung"] == "gateway"
                       and r.get("aktion", "sperren") == "sperren"
@@ -563,6 +588,10 @@ def regeltext(daten: dict, gateway: str | None = None, streng: bool = False,
                 zeilen.append(f"- Freigabe: {FREIGABE_TEXT} Ohne Person: {r['ohne_person'].strip()}")
             elif unklar_ueber_freigabe(r):
                 zeilen.append(f"- Über die Freigabe: {UNKLAR_TEXT} {r['ohne_person'].strip()}")
+                if (ordner := kern.PRUEFUNGEN[r["pruefung"]].get("sandbox_ordner")) in lesesperre(daten, streng):
+                    zeilen.append(f"- Stufe streng: In Claude Code und Codex fragt der Agent hier nicht. Die Sandbox sperrt "
+                                  f"`{ordner}` für jeden Shell-Befehl, auch wenn der Hook den Pfad nicht sieht. "
+                                  "Ausnahmen und Grenzen im Abschnitt „Lesesperre“ unten.")
             zeilen += [f"- Grenze: {kern.PRUEFUNGEN[r['pruefung']]['grenze']}", "", r["meldung"].strip()]
         elif r["durchsetzung"] == "gateway":
             k = next(k for k in daten["schutzklassen"] if k["id"] == r["schutzklasse"])
@@ -577,12 +606,44 @@ def regeltext(daten: dict, gateway: str | None = None, streng: bool = False,
     if gateway and ist_lokal(gateway):
         zeilen += _einzelplatz_text(gateway)
         if streng:
-            zeilen += _sandbox_einzelplatz_text(domains)
+            zeilen += _sandbox_einzelplatz_text(domains) + _lesesperre_text(lesesperre(daten, streng))
     elif gateway:
         zeilen += _ausgang_text()
         if streng:
-            zeilen += _streng_text(gateway, domains)
+            zeilen += _streng_text(gateway, domains) + _lesesperre_text(lesesperre(daten, streng))
     return "\n".join(zeilen)
+
+
+def _lesesperre_text(ordner: list[str]) -> list[str]:
+    """Die Lesesperre der Sandbox in der Stufe streng (q62.30) und ihre Grenzen, belegt im Spike q62.29."""
+    if not ordner:
+        return []
+    liste = " und ".join(f"`{o}`" for o in ordner)
+    return ["### Lesesperre", "",
+            "- Wirkung: erzwungen für Shell-Befehle in Claude Code und Codex, sobald die Sandbox läuft", "",
+            f"Die Sandbox sperrt {liste} für jeden Shell-Befehl, auch für Programme, die ein Befehl startet (`xargs`, "
+            "`eval`, `python`). Das Betriebssystem setzt die Sperre durch, nicht der Hook. Darum fragt der Agent in "
+            "dieser Stufe nicht nach, wenn der Hook nicht sieht, welche Datei ein Befehl liest. Ein Pfad, der im Befehl "
+            "steht, bleibt gesperrt wie bisher.",
+            "",
+            "- Claude Code: verwaltet `sandbox.filesystem.denyRead`. Die Person kann die Sperre nicht mit eigenen "
+            "Einstellungen aufheben (`allowManagedReadPathsOnly`). Befehle in der Sandbox laufen ohne Rückfrage "
+            "(`autoAllowBashIfSandboxed`); der Hook prüft trotzdem jeden.",
+            "- Codex: verwaltet `deny_read` in der requirements.toml. Die Person kann es nicht abschalten; ohne "
+            "laufenden Sandkasten führt Codex keinen Befehl aus.",
+            "- OpenCode hat keine Sandbox. Dort fragt der Agent weiter nach.",
+            "",
+            "Grenzen:",
+            "",
+            "- Das Lesewerkzeug läuft nicht in der Sandbox. Dort sperren weiter die Sperrliste und der Hook.",
+            "- Ausnahmen von der Sandbox: Trägt die Person oder das Projekt Befehle in `sandbox.excludedCommands` ein, "
+            "laufen sie nach einem Ja im Dialog ohne Sandbox. Der Hook liest dafür die Einstellungen der Person und des "
+            "Projekts. Steht dort eine Ausnahme, fragt der Agent wie in der normalen Stufe nach. Eine Datei, die beim "
+            "Start mit `claude --settings` kommt, sieht der Hook nicht.",
+            "- Befehle, die die Person selbst mit `!` eintippt, laufen ohne Sandbox.",
+            "- ssh und git über ssh finden in der Sandbox keinen Schlüssel und keine `known_hosts`. Das Netz ist in "
+            "dieser Stufe ohnehin nur zum Gateway und zu den eingetragenen Rechnern offen.",
+            "- Kein Schutz auf Windows ohne WSL2 und unter WSL1; macOS ist nicht geprüft.", ""]
 
 
 def _regelstand_text(gateway: str | None) -> list[str]:
@@ -659,8 +720,9 @@ def _streng_text(gateway: str, domains: tuple[str, ...]) -> list[str]:
             "Hooks und MCP-Server, und sie ist laut Doku von Claude Code keine Sicherheitsgrenze. Die Grenze ist "
             "die eigene Umgebung: ein Server oder eine VM nur für die Arbeit mit dem Agenten, ersatzweise WSL2 "
             "ohne eingebundene Windows-Laufwerke und ohne Start von Windows-Programmen (nie WSL1). Daten kommen "
-            "nur über Git und einen Austauschordner hinein und hinaus. Für OpenCode und Codex setzt diese Stufe "
-            "nichts; Codex läuft ohnehin nur in seinem Sandkasten (`read-only`, `workspace-write`).", ""]
+            "nur über Git und einen Austauschordner hinein und hinaus. Codex läuft ohnehin nur in seinem Sandkasten "
+            "(`read-only`, `workspace-write`); diese Stufe gibt ihm die Lesesperre dazu. Für OpenCode setzt sie nichts.",
+            ""]
 
 
 def _agenten_text(daten: dict, gateway: str | None) -> list[str]:
@@ -755,14 +817,16 @@ def kompiliere(rules: Path, ziel: Path, *, installpfad: str = INSTALLPFAD,
     for name in HOOK_DATEIEN:
         shutil.copyfile(HOOK_QUELLE / name, ziel / "hook" / name)
     (ziel / "hook" / "regeln.json").write_text(
-        _json({"hinweis": KOPF, "protokoll": protokoll, "regeln": hook_regeln(daten)}), encoding="utf-8")
+        _json({"hinweis": KOPF, "protokoll": protokoll, "regeln": hook_regeln(daten),
+               **({"sandbox": SANDBOX_AGENTEN} if lesesperre(daten, streng) else {})}), encoding="utf-8")
     (ziel / "opencode" / "leitplanken").mkdir(parents=True, exist_ok=True)
     (ziel / "opencode" / "opencode.json").write_text(_json(opencode(daten, gateway)), encoding="utf-8")
     (ziel / "opencode" / "leitplanken" / "index.js").write_text(
         opencode_plugin(daten, installpfad, python), encoding="utf-8")
     (ziel / "opencode" / "leitplanken" / "tui.js").write_text(opencode_tui(installpfad, python), encoding="utf-8")
     (ziel / "codex").mkdir(exist_ok=True)
-    (ziel / "codex" / "requirements.toml").write_text(codex(daten, installpfad, python, gateway), encoding="utf-8")
+    (ziel / "codex" / "requirements.toml").write_text(codex(daten, installpfad, python, gateway, streng),
+                                                          encoding="utf-8")
     if mit_gateway := regelwerk.mit_gateway(daten):
         (ziel / "gateway").mkdir(exist_ok=True)
         (ziel / "gateway" / "kette.json").write_text(_json(kette_stand(daten, gateway_protokoll)), encoding="utf-8")

@@ -10,11 +10,17 @@ je Aufruf neu. Das gilt nur in den Modi, in denen ein Dialog die Person sicher e
 liefen Befehle trotz „ask“ still durch (K2SO-3sl7); dort, in dontAsk, bypassPermissions und ohne Modus sperrt der
 Hook mit dem Weg ohne Frage. In `claude -p` lehnt Claude Code die Frage selbst ab, und das Modell liest den Grund;
 er nennt deshalb auch den Weg ohne Frage.
+
+Stufe streng (q62.30): Die Sandbox sperrt ~/.ssh und den Ordner des Gateway-Schlüssels für jeden Shell-Befehl, darum ist
+ein unklarer Befehl dort frei. Das gilt nicht, wenn die Person oder das Projekt Befehle von der Sandbox ausnimmt
+(`sandbox.excludedCommands`): Mit einem Ja im Dialog liefen sie ohne Lesesperre. Eine Datei, die der Hook nicht lesen
+kann, zählt wie eine Ausnahme. Eine Datei aus `claude --settings` sieht der Hook nicht.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -34,6 +40,33 @@ def uebersetze(eingabe: dict) -> dict:
     return aufruf
 
 
+def einstellungsdateien(eingabe: dict, umgebung=os.environ) -> list[Path]:
+    """Die Einstellungen der Person und des Projekts, die eine Ausnahme von der Sandbox tragen können."""
+    person = Path(umgebung.get("CLAUDE_CONFIG_DIR") or Path(umgebung.get("HOME") or Path.home()) / ".claude")
+    projekte = dict.fromkeys(Path(p) for p in (umgebung.get("CLAUDE_PROJECT_DIR"), eingabe.get("cwd"))
+                             if isinstance(p, str) and p)
+    return [person / "settings.json", person / "settings.local.json",
+            *(p / ".claude" / name for p in projekte for name in ("settings.json", "settings.local.json"))]
+
+
+def ausnahmen(eingabe: dict, umgebung=os.environ) -> list[Path]:
+    """Dateien mit einer Ausnahme von der Sandbox (`sandbox.excludedCommands` nicht leer) oder die sich nicht lesen
+    lassen. Leer heißt: Jeder Shell-Befehl läuft in der Sandbox."""
+    gefunden = []
+    for datei in einstellungsdateien(eingabe, umgebung):
+        try:
+            if not datei.exists():
+                continue
+            daten = json.loads(datei.read_text(encoding="utf-8"))
+            sandbox = daten.get("sandbox", {})
+            if sandbox.get("excludedCommands") in (None, []):
+                continue
+        except (OSError, ValueError, AttributeError):
+            pass
+        gefunden.append(datei)
+    return gefunden
+
+
 def main() -> int:
     try:
         sys.path.insert(0, str(HIER))
@@ -41,7 +74,8 @@ def main() -> int:
 
         eingabe = json.loads(sys.stdin.read())
         ergebnis = kern.laufe("claude-code", uebersetze(eingabe), HIER / "regeln.json",
-                              person=eingabe.get("permission_mode") in DIALOG)
+                              person=eingabe.get("permission_mode") in DIALOG,
+                              sandbox=lambda: not ausnahmen(eingabe))
     except BaseException as fehler:  # noqa: BLE001 - fail-closed
         print(f"Leitplanken: Prüfung fehlgeschlagen, Aufruf gesperrt ({type(fehler).__name__}). "
               "Melde das der IT.", file=sys.stderr)

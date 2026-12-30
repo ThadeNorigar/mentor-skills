@@ -43,6 +43,12 @@ def _trifft(woerter: list[str], muster: list[dict]) -> bool:
         w == m["token"] if "token" in m else w in m["any_of"] for w, m in zip(woerter, muster))
 
 
+def sandbox(plattform: str = sys.platform) -> bool:
+    """Läuft ein Shell-Befehl sicher in der Lesesperre von Codex? Unter Windows gilt `deny_read` nicht für die Shell
+    (docs/research/2026-12-30-lesesperre-sandbox.md, Abschnitt 3)."""
+    return plattform != "win32"
+
+
 def fragbar(woerter: list[str] | None, regeln: list[dict]) -> bool:
     """Trifft die Befehlsregel jeder fragenden Regel diesen einzelnen Befehl sicher (`kern.einfache_woerter`)?"""
     return woerter is not None and all(any(_trifft(woerter, m) for m in r.get("codex_frage") or []) for r in regeln)
@@ -68,7 +74,7 @@ def main() -> int:
             hinweis = ALLEIN if anwesend and not ok and all(r.get("codex_frage") for r in regeln) else ""
             return ok
 
-        ergebnis = kern.laufe("codex", aufruf, HIER / "regeln.json", person=person)
+        ergebnis = kern.laufe("codex", aufruf, HIER / "regeln.json", person=person, sandbox=sandbox())
     except BaseException as fehler:  # noqa: BLE001 - fail-closed
         print(f"Leitplanken: Prüfung fehlgeschlagen, Aufruf gesperrt ({type(fehler).__name__}). "
               "Melde das der IT.", file=sys.stderr)

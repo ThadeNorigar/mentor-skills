@@ -399,3 +399,53 @@ def test_gateway_400_ohne_die_regel_ist_nicht_gruen(rechner, gateway_attrappe, m
 def test_ausgang_ohne_erreichbares_gateway_ist_offen(rechner):
     [offen] = befunde(rechner(gateway="https://ki-gateway.invalid").selbsttest("--ausgang"), "rechner", "ausgang")
     assert offen["ok"] is None and "Gateway" in offen["befund"]
+
+
+# --- Lesesperre der Stufe streng (q62.30) -----------------------------------------------------------------------------
+
+
+def test_stufe_streng_prueft_die_lesesperre_und_laesst_unklares_in_der_sandbox_durch(rechner):
+    ergebnis = rechner(streng=True).selbsttest()
+    for agent in ("claude-code", "codex"):
+        [sperre] = befunde(ergebnis, agent, "lesesperre")
+        assert sperre["ok"] is True and "~/.ssh" in sperre["befund"], sperre
+        assert {p["ok"] for p in befunde(ergebnis, agent, "hook lässt unklares in der Sandbox durch")} == {True}
+        assert not befunde(ergebnis, agent, "hook hält unklares an")
+    # OpenCode hat keine Sandbox: Unklares hält dort weiter an.
+    assert {p["ok"] for p in befunde(ergebnis, "opencode", "hook hält unklares an")} == {True}
+
+
+def test_normale_stufe_prueft_keine_lesesperre(rechner):
+    ergebnis = rechner().selbsttest()
+    assert not befunde(ergebnis, "claude-code", "lesesperre") and not befunde(ergebnis, "codex", "lesesperre")
+    assert {p["ok"] for p in befunde(ergebnis, "claude-code", "hook hält unklares an")} == {True}
+
+
+def test_lesesperre_fehlt_in_den_einstellungen_ist_rot(rechner):
+    r = rechner(streng=True)
+    datei = r.ziel("claude-code/managed-settings.json")
+    r.oeffne(datei)
+    einstellungen = json.loads(datei.read_text())
+    del einstellungen["sandbox"]["filesystem"]["allowManagedReadPathsOnly"]
+    datei.write_text(json.dumps(einstellungen))
+    [sperre] = befunde(r.selbsttest(), "claude-code", "lesesperre")
+    assert sperre["ok"] is False and "allowManagedReadPathsOnly" in sperre["befund"]
+
+
+def test_lesesperre_fehlt_in_codex_ist_rot(rechner):
+    r = rechner(streng=True)
+    datei = r.ziel("codex/requirements.toml")
+    r.oeffne(datei)
+    datei.write_text(datei.read_text().replace('"~/.ssh", ', ""))
+    [sperre] = befunde(r.selbsttest(), "codex", "lesesperre")
+    assert sperre["ok"] is False and "~/.ssh" in sperre["befund"]
+
+
+def test_ausnahme_der_person_von_der_sandbox_ist_offen_und_unklares_haelt_an(rechner):
+    r = rechner(streng=True)
+    (r.heim / ".claude").mkdir()
+    (r.heim / ".claude" / "settings.json").write_text(json.dumps({"sandbox": {"excludedCommands": ["sh"]}}))
+    ergebnis = r.selbsttest()
+    [ausnahme] = befunde(ergebnis, "claude-code", "ausnahmen")
+    assert ausnahme["ok"] is None and "excludedCommands" in ausnahme["befund"]
+    assert {p["ok"] for p in befunde(ergebnis, "claude-code", "hook hält unklares an")} == {True}

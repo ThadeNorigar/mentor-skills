@@ -510,6 +510,8 @@ def test_entwurf_ohne_modell_setzt_kein_modell(tmp_path):
 def test_stufe_streng_schaltet_die_sandbox_ein_und_nur_das_gateway_ins_netz(tmp_path):
     sandbox = claude_einstellungen(tmp_path, streng=True, domains=["git.nordlicht.example"])["sandbox"]
     assert sandbox == {"enabled": True, "allowUnsandboxedCommands": False, "failIfUnavailable": True,
+                       "autoAllowBashIfSandboxed": True,
+                       "filesystem": {"denyRead": ["~/.ssh", "~/.config/ki-gateway"], "allowManagedReadPathsOnly": True},
                        "network": {"allowManagedDomainsOnly": True,
                                    "allowedDomains": ["ki-gateway.nordlicht.example", "git.nordlicht.example"]}}
     assert "sandbox" not in claude_einstellungen(tmp_path / "normal")

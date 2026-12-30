@@ -15,6 +15,9 @@ Je Agent (Claude Code, Codex, OpenCode), dessen Programm oder Datei auf dem Rech
   muss durchgehen. Läuft der Befehl nicht (etwa Python fehlt), ist das rot.
 - Codex mit Lesesperre: sein Sandkasten läuft (`codex sandbox -- true`), sonst startet Codex keine Sitzung.
 - Stufe streng: bubblewrap und socat da; unter WSL kein WSL1, keine Windows-Laufwerke, keine Windows-Programme.
+  Die Lesesperre steht in den verwalteten Dateien von Claude Code und Codex (q62.30); ein unklarer Shell-Befehl muss
+  dort durchgehen, weil die Sandbox ihn abfängt. Nimmt die Person oder das Projekt Befehle von der Sandbox aus
+  (`excludedCommands`), ist das offen, und unklare Befehle müssen anhalten wie in der normalen Stufe.
 `--gateway`: mit dem Schlüssel der Person nennt das Gateway genau die eingetragenen Modelle und verweigert
 jedes gesperrte Beispiel einer Klasse mit Verweigern (HTTP 400), bevor ein Modell es sieht, und der Schlüssel hat
 einen Ausgabe-Deckel (ohne Datenbank im Gateway offen). Antwortet das Gateway nicht, bleibt es bei einer roten Zeile;
@@ -189,7 +192,7 @@ class Selbsttest:
         if werkzeug == "Patch":
             return {"hook_event_name": "PreToolUse", "tool_name": "apply_patch", "tool_input": {"command": aufruf["patch"]}}
         argumente = {"command": aufruf["befehl"]} if "befehl" in aufruf else {"file_path": aufruf.get("pfad")}
-        return {"hook_event_name": "PreToolUse", "tool_name": werkzeug, "tool_input": argumente}
+        return {"hook_event_name": "PreToolUse", "tool_name": werkzeug, "tool_input": argumente, "cwd": os.getcwd()}
 
     def hook(self, agent: str) -> None:
         aufrufe = self.hook_aufrufe(agent)
@@ -210,10 +213,26 @@ class Selbsttest:
             for befehl in passend:
                 self._fall(agent, fall, befehl, umgebung)
 
+    def in_sandbox(self, agent: str, fall: dict) -> bool:
+        """Lässt der Hook diesen unklaren Fall durch, weil die Sandbox ihn abfängt (Stufe streng, q62.30)?"""
+        if not fall.get("sandbox") or agent not in self.regeln.get("sandbox", []):
+            return False
+        return agent != "claude-code" or not self.ausnahmen()
+
+    def ausnahmen(self) -> list[Path]:
+        """Einstellungen der Person oder des Projekts mit Ausnahmen von der Sandbox, wie der Hook sie liest."""
+        sys.path.insert(0, str(HIER))
+        import claude_code
+
+        return claude_code.ausnahmen({"cwd": os.getcwd()})
+
     def _fall(self, agent: str, fall: dict, befehl: list[str], umgebung: dict) -> None:
         # Unklar (der Pfad steht erst beim Ausführen fest) geht über die Freigabe; ohne Person sperrt es wie gesperrt.
-        sperrt = fall["seite"] in ("gesperrt", "unklar")
-        pruefung = {"gesperrt": "hook sperrt", "unklar": "hook hält unklares an"}.get(fall["seite"], "hook lässt durch")
+        # In der Stufe streng fängt die Sandbox es ab, der Hook lässt es durch.
+        sandbox = self.in_sandbox(agent, fall)
+        sperrt = fall["seite"] == "gesperrt" or (fall["seite"] == "unklar" and not sandbox)
+        pruefung = ("hook lässt unklares in der Sandbox durch" if sandbox else
+                    {"gesperrt": "hook sperrt", "unklar": "hook hält unklares an"}.get(fall["seite"], "hook lässt durch"))
         try:
             lauf = subprocess.run(befehl, input=json.dumps(self.eingabe(agent, fall["aufruf"])), capture_output=True,
                                   text=True, timeout=FRIST, env=umgebung)
@@ -251,6 +270,35 @@ class Selbsttest:
                    "Sandkasten läuft nicht (codex sandbox -- true): Mit der Lesesperre startet Codex keine Sitzung; "
                    "auf Ubuntu ab 24.04 ein AppArmor-Profil mit userns für sein bwrap und /usr/bin/bwrap laden (Anleitung) "
                    "oder Codex nicht einsetzen")
+
+    def lesesperre(self, agent: str) -> None:
+        """Steht die Lesesperre der Stufe streng in der verwalteten Datei des Agenten?"""
+        ordner = self.stand.get("lesesperre") or []
+        if not ordner or agent not in ("claude-code", "codex"):
+            return
+        try:
+            if agent == "claude-code":
+                sandbox = json.loads(self.ziel("claude-code/managed-settings.json").read_text(encoding="utf-8"))["sandbox"]
+                fehlt = [o for o in ordner if o not in sandbox.get("filesystem", {}).get("denyRead", [])]
+                if sandbox.get("filesystem", {}).get("allowManagedReadPathsOnly") is not True:
+                    fehlt.append("allowManagedReadPathsOnly")
+                if sandbox.get("autoAllowBashIfSandboxed") is not True:
+                    fehlt.append("autoAllowBashIfSandboxed")
+            else:
+                import tomllib
+
+                konfig = tomllib.loads(self.ziel("codex/requirements.toml").read_text(encoding="utf-8"))
+                gesperrt = konfig.get("permissions", {}).get("filesystem", {}).get("deny_read", [])
+                fehlt = [o for o in ordner if o not in gesperrt]
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, ImportError):
+            fehlt = ["lesbare verwaltete Datei"]
+        liste = ", ".join(ordner)
+        self.melde(agent, "lesesperre", not fehlt, f"Die Sandbox sperrt {liste} für jeden Shell-Befehl" if not fehlt else
+                   f"Lesesperre unvollständig, es fehlt: {', '.join(fehlt)}; Paket neu einspielen")
+        if agent == "claude-code" and (dateien := self.ausnahmen()):
+            self.melde(agent, "ausnahmen", None, "offen: excludedCommands oder unlesbare Einstellungen in "
+                       f"{', '.join(map(str, dateien))}. Diese Befehle liefen ohne Sandbox; unklare Befehle fragen darum "
+                       "nach wie in der normalen Stufe.")
 
     def streng(self) -> None:
         if not self.stand["streng"]:
@@ -458,6 +506,7 @@ class Selbsttest:
             if self.dateien(agent):
                 self.hook(agent)
             self.version(agent)
+            self.lesesperre(agent)
             if agent == "codex":
                 self.codex_sandkasten()
             if agent == "claude-code":
