@@ -76,6 +76,16 @@ def test_unzerlegbarer_text_mit_dem_programm_fragt():
     assert entscheide("terraform apply 'offen")["entscheidung"] == kern.FREIGABE
 
 
+def test_unzerlegbarer_text_mit_dem_programmnamen_nur_im_pfad_laeuft():
+    """`.ssh` in einem Pfad ist nicht das Programm ssh."""
+    assert entscheide("cat ~/.ssh/id_rsa 'offen")["entscheidung"] == kern.DURCHLASSEN
+    assert entscheide("cat terraform.tfvars 'offen")["entscheidung"] == kern.DURCHLASSEN
+
+
+def test_unzerlegbarer_text_mit_dem_programm_hinter_pfad_fragt():
+    assert entscheide("/usr/bin/terraform apply 'offen")["entscheidung"] == kern.FREIGABE
+
+
 def test_ohne_befehle_wirft_die_pruefung():
     """Eine Regel ohne Befehle käme nie durch das Regelwerk; landet sie doch im Hook, sperrt der Adapter (fail-closed)."""
     with pytest.raises(ValueError):

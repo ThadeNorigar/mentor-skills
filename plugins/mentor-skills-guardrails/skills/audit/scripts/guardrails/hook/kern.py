@@ -688,7 +688,8 @@ def prod_deploy(aufruf: dict, befehle: list[str]) -> bool:
     zerlegt = [einfache_woerter(b) if isinstance(b, str) else None for b in befehle] if isinstance(befehle, list) else []
     if not zerlegt or None in zerlegt:
         raise ValueError("prod-deploy braucht befehle")
-    roh = re.compile("|".join(rf"\b{re.escape(_name(b[0]))}\b" for b in zerlegt))
+    # Das Programm als eigenes Wort, auch hinter einem Pfad; `.ssh/` oder `terraform.tfvars` sind kein Programm.
+    roh = re.compile("|".join(rf"(?<![\w.-]){re.escape(_name(b[0]))}(?![\w./-])" for b in zerlegt))
     return _trifft_einen(aufruf, roh, lambda woerter: any(name == _name(b[0]) and _passt_deploy(_geteilt(b[1:]), _geteilt(rest))
                                                           for name, rest in _deploy_programme(woerter) for b in zerlegt))
 
