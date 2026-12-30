@@ -192,7 +192,7 @@ class Selbsttest:
         if werkzeug == "Patch":
             return {"hook_event_name": "PreToolUse", "tool_name": "apply_patch", "tool_input": {"command": aufruf["patch"]}}
         argumente = {"command": aufruf["befehl"]} if "befehl" in aufruf else {"file_path": aufruf.get("pfad")}
-        return {"hook_event_name": "PreToolUse", "tool_name": werkzeug, "tool_input": argumente}
+        return {"hook_event_name": "PreToolUse", "tool_name": werkzeug, "tool_input": argumente, "cwd": os.getcwd()}
 
     def hook(self, agent: str) -> None:
         aufrufe = self.hook_aufrufe(agent)
@@ -224,7 +224,7 @@ class Selbsttest:
         sys.path.insert(0, str(HIER))
         import claude_code
 
-        return claude_code.ausnahmen({})
+        return claude_code.ausnahmen({"cwd": os.getcwd()})
 
     def _fall(self, agent: str, fall: dict, befehl: list[str], umgebung: dict) -> None:
         # Unklar (der Pfad steht erst beim Ausführen fest) geht über die Freigabe; ohne Person sperrt es wie gesperrt.
@@ -280,8 +280,10 @@ class Selbsttest:
             if agent == "claude-code":
                 sandbox = json.loads(self.ziel("claude-code/managed-settings.json").read_text(encoding="utf-8"))["sandbox"]
                 fehlt = [o for o in ordner if o not in sandbox.get("filesystem", {}).get("denyRead", [])]
-                fehlt += [s for s in ("allowManagedReadPathsOnly",) if sandbox.get("filesystem", {}).get(s) is not True]
-                fehlt += [s for s in ("autoAllowBashIfSandboxed",) if sandbox.get(s) is not True]
+                if sandbox.get("filesystem", {}).get("allowManagedReadPathsOnly") is not True:
+                    fehlt.append("allowManagedReadPathsOnly")
+                if sandbox.get("autoAllowBashIfSandboxed") is not True:
+                    fehlt.append("autoAllowBashIfSandboxed")
             else:
                 import tomllib
 

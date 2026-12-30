@@ -46,4 +46,7 @@ im Text steht; die Sandbox zeigen die unklaren Fälle und Python.
 
 - Claude Code im Auto-Modus mit `excludedCommands` (wie im Spike).
 - Ein Dialog mit Person in der Stufe streng: Alle Läufe sind ohne Person (`claude -p`, `codex exec`).
-- macOS und WSL2.
+- Codex mit Freigabe außerhalb des Sandkastens (Eskalation nach Ja): Laut Quelltext behält sie die Lesesperre
+  (`preserve_deny_read_restrictions_from`, Spike Abschnitt 3, 80 %), im Lauf nicht geprüft.
+- macOS und WSL2. Unter nativem Windows gilt `deny_read` nicht für die Shell; der Adapter von Codex rechnet dort
+  nicht mit der Sandbox (`codex.sandbox`).

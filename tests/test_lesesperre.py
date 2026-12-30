@@ -269,3 +269,22 @@ def test_regeltext_der_normalen_stufe_nennt_keine_lesesperre(tmp_path):
 def test_regeltext_im_einzelplatz_nennt_die_lesesperre(tmp_path):
     text = (kompiliert(tmp_path, gateway="http://127.0.0.1:4000", streng=True) / "REGELN.md").read_text(encoding="utf-8")
     assert "Lesesperre" in text.split("## Sandbox", 1)[1]
+
+
+def test_normale_stufe_fragt_unklares_mit_person(tmp_path, heim):
+    ergebnis = hook(kompiliert(tmp_path), bash(UNKLAR_GATEWAY, "default"), "claude_code.py", heim)
+    assert json.loads(ergebnis.stdout)["hookSpecificOutput"]["permissionDecision"] == "ask"
+
+
+def test_ohne_angabe_des_adapters_gilt_keine_sandbox(tmp_path):
+    paket = kompiliert(tmp_path, streng=True)
+    ergebnis = kern.laufe("codex", {"werkzeug": "Bash", "befehl": UNKLAR_GATEWAY}, paket / "hook" / "regeln.json")
+    assert ergebnis["entscheidung"] == kern.SPERREN
+
+
+def test_codex_unter_windows_hat_keine_lesesperre_fuer_die_shell():
+    sys.path.insert(0, str(ROOT / "guardrails" / "hook"))
+    import codex as codex_adapter
+
+    assert codex_adapter.sandbox("linux") is True
+    assert codex_adapter.sandbox("win32") is False

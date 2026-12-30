@@ -825,7 +825,7 @@ def in_sandbox(regel: dict, aufruf: dict, sandbox: bool) -> bool:
 
 
 def laufe(agent: str, aufruf: dict, regeln_pfad: Path,
-          person: bool | Callable[[list[dict]], bool] = False, sandbox: bool | Callable[[], bool] = True) -> dict:
+          person: bool | Callable[[list[dict]], bool] = False, sandbox: bool | Callable[[], bool] = False) -> dict:
     """Was jeder Adapter tut, nachdem er übersetzt hat: regeln.json lesen, entscheiden, protokollieren.
     Die Sandbox zählt nur, wenn regeln.json den Agenten unter `sandbox` nennt (Stufe streng) und der Adapter sie für
     sicher hält (`sandbox`, als Funktion erst gefragt, wenn sie zählt). Wirft bei jedem Fehler; der Adapter wandelt
