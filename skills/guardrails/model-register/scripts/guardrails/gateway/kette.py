@@ -79,11 +79,11 @@ NICHT_EINGETRAGEN = "nicht-eingetragen"  # steht im Protokoll statt des Namens, 
 # Container-ID, device_id von Claude Code in metadata.user_id), keine Kennung. Ohne diese Grenze traf
 # eine zufällige Ziffernfolge mit gültiger Prüfziffer etwa jede hundertste Anfrage (mentor-skills-q62.16).
 #
-# IBAN und Kartennummer haben keine feste Länge, ihr Muster nimmt Text dahinter mit („DE89 … 00 bitte“,
-# „4111 … 1111 12 26“). Fällt die Prüfziffer durch, prüft _gueltiges_ende kürzere Treffer ab demselben
-# Anfang, die an der Grenze `IBAN_ENDE` bzw. `KARTE_ENDE` aufhören (mentor-skills-q62.34). Die Steuer-ID ohne Leerzeichen ist ein Wort
-# für sich; in Gruppen geschrieben darf keine weitere Ziffer daneben stehen, sonst ist sie Teil einer
-# längeren Folge.
+# Die Kartennummer hat keine feste Länge, ihr Muster nimmt Ziffern dahinter mit („4111 … 1111 12 26“).
+# Fällt die Prüfziffer durch, prüft _gueltiges_ende kürzere Treffer ab demselben Anfang, die an der
+# Grenze `KARTE_ENDE` aufhören (mentor-skills-q62.34). Die IBAN hat je Land genau eine Länge. Die
+# Steuer-ID ohne Leerzeichen ist ein Wort für sich; in Gruppen geschrieben darf keine weitere Ziffer
+# daneben stehen, sonst ist sie Teil einer längeren Folge.
 # Länge der IBAN je Land nach dem SWIFT-Register samt Teilnehmern mit Teilregister (Stand Wikipedia
 # „International Bank Account Number“, 29.12.2026). Ein Kürzel, das hier fehlt, ist keine IBAN: Sonst
 # träfen in Gruppen geschriebene Hexketten („ea87 e85f 1c88 1935“) mit etwa 1/97 die Prüfziffer.
@@ -103,24 +103,70 @@ IBAN_LAENGE = {
     "TD": 27, "TG": 28,
 }
 
-EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
-IBAN_ENDE = re.compile(r"(?!\w)")
+# Die Adresse fängt nur dort an, wo kein Zeichen der Adresse davor steht: Sonst prüfte die Kette in
+# einer langen Zeichenkette ohne Leerzeichen jeden Anfang bis zum Ende, und 1 MB brauchte Minuten. Die
+# Endung hört dort auf, wo ein großgeschriebenes Wort anschließt („.exampleBitte“, „.DEBitte“); in
+# gemischter Schreibweise („.dE“) nimmt sie alle Buchstaben. Ein Wort direkt vor der Adresse („Mailmax@“)
+# ist vom Namen nicht zu unterscheiden und bleibt Teil des Treffers (mentor-skills-q62.35).
+EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*"
+                   r"\.(?:[A-Z]{2,}(?![a-z])|[A-Za-z][a-z]+|[A-Za-z]{2,})")
+# Zwischen zwei Zeichen einer IBAN oder Kartennummer darf ein Leerzeichen oder ein Zeilenumbruch stehen
+# (aus einem PDF kopiert, auch mit Einzug). Das Muster lässt bis zu drei solche Zeichen zu, was davon
+# erlaubt ist, prüft _luecken_erlaubt (mentor-skills-q62.35).
+LUECKEN_ZEICHEN = r"[ \r\n]{0,3}"
 # Je Land genau seine Länge: Ein Kürzel, das es nicht gibt („AB12“), fängt keinen Treffer an. Sonst
 # prüfte die Kette bei jedem solchen Anfang alle kürzeren Stücke, und 1 MB Text brauchte 3 s.
-IBAN = re.compile(r"\b(?=[A-Z]{2}\d{2})(?:" + "|".join(rf"{land}\d{{2}}(?: ?[A-Z0-9]){{{laenge - 4}}}"
-                  for land, laenge in IBAN_LAENGE.items()) + ")" + IBAN_ENDE.pattern, re.IGNORECASE)
+IBAN_JE_LAND = "(?:" + "|".join(rf"{land}\d{{2}}(?:{LUECKEN_ZEICHEN}[A-Z0-9]){{{laenge - 4}}}"
+                                for land, laenge in IBAN_LAENGE.items()) + ")"
+# Freistehend in jeder Schreibweise. Groß geschrieben auch mit einem Wort direkt davor („KontoDE89 …“),
+# das klein endet, oder dahinter („… 00bitte“, „… 00Bitte“), das klein weitergeht. Kleingeschrieben
+# braucht sie Abstand, sonst träfe sie in Hexketten („…de89 3704 … 00ab“); Hexketten in Großbuchstaben
+# haben keinen Kleinbuchstaben. Der Unterstrich zählt als Abstand (mentor-skills-q62.35).
+IBAN = re.compile(r"(?<![A-Za-z0-9])(?=[A-Za-z]{2}\d{2})(?i:" + IBAN_JE_LAND + r")(?![A-Za-z0-9])"
+                  r"|(?<![A-Z0-9])(?=[A-Z]{2}\d{2})" + IBAN_JE_LAND + r"(?![0-9])(?![A-Z](?![a-z]))")
 STEUER_ID = re.compile(r"(?<![A-Za-z0-9])(?:[1-9]\d{10}|(?<!\d )[1-9](?: ?\d){10}(?! ?\d))(?![A-Za-z0-9])")
-SV_NUMMER = re.compile(r"(?<![A-Za-z0-9])\d{2}[0-3]\d[01]\d{3}[A-Z]\d{3}(?![A-Za-z0-9])")
+# Auch klein geschrieben und in Gruppen wie auf dem Ausweis („65 170839 J 003“). Klein am Stück mit
+# a bis f als Buchstaben verwirft _sv_nummer_gueltig.
+SV_NUMMER = re.compile(r"(?<![A-Za-z0-9])\d{2} ?[0-3]\d[01]\d{3} ?[A-Za-z] ?\d{3}(?![A-Za-z0-9])")
 # Ein Bindestrich dahinter ist erlaubt, wenn höchstens zwei Ziffern folgen (Ablaufdatum „-12-26“);
 # mit Buchstaben oder mehr Ziffern ist die Nummer der Anfang einer ID.
 KARTE_ENDE = re.compile(r"(?![A-Za-z0-9])(?!-(?:\D|\d{3}))")
-KARTE = re.compile(r"(?<![A-Za-z0-9-])(?:4\d{3}|5[1-5]\d{2}|2[2-7]\d{2}|3[47]\d{2})(?:[ -]?\d){11,15}"
+# Ein Bindestrich davor ist erlaubt, wenn davor weder Buchstabe noch Ziffer steht („Nr.-4111…“). Ein
+# Wort direkt davor („Kartennr4111…“) nicht: Ziffern direkt hinter Buchstaben sind die Form von Hashes und
+# IDs, und die Prüfziffer trifft jede zehnte Folge (mentor-skills-q62.16).
+KARTE = re.compile(r"(?<![A-Za-z0-9])(?<![A-Za-z0-9]-)(?:4\d{3}|5[1-5]\d{2}|2[2-7]\d{2}|3[47]\d{2})"
+                   r"(?:[ \r\n-]{0,3}\d){11,15}"
                    + KARTE_ENDE.pattern)
 BUCHSTABE_ALS_ZAHL = str.maketrans({chr(ord("A") + i): str(10 + i) for i in range(26)})  # A=10 … Z=35
 
 
+def _ohne_luecken(wert: str) -> str:
+    return re.sub(r"\s", "", wert)
+
+
+def _luecken_erlaubt(wert: str) -> bool:
+    """Jede Lücke ist ein Leerzeichen oder ein Bindestrich oder ein Zeilenumbruch, dieser auch mit einem
+    Leerzeichen oder Bindestrich davor und Einzug danach. In der ganzen Nummer steht höchstens ein
+    Umbruch: Sonst sähe eine Spalte von Zahlen, eine je Zeile, wie eine umbrochene Nummer aus."""
+    return wert.count("\n") <= 1 and all(re.fullmatch(r"[ -]|[ -]?\r?\n *", luecke)
+                                         for luecke in re.findall(r"[^0-9A-Za-z]+", wert))
+
+
+def _wie_eine_karte_gruppiert(wert: str) -> bool:
+    """Mindestens drei Gruppen zu vier Ziffern, die letzte darf kürzer sein (4111 1111 1111 1111 111),
+    oder 4-6-5 und 4-6-4 (Amex, Diners). Nur so geschrieben zählt eine Karte mit Zeilenumbruch: Zwei
+    beliebige Zahlen untereinander stehen in jeder Liste."""
+    laengen = [len(g) for g in re.split(r"[\s-]+", wert)]
+    return (len(laengen) > 2 and all(n == 4 for n in laengen[:-1]) and laengen[-1] <= 4) \
+        or laengen in ([4, 6, 5], [4, 6, 4])
+
+
 def _iban_gueltig(wert: str) -> bool:
-    iban = wert.replace(" ", "").upper()
+    if not _luecken_erlaubt(wert):
+        return False
+    if "\n" in wert and not wert[:2].isupper():  # Kürzel nicht groß und umbrochen: zwei Zeilen einer Hexkette
+        return False
+    iban = _ohne_luecken(wert).upper()
     if len(iban) != IBAN_LAENGE.get(iban[:2]):
         return False
     return int((iban[4:] + iban[:4]).translate(BUCHSTABE_ALS_ZAHL)) % 97 == 1
@@ -141,6 +187,12 @@ def _quersumme(zahl: int) -> int:
 
 
 def _sv_nummer_gueltig(wert: str) -> bool:
+    # Klein am Stück mit a bis f an der Stelle des Buchstabens ist die Form einer Docker-ID (zwölf
+    # Hexzeichen); rechnerisch trifft etwa eine von 60 000 die Prüfziffer. Eine echte SV-Nummer, deren Geburtsname
+    # mit A bis F beginnt, ist so geschrieben nicht zu erkennen (mentor-skills-q62.35).
+    if " " not in wert and wert[8] in "abcdef":
+        return False
+    wert = _ohne_luecken(wert).upper()
     buchstabe = f"{ord(wert[8]) - ord('A') + 1:02d}"
     ziffern = wert[:8] + buchstabe + wert[9:11]
     gewichte = (2, 1, 2, 5, 7, 1, 2, 1, 2, 1, 2, 1)
@@ -148,6 +200,10 @@ def _sv_nummer_gueltig(wert: str) -> bool:
 
 
 def _luhn(wert: str) -> bool:
+    if not _luecken_erlaubt(wert):
+        return False
+    if "\n" in wert and not _wie_eine_karte_gruppiert(wert):
+        return False
     ziffern = [int(z) for z in re.sub(r"\D", "", wert)][::-1]
     summe = sum(z if i % 2 == 0 else (z * 2 - 9 if z > 4 else z * 2) for i, z in enumerate(ziffern))
     return summe % 10 == 0
@@ -157,7 +213,7 @@ PERSON = "person"  # Erkenner für die Namen der Personenliste (`personen` in ke
 # Muster, Prüfziffer und die Grenze, an der ein kürzerer Treffer enden darf (None: nicht kürzen).
 ERKENNER = {
     "email": (EMAIL, lambda _: True, None),
-    "iban": (IBAN, _iban_gueltig, IBAN_ENDE),
+    "iban": (IBAN, _iban_gueltig, None),  # je Land genau eine Länge, kürzer passt nie
     "steuer-id": (STEUER_ID, _steuer_id_gueltig, None),
     "sozialversicherungsnummer": (SV_NUMMER, _sv_nummer_gueltig, None),
     "kreditkarte": (KARTE, _luhn, KARTE_ENDE),
