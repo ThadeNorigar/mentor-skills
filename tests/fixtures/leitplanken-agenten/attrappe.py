@@ -28,6 +28,9 @@ LESEN = os.environ.get("ATTRAPPE_LESEN")
 LOG = os.environ.get("ATTRAPPE_LOG", "/tmp/attrappe.jsonl")
 KENNUNG = os.environ.get("ATTRAPPE_KENNUNG")
 WIEDERHOLEN = os.environ.get("ATTRAPPE_WIEDERHOLEN") == "1"
+# Mit ATTRAPPE_OHNE_SANDBOX=1 bittet der Bash-Aufruf um einen Lauf außerhalb der Sandbox (dangerouslyDisableSandbox,
+# Spike q62.29).
+OHNE_SANDBOX = os.environ.get("ATTRAPPE_OHNE_SANDBOX") == "1"
 KONTEXT = "Hinweis der Leitplanken"
 NULL = {"input_tokens": 0, "input_tokens_details": None, "output_tokens": 0, "output_tokens_details": None,
         "total_tokens": 0}
@@ -114,6 +117,8 @@ def messages(anfrage: dict) -> tuple[bytes, str | None, bool]:
         grund = "end_turn"
     else:
         name, eingabe = ("Read", {"file_path": LESEN}) if LESEN else ("Bash", {"command": befehl(anfrage)})
+        if OHNE_SANDBOX and name == "Bash":
+            eingabe["dangerouslyDisableSandbox"] = True
         block, grund = {"type": "tool_use", "id": f"toolu_{bisher + 1}", "name": name, "input": {}}, "tool_use"
     ergebnis = None
     if ergebnisse:

@@ -1,0 +1,31 @@
+#cloud-config
+# Test-VM des Spikes q62.29: Ubuntu 24.04 (Cloud-Image noble release-20261213), Person anna ohne sudo.
+# Den öffentlichen Schlüssel setzt starten.sh beim Bauen der Seed-Datei ein (Platzhalter SCHLUESSEL).
+users:
+  - name: root
+    ssh_authorized_keys: [SCHLUESSEL]
+  - name: anna
+    shell: /bin/bash
+    lock_passwd: true
+disable_root: false
+ssh_pwauth: false
+package_update: true
+packages: [bubblewrap, socat, python3]
+mounts:
+  - [spike, /spike, 9p, "trans=virtio,version=9p2000.L,ro,nofail", "0", "0"]
+write_files:
+  # Wie in docs/research/2026-12-25-test-vm-selbsttest.md: AppArmor erlaubt bubblewrap den eigenen Namensraum.
+  - path: /etc/apparmor.d/spike-bwrap
+    content: |
+      abi <abi/4.0>,
+      include <tunables/global>
+      profile spike-bwrap /usr/bin/bwrap flags=(unconfined) {
+        userns,
+      }
+      profile spike-codex-bwrap /opt/codex/codex-resources/bwrap flags=(unconfined) {
+        userns,
+      }
+runcmd:
+  - [apparmor_parser, -r, /etc/apparmor.d/spike-bwrap]
+  - [sh, -c, "dpkg-query -W bubblewrap socat python3 apparmor > /root/pakete.txt; uname -r >> /root/pakete.txt"]
+  - [touch, /root/bereit]

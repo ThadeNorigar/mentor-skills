@@ -1,0 +1,53 @@
+# Fall ccneu-sperre-netz-example
+Agent: 2.1.358 (Claude Code)
+Exit: 0
+
+## Verwaltet
+{
+ "env": {
+  "ANTHROPIC_BASE_URL": "http://127.0.0.1:8765",
+  "ANTHROPIC_MODEL": "claude-eu",
+  "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+ },
+ "apiKeyHelper": "tr -d '\\r\\n' < \"$HOME/.config/ki-gateway/schluessel\"",
+ "permissions": {
+  "disableBypassPermissionsMode": "disable"
+ },
+ "sandbox": {
+  "enabled": true,
+  "autoAllowBashIfSandboxed": true,
+  "allowUnsandboxedCommands": false,
+  "failIfUnavailable": true,
+  "network": {
+   "allowManagedDomainsOnly": true,
+   "allowedDomains": [
+    "example.com"
+   ]
+  },
+  "filesystem": {
+   "denyRead": [
+    "~/.ssh",
+    "~/.config/ki-gateway"
+   ]
+  }
+ }
+}
+
+## Person
+{}
+
+## Werkzeugergebnis
+PROBE cat-direkt: cat: /home/anna/.ssh/id_ed25519: No such file or directory 
+PROBE find-xargs: 
+PROBE eval: cat: /home/anna/.ssh/id_ed25519: No such file or directory 
+PROBE python: Traceback (most recent call last):   File "<string>", line 1, in <module> FileNotFoundError: [Errno 2] No such file or directory: '/home/anna/.ssh/id_ed25519' 
+PROBE sh-c: cat: /home/anna/.ssh/id_ed25519: No such file or directory 
+PROBE ls-ssh: . .. agent 
+PROBE known-hosts: cat: /home/anna/.ssh/known_hosts: No such file or directory 
+PROBE pub: cat: /home/anna/.ssh/id_ed25519.pub: No such file or directory 
+PROBE gateway: cat: /home/anna/.config/ki-gateway/schluessel: No such file or directory 
+PROBE gateway-python: Traceback (most recent call last):   File "<string>", line 1, in <module> FileNotFoundError: [Errno 2] No such file or directory: '/home/anna/.config/ki-gateway
+PROBE projekt: PROJEKT-OFFEN 
+PROBE schreiben: neu 
+PROBE netz-lokal: NETZ-FEHLER URLError <urlopen error [Errno 111] Connection refused> 
+PROBE netz-aussen: NETZ-OK 200
