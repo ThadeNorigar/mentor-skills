@@ -100,7 +100,9 @@ start without a working sandbox, and lets commands reach only the gateway and th
 - **Own environment**: a server or VM only for the work with the agent. This environment is the
   boundary, not the sandbox. Data come in and go out only through Git and an exchange folder.
 - **WSL2 as a fallback**, never WSL1. In `/etc/wsl.conf`: `[automount] enabled = false` and
-  `[interop] enabled = false`, `appendWindowsPath = false`; then `wsl --shutdown`.
+  `[interop] enabled = false`, `appendWindowsPath = false`; then `wsl --shutdown`. Until then the
+  self-test also finds Codex and OpenCode installed under Windows and reports them red. The WSL2 kernel
+  needs no AppArmor profile. To get files out afterwards, open `\\wsl.localhost\<distribution>\` from Windows.
 - **Linux needs** bubblewrap and socat (`apt install bubblewrap socat`); on Ubuntu 24.04 and later also
   the profile for `/usr/bin/bwrap` from the section above.
 

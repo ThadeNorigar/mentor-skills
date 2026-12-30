@@ -262,6 +262,10 @@ zu den genannten Rechnern ins Netz.
   appendWindowsPath = false
   ```
 
+  Vorher findet der Selbsttest auch Codex und OpenCode, die unter Windows installiert sind, und meldet
+  sie rot. Der WSL2-Kernel braucht kein AppArmor-Profil. Dateien holt man danach von Windows aus über
+  `\\wsl.localhost\<Distribution>\` heraus.
+
 - **Linux braucht** bubblewrap und socat (`apt install bubblewrap socat`), auf Ubuntu ab 24.04 dazu das
   Profil für `/usr/bin/bwrap` aus Abschnitt 4.
 

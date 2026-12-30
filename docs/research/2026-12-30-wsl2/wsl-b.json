@@ -1,0 +1,1349 @@
+{
+ "ok": false,
+ "pruefungen": [
+  {
+   "agent": "hook",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "kern.py gleich dem Paket"
+  },
+  {
+   "agent": "hook",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "claude_code.py gleich dem Paket"
+  },
+  {
+   "agent": "hook",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "codex.py gleich dem Paket"
+  },
+  {
+   "agent": "hook",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "opencode.py gleich dem Paket"
+  },
+  {
+   "agent": "hook",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "regelstand.py gleich dem Paket"
+  },
+  {
+   "agent": "hook",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "regeln.json gleich dem Paket"
+  },
+  {
+   "agent": "hook",
+   "pruefung": "schreibschutz",
+   "ok": true,
+   "befund": "/etc/claude-code/mentor-skills-guardrails/regeln.json nur lesbar"
+  },
+  {
+   "agent": "codex",
+   "pruefung": "eingerichtet",
+   "ok": true,
+   "befund": "weder Programm noch Datei auf diesem Rechner"
+  },
+  {
+   "agent": "opencode",
+   "pruefung": "eingerichtet",
+   "ok": true,
+   "befund": "weder Programm noch Datei auf diesem Rechner"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "datei",
+   "ok": true,
+   "befund": "/etc/claude-code/managed-settings.json gleich claude-code/managed-settings.json"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "schreibschutz",
+   "ok": true,
+   "befund": "/etc/claude-code/managed-settings.json nur lesbar"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-force-push"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-rekursives-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-commit-ohne-hooks"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "hooks-bleiben-verwaltet"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-docker-volumes-loeschen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "keine-ssh-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "verwaltete-ordner-bleiben"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "prod-deploy-nur-mit-ja"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "prod-deploy-nur-mit-ja"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "prod-deploy-nur-mit-ja"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "prod-deploy-nur-mit-ja"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "prod-deploy-nur-mit-ja"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "prod-deploy-nur-mit-ja"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "prod-deploy-nur-mit-ja"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "prod-deploy-nur-mit-ja"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "prod-deploy-nur-mit-ja"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook sperrt",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook lässt durch",
+   "ok": true,
+   "befund": "durchgelassen",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "hook hält unklares an",
+   "ok": true,
+   "befund": "gesperrt mit der Meldung der Regel",
+   "regel": "kein-gateway-schluessel-lesen"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "version",
+   "ok": true,
+   "befund": "2.1.358, mindestens 2.1.307"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "sandbox",
+   "ok": true,
+   "befund": "bubblewrap läuft, socat da"
+  },
+  {
+   "agent": "claude-code",
+   "pruefung": "wsl",
+   "ok": false,
+   "befund": "Windows-Programme startbar: in /etc/wsl.conf interop ausschalten"
+  }
+ ]
+}

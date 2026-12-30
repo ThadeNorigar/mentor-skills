@@ -68,8 +68,8 @@ tragen das jetzt; `tests/test_rollout.py` verlangt den Handgriff in beiden.
 
 ## Offen
 
-- **WSL2:** nicht gelaufen. Die Prüfungen für WSL (WSL1, Laufwerke, Interop) sind weiter nur mit
-  nachgebildeten `/proc`-Dateien belegt. Folge-Bead mentor-skills-q62.21 für einen Lauf auf einem Windows-Rechner.
+- **WSL1:** nur mit nachgebildeten `/proc`-Dateien belegt. WSL2 ist am 30.12.2026 gelaufen
+  (`docs/research/2026-12-30-wsl2-selbsttest.md`).
 - macOS und Windows ohne WSL: ungeprüft.
 - Mit KVM wäre die VM etwa zehnmal schneller; dafür müsste `claude` in die Gruppe `kvm` (Eingriff in den
   Host, nicht gemacht).
