@@ -783,7 +783,8 @@ def entscheide(aufruf: dict, regeln: list[dict], person: bool | Callable[[list[d
     """Prüft einen Aufruf gegen die Hook-Regeln aus regeln.json.
 
     Ergebnis: {"entscheidung": SPERREN | FREIGABE | DURCHLASSEN, "meldung": str, "treffer": [{"regel", "aktion"}]},
-    bei FREIGABE dazu "ohne_person" (der Weg ohne Frage, falls der Agent die Frage selbst ablehnt).
+    bei FREIGABE dazu "ohne_person" (der Weg ohne Frage, falls der Agent die Frage selbst ablehnt). Jeder Treffer mit
+    Aktion FREIGABE trägt "gefragt" (bool), auch neben einer Sperre (q62.40).
     Eine Sperre geht vor der Freigabe, die Freigabe vor dem Protokoll. `person` sagt, ob jemand Ja sagen kann (der
     Adapter weiß es; als Funktion bekommt es die Regeln, die fragen wollen). Ohne Angabe ist niemand da, und ohne
     Person wird die Freigabe zur Sperre mit `ohne_person`. Die Meldung ist nie leer.
