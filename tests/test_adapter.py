@@ -611,7 +611,9 @@ def test_regeltext_der_stufe_streng_sagt_ehrlich_was_die_sandbox_nicht_kann(tmp_
     text = (kompiliert(tmp_path, streng=True) / "REGELN.md").read_text(encoding="utf-8")
     abschnitt = text.split("## Stufe streng", 1)[1]
     for satz in ("keine Sicherheitsgrenze", "nur für Bash", "eigene Umgebung", "WSL2", "bubblewrap",
-                 "ki-gateway.nordlicht.example"):
+                 "ki-gateway.nordlicht.example",
+                 # Lauf q62.25 (docs/research/2026-12-30-sandbox-netz.md)
+                 "echten Lauf belegt", "keinen KI-Anbieter", "auf demselben Rechner"):
         assert satz in abschnitt, satz
     assert "## Stufe streng" not in (kompiliert(tmp_path / "normal") / "REGELN.md").read_text(encoding="utf-8")
 

@@ -282,7 +282,8 @@ def gateway_adresse(adresse: str | None) -> str | None:
 
 def sandbox_netz(gateway: str, domains: tuple[str, ...]) -> list[str]:
     """Rechner, die Befehle in der Sandbox erreichen dürfen: das Gateway der Firma und `domains`. Ein Gateway auf
-    demselben Rechner gehört nicht dazu; Claude Code spricht außerhalb der Sandbox mit ihm."""
+    demselben Rechner gehört nicht dazu; Claude Code spricht außerhalb der Sandbox mit ihm, und die Sandbox verweigert
+    Befehlen jede Adresse des eigenen Rechners (docs/research/2026-12-30-sandbox-netz.md)."""
     return [*([] if ist_lokal(gateway) else [urlparse(gateway).hostname]), *domains]
 
 
@@ -693,9 +694,10 @@ def _sandbox_einzelplatz_text(domains: tuple[str, ...]) -> list[str]:
             "Diese Befehle kommen gar nicht ins Netz.")
     return ["## Sandbox", "",
             "- Wirkung: erzwungen (Code sperrt) für Shell-Befehle von Claude Code, sobald die Sandbox läuft; ohne sie "
-            "startet Claude Code nicht. Dass sie wirklich abschottet, ist noch nicht im echten Lauf belegt.", "",
+            "startet Claude Code nicht. Im echten Lauf belegt: Die Befehle erreichen keinen KI-Anbieter.", "",
             "Die Sandbox ist ein abgeschotteter Bereich: Claude Code führt jeden Shell-Befehl dort aus, nie außerhalb. "
-            f"{netz} Claude Code selbst spricht weiter mit dem Gateway. Linux braucht dafür die Programme bubblewrap "
+            f"{netz} Dienste auf diesem Rechner erreichen sie nie, auch nicht das Gateway. Claude Code selbst spricht "
+            "weiter mit dem Gateway. Linux braucht dafür die Programme bubblewrap "
             "und socat; unter Ubuntu ab 24.04 braucht bubblewrap eine Freigabe (Anleitung im IT-Kit).",
             "",
             "Die Sandbox gilt nur für Shell-Befehle, nicht für das Lesen und Schreiben von Dateien durch den Agenten "
@@ -713,7 +715,9 @@ def _streng_text(gateway: str, domains: tuple[str, ...]) -> list[str]:
             "Claude Code führt jeden Bash-Befehl in seiner Sandbox aus (`sandbox.enabled`), nie außerhalb "
             "(`allowUnsandboxedCommands: false`), und startet nicht, wenn die Sandbox nicht läuft "
             f"(`failIfUnavailable`). Ins Netz dürfen Befehle in der Sandbox nur zu {netz} "
-            "(`allowManagedDomainsOnly`). Linux braucht dafür bubblewrap und socat; AppArmor kann bubblewrap "
+            "(`allowManagedDomainsOnly`), nie zu einem Dienst auf demselben Rechner. Im echten Lauf belegt: Sie "
+            "erreichen keinen KI-Anbieter, und Claude Code selbst spricht weiter mit dem Gateway. "
+            "Linux braucht dafür bubblewrap und socat; AppArmor kann bubblewrap "
             "sperren.",
             "",
             "Die Sandbox gilt nur für Bash (dazu PowerShell und Monitor), nicht für die Lese- und Schreibwerkzeuge, "

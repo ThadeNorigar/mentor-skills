@@ -104,7 +104,10 @@ def test_sandbox_auf_dem_einzelplatz_ohne_eigene_umgebung_und_ohne_den_eigenen_r
     assert sandbox["enabled"] and sandbox["network"]["allowedDomains"] == ["git.nordlicht.example"]
     teil = abschnitt((pk / "REGELN.md").read_text(), "Sandbox")
     assert "eigene Umgebung" not in teil and "VM" not in teil
-    assert "nicht im echten Lauf" in teil  # ehrlich: die laufende Sandbox ist noch nicht belegt (q62.25)
+    # Belegt in docs/research/2026-12-30-sandbox-netz.md (q62.25); dort zeigte sich auch: Die Sandbox lässt Befehle nie
+    # zu einer Adresse dieses Rechners, auch nicht zum Gateway.
+    assert "nicht im echten Lauf" not in teil and "echten Lauf belegt" in teil
+    assert "keinen KI-Anbieter" in teil and "auf diesem Rechner" in teil
     assert "Shell-Befehle" in teil and "git.nordlicht.example" in teil
     assert "kein Programm" in teil or "Code sperrt" in teil  # „erzwungen“ wird erklärt
     for fachwort in ("sandbox.enabled", "allowUnsandboxedCommands", "allowManagedDomainsOnly"):

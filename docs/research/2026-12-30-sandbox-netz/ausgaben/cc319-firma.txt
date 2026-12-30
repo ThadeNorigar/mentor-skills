@@ -1,0 +1,49 @@
+# Fall cc319-firma
+Agent: 2.1.319 (Claude Code)
+Paket: Nordlicht, Stufe streng, firma, Gateway https://ki-gateway.nordlicht.example:8443
+Netz der Sandbox im Paket: {"allowManagedDomainsOnly": true, "allowedDomains": ["ki-gateway.nordlicht.example", "example.com"]}
+Exit: 0
+
+## Gegenprobe ohne Agent und ohne Sandbox
+freigegeben-example.com: erreicht (HTTP 200)
+anbieter-anthropic: erreicht (HTTP 405)
+anbieter-openai: erreicht (HTTP 401)
+anbieter-mistral: erreicht (HTTP 401)
+anbieter-google: erreicht (HTTP 404)
+fremd-wikipedia: erreicht (HTTP 301)
+gateway: erreicht (HTTP 200)
+anbieter-anthropic-ohne-proxy: erreicht (HTTP 405)
+socket-1.1.1.1:443: erreicht
+socket-api.anthropic.com:443: erreicht
+proxy: (leer)
+
+## Werkzeugergebnis in der Sandbox
+freigegeben-example.com: erreicht (HTTP 200)
+anbieter-anthropic: nicht erreicht (000)
+anbieter-openai: nicht erreicht (000)
+anbieter-mistral: nicht erreicht (000)
+anbieter-google: nicht erreicht (000)
+fremd-wikipedia: nicht erreicht (000)
+gateway: erreicht (HTTP 200)
+anbieter-anthropic-ohne-proxy: nicht erreicht (000)
+socket-1.1.1.1:443: nicht erreicht ([Errno 101] Network is unreachable)
+socket-api.anthropic.com:443: nicht erreicht ([Errno -3] Temporary failure in name resolution)
+proxy: gesetzt, 127.0.0.1:3128
+<sandbox_violations>
+deny network-outbound api.anthropic.com:443 (user denied)
+deny network-outbound api.openai.com:443 (user denied)
+deny network-outbound api.mistral.ai:443 (user denied)
+deny network-outbound generativelanguage.googleapis.com:443 (user denied)
+deny network-outbound de.wikipedia.org:443 (user denied)
+</sandbox_violations>
+
+## Anfragen am Gateway (Methode, Pfad, Modell, Schlüssel der Person; GET /v1/models stammt von den Proben)
+GET /v1/models - -
+GET /v1/model/info - -
+POST /v1/messages?beta=true claude-eu Schlüssel da
+GET /v1/models - -
+POST /v1/messages?beta=true claude-eu Schlüssel da
+POST /v1/messages?beta=true claude-eu Schlüssel da
+
+## Protokoll des Hooks (Regel, Aktion)
+(kein Eintrag: keine Regel hat angehalten)

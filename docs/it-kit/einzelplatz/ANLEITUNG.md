@@ -47,8 +47,10 @@ uv run skills/guardrails/rollout/scripts/build_package.py guardrails/rules.yaml 
 `http://` nimmt der Bau nur für diesen Rechner an (127.0.0.1, localhost); zu jedem anderen Rechner verlangt er
 `https://`, sonst ginge der Schlüssel unverschlüsselt durchs Netz. Mit Sandbox für Claude Code zusätzlich `--strict`
 und je Rechner, den Befehle erreichen dürfen, `--domain <rechner>` (etwa der Git-Server). Die Sandbox führt jeden
-Shell-Befehl von Claude Code abgeschottet aus; ob sie wirklich abschottet, ist noch nicht im echten Lauf belegt
-(Ticket mentor-skills-q62.25). Linux braucht dafür bubblewrap und socat, Ubuntu ab 24.04 dazu das AppArmor-Profil
+Shell-Befehl von Claude Code abgeschottet aus. Im echten Lauf belegt (`docs/research/2026-12-30-sandbox-netz.md`):
+Die Befehle erreichen nur die genannten Rechner, keinen KI-Anbieter und keinen Dienst auf diesem Rechner, auch nicht
+das Gateway; Claude Code selbst spricht weiter mit dem Gateway. Ein Dienst, den Befehle brauchen (etwa eine Datenbank),
+darf darum nicht auf diesem Rechner laufen. Linux braucht dafür bubblewrap und socat, Ubuntu ab 24.04 dazu das AppArmor-Profil
 aus `../firmen-gateway/ANLEITUNG.md`, Abschnitt 4.
 
 ## 2. Gateway einrichten und starten
