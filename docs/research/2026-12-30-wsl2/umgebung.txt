@@ -1,0 +1,16 @@
+$ wsl --version
+WSL-Version: 2.6.1.0
+Kernelversion: 6.6.87.2-1
+WSLg-Version: 1.0.66
+MSRDC-Version: 1.2.6353
+Direct3D-Version: 1.611.1-81528511
+DXCore-Version: 10.0.26100.1-240331-1435.ge-release
+Windows-Version: 10.0.26300.10253
+$ uname -r
+6.6.87.2-microsoft-standard-WSL2
+$ ls /etc/apparmor.d/bwrap
+ls: cannot access '/etc/apparmor.d/bwrap': No such file or directory
+$ claude --version
+2.1.358 (Claude Code)
+$ ls /proc/sys/kernel/apparmor_restrict_unprivileged_userns
+ls: cannot access '/proc/sys/kernel/apparmor_restrict_unprivileged_userns': No such file or directory

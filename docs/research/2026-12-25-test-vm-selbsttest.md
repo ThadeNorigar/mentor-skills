@@ -1,7 +1,7 @@
 # Beleg: Selbsttest auf einer Test-VM mit Ubuntu 24.04
 
 **Stand:** 25.12.2026, Bead mentor-skills-q62.11 (Akzeptanzkriterium „Selbsttest auf einer Test-VM grün
-mit Beleg; Anleitung für Linux und WSL2 geprüft“; hier belegt: Test-VM und Linux, WSL2 offen). Ergebnisse als JSON in `docs/research/2026-12-25-test-vm/`.
+mit Beleg; Anleitung für Linux und WSL2 geprüft“; hier belegt: Test-VM und Linux; WSL2 in `2026-12-30-wsl2-selbsttest.md`). Ergebnisse als JSON in `docs/research/2026-12-25-test-vm/`.
 
 ## Aufbau
 
@@ -68,8 +68,7 @@ tragen das jetzt; `tests/test_rollout.py` verlangt den Handgriff in beiden.
 
 ## Offen
 
-- **WSL1:** nur mit nachgebildeten `/proc`-Dateien belegt. WSL2 ist am 30.12.2026 gelaufen
-  (`docs/research/2026-12-30-wsl2-selbsttest.md`).
+- **WSL1:** nur mit nachgebildeten `/proc`-Dateien belegt.
 - macOS und Windows ohne WSL: ungeprüft.
 - Mit KVM wäre die VM etwa zehnmal schneller; dafür müsste `claude` in die Gruppe `kvm` (Eingriff in den
   Host, nicht gemacht).

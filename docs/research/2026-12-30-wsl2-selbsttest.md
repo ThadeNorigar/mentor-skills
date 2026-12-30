@@ -1,6 +1,7 @@
 # Beleg: Selbsttest unter WSL2 auf einem Windows-Rechner
 
-**Stand:** 30.12.2026, Bead mentor-skills-q62.21. Rohdaten in `docs/research/2026-12-30-wsl2/`.
+**Stand:** 30.12.2026, Bead mentor-skills-q62.21. Rohdaten in `docs/research/2026-12-30-wsl2/`
+(Versionen und AppArmor-Stand in `umgebung.txt`).
 
 ## Aufbau
 
@@ -29,12 +30,16 @@ Vor jedem Lauf B und C `wsl --shutdown`.
 2. **Windows-Agenten in WSL:** solange der Windows-PATH anhängt, findet der Selbsttest Codex und OpenCode
    unter Windows und meldet `datei` rot, dazu je nach Stand `sandkasten` und `version`. In B (ohne
    Laufwerke) sind sie weg.
-3. **AppArmor:** der WSL2-Kernel hat `kernel.apparmor_restrict_unprivileged_userns` nicht; die Sandbox
-   der Stufe streng läuft ohne Profil für `/usr/bin/bwrap`.
+3. **AppArmor:** der WSL2-Kernel hat `kernel.apparmor_restrict_unprivileged_userns` nicht; bubblewrap
+   startet ohne Profil für `/usr/bin/bwrap` (Prüfung `sandbox`). Ein Befehl in der Sandbox von Claude
+   Code lief nicht.
 4. **Dateien herausholen** geht ohne Laufwerke und Interop von Windows aus über
    `\\wsl.localhost\Ubuntu\home\<name>\`.
 5. **Meldungen beim Start:** ohne Laufwerke schreibt `wsl.exe` je Windows-PATH-Eintrag
    `Failed to translate`; am Ergebnis ändert das nichts.
+6. **Falsches Grün in Lauf A:** `codex` / `version` meldet „18.19.1, mindestens 0.176.0“. Das ist sehr
+   wahrscheinlich die Node-Version aus der Fehlermeldung des Windows-Shims: Der Selbsttest liest stdout
+   und stderr, ohne den Exit-Code zu prüfen. Der Lauf bleibt durch `datei` rot.
 
 ## Nicht geprüft
 

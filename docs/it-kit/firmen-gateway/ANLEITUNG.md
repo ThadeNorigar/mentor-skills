@@ -262,7 +262,7 @@ zu den genannten Rechnern ins Netz.
   appendWindowsPath = false
   ```
 
-  Vorher findet der Selbsttest auch Codex und OpenCode, die unter Windows installiert sind, und meldet
+  Ohne diese Einstellungen findet der Selbsttest auch Codex und OpenCode, die unter Windows installiert sind, und meldet
   sie rot. Der WSL2-Kernel braucht kein AppArmor-Profil. Dateien holt man danach von Windows aus über
   `\\wsl.localhost\<Distribution>\` heraus.
 
