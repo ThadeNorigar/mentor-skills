@@ -1,6 +1,6 @@
 {
   "hinweis": "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.",
-  "kennung": "e620a9430edf8588",
+  "kennung": "894f745a46240cd9",
   "mindestens": {
     "claude-code": "2.1.307",
     "codex": "0.176.0",
@@ -34,8 +34,8 @@
     }
   },
   "hook": {
-    "kern.py": "f5370ccdb8c5b1096e948c9fd2a6f6588807539a2375cc9081424c6f02baaf1b",
-    "claude_code.py": "0f27c150a7df4342e87151b02b80d1f254590965d994e58edceff482be2357f8",
+    "kern.py": "e634f4d0d22b70a70574eb3c9cbe8d8c7ab18c3bb204e5622db71e4837f515f5",
+    "claude_code.py": "5881c29d90f91ea3717d8f7a99c8bf2797d755ddbb06e04f6f78330a003291d9",
     "codex.py": "7766ea4e8b80b8e644d47dfc689d21913ed82b1251703f33241e5d2905017363",
     "opencode.py": "496dec01b0b4057d78eb3044bb42f8d0b6e6d12d7642db20129e19e245a248b0",
     "regelstand.py": "41d8af045aea9a6e2b06c75c7589aa044e77cebd4e264b103c795db3e68d173c",
@@ -1865,6 +1865,7 @@
   ],
   "codex_lesesperre": true,
   "streng": false,
+  "lesesperre": [],
   "gateway": {
     "adresse": "https://ki-gateway.nordlicht.example",
     "lokal": false,

@@ -73,3 +73,10 @@ install, ln, rsync und, auf Adrians Wunsch, mv zählt beim Lesen nicht mit, die 
 Programme, die ein Wort selbst als Befehl ausführen (`watch 'cat $F'`, `su -c`, `script -c`, git-Aliase mit `!`), sieht
 der Hook nicht, so wie awk und perl. Das ging schon vorher mit Anführungszeichen im Wort (`watch 'cat ~/.s"s"h/id'`);
 der Regeltext beider Prüfungen nennt es.
+
+**Notiz 30.12.2026 (q62.30):** Umgesetzt. In der Stufe streng sperrt die Sandbox von Claude Code (`denyRead` mit
+`allowManagedReadPathsOnly`) und von Codex (`deny_read` in der requirements.toml) die Ordner aus `sandbox_ordner` der
+Prüfung; der Hook wertet unklar dort als frei, nur für Shell-Befehle. Entscheidung Adrian: Codex sperrt die Ordner nur in
+der Stufe streng (sonst findet ssh in Codex keinen Schlüssel). Nimmt die Person oder das Projekt Befehle von der Sandbox aus
+(`excludedCommands`) oder ist eine Einstellungsdatei unlesbar, gilt unklar in Claude Code wie in der normalen Stufe; eine
+Datei aus `claude --settings` sieht der Hook nicht, der Regeltext nennt das. Beleg: `docs/research/2026-12-30-lesesperre-streng.md`.
