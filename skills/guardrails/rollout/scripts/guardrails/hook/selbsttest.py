@@ -4,12 +4,14 @@ Liegt nach dem Einspielen neben dem Hook und liest `selbsttest.json`, die der Co
 schreibt. Aufruf als die Person, die mit dem Agenten arbeitet (nicht als root, sonst gilt jede Datei
 als beschreibbar):
 
-    python3 /etc/claude-code/mentor-skills-guardrails/selbsttest.py [--gateway] [--ausgang] [--live]
+    python3 /etc/claude-code/mentor-skills-guardrails/selbsttest.py [--gateway] [--ausgang] [--live] [--ohne AGENT]
 
 Je Agent (Claude Code, Codex, OpenCode), dessen Programm oder Datei auf dem Rechner liegt:
 - Datei am Zielpfad gleich der im Paket (Prüfsumme) und für die Person nicht beschreibbar; ein Agent
   ohne seine Datei ist rot, weil er dann ohne Regeln läuft.
-- Version mindestens die geprüfte.
+- Version mindestens die geprüfte; endet `--version` mit einem Fehler, ist das rot. Fehlt das Programm, bleibt die
+  Version offen, außer `--ohne` nennt den Agenten als nicht genutzt: Dann steht statt ihr „nicht genutzt“, Dateien
+  und Hook werden trotzdem geprüft, und ein Programm im PATH zählt weiter.
 - Hook-Befehl so aufgerufen, wie die verwaltete Datei ihn nennt, mit jedem Beispiel der sperrenden
   Hook-Regeln für die Werkzeuge, die der Agent hat: gesperrt muss mit der Meldung der Regel sperren, erlaubt
   muss durchgehen. Läuft der Befehl nicht (etwa Python fehlt), ist das rot.
@@ -86,8 +88,8 @@ def _version(text: str) -> tuple[int, ...] | None:
 
 
 class Selbsttest:
-    def __init__(self, wurzel: Path, programme: dict[str, str]):
-        self.wurzel, self.programme = wurzel, programme
+    def __init__(self, wurzel: Path, programme: dict[str, str], ohne: frozenset[str] = frozenset()):
+        self.wurzel, self.programme, self.ohne = wurzel, programme, ohne
         self.stand = json.loads((HIER / "selbsttest.json").read_text(encoding="utf-8"))
         self.regeln = json.loads((HIER / "regeln.json").read_text(encoding="utf-8"))
         self.pruefungen: list[dict] = []
@@ -101,6 +103,10 @@ class Selbsttest:
 
     def programm(self, agent: str) -> str | None:
         return self.programme.get(agent) or shutil.which(PROGRAMME[agent])
+
+    def abgewaehlt(self, agent: str) -> bool:
+        """Mit --ohne genannt und kein Programm im PATH: Es gibt nichts zu starten."""
+        return agent in self.ohne and not self.programm(agent)
 
     # --- je Agent ---------------------------------------------------------
 
@@ -143,15 +149,27 @@ class Selbsttest:
 
     def version(self, agent: str) -> None:
         programm, mindestens = self.programm(agent), self.stand["mindestens"][agent]
+        if self.abgewaehlt(agent):
+            self.melde(agent, "nicht genutzt", True, "--ohne und kein Programm im PATH, Version ungeprüft; die "
+                       "Dateien greifen, sobald der Agent dazukommt")
+            return
         if not programm:
-            self.melde(agent, "version", None, f"Programm {PROGRAMME[agent]} nicht gefunden, Version ungeprüft")
+            self.melde(agent, "version", None, f"Programm {PROGRAMME[agent]} nicht gefunden, Version ungeprüft. Nutzt "
+                       f"das Team den Agenten nicht: --ohne {agent}; liegt er außerhalb des PATH: "
+                       f"--programm {agent}=<Pfad>")
             return
         try:
             lauf = subprocess.run([programm, "--version"], capture_output=True, text=True, timeout=FRIST)
             ist = _version(lauf.stdout + lauf.stderr)
-        except (OSError, subprocess.SubprocessError) as fehler:
-            ist, lauf = None, fehler
-        if ist is None:
+        except (OSError, subprocess.SubprocessError):
+            self.melde(agent, "version", False, f"{programm} --version nennt keine Version")
+            return
+        if lauf.returncode != 0:
+            # Eine Nummer in der Fehlermeldung ist nicht die Version (unter WSL: die von Node aus dem Windows-Shim).
+            self.melde(agent, "version", False, f"{programm} --version endet mit Ausgang {lauf.returncode}: Der Agent "
+                       "läuft hier nicht richtig; neu installieren (unter WSL oft der Windows-Shim im PATH: dort "
+                       "den Windows-PATH abschalten)")
+        elif ist is None:
             self.melde(agent, "version", False, f"{programm} --version nennt keine Version")
         elif ist < _version(mindestens):
             self.melde(agent, "version", False, f"{'.'.join(map(str, ist))} ist älter als {mindestens}: "
@@ -516,7 +534,7 @@ class Selbsttest:
                 if weitere:
                     self.melde(agent, "weitere einstellungen", None, "offen: managed-settings.d wird mit eingelesen "
                                f"und kann Regeln ändern, nicht geprüft: {', '.join(weitere)}")
-            if live:
+            if live and not self.abgewaehlt(agent):
                 self.live(agent)
         if gateway:
             self.gateway()
@@ -549,9 +567,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--wurzel", type=Path, default=Path("/"), help="Systempfade unter diesem Ordner (Tests)")
     p.add_argument("--programm", action="append", default=[], metavar="AGENT=PFAD",
                    help="Programm eines Agenten, wenn es nicht im PATH liegt (claude-code, codex, opencode)")
+    p.add_argument("--ohne", action="append", default=[], choices=list(PROGRAMME), metavar="AGENT",
+                   help="Agent, den das Team nicht nutzt (claude-code, codex, opencode); mehrfach möglich")
     args = p.parse_args(argv)
     programme = dict(a.split("=", 1) for a in args.programm)
-    test = Selbsttest(args.wurzel, programme)
+    test = Selbsttest(args.wurzel, programme, frozenset(args.ohne))
     ergebnis = test.laufe(args.gateway, args.live, args.ausgang_ziel if args.ausgang else None)
     test.protokolliere()
     print(json.dumps(ergebnis, ensure_ascii=False, indent=1))

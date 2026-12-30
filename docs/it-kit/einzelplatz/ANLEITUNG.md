@@ -102,6 +102,8 @@ Als die Person, nicht als root:
 python3 /etc/claude-code/mentor-skills-guardrails/selbsttest.py --gateway
 ```
 
+Wer Codex oder OpenCode nicht nutzt, hängt je Agent `--ohne` an (`--ohne codex --ohne opencode`).
+
 Er prüft die Dateien, die Sperren des Hooks und mit dem Schlüssel der Person das Gateway: die eingetragenen Modelle,
 das Verweigern vor dem Modell, eine erlaubte Anfrage (kostet ein Token) und den Deckel des Schlüssels. Im Weg leicht
 bleibt der Deckel offen („beim Anbieter setzen“), nicht rot. `--ausgang` braucht es hier nicht: Der Rechner muss die

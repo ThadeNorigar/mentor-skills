@@ -286,6 +286,9 @@ Auf jedem Rechner, als die Person, die dort mit dem Agenten arbeitet (nicht als 
 python3 /etc/claude-code/mentor-skills-guardrails/selbsttest.py --gateway --ausgang
 ```
 
+Nutzt das Team Codex oder OpenCode nicht, hängt man je Agent `--ohne` an, bei reinem Claude Code also
+`--ohne codex --ohne opencode`. Die Dateien aller Agenten bleiben eingespielt und werden weiter geprüft.
+
 `selbsttest.py` liegt mit dem Hook im Paket und prüft je Agent: Datei am Ziel gleich dem Paket und nur
 lesbar, Version mindestens die geprüfte, der Hook-Befehl genau wie in der verwalteten Datei mit jedem
 gesperrten, jedem erlaubten und jedem unklaren Beispiel aus `rules.yaml` (ein unklares muss ohne Person

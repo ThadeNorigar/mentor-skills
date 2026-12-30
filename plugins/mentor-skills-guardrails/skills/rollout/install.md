@@ -55,6 +55,10 @@ install -d -m 755 /etc/claude-code/mentor-skills-guardrails
 install -m 644 package/hook/* /etc/claude-code/mentor-skills-guardrails/
 ```
 
+Install all parts even when the team uses one agent only: an agent someone adds later then runs under the
+rules from the start. Run the self-test with `--ohne <agent>` for each agent the team does not use, for a team
+on Claude Code only `--ohne codex --ohne opencode`.
+
 The hook needs `python3` on the machine; without it every checked call is blocked in Claude Code and
 Codex (the self-test shows it red). Codex with the read block needs its sandbox
 (`codex sandbox -- true` must succeed, as the person); without it Codex starts no session.

@@ -181,6 +181,35 @@ def test_agent_ohne_programm_und_datei_wird_uebersprungen(rechner):
     assert [p["pruefung"] for p in ergebnis["pruefungen"] if p["agent"] == "codex"] == ["eingerichtet"]
 
 
+def test_team_nur_mit_claude_code_ist_gruen_und_die_teile_der_anderen_bleiben_geprueft(rechner):
+    """q62.37: Nach der Anleitung liegen alle Teile da; --ohne nennt die Agenten, die das Team nicht nutzt."""
+    r = rechner(versionen={"claude": VERSIONEN["claude"]})
+    ergebnis = r.selbsttest("--ohne", "codex", "--ohne", "opencode")
+    assert ergebnis["ok"], rot(ergebnis)
+    for agent in ("codex", "opencode"):
+        assert befunde(ergebnis, agent, "datei") and befunde(ergebnis, agent, "hook sperrt")
+        assert befunde(ergebnis, agent, "nicht genutzt") and not befunde(ergebnis, agent, "version")
+
+
+def test_fehlendes_programm_ohne_angabe_bleibt_offen_und_nennt_den_ausweg(rechner):
+    ergebnis = rechner(versionen={"claude": VERSIONEN["claude"]}).selbsttest()
+    [version] = befunde(ergebnis, "codex", "version")
+    assert version["ok"] is None and "--ohne codex" in version["befund"] and not ergebnis["ok"]
+
+
+def test_nicht_genutzter_agent_wird_trotzdem_geprueft_wenn_sein_programm_da_ist(rechner):
+    ergebnis = rechner(versionen={**VERSIONEN, "codex": "codex-cli 0.171.0"}).selbsttest("--ohne", "codex")
+    assert befunde(ergebnis, "codex", "version")[0]["ok"] is False
+
+
+def test_version_mit_fehlerausgang_ist_rot_auch_wenn_eine_nummer_darin_steht(rechner):
+    """Unter WSL nennt der Windows-Shim in seiner Fehlermeldung die Node-Version (q62.21)."""
+    r = rechner()
+    (r.bin / "codex").write_text('#!/bin/sh\ncase "$1" in\n  --version) echo "node 18.19.1: Fehler" >&2; exit 1 ;;\nesac\n')
+    [version] = befunde(r.selbsttest(), "codex", "version")
+    assert version["ok"] is False and "Ausgang 1" in version["befund"]
+
+
 def test_beschreibbare_datei_ist_rot(rechner):
     r = rechner()
     r.oeffne(r.ziel("codex/requirements.toml"))
