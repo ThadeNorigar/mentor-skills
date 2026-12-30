@@ -515,6 +515,79 @@ def test_karte_vor_bindestrich_mit_mehr_als_zwei_ziffern_oder_buchstabe_ist_kein
     assert _kette_modul().fundstellen(text, {"personen": ()}) == []
 
 
+# mentor-skills-q62.35: weitere Schreibweisen, die die Kette übersah. Gefunden werden muss der Wert im
+# Wortlaut, ohne das Wort daneben, denn die Pseudonymisierung ersetzt genau diesen Wert.
+@pytest.mark.parametrize("text, art, wert", [
+    # SV-Nummer klein geschrieben oder in Gruppen wie auf dem Ausweis
+    ("SV-Nummer 65170839j003 bitte", "sozialversicherungsnummer", "65170839j003"),
+    ("SV-Nummer 65 170839 J 003 bitte", "sozialversicherungsnummer", "65 170839 J 003"),
+    ("SV-Nummer 65 170839 J003.", "sozialversicherungsnummer", "65 170839 J003"),
+    # Zeilenumbruch mitten in der Nummer, etwa aus einem PDF kopiert
+    ("IBAN DE89 3704\n0044 0532 0130 00", "iban", "DE89 3704\n0044 0532 0130 00"),
+    ("IBAN DE89 3704 \r\n0044 0532 0130 00 bitte", "iban", "DE89 3704 \r\n0044 0532 0130 00"),
+    ("Karte 4111 1111\n1111 1111", "kreditkarte", "4111 1111\n1111 1111"),
+    ("Karte 4111-1111\n1111-1111 12 26", "kreditkarte", "4111-1111\n1111-1111"),
+    # Wort ohne Leerzeichen an der Nummer
+    ("KontoDE89 3704 0044 0532 0130 00", "iban", "DE89 3704 0044 0532 0130 00"),
+    ("IBAN DE89 3704 0044 0532 0130 00bitte", "iban", "DE89 3704 0044 0532 0130 00"),
+    ("IBAN DE89 3704 0044 0532 0130 00Bitte", "iban", "DE89 3704 0044 0532 0130 00"),
+    ("IBAN DE89370400440532013000Danke", "iban", "DE89370400440532013000"),
+    ("IBAN DE89 3704 0044\n 0532 0130 00", "iban", "DE89 3704 0044\n 0532 0130 00"),  # Umbruch mit Einzug
+    ("Karte 4111 1111\n  1111 1111", "kreditkarte", "4111 1111\n  1111 1111"),
+    ("iban_DE89370400440532013000_x", "iban", "DE89370400440532013000"),
+    ("Nr.-4111111111111111", "kreditkarte", "4111111111111111"),
+    # E-Mail: das Wort dahinter gehört nicht zur Adresse
+    ("an max@nordlicht.exampleBitte melden", "email", "max@nordlicht.example"),
+    ("an max@nordlicht.DEBitte melden", "email", "max@nordlicht.DE"),
+])
+def test_weitere_schreibweisen_werden_im_wortlaut_gefunden(text, art, wert):
+    assert (art, wert) in _kette_modul().fundstellen(text, {"personen": ()})
+
+
+@pytest.mark.parametrize("text", [
+    "65170839j004",  # SV-Nummer klein, Prüfziffer falsch
+    "65 170839 J 004",  # in Gruppen, Prüfziffer falsch
+    "DE89 3704\n\n0044 0532 0130 00",  # Leerzeile: zwei Absätze, keine Nummer
+    "4111 1111\n\n1111 1111",
+    "abcde89370400440532013000",  # mitten in einer Hexkette, klein
+    "ABCDE89370400440532013000",  # mitten in einer Hexkette, groß
+    "de89370400440532013000ab",  # Hexkette, klein, Buchstaben dahinter
+    "DE89370400440532013000AB",  # Hexkette, groß, Buchstaben dahinter
+    "4111  1111 1111 1111",  # zwei Leerzeichen sind keine Lücke einer Nummer
+    "x-4111111111111111",  # Teil einer ID mit Bindestrich
+    "64170373f992",  # Docker-ID: klein am Stück mit Hexbuchstabe, Prüfziffer stimmt
+    "de89 3704\n0044 0532 0130 00",  # klein und umbrochen: zwei Zeilen einer Hexkette
+    "41111111\n11111111",  # zwei Zahlen untereinander, Prüfziffer stimmt
+    "4111\n1111\n1111\n1111",  # Spalte von Zahlen
+])
+def test_weitere_schreibweisen_ohne_treffer(text):
+    assert _kette_modul().fundstellen(text, {"personen": ()}) == []
+
+
+@pytest.mark.parametrize("text", [
+    "an Mailmax@nordlicht.example",  # Wort davor ist von der Adresse nicht zu unterscheiden
+    "an max@nordlicht.De",
+    "an max@nordlicht.dE",
+])
+def test_email_bleibt_erkannt(text):
+    assert [art for art, _ in _kette_modul().fundstellen(text, {"personen": ()})] == ["email"]
+
+
+@pytest.mark.parametrize("baustein", ["AB12 ", "aDE12 ", "DE89 1234 1234 1234 1234 1234 ", "4111 ", "4111\n",
+                                      "4111-", "12 345678 A 12 ", "a@b.cDe ", "0123456789abcdef",
+                                      "a" * 50 + "@" + "b." * 20,
+                                      "Hallo Welt, das ist ein Satz mit Zahl 12. "])
+def test_lange_texte_bleiben_schnell(baustein):
+    """1 MB Text aus einem Baustein, der jedem Muster einen Anfang bietet (mentor-skills-q62.35). Eine
+    Zeichenkette ohne Leerzeichen brauchte für die E-Mail Zeit im Quadrat ihrer Länge, 1 MB rund 20
+    Minuten. Am 30.12.2026 dauerte „4111 “ am längsten (knapp 2 s)."""
+    import time
+    text = baustein * (1_000_000 // len(baustein))
+    anfang = time.perf_counter()
+    _kette_modul().fundstellen(text, {"personen": ()})
+    assert time.perf_counter() - anfang < 5
+
+
 def test_unbekannte_laendercodes_bremsen_nicht():
     """2 MB „AB12 “: Jeder Anfang sah wie eine IBAN aus und wurde Stück für Stück gekürzt (6 s). Ein Code,
     den es nicht gibt, fängt jetzt keinen Treffer an (gemessen 0,4 s)."""
