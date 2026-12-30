@@ -474,17 +474,18 @@ def test_hexketten_in_vierergruppen_mit_buchstabe_in_jeder_gruppe_treffen_keinen
     kürzt an Wortgrenzen; in Gruppen geschriebene Hexketten bieten viele solche Grenzen. Hat jede Gruppe
     einen Buchstaben, ist kein Treffer möglich: Karte, Steuer-ID und SV-Nummer brauchen vier Ziffern am
     Stück, und jedes Land mit Kürzel aus a bis f verlangt im Kontoteil eine Gruppe nur aus Ziffern. Darum
-    ohne festen Seed (mentor-skills-q62.36). Gruppen nur aus Ziffern sehen aus wie eine Karte oder IBAN,
-    dafür gilt die Quote im Test darunter."""
+    ohne festen Seed (mentor-skills-q62.36). Vier Gruppen nur aus Ziffern mit stimmender Prüfziffer sind
+    von einer Kartennummer nicht zu unterscheiden (gemessen eine von 16 000 Reihen) und bleiben ein
+    Treffer. Für die IBAN in solchen Gruppen gilt die Quote im Test darunter."""
     import random
     kette = _kette_modul()
     zufall = random.Random()
 
     def gruppe():
         while True:
-            g = "".join(zufall.choice("0123456789abcdef") for _ in range(4))
-            if any(z.isalpha() for z in g):
-                return g
+            zeichen = "".join(zufall.choice("0123456789abcdef") for _ in range(4))
+            if any(z.isalpha() for z in zeichen):
+                return zeichen
 
     for _ in range(5000):
         wert = " ".join(gruppe() for _ in range(8))
@@ -497,11 +498,13 @@ def test_iban_trifft_hexketten_in_vierergruppen_hoechstens_einmal_in_500000_reih
     Gruppen trifft, wenn eine Gruppe mit dem Kürzel und zwei Ziffern anfängt, an jeder Stelle des
     Kontoteils das passende Zeichen steht (Ziffer 10/16, Buchstabe 6/16), die IBAN am Ende einer Gruppe
     aufhört und die Prüfziffer stimmt (1/97). Mit Buchstaben überall ergab das 1 in 3500 Reihen, gemessen
-    21 in 54 000; mit dem Aufbau 1 in 690 000, gemessen 1 in 600 000 (mentor-skills-q62.36)."""
+    1 in 2600 (21 in 54 000); mit dem Aufbau 1 in 690 000, gemessen 1 in 600 000 (mentor-skills-q62.36).
+    Dass das Muster den Aufbau auch einhält, prüfen die Tests mit Buchstaben im Kontoteil."""
+    kette = _kette_modul()
     chance = {"n": 10 / 16, "a": 6 / 16, "c": 1.0}
     gruppen, quote = 8, 0.0
-    for land, teile in _kette_modul().IBAN_TEILE.items():
-        laenge = 4 + sum(anzahl for anzahl, _ in teile)
+    for land, teile in kette.IBAN_TEILE.items():
+        laenge = kette.IBAN_LAENGE[land]
         if set(land.lower()) <= set("abcdef") and laenge % 4 == 0 and laenge <= 4 * gruppen:
             treffer = (1 / 16) ** 2 * (10 / 16) ** 2 / 97 * (gruppen - laenge // 4 + 1)
             for anzahl, art in teile:
@@ -654,7 +657,15 @@ def _mit_pruefziffer(land: str, konto: str) -> str:
     return f"{land}{98 - rest:02d}{konto}"
 
 
-# mentor-skills-q62.36: Hexketten in Vierergruppen („be23 5088 …“) trafen etwa jedes 1800. Mal eine IBAN,
+def test_jeder_iban_aufbau_wird_ganz_gelesen():
+    """Ein Tippfehler im Aufbau („8n“, „4!x“) fiele beim Zerlegen still weg, und das Land bekäme eine
+    kürzere Länge. Das betrifft vor allem die Teilregister, die kein Test mit einer Quelle vergleicht."""
+    kette = _kette_modul()
+    for land, aufbau in kette.IBAN_AUFBAU.items():
+        assert "".join(f"{anzahl}!{art}" for anzahl, art in kette.IBAN_TEILE[land]) == aufbau, land
+
+
+# mentor-skills-q62.36: Hexketten in Vierergruppen („be23 5088 …“) trafen etwa eine von 2600 Reihen als IBAN,
 # weil die Kette an jeder Stelle des Kontoteils Buchstaben annahm. Das Register sagt je Land, wo eine
 # Ziffer stehen muss.
 @pytest.mark.parametrize("land, konto", [("DE", "370400440532013A00"), ("BE", "53900754703A"),
