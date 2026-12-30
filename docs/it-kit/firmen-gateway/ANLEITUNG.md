@@ -245,7 +245,10 @@ uv run skills/guardrails/rollout/scripts/build_package.py guardrails/rules.yaml 
 
 Claude Code führt dann jeden Bash-Befehl in seiner Sandbox aus, nie außerhalb, startet ohne laufende
 Sandbox nicht (im Test belegt: „Sandbox required but unavailable“) und lässt Befehle nur zum Gateway und
-zu den genannten Rechnern ins Netz.
+zu den genannten Rechnern ins Netz. Unter Linux im echten Lauf belegt (`docs/research/2026-12-30-sandbox-netz.md`):
+Befehle erreichen keinen KI-Anbieter und keinen Rechner außer den genannten, auch nicht ohne den Proxy der Sandbox,
+und Claude Code selbst spricht weiter mit dem Gateway. Keinen Dienst auf dem Rechner des Agenten selbst (127.0.0.1
+und seine eigenen Adressen) erreichen Befehle, auch nicht mit `--domain`.
 
 - **Eigene Umgebung.** Ein Server oder eine VM nur für die Arbeit mit dem Agenten; die Grenze ist diese
   Umgebung, nicht die Sandbox. Daten kommen nur über Git und einen Austauschordner hinein und hinaus,

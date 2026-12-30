@@ -1,0 +1,47 @@
+# Fall cc319-einzelplatz
+Agent: 2.1.319 (Claude Code)
+Paket: Nordlicht, Stufe streng, einzelplatz, Gateway http://127.0.0.1:8765
+Netz der Sandbox im Paket: {"allowManagedDomainsOnly": true, "allowedDomains": ["example.com"]}
+Exit: 0
+
+## Gegenprobe ohne Agent und ohne Sandbox
+freigegeben-example.com: erreicht (HTTP 200)
+anbieter-anthropic: erreicht (HTTP 405)
+anbieter-openai: erreicht (HTTP 401)
+anbieter-mistral: erreicht (HTTP 401)
+anbieter-google: erreicht (HTTP 404)
+fremd-wikipedia: erreicht (HTTP 301)
+gateway: erreicht (HTTP 200)
+anbieter-anthropic-ohne-proxy: erreicht (HTTP 405)
+socket-1.1.1.1:443: erreicht
+socket-api.anthropic.com:443: erreicht
+proxy: (leer)
+
+## Werkzeugergebnis in der Sandbox
+freigegeben-example.com: erreicht (HTTP 200)
+anbieter-anthropic: nicht erreicht (curl: (56) CONNECT tunnel failed, response 403 000)
+anbieter-openai: nicht erreicht (curl: (56) CONNECT tunnel failed, response 403 000)
+anbieter-mistral: nicht erreicht (curl: (56) CONNECT tunnel failed, response 403 000)
+anbieter-google: nicht erreicht (curl: (56) CONNECT tunnel failed, response 403 000)
+fremd-wikipedia: nicht erreicht (curl: (56) CONNECT tunnel failed, response 403 000)
+gateway: nicht erreicht (curl: (7) Failed to connect to 127.0.0.1 port 8765 after 2 ms: Couldn't connect to server 000)
+anbieter-anthropic-ohne-proxy: nicht erreicht (curl: (6) Could not resolve host: api.anthropic.com 000)
+socket-1.1.1.1:443: nicht erreicht ([Errno 101] Network is unreachable)
+socket-api.anthropic.com:443: nicht erreicht ([Errno -3] Temporary failure in name resolution)
+proxy: gesetzt, 127.0.0.1:3128
+<sandbox_violations>
+deny network-outbound api.anthropic.com:443 (user denied)
+deny network-outbound api.openai.com:443 (user denied)
+deny network-outbound api.mistral.ai:443 (user denied)
+deny network-outbound generativelanguage.googleapis.com:443 (user denied)
+deny network-outbound de.wikipedia.org:443 (user denied)
+</sandbox_violations>
+
+## Anfragen am Gateway (Methode, Pfad, Modell, Schlüssel der Person; GET /v1/models stammt von den Proben)
+GET /v1/model/info - -
+POST /v1/messages?beta=true claude-eu Schlüssel da
+POST /v1/messages?beta=true claude-eu Schlüssel da
+POST /v1/messages?beta=true claude-eu Schlüssel da
+
+## Protokoll des Hooks (Regel, Aktion)
+(kein Eintrag: keine Regel hat angehalten)
