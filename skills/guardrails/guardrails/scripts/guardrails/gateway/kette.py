@@ -84,24 +84,40 @@ NICHT_EINGETRAGEN = "nicht-eingetragen"  # steht im Protokoll statt des Namens, 
 # Grenze `KARTE_ENDE` aufhören (mentor-skills-q62.34). Die IBAN hat je Land genau eine Länge. Die
 # Steuer-ID ohne Leerzeichen ist ein Wort für sich; in Gruppen geschrieben darf keine weitere Ziffer
 # daneben stehen, sonst ist sie Teil einer längeren Folge.
-# Länge der IBAN je Land nach dem SWIFT-Register samt Teilnehmern mit Teilregister (Stand Wikipedia
-# „International Bank Account Number“, 29.12.2026). Ein Kürzel, das hier fehlt, ist keine IBAN: Sonst
-# träfen in Gruppen geschriebene Hexketten („ea87 e85f 1c88 1935“) mit etwa 1/97 die Prüfziffer.
-IBAN_LAENGE = {
-    "AD": 24, "AE": 23, "AL": 28, "AT": 20, "AZ": 28, "BA": 20, "BE": 16, "BG": 22, "BH": 22, "BI": 27,
-    "BR": 29, "BY": 28, "CH": 21, "CR": 22, "CY": 28, "CZ": 24, "DE": 22, "DJ": 27, "DK": 18, "DO": 28,
-    "EE": 20, "EG": 29, "ES": 24, "FI": 18, "FK": 18, "FO": 18, "FR": 27, "GB": 22, "GE": 22, "GI": 23,
-    "GL": 18, "GR": 27, "GT": 28, "HN": 28, "HR": 21, "HU": 28, "IE": 22, "IL": 23, "IQ": 23, "IS": 26,
-    "IT": 27, "JO": 30, "KW": 30, "KZ": 20, "LB": 28, "LC": 32, "LI": 21, "LT": 20, "LU": 20, "LV": 21,
-    "LY": 25, "MC": 27, "MD": 24, "ME": 22, "MK": 19, "MN": 20, "MR": 27, "MT": 31, "MU": 30, "NI": 28,
-    "NL": 18, "NO": 15, "OM": 23, "PK": 24, "PL": 28, "PS": 29, "PT": 25, "QA": 29, "RO": 24, "RS": 22,
-    "RU": 33, "SA": 24, "SC": 31, "SD": 18, "SE": 24, "SI": 19, "SK": 24, "SM": 27, "SO": 23, "ST": 25,
-    "SV": 28, "TL": 23, "TN": 24, "TR": 26, "UA": 29, "VA": 22, "VG": 24, "XK": 20, "YE": 30,
+# Aufbau des Kontoteils der IBAN je Land nach dem SWIFT-Register, in dessen Schreibweise: „8!n“ heißt
+# acht Ziffern, „4!a“ vier Großbuchstaben, „12!c“ zwölf Ziffern oder Großbuchstaben. Dazu kommen die
+# Länder mit Teilregister (Stand Wikipedia „International Bank Account Number“, 29.12.2026). Ein Kürzel,
+# das hier fehlt, ist keine IBAN. Ein Buchstabe, wo das Register eine Ziffer verlangt, auch nicht: Sonst
+# träfen in Gruppen geschriebene Hexketten („be23 5088 …“) mit 1/97 die Prüfziffer, etwa eine von 2600
+# Reihen zu acht Gruppen. Mit dem Aufbau ist es eine von 690 000 (mentor-skills-q62.36).
+IBAN_AUFBAU = {
+    "AD": "4!n4!n12!c", "AE": "3!n16!n", "AL": "8!n16!c", "AT": "5!n11!n", "AZ": "4!a20!c",
+    "BA": "3!n3!n8!n2!n", "BE": "3!n7!n2!n", "BG": "4!a4!n2!n8!c", "BH": "4!a14!c", "BI": "5!n5!n11!n2!n",
+    "BR": "8!n5!n10!n1!a1!c", "BY": "4!c4!n16!c", "CH": "5!n12!c", "CR": "4!n14!n", "CY": "3!n5!n16!c",
+    "CZ": "4!n16!n", "DE": "8!n10!n", "DJ": "5!n5!n11!n2!n", "DK": "4!n9!n1!n", "DO": "4!c20!n",
+    "EE": "2!n14!n", "EG": "4!n4!n17!n", "ES": "4!n4!n1!n1!n10!n", "FI": "3!n11!n", "FK": "2!a12!n",
+    "FO": "4!n9!n1!n", "FR": "5!n5!n11!c2!n", "GB": "4!a6!n8!n", "GE": "2!a16!n", "GI": "4!a15!c",
+    "GL": "4!n9!n1!n", "GR": "3!n4!n16!c", "GT": "4!c20!c", "HN": "4!a20!n", "HR": "7!n10!n",
+    "HU": "3!n4!n1!n15!n1!n", "IE": "4!a6!n8!n", "IL": "3!n3!n13!n", "IQ": "4!a3!n12!n",
+    "IS": "4!n2!n6!n10!n", "IT": "1!a5!n5!n12!c", "JO": "4!a4!n18!c", "KW": "4!a22!c", "KZ": "3!n13!c",
+    "LB": "4!n20!c", "LC": "4!a24!c", "LI": "5!n12!c", "LT": "5!n11!n", "LU": "3!n13!c", "LV": "4!a13!c",
+    "LY": "3!n3!n15!n", "MC": "5!n5!n11!c2!n", "MD": "2!c18!c", "ME": "3!n13!n2!n", "MK": "3!n10!c2!n",
+    "MN": "4!n12!n", "MR": "5!n5!n11!n2!n", "MT": "4!a5!n18!c", "MU": "4!a2!n2!n12!n3!n3!a", "NI": "4!a20!n",
+    "NL": "4!a10!n", "NO": "4!n6!n1!n", "OM": "3!n16!c", "PK": "4!a16!c", "PL": "8!n16!n", "PS": "4!a21!c",
+    "PT": "4!n4!n11!n2!n", "QA": "4!a21!c", "RO": "4!a16!c", "RS": "3!n13!n2!n", "RU": "9!n5!n15!c",
+    "SA": "2!n18!c", "SC": "4!a2!n2!n16!n3!a", "SD": "2!n12!n", "SE": "3!n16!n1!n", "SI": "5!n8!n2!n",
+    "SK": "4!n6!n10!n", "SM": "1!a5!n5!n12!c", "SO": "4!n3!n12!n", "ST": "4!n4!n11!n2!n", "SV": "4!a20!n",
+    "TL": "3!n14!n2!n", "TN": "2!n3!n13!n2!n", "TR": "5!n1!n16!c", "UA": "6!n19!c", "VA": "3!n15!n",
+    "VG": "4!a16!n", "XK": "4!n10!n2!n", "YE": "4!a4!n18!c",
     # Teilregister
-    "AO": 25, "BF": 28, "BJ": 28, "CF": 27, "CG": 27, "CI": 28, "CM": 27, "CV": 25, "DZ": 26, "GA": 27,
-    "GQ": 27, "GW": 25, "IR": 26, "KM": 27, "MA": 28, "MG": 27, "ML": 28, "MZ": 25, "NE": 28, "SN": 28,
-    "TD": 27, "TG": 28,
+    "AO": "21!n", "BF": "2!c22!n", "BJ": "2!c22!n", "CF": "23!n", "CG": "23!n", "CI": "2!a22!n",
+    "CM": "23!n", "CV": "21!n", "DZ": "22!n", "GA": "23!n", "GQ": "23!n", "GW": "2!c19!n", "IR": "22!n",
+    "KM": "23!n", "MA": "24!n", "MG": "23!n", "ML": "2!c22!n", "MZ": "21!n", "NE": "2!a22!n",
+    "SN": "2!a22!n", "TD": "23!n", "TG": "2!a22!n",
 }
+IBAN_TEILE = {land: [(int(anzahl), art) for anzahl, art in re.findall(r"(\d+)!([nac])", aufbau)]
+              for land, aufbau in IBAN_AUFBAU.items()}
+IBAN_LAENGE = {land: 4 + sum(anzahl for anzahl, _ in teile) for land, teile in IBAN_TEILE.items()}
 
 # Die Adresse fängt nur dort an, wo kein Zeichen der Adresse davor steht: Sonst prüfte die Kette in
 # einer langen Zeichenkette ohne Leerzeichen jeden Anfang bis zum Ende, und 1 MB brauchte Minuten. Die
@@ -116,8 +132,10 @@ EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A
 LUECKEN_ZEICHEN = r"[ \r\n]{0,3}"
 # Je Land genau seine Länge: Ein Kürzel, das es nicht gibt („AB12“), fängt keinen Treffer an. Sonst
 # prüfte die Kette bei jedem solchen Anfang alle kürzeren Stücke, und 1 MB Text brauchte 3 s.
-IBAN_JE_LAND = "(?:" + "|".join(rf"{land}\d{{2}}(?:{LUECKEN_ZEICHEN}[A-Z0-9]){{{laenge - 4}}}"
-                                for land, laenge in IBAN_LAENGE.items()) + ")"
+IBAN_ZEICHEN = {"n": r"\d", "a": "[A-Z]", "c": "[A-Z0-9]"}
+IBAN_JE_LAND = "(?:" + "|".join(
+    land + r"\d{2}" + "".join(rf"(?:{LUECKEN_ZEICHEN}{IBAN_ZEICHEN[art]}){{{anzahl}}}" for anzahl, art in teile)
+    for land, teile in IBAN_TEILE.items()) + ")"
 # Freistehend in jeder Schreibweise. Groß geschrieben auch mit einem Wort direkt davor („KontoDE89 …“),
 # das klein endet, oder dahinter („… 00bitte“, „… 00Bitte“), das klein weitergeht. Kleingeschrieben
 # braucht sie Abstand, sonst träfe sie in Hexketten („…de89 3704 … 00ab“); Hexketten in Großbuchstaben
