@@ -469,15 +469,45 @@ def test_kennung_mit_text_dahinter_wird_im_wortlaut_gefunden(text, art, wert):
     assert (art, wert) in kette.fundstellen(text, {"personen": ()})
 
 
-def test_hexketten_in_vierergruppen_treffen_keinen_erkenner():
+def test_hexketten_in_vierergruppen_mit_buchstabe_in_jeder_gruppe_treffen_keinen_erkenner():
     """Seit q62.34 sucht die Kette nach einem verworfenen Treffer ab dem nächsten Zeichen weiter und
-    kürzt an Wortgrenzen; in Gruppen geschriebene Hexketten bieten viele solche Grenzen."""
+    kürzt an Wortgrenzen; in Gruppen geschriebene Hexketten bieten viele solche Grenzen. Hat jede Gruppe
+    einen Buchstaben, ist kein Treffer möglich: Karte, Steuer-ID und SV-Nummer brauchen vier Ziffern am
+    Stück, und jedes Land mit Kürzel aus a bis f verlangt im Kontoteil eine Gruppe nur aus Ziffern. Darum
+    ohne festen Seed (mentor-skills-q62.36). Gruppen nur aus Ziffern sehen aus wie eine Karte oder IBAN,
+    dafür gilt die Quote im Test darunter."""
     import random
     kette = _kette_modul()
-    zufall = random.Random(3462)
-    for _ in range(3000):
-        wert = " ".join("".join(zufall.choice("0123456789abcdef") for _ in range(4)) for _ in range(8))
-        assert kette.fundstellen(wert, {"personen": ()}) == [], wert
+    zufall = random.Random()
+
+    def gruppe():
+        while True:
+            g = "".join(zufall.choice("0123456789abcdef") for _ in range(4))
+            if any(z.isalpha() for z in g):
+                return g
+
+    for _ in range(5000):
+        wert = " ".join(gruppe() for _ in range(8))
+        for text in (wert, wert.upper()):
+            assert kette.fundstellen(text, {"personen": ()}) == [], text
+
+
+def test_iban_trifft_hexketten_in_vierergruppen_hoechstens_einmal_in_500000_reihen():
+    """Gerechnet aus dem Aufbau je Land statt gezählt, damit kein Seed entscheidet: Eine Reihe aus acht
+    Gruppen trifft, wenn eine Gruppe mit dem Kürzel und zwei Ziffern anfängt, an jeder Stelle des
+    Kontoteils das passende Zeichen steht (Ziffer 10/16, Buchstabe 6/16), die IBAN am Ende einer Gruppe
+    aufhört und die Prüfziffer stimmt (1/97). Mit Buchstaben überall ergab das 1 in 3500 Reihen, gemessen
+    21 in 54 000; mit dem Aufbau 1 in 690 000, gemessen 1 in 600 000 (mentor-skills-q62.36)."""
+    chance = {"n": 10 / 16, "a": 6 / 16, "c": 1.0}
+    gruppen, quote = 8, 0.0
+    for land, teile in _kette_modul().IBAN_TEILE.items():
+        laenge = 4 + sum(anzahl for anzahl, _ in teile)
+        if set(land.lower()) <= set("abcdef") and laenge % 4 == 0 and laenge <= 4 * gruppen:
+            treffer = (1 / 16) ** 2 * (10 / 16) ** 2 / 97 * (gruppen - laenge // 4 + 1)
+            for anzahl, art in teile:
+                treffer *= chance[art] ** anzahl
+            quote += treffer
+    assert quote < 1 / 500_000
 
 
 def test_iban_mit_gueltiger_pruefziffer_und_falscher_laenge_ist_kein_treffer():
@@ -597,18 +627,51 @@ def test_unbekannte_laendercodes_bremsen_nicht():
     assert time.perf_counter() - anfang < 2
 
 
-def test_iban_laengen_enthalten_das_swift_register():
-    """Die Tabelle gegen das IBAN-Register von SWIFT, das python-stdnum mitbringt (dazu kommen dort
-    Teilregister, die stdnum nicht führt)."""
+def _swift_register() -> dict[str, str]:
+    """Aufbau des Kontoteils je Land aus dem IBAN-Register von SWIFT, das python-stdnum mitbringt."""
     from stdnum import numdb
-    from stdnum.iban import _struct_re
     register = {}
     for zeile in Path(numdb.__file__).with_name("iban.dat").read_text(encoding="utf-8").splitlines():
         if 'bban="' in zeile and len(zeile.split(" ", 1)[0]) == 2:
-            bban = zeile.split('bban="')[1].split('"')[0]
-            register[zeile[:2]] = 4 + sum(int(n) for n, _ in _struct_re.findall(bban))
-    tabelle = _kette_modul().IBAN_LAENGE
-    assert len(register) > 80 and {land: tabelle.get(land) for land in register} == register
+            register[zeile[:2]] = zeile.split('bban="')[1].split('"')[0]
+    return register
+
+
+def test_iban_aufbau_entspricht_dem_swift_register():
+    """Die Tabelle gegen das Register (dazu kommen dort Teilregister, die stdnum nicht führt). Die Länge
+    folgt aus dem Aufbau."""
+    from stdnum.iban import _struct_re
+    register = _swift_register()
+    kette = _kette_modul()
+    assert len(register) > 80 and {land: kette.IBAN_AUFBAU.get(land) for land in register} == register
+    assert {land: kette.IBAN_LAENGE[land] for land in register} == {
+        land: 4 + sum(int(n) for n, _ in _struct_re.findall(bban)) for land, bban in register.items()}
+
+
+def _mit_pruefziffer(land: str, konto: str) -> str:
+    kette = _kette_modul()
+    rest = int((konto + land + "00").translate(kette.BUCHSTABE_ALS_ZAHL)) % 97
+    return f"{land}{98 - rest:02d}{konto}"
+
+
+# mentor-skills-q62.36: Hexketten in Vierergruppen („be23 5088 …“) trafen etwa jedes 1800. Mal eine IBAN,
+# weil die Kette an jeder Stelle des Kontoteils Buchstaben annahm. Das Register sagt je Land, wo eine
+# Ziffer stehen muss.
+@pytest.mark.parametrize("land, konto", [("DE", "370400440532013A00"), ("BE", "53900754703A"),
+                                         ("EE", "38220011020A5685"), ("AT", "19043002345A3201"),
+                                         ("AD", "0001203A200359100100"), ("NL", "ABN30417164300")])
+def test_buchstabe_wo_das_register_eine_ziffer_verlangt_ist_keine_iban(land, konto):
+    iban = _mit_pruefziffer(land, konto)
+    assert _kette_modul().fundstellen(f"Konto {iban} bitte", {"personen": ()}) == [], iban
+
+
+@pytest.mark.parametrize("land, konto", [("AD", "00012030200359100A0B"), ("NL", "ABNA0417164300"),
+                                         ("BF", "BF0840101300463574000390"), ("CI", "CI0080111301134291200589"),
+                                         ("GB", "WEST12345698765432")])
+def test_buchstabe_wo_das_register_ihn_erlaubt_bleibt_eine_iban(land, konto):
+    iban = _mit_pruefziffer(land, konto)
+    for text in (iban, iban.lower()):
+        assert ("iban", text) in _kette_modul().fundstellen(f"Konto {text} bitte", {"personen": ()})
 
 
 def _kette_modul():
