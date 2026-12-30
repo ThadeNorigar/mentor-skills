@@ -801,6 +801,8 @@ def entscheide(aufruf: dict, regeln: list[dict], person: bool | Callable[[list[d
     fragen = [t for t in treffer if t["aktion"] == FREIGABE]
     if sperren:
         entscheidung, meldung = SPERREN, " ".join(t["meldung"] for t in sperren)
+        for t in fragen:  # die Sperre geht vor, also fragt niemand (q62.40)
+            t["gefragt"] = False
     elif fragen and (person(fragen) if callable(person) else person):
         entscheidung, meldung = FREIGABE, " ".join(t["meldung"] for t in fragen)
         ohne_person = " ".join(t["ohne_person"] for t in fragen if t.get("ohne_person"))

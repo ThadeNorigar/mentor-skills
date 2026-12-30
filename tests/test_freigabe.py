@@ -116,6 +116,31 @@ def test_sperre_geht_vor_der_freigabe(unklar_pruefung):
     assert (ergebnis["entscheidung"], ergebnis["meldung"]) == ("sperren", "Hart.")
 
 
+@pytest.mark.parametrize("person", [True, False])
+def test_freigabe_neben_einer_sperre_traegt_gefragt_false(unklar_pruefung, person):
+    """q62.40: Sperrt eine andere Regel, fragt niemand; die Freigabe-Zeile sagt das mit gefragt=false."""
+    regeln = [_regel("freigabe"), {**_regel("sperren"), "id": "harte-regel", "meldung": "Hart."}]
+    ergebnis = unklar_pruefung.entscheide({"werkzeug": "Bash", "befehl": "cat geheim"}, regeln, person)
+    assert ergebnis["treffer"] == [{"regel": "probe-regel", "aktion": "freigabe", "gefragt": False},
+                                   {"regel": "harte-regel", "aktion": "sperren"}]
+
+
+def test_gesperrter_befehl_im_heredoc_mit_apostroph_protokolliert_gefragt(tmp_path):
+    """q62.40, aus dem Testlauf q62.21: Der Apostroph macht die Gateway-Regel unklar, rm -rf sperrt. Jede Zeile
+    mit aktion=freigabe trägt gefragt, hier false, weil niemand gefragt wurde."""
+    from guardrails.hook import kern
+    regeln = [compiler.GATEWAY_REGEL,
+              {"id": "kein-ordner-loeschen", "aktion": "sperren", "pruefung": "recursive-rm", "meldung": "Nein."}]
+    pfad = tmp_path / "regeln.json"
+    pfad.write_text(json.dumps({"regeln": regeln, "protokoll": str(tmp_path / "protokoll.jsonl")}), encoding="utf-8")
+    befehl = "cat <<EOF > notiz.txt\nes geht's\nEOF\nrm -rf build"
+    ergebnis = kern.laufe("claude-code", {"werkzeug": "Bash", "befehl": befehl}, pfad, person=True)
+    zeilen = protokoll(tmp_path)
+    assert ergebnis["entscheidung"] == "sperren"
+    assert [z["aktion"] for z in zeilen] == ["freigabe", "sperren"]
+    assert all(z.get("gefragt") is False for z in zeilen if z["aktion"] == "freigabe"), zeilen
+
+
 def test_ohne_angabe_ist_niemand_da(unklar_pruefung):
     """Ein Adapter, der `person` vergisst, darf nicht fragen lassen: Er sperrt."""
     ergebnis = unklar_pruefung.entscheide({"werkzeug": "Bash", "befehl": "cat $DATEI"}, [_regel("sperren")])
