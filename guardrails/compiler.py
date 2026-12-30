@@ -694,9 +694,10 @@ def _sandbox_einzelplatz_text(domains: tuple[str, ...]) -> list[str]:
             "Diese Befehle kommen gar nicht ins Netz.")
     return ["## Sandbox", "",
             "- Wirkung: erzwungen (Code sperrt) für Shell-Befehle von Claude Code, sobald die Sandbox läuft; ohne sie "
-            "startet Claude Code nicht. Im echten Lauf belegt: Die Befehle erreichen keinen KI-Anbieter.", "",
+            "startet Claude Code nicht. Unter Linux im echten Lauf belegt: Die Befehle erreichen keinen KI-Anbieter.",
+            "",
             "Die Sandbox ist ein abgeschotteter Bereich: Claude Code führt jeden Shell-Befehl dort aus, nie außerhalb. "
-            f"{netz} Dienste auf diesem Rechner erreichen sie nie, auch nicht das Gateway. Claude Code selbst spricht "
+            f"{netz} Keinen Dienst auf diesem Rechner erreichen sie, auch nicht das Gateway. Claude Code selbst spricht "
             "weiter mit dem Gateway. Linux braucht dafür die Programme bubblewrap "
             "und socat; unter Ubuntu ab 24.04 braucht bubblewrap eine Freigabe (Anleitung im IT-Kit).",
             "",
@@ -715,8 +716,8 @@ def _streng_text(gateway: str, domains: tuple[str, ...]) -> list[str]:
             "Claude Code führt jeden Bash-Befehl in seiner Sandbox aus (`sandbox.enabled`), nie außerhalb "
             "(`allowUnsandboxedCommands: false`), und startet nicht, wenn die Sandbox nicht läuft "
             f"(`failIfUnavailable`). Ins Netz dürfen Befehle in der Sandbox nur zu {netz} "
-            "(`allowManagedDomainsOnly`), nie zu einem Dienst auf demselben Rechner. Im echten Lauf belegt: Sie "
-            "erreichen keinen KI-Anbieter, und Claude Code selbst spricht weiter mit dem Gateway. "
+            "(`allowManagedDomainsOnly`), nie zu einem Dienst auf demselben Rechner. Unter Linux im echten Lauf "
+            "belegt: Sie erreichen keinen KI-Anbieter, und Claude Code selbst spricht weiter mit dem Gateway. "
             "Linux braucht dafür bubblewrap und socat; AppArmor kann bubblewrap "
             "sperren.",
             "",

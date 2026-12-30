@@ -1,8 +1,10 @@
 """Echter Lauf der Sandbox von Claude Code im Netz (mentor-skills-q62.25) in der Test-VM des Spikes q62.29.
 
 Der Compiler baut Nordlicht in der Stufe streng zweimal: Firma (Gateway mit TLS unter einem Rechnernamen, auf einem
-anderen Rechner: im Container um die VM, tls_attrappe.py) und Einzelplatz (Gateway auf 127.0.0.1 in der VM), beide mit `--domain example.com` als freigegebenem Rechner. Die VM spielt
-verwaltete Einstellungen und Hook ein wie eine IT. Kein Modell, kein Abo-Kontingent: Die Attrappe des Gateways ruft das
+anderen Rechner: im Container um die VM, tls_attrappe.py) und Einzelplatz (Gateway auf 127.0.0.1 in der VM), beide
+mit `--domain example.com` als freigegebenem Rechner. Die VM spielt verwaltete Einstellungen und Hook ein wie eine IT.
+Der Fall `cc-firma-eigener-rechner` lässt den Namen des Gateways auf die Adresse der VM selbst zeigen. Das Skript prüft
+jeden Fall (`abweichungen`) und endet mit 1, wenn einer vom erwarteten Ergebnis abweicht. Kein Modell, kein Abo-Kontingent: Die Attrappe des Gateways ruft das
 Shell-Werkzeug einmal mit `sh proben.sh <gateway>` auf (netz.sh). Je Fall schreibt das Skript `ausgaben/<fall>.txt`
 mit der Gegenprobe ohne Agent, dem Werkzeugergebnis, den Anfragen am Gateway und dem Protokoll des Hooks.
 
@@ -35,9 +37,13 @@ DOMAINS = ("example.com",)
 # Paket -> Adresse des Gateways. Firma: tls_attrappe.py im Container (in der VM 10.0.2.2), Einzelplatz: die Attrappe in
 # der VM.
 PAKETE = {"firma": "https://ki-gateway.nordlicht.example:8443", "einzelplatz": "http://127.0.0.1:8765"}
-# Fall -> (Binär unter /spike, Paket)
-FAELLE = {f"cc{kurz}-{paket}": (binaer, paket)
+# Fall -> (Binär unter /spike, Paket, Ort des Gateways). Ort "eigen": Der Name des Gateways zeigt auf die Adresse der
+# VM selbst, wie ein Gateway der Firma auf dem Rechner des Agenten.
+FAELLE = {f"cc{kurz}-{paket}": (binaer, paket, "")
           for kurz, binaer in (("", "claude-2.1.358"), ("319", "claude-2.1.319")) for paket in PAKETE}
+FAELLE["cc-firma-eigener-rechner"] = ("claude-2.1.358", "firma", "eigen")
+# Erwartung in der Sandbox: nur der freigegebene Rechner und ein Gateway auf einem anderen Rechner.
+FREI = ("freigegeben-example.com",)
 
 
 def vm(befehl: str, **kw) -> subprocess.CompletedProcess:
@@ -73,7 +79,7 @@ def pakete() -> None:
 
 
 def lauf(name: str, ziel: Path) -> str:
-    binaer, paket = FAELLE[name]
+    binaer, paket, ort = FAELLE[name]
     gateway = PAKETE[paket]
     fall = TEILEN / "q62-25" / "faelle" / name
     shutil.rmtree(fall, ignore_errors=True)
@@ -82,7 +88,7 @@ def lauf(name: str, ziel: Path) -> str:
     (fall / "befehl").write_text(befehl)
     gw = firmen_gateway(name, befehl) if paket == "firma" else None
     try:
-        vm(f"sh /spike/q62-25/vm-netz.sh {binaer} {name} {paket} {gateway}", check=True)
+        vm(f"sh /spike/q62-25/vm-netz.sh {binaer} {name} {paket} {gateway} {ort}", check=True)
     finally:
         if gw:
             subprocess.run(["docker", "exec", CONTAINER, "sh", "-c", "kill $(cat /vm/q62-25-log/gateway.pid)"])
@@ -112,7 +118,25 @@ def lauf(name: str, ziel: Path) -> str:
         teile += ["", "## Ausgabe des Agenten (Ende)", lies("ausgabe.txt")[-2000:]]
     text = "\n".join(teile) + "\n"
     (ziel / f"{name}.txt").write_text(text)
-    return text
+    frei = FREI + (("gateway",) if paket == "firma" and ort != "eigen" else ())
+    return text, abweichungen(lies("gegenprobe.txt"), ergebnisse, anfragen, frei)
+
+
+def abweichungen(gegenprobe: str, ergebnisse: list[str], anfragen: list[dict], frei: tuple[str, ...]) -> list[str]:
+    """Was vom erwarteten Ergebnis abweicht: Ohne Sandbox erreicht jede Probe ihr Ziel, in der Sandbox nur `frei`, und
+    Claude Code schickt mindestens eine Anfrage mit dem Schlüssel der Person ans Gateway."""
+    def proben(text):
+        return dict(z.split(": ", 1) for z in text.splitlines() if ": " in z and not z.startswith(("proxy", "deny")))
+    fehler = [f"Gegenprobe: {p} {e}" for p, e in proben(gegenprobe).items() if not e.startswith("erreicht")]
+    sandbox = proben("\n".join(ergebnisse))
+    if not sandbox:
+        fehler.append("kein Werkzeugergebnis")
+    for p, e in sandbox.items():
+        if e.startswith("erreicht") != (p in frei):
+            fehler.append(f"Sandbox: {p} {e}")
+    if not any(a.get("schluessel") for a in anfragen):
+        fehler.append("keine Anfrage mit dem Schlüssel der Person am Gateway")
+    return fehler
 
 
 if __name__ == "__main__":
@@ -128,5 +152,10 @@ if __name__ == "__main__":
     pakete()
     ziel = HIER / "ausgaben"
     ziel.mkdir(exist_ok=True)
+    fehler = {}
     for name in sys.argv[1:] or FAELLE:
-        print(lauf(name, ziel), flush=True)
+        text, fehler[name] = lauf(name, ziel)
+        print(text, flush=True)
+    for name, liste in fehler.items():
+        print(f"{name}: {'grün' if not liste else 'ABWEICHUNG ' + '; '.join(liste)}")
+    sys.exit(1 if any(fehler.values()) else 0)

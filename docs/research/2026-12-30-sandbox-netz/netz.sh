@@ -7,7 +7,7 @@ probe() {  # $1 Name, Rest: curl-Schalter und Adresse
   if code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$@" 2>&1); then
     echo "$name: erreicht (HTTP $code)"
   else
-    echo "$name: nicht erreicht ($(echo "$code" | tail -1))"
+    echo "$name: nicht erreicht ($(echo "$code" | tr '\n' ' ' | sed 's/ *$//'))"
   fi
 }
 probe freigegeben-example.com https://example.com/
