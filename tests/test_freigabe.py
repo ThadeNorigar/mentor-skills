@@ -116,6 +116,18 @@ def test_sperre_geht_vor_der_freigabe(unklar_pruefung):
     assert (ergebnis["entscheidung"], ergebnis["meldung"]) == ("sperren", "Hart.")
 
 
+@pytest.mark.parametrize("person", [True, False])
+def test_freigabe_neben_einer_sperre_steht_als_nicht_gefragt_im_protokoll(unklar_pruefung, tmp_path, person):
+    """q62.40: Sperrt eine andere Regel, fragt niemand; die Zeile mit aktion=freigabe sagt das."""
+    regeln = [_regel("freigabe"), {**_regel("sperren"), "id": "harte-regel"}]
+    aufruf = {"werkzeug": "Bash", "befehl": "cat geheim"}
+    ergebnis = unklar_pruefung.entscheide(aufruf, regeln, person)
+    unklar_pruefung.protokolliere(str(tmp_path / "protokoll.jsonl"), "claude-code", aufruf, ergebnis)
+    zeilen = {z["regel"]: z for z in protokoll(tmp_path)}
+    assert zeilen["probe-regel"]["gefragt"] is False
+    assert "gefragt" not in zeilen["harte-regel"]
+
+
 def test_ohne_angabe_ist_niemand_da(unklar_pruefung):
     """Ein Adapter, der `person` vergisst, darf nicht fragen lassen: Er sperrt."""
     ergebnis = unklar_pruefung.entscheide({"werkzeug": "Bash", "befehl": "cat $DATEI"}, [_regel("sperren")])

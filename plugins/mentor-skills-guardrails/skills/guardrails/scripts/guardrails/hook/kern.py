@@ -804,15 +804,13 @@ def entscheide(aufruf: dict, regeln: list[dict], person: bool | Callable[[list[d
     elif fragen and (person(fragen) if callable(person) else person):
         entscheidung, meldung = FREIGABE, " ".join(t["meldung"] for t in fragen)
         ohne_person = " ".join(t["ohne_person"] for t in fragen if t.get("ohne_person"))
-        for t in fragen:
-            t["gefragt"] = True
     elif fragen:
         entscheidung = SPERREN
         meldung = " ".join(f"{t['meldung']} {t.get('ohne_person') or ''}".strip() for t in fragen)
-        for t in fragen:
-            t["gefragt"] = False
     else:
         entscheidung, meldung = DURCHLASSEN, " ".join(t["meldung"] for t in treffer) or KEINE_REGEL
+    for t in fragen:  # gefragt wird nur ohne Sperre und mit Person; jede Freigabe sagt, ob
+        t["gefragt"] = entscheidung == FREIGABE
     return {"entscheidung": entscheidung, "meldung": meldung,
             **({"ohne_person": ohne_person} if entscheidung == FREIGABE else {}),
             "treffer": [{k: t[k] for k in ("regel", "aktion", "gefragt") if k in t} for t in
