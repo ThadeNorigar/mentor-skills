@@ -783,7 +783,7 @@ def entscheide(aufruf: dict, regeln: list[dict], person: bool | Callable[[list[d
     """Prüft einen Aufruf gegen die Hook-Regeln aus regeln.json.
 
     Ergebnis: {"entscheidung": SPERREN | FREIGABE | DURCHLASSEN, "meldung": str, "treffer": [{"regel", "aktion"}]},
-    bei FREIGABE dazu "ohne_person" (der Weg ohne Frage, falls der Agent die Frage selbst ablehnt).
+    jeder Treffer mit Aktion FREIGABE dazu "gefragt" (bool), bei FREIGABE dazu "ohne_person" (der Weg ohne Frage, falls der Agent die Frage selbst ablehnt).
     Eine Sperre geht vor der Freigabe, die Freigabe vor dem Protokoll. `person` sagt, ob jemand Ja sagen kann (der
     Adapter weiß es; als Funktion bekommt es die Regeln, die fragen wollen). Ohne Angabe ist niemand da, und ohne
     Person wird die Freigabe zur Sperre mit `ohne_person`. Die Meldung ist nie leer.
@@ -801,20 +801,16 @@ def entscheide(aufruf: dict, regeln: list[dict], person: bool | Callable[[list[d
     fragen = [t for t in treffer if t["aktion"] == FREIGABE]
     if sperren:
         entscheidung, meldung = SPERREN, " ".join(t["meldung"] for t in sperren)
-        for t in fragen:  # die Sperre geht vor, also fragt niemand (q62.40)
-            t["gefragt"] = False
     elif fragen and (person(fragen) if callable(person) else person):
         entscheidung, meldung = FREIGABE, " ".join(t["meldung"] for t in fragen)
         ohne_person = " ".join(t["ohne_person"] for t in fragen if t.get("ohne_person"))
-        for t in fragen:
-            t["gefragt"] = True
     elif fragen:
         entscheidung = SPERREN
         meldung = " ".join(f"{t['meldung']} {t.get('ohne_person') or ''}".strip() for t in fragen)
-        for t in fragen:
-            t["gefragt"] = False
     else:
         entscheidung, meldung = DURCHLASSEN, " ".join(t["meldung"] for t in treffer) or KEINE_REGEL
+    for t in fragen:  # an einer Stelle, damit kein Zweig das Feld vergisst (q62.40)
+        t["gefragt"] = entscheidung == FREIGABE
     return {"entscheidung": entscheidung, "meldung": meldung,
             **({"ohne_person": ohne_person} if entscheidung == FREIGABE else {}),
             "treffer": [{k: t[k] for k in ("regel", "aktion", "gefragt") if k in t} for t in

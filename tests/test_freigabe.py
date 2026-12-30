@@ -125,7 +125,7 @@ def test_freigabe_neben_einer_sperre_traegt_gefragt_false(unklar_pruefung, perso
                                    {"regel": "harte-regel", "aktion": "sperren"}]
 
 
-def test_gesperrter_befehl_im_heredoc_mit_apostroph_protokolliert_gefragt(tmp_path):
+def test_gesperrter_befehl_im_heredoc_mit_apostroph_protokolliert_gefragt_false(tmp_path):
     """q62.40, aus dem Testlauf q62.21: Der Apostroph macht die Gateway-Regel unklar, rm -rf sperrt. Jede Zeile
     mit aktion=freigabe trägt gefragt, hier false, weil niemand gefragt wurde."""
     from guardrails.hook import kern
@@ -139,6 +139,19 @@ def test_gesperrter_befehl_im_heredoc_mit_apostroph_protokolliert_gefragt(tmp_pa
     assert ergebnis["entscheidung"] == "sperren"
     assert [z["aktion"] for z in zeilen] == ["freigabe", "sperren"]
     assert all(z.get("gefragt") is False for z in zeilen if z["aktion"] == "freigabe"), zeilen
+
+
+@pytest.mark.parametrize("weitere,person,gefragt", [
+    ([], True, True),
+    ([], False, False),
+    ([{**_regel("sperren"), "id": "harte-regel"}], True, False),
+])
+def test_jede_freigabe_traegt_gefragt(unklar_pruefung, weitere, person, gefragt):
+    """q62.40: In jedem Zweig von entscheide (fragen, ohne Person, neben einer Sperre) trägt die Freigabe gefragt."""
+    ergebnis = unklar_pruefung.entscheide({"werkzeug": "Bash", "befehl": "cat geheim"}, [_regel("freigabe"), *weitere],
+                                          person)
+    freigaben = [t for t in ergebnis["treffer"] if t["aktion"] == "freigabe"]
+    assert [t.get("gefragt") for t in freigaben] == [gefragt]
 
 
 def test_ohne_angabe_ist_niemand_da(unklar_pruefung):

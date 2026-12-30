@@ -1,6 +1,6 @@
 {
   "hinweis": "Erzeugt vom Compiler der Leitplanken aus rules.yaml. Nicht von Hand ändern.",
-  "kennung": "59a709d47e648d6a",
+  "kennung": "f21694b3a81e2fbe",
   "mindestens": {
     "claude-code": "2.1.307",
     "codex": "0.176.0",
@@ -34,7 +34,7 @@
     }
   },
   "hook": {
-    "kern.py": "e2653474ad418ef995b8826f2e135bbce1d0c91dd86cef4bc222a6b4627b5d5c",
+    "kern.py": "3941dd142a9deac62991f6d14c84f997bfcb62860a960ac7dbcc3a9cc59b5f45",
     "claude_code.py": "5881c29d90f91ea3717d8f7a99c8bf2797d755ddbb06e04f6f78330a003291d9",
     "codex.py": "ace33a00407066abe4d7eca7afc0de1f61852fff62f64d60c7451b691a600d0c",
     "opencode.py": "496dec01b0b4057d78eb3044bb42f8d0b6e6d12d7642db20129e19e245a248b0",
