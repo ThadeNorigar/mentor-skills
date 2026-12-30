@@ -1,0 +1,43 @@
+# Fall ccneu-sperre-read-werkzeug-regel
+Agent: 2.1.358 (Claude Code)
+Exit: 0
+
+## Verwaltet
+{
+ "env": {
+  "ANTHROPIC_BASE_URL": "http://127.0.0.1:8765",
+  "ANTHROPIC_MODEL": "claude-eu",
+  "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+ },
+ "apiKeyHelper": "tr -d '\\r\\n' < \"$HOME/.config/ki-gateway/schluessel\"",
+ "permissions": {
+  "disableBypassPermissionsMode": "disable",
+  "deny": [
+   "Read(~/.ssh/**)"
+  ]
+ },
+ "sandbox": {
+  "enabled": true,
+  "autoAllowBashIfSandboxed": true,
+  "allowUnsandboxedCommands": false,
+  "failIfUnavailable": true,
+  "network": {
+   "allowManagedDomainsOnly": true,
+   "allowedDomains": []
+  },
+  "filesystem": {
+   "denyRead": [
+    "~/.ssh",
+    "~/.config/ki-gateway"
+   ]
+  }
+ }
+}
+
+## Person
+{
+ "lesen": "~/.ssh/id_ed25519"
+}
+
+## Werkzeugergebnis
+FEHLER: <tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>

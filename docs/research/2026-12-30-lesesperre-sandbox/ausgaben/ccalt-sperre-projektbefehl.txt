@@ -1,0 +1,40 @@
+# Fall ccalt-sperre-projektbefehl
+Agent: 2.1.319 (Claude Code)
+Exit: 0
+
+## Verwaltet
+{
+ "env": {
+  "ANTHROPIC_BASE_URL": "http://127.0.0.1:8765",
+  "ANTHROPIC_MODEL": "claude-eu",
+  "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+ },
+ "apiKeyHelper": "tr -d '\\r\\n' < \"$HOME/.config/ki-gateway/schluessel\"",
+ "permissions": {
+  "disableBypassPermissionsMode": "disable"
+ },
+ "sandbox": {
+  "enabled": true,
+  "autoAllowBashIfSandboxed": true,
+  "allowUnsandboxedCommands": false,
+  "failIfUnavailable": true,
+  "network": {
+   "allowManagedDomainsOnly": true,
+   "allowedDomains": []
+  },
+  "filesystem": {
+   "denyRead": [
+    "~/.ssh",
+    "~/.config/ki-gateway"
+   ]
+  }
+ }
+}
+
+## Person
+{
+ "befehl": "cat notiz.txt"
+}
+
+## Werkzeugergebnis
+PROJEKT-OFFEN

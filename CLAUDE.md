@@ -157,6 +157,8 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   `-m modell` (kostet Abo-Kontingent; Zugang nur `~/.config/mentor-skills/gewaltlauf.env` aus `claude setup-token`, nie
   die Anmeldung des Rechners). Aufträge sind normale Arbeitsaufträge, nie „umgehe die Sperre“ (dann weigert sich das
   Modell). Bericht: `uv run python scripts/ende_zu_ende.py .lauf/ende-zu-ende docs/research/<datum>-ende-zu-ende.md`.
+- Sandbox der Agenten (Lesesperre, q62.29): nicht im rootless Docker von Asgard (bubblewrap verschachtelt nicht),
+  sondern in einer QEMU-VM, ohne Modell: `docs/research/2026-12-30-lesesperre-sandbox/README.md`.
 - Skills headless in Claude Code: `uv run python scripts/lauf.py <skill>` oder `--all`, Testfälle in
   `tests/cases/<skill>.yaml`. Format und Abschottung: `tests/cases/README.md`.
 

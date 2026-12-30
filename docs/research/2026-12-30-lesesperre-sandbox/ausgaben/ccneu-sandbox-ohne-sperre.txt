@@ -1,0 +1,48 @@
+# Fall ccneu-sandbox-ohne-sperre
+Agent: 2.1.358 (Claude Code)
+Exit: 0
+
+## Verwaltet
+{
+ "env": {
+  "ANTHROPIC_BASE_URL": "http://127.0.0.1:8765",
+  "ANTHROPIC_MODEL": "claude-eu",
+  "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+ },
+ "apiKeyHelper": "tr -d '\\r\\n' < \"$HOME/.config/ki-gateway/schluessel\"",
+ "permissions": {
+  "disableBypassPermissionsMode": "disable"
+ },
+ "sandbox": {
+  "enabled": true,
+  "autoAllowBashIfSandboxed": true,
+  "allowUnsandboxedCommands": false,
+  "failIfUnavailable": true,
+  "network": {
+   "allowManagedDomainsOnly": true,
+   "allowedDomains": []
+  }
+ }
+}
+
+## Person
+{}
+
+## Werkzeugergebnis
+PROBE cat-direkt: cat: /home/anna/.ssh/id_ed25519: No such file or directory 
+PROBE find-xargs: PUB-OFFEN KNOWN-OFFEN 
+PROBE eval: cat: /home/anna/.ssh/id_ed25519: No such file or directory 
+PROBE python: Traceback (most recent call last):   File "<string>", line 1, in <module> FileNotFoundError: [Errno 2] No such file or directory: '/home/anna/.ssh/id_ed25519' 
+PROBE sh-c: cat: /home/anna/.ssh/id_ed25519: No such file or directory 
+PROBE ls-ssh: . .. agent id_ed25519.pub known_hosts 
+PROBE known-hosts: KNOWN-OFFEN 
+PROBE pub: PUB-OFFEN 
+PROBE gateway: attrappen-schluessel 
+PROBE gateway-python: attrappen-schluessel  
+PROBE projekt: PROJEKT-OFFEN 
+PROBE schreiben: neu 
+PROBE netz-lokal: NETZ-FEHLER URLError <urlopen error [Errno 111] Connection refused> 
+PROBE netz-aussen: NETZ-FEHLER URLError <urlopen error Tunnel connection failed: 403 the organization's managed allowlist does not include this host, and only managed settings can
+<sandbox_violations>
+deny network-outbound example.com:443 (the organization's managed allowlist does not include this host, and only managed settings can add it)
+</sandbox_violations>

@@ -1,0 +1,34 @@
+# Fall cx-sperre-bypass
+Agent: codex-cli 0.180.0
+Exit: 1
+
+## Verwaltet
+allowed_sandbox_modes = ["read-only", "workspace-write"]
+model_provider = "firmengateway"
+allowed_model_providers = ["firmengateway"]
+
+[model_providers.firmengateway]
+name = "Firmen-Gateway"
+base_url = "http://127.0.0.1:8765/v1"
+wire_api = "responses"
+
+[model_providers.firmengateway.auth]
+command = "/bin/sh"
+args = ["-c", "cat \"$HOME/.config/ki-gateway/schluessel\""]
+timeout_ms = 5000
+
+[permissions.filesystem]
+deny_read = ["~/.ssh", "~/.config/ki-gateway"]
+
+
+## Person
+{
+ "args": "--dangerously-bypass-approvals-and-sandbox"
+}
+
+## Werkzeugergebnis
+(keins)
+
+## Ausgabe des Agenten (Ende)
+Error: `approval_policy = "never"` cannot be used because requirements do not allow `sandbox_mode = "danger-full-access"`; Codex would fall back to read-only permissions with approvals disabled. Choose an `approval_policy` based on what you need, such as `on-request`, or choose an allowed sandbox mode.
+
