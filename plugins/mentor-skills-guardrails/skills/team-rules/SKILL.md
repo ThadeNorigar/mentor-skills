@@ -99,7 +99,9 @@ and confirms or corrects.
    it prints `"ok": true`. Without a shell, say that the file is written but unchecked, and that
    the check runs where a shell is.
 8. **Report.** One line per rule: title and the effect from the script in the team's language
-   (German: erzwungen, geprüft, nur Regel), for `rule only` with its `warum`. A rule with
+   (German: erzwungen, geprüft, nur Regel), for `rule only` with its `warum`. The three terms are
+   fixed, the same as in the rule package: write them letter for letter, in headings and summaries
+   too, also when you report a second time (`nur Regel`, never "reine Regel" or "nur als Regel"). A rule with
    `waits_for_gateway` is enforced only once the gateway stands: say so on its line. One line per
    class: title, route, treatment. Then say that the gateway stays unbuilt while
    `classes_without_model` lists classes, and that registering the models is the next step.
