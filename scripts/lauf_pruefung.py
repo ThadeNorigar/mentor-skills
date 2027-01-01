@@ -270,9 +270,6 @@ def _tokens(command: str) -> list[str] | None:
         return None
 
 
-BRACES = re.compile(r"\{[^\s{}]*(?:,|\.\.)[^\s{}]*\}")
-
-
 def _expands(command: str) -> bool:
     """Ersetzung (`$`, Backtick) außerhalb einfacher Anführungszeichen, auch in doppelten; Zeilenumbruch
     außerhalb jeder Anführung (dort trennt er Befehle). Ein Zustandsautomat wie die Shell: `'` beginnt ein
@@ -298,8 +295,8 @@ def _expands(command: str) -> bool:
             return True
         elif ch == "#" and (i == 0 or command[i - 1] in " \t;&|()<>"):
             return True  # Kommentar: Was dahinter steht, liest die Shell anders als der Tokenizer
-        elif quote is None and ch == "{" and BRACES.match(command, i):
-            return True  # `{/etc/hosts,x}` wird erst in der Shell zum Pfad
+        elif quote is None and ch == "{":
+            return True  # `{/etc/hosts,x}` wird erst in der Shell zum Pfad; welche Klammer das tut, rät hier niemand
         i += 1
     return False
 
