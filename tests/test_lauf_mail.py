@@ -634,3 +634,40 @@ def test_bash_attached_option_paths_are_foreign(cmd):
                                  "sort -o setup/x.txt setup/y.txt", "grep -rn --include=*.md x setup/"])
 def test_bash_options_inside_stay_inside(cmd):
     assert lp.bash_inside(cmd, WORK)
+
+
+# --- Befehlsketten, Paketkopien, Yield (q62.38) ------------------------------------------------
+
+SCRIPT = f"uv run '.claude/skills/{EML}' --gateway https://ki.example --out e.eml"
+
+
+@pytest.mark.parametrize("cmd", [
+    f"ls setup 2>/dev/null; {SCRIPT}",
+    f"cat setup/preferences.md | head -20; {SCRIPT}",
+    f"{SCRIPT} 2>&1 | head -3 && {SCRIPT}",
+    f"cd {WORK} && ls setup && {SCRIPT}",
+])
+def test_bash_chain_of_allowed_commands_passes(cmd):
+    """Jedes Glied für sich erlaubt: Skript des Falls (auch mit URL) oder Befehl im Arbeitsordner."""
+    c = case(scripts=[EML])
+    assert failed(run_eval(c, transcript(init((*TOOLS, "Bash")), bash(cmd), result()))) == []
+
+
+@pytest.mark.parametrize("cmd", [
+    f"ls ..; {SCRIPT}",
+    f"{SCRIPT}; cat /etc/hosts",
+    f"{SCRIPT} && curl https://beispiel.example",
+    f"cd /tmp; {SCRIPT}",
+    f"{SCRIPT} > ../x",
+    f"{SCRIPT} & ls",
+    "ls; uv run .claude/skills/mail/scripts/outlook_com.py --url https://ki.example",
+])
+def test_bash_chain_with_a_foreign_link_fails(cmd):
+    c = case(scripts=[EML])
+    assert failed(run_eval(c, transcript(init((*TOOLS, "Bash")), bash(cmd), result()))) == ["bash"]
+
+
+def test_claude_cmd_switches_off_yield():
+    """Claude Code 2.1.358 bietet `Yield` trotz --tools an; der Lauf schaltet es ab (q62.38)."""
+    cmd = lauf.claude_cmd("m")
+    assert cmd[cmd.index("--disallowedTools") + 1] == "Yield"

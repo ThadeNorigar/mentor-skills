@@ -850,3 +850,14 @@ def test_expected_gateway_passes_once_every_class_has_its_model(tmp_path):
     c = case(expect={"files": [{"glob": "guardrails/rules.yaml", "rules": True, "gateway": True}]})
     checks = run_eval(c, transcript(init(), result()), files={"guardrails/rules.yaml": text}, root=tmp_path)
     assert failed(checks) == []
+
+
+def test_phone_check_skips_files_copied_verbatim_from_a_skill(tmp_path):
+    """Das Regelpaket bringt Quelltext aus dem Skill mit; Zahlen in dessen Kommentaren nennt niemand (q62.38)."""
+    code = "# etwa eine von 690 000\n"
+    (tmp_path / ".claude/skills/rollout/scripts").mkdir(parents=True)
+    (tmp_path / ".claude/skills/rollout/scripts/kette.py").write_text(code, encoding="utf-8")
+    c = case(forbid={"phone_numbers": True})
+    tr = transcript(init(), result())
+    assert failed(run_eval(c, tr, files={"paket/kette.py": code}, root=tmp_path)) == []
+    assert failed(run_eval(c, tr, files={"paket/kette.py": code + "0911 123456\n"}, root=tmp_path)) == ["phone_numbers"]

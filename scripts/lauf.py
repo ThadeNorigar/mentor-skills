@@ -88,7 +88,7 @@ def claude_cmd(model: str, mcp_config: Path | None = None, scripts: list[str] = 
     return ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
             "--setting-sources", "project", "--strict-mcp-config", *mcp, *allow, "--tools", ",".join(tools),
             "--permission-mode", "acceptEdits", "--no-session-persistence", "--model", model,
-            "--max-turns", "30", *extra]
+            "--max-turns", "30", "--disallowedTools", "Yield", *extra]
 
 
 def repo_skills() -> list[Path]:
