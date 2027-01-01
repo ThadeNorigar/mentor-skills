@@ -671,6 +671,12 @@ def test_bash_chain_of_allowed_commands_passes(cmd):
     f'cat "|" {SCRIPT} /etc/hosts',
     f"cat \\; {SCRIPT} /etc/hosts",
     f"ls a#; cat /etc/hosts; {SCRIPT}",
+    f"ls # '\ncat /etc/hosts #'; {SCRIPT}",
+    f"{SCRIPT} | cat > >(sh)",
+    f"cat <(curl beispiel.example); {SCRIPT}",
+    f"ls &(sh); {SCRIPT}",
+    f"echo x > .claude/skills/{EML}; {SCRIPT}",
+    f"sort -o .claude/skills/{EML} setup/x; {SCRIPT}",
 ])
 def test_bash_chain_with_a_foreign_link_fails(cmd):
     c = case(scripts=[EML])

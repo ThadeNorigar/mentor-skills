@@ -192,7 +192,7 @@ def bash_allowed(command: str, scripts: list[str], work: Path) -> bool:
 
 
 # Was in einer Kette neben dem Skript stehen darf: lesen und filtern, nichts, das etwas ausführt.
-KETTEN_BEFEHLE = ("ls", "cat", "head", "tail", "grep", "wc", "sort", "echo")
+KETTEN_BEFEHLE = ("ls", "cat", "head", "tail", "grep", "wc", "echo")
 
 
 def bash_chain(command: str, scripts: list[str], work: Path) -> bool:
@@ -214,7 +214,9 @@ def bash_chain(command: str, scripts: list[str], work: Path) -> bool:
         elif g[0] == "cd":
             if [os.path.normpath(w) for w in g[1:]] != [os.path.normpath(work)]:
                 return False
-        elif g[0] not in KETTEN_BEFEHLE or "&" in g or not bash_inside(glied, work):
+        # keine Umleitung, Klammer oder `&`: sie überschrieben etwa das Skript oder starteten eine Shell
+        elif g[0] not in KETTEN_BEFEHLE or any(set(t) <= set("();<>|&") for t in _ohne_kanaele(g) if t) \
+                or not bash_inside(glied, work):
             return False
     return True
 
@@ -262,7 +264,7 @@ def _tokens(command: str) -> list[str] | None:
     try:
         lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
         lexer.whitespace_split = True
-        lexer.commenters = ""  # `a#` ist für die Shell kein Kommentar; ein Kommentar wird mitgeprüft
+        lexer.commenters = ""  # `a#` ist für die Shell kein Kommentar; echte Kommentare meldet _expands
         return list(lexer)
     except ValueError:
         return None
@@ -289,6 +291,8 @@ def _expands(command: str) -> bool:
             quote = ch
         elif ch == "\n":
             return True
+        elif ch == "#" and (i == 0 or command[i - 1] in " \t;&|()<>"):
+            return True  # Kommentar: Was dahinter steht, liest die Shell anders als der Tokenizer
         i += 1
     return False
 

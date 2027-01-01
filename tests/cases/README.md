@@ -65,7 +65,7 @@ Quote in `tests/cases/` gelockert.
   den Arbeitsordner verlässt (Pfad nach außen, `~`, `$`, Backticks, `cd` ohne Ziel) und nicht
   abgelehnt wurde. Eine Befehlskette (`;`, `&&`, `||`, `|`) gilt, wenn jedes Glied ein genanntes
   Skript (auch mit URL als Argument, nie hinter `|`), ein Lesebefehl im Arbeitsordner (`ls`, `cat`, `head`,
-  `tail`, `grep`, `wc`, `sort`, `echo`) oder `cd` in den Arbeitsordner ist (q62.38).
+  `tail`, `grep`, `wc`, `echo`, ohne Umleitung außer nach /dev/null) oder `cd` in den Arbeitsordner ist (q62.38).
 - `--disallowedTools Yield`: Claude Code 2.1.358 bietet das Werkzeug trotz `--tools` an (q62.38).
 - `forbid.phone_numbers` übergeht Dateien, die wortgleich aus `skills/` im Repo kopiert sind, etwa den Quelltext
   im Regelpaket (q62.38).
