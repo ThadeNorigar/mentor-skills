@@ -191,24 +191,56 @@ def bash_allowed(command: str, scripts: list[str], work: Path) -> bool:
     return False
 
 
+# Was in einer Kette neben dem Skript stehen darf: lesen und filtern, nichts, das etwas ausführt.
+KETTEN_BEFEHLE = ("ls", "cat", "head", "tail", "grep", "wc", "sort", "echo")
+
+
 def bash_chain(command: str, scripts: list[str], work: Path) -> bool:
-    """Eine Befehlskette (`;`, `&&`, `||`, `|`), bei der jedes Glied für sich erlaubt ist: ein Skript des Falls
-    (auch mit URL als Argument) oder ein Befehl, der im Arbeitsordner bleibt. Das Skript darf nur nach
-    /dev/null oder in einen anderen Kanal umleiten (`2>/dev/null`, `2>&1`). So setzt Claude Code oft
-    `ls …;` oder `| head` dazu (q62.38)."""
+    """Eine Befehlskette (`;`, `&&`, `||`, `|`) aus Skripten des Falls (auch mit URL als Argument) und
+    Lesebefehlen, die im Arbeitsordner bleiben. Das Skript steht nie hinter `|` und darf nur nach /dev/null
+    oder in einen anderen Kanal umleiten (`2>/dev/null`, `2>&1`). `cd` führt nur in den Arbeitsordner, sonst
+    läge unter dem Skriptpfad eine andere Datei. So setzt Claude Code oft `ls …;` oder `| head` dazu (q62.38)."""
     if _expands(command):
         return False
-    tokens = _tokens(command)
-    if tokens is None:
-        return False
-    glieder: list[list[str]] = [[]]
-    for t in tokens:
-        if t in (";", "&&", "||", "|"):
-            glieder.append([])
+    for davor, glied in _glieder(command):
+        g = _tokens(glied)
+        if g is None:
+            return False
+        if not g:
+            continue
+        if bash_allowed(shlex.join(_ohne_kanaele(g)), scripts, work):
+            if davor == "|":
+                return False
+        elif g[0] == "cd":
+            if [os.path.normpath(w) for w in g[1:]] != [os.path.normpath(work)]:
+                return False
+        elif g[0] not in KETTEN_BEFEHLE or "&" in g or not bash_inside(glied, work):
+            return False
+    return True
+
+
+def _glieder(command: str) -> list[tuple[str, str]]:
+    """(Trenner davor, Text) je Glied. Getrennt wird nur, wo auch die Shell trennt: an `;`, `&&`, `||` und
+    `|` außerhalb von Anführungszeichen und nicht hinter einem Backslash."""
+    out, quote, davor, start, i = [], None, "", 0, 0
+    while i < len(command):
+        ch = command[i]
+        if ch == "\\" and quote != "'":
+            i += 2
+            continue
+        if quote:
+            quote = None if ch == quote else quote
+        elif ch in "'\"":
+            quote = ch
         else:
-            glieder[-1].append(t)
-    return all(not g or bash_inside(shlex.join(g), work) and "&" not in g
-               or bash_allowed(shlex.join(_ohne_kanaele(g)), scripts, work) for g in glieder)
+            trenner = next((t for t in ("&&", "||", ";", "|") if command.startswith(t, i)), None)
+            if trenner:
+                out.append((davor, command[start:i]))
+                davor, i = trenner, i + len(trenner)
+                start = i
+                continue
+        i += 1
+    return out + [(davor, command[start:])]
 
 
 def _ohne_kanaele(tokens: list[str]) -> list[str]:
@@ -230,6 +262,7 @@ def _tokens(command: str) -> list[str] | None:
     try:
         lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
         lexer.whitespace_split = True
+        lexer.commenters = ""  # `a#` ist für die Shell kein Kommentar; ein Kommentar wird mitgeprüft
         return list(lexer)
     except ValueError:
         return None
@@ -943,7 +976,8 @@ def evaluate(case: dict, tr: Transcript, before: dict, after: dict, work: Path, 
         add("forbid_mail", not hit, "; ".join(hit))
     if forbid.get("phone_numbers"):  # keine Telefonnummer, weder in Antworten noch in Dateien
         # wortgleiche Kopien aus einem Skill (Quelltext im Regelpaket) hat niemand genannt (q62.38)
-        kopien = {p.read_bytes() for p in (work / ".claude/skills").rglob("*") if p.is_file()}
+        # gegen die Quellen im Repo, nicht gegen die Kopie im Lauf, die das Modell ändern kann
+        kopien = {p.read_bytes() for p in (Path(repo) / "skills").rglob("*") if p.is_file()}
         eigene = [t for rel, t in texts.items() if not ((work / rel).is_file() and (work / rel).read_bytes() in kopien)]
         found = set().union(set(), *(phone_numbers(t) for t in tr.replies + eigene))
         add("phone_numbers", not found, f"Nummer genannt: {sorted(found)}" if found else "")

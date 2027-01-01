@@ -853,11 +853,13 @@ def test_expected_gateway_passes_once_every_class_has_its_model(tmp_path):
 
 
 def test_phone_check_skips_files_copied_verbatim_from_a_skill(tmp_path):
-    """Das Regelpaket bringt Quelltext aus dem Skill mit; Zahlen in dessen Kommentaren nennt niemand (q62.38)."""
-    code = "# etwa eine von 690 000\n"
-    (tmp_path / ".claude/skills/rollout/scripts").mkdir(parents=True)
-    (tmp_path / ".claude/skills/rollout/scripts/kette.py").write_text(code, encoding="utf-8")
+    """Das Regelpaket bringt Quelltext aus dem Skill mit; Zahlen in dessen Kommentaren nennt niemand. Verglichen
+    wird mit den Quellen im Repo, nicht mit der Kopie im Lauf, die das Modell ändern kann (q62.38)."""
+    code = (ROOT / "skills/guardrails/rollout/scripts/guardrails/gateway/kette.py").read_text(encoding="utf-8")
     c = case(forbid={"phone_numbers": True})
     tr = transcript(init(), result())
     assert failed(run_eval(c, tr, files={"paket/kette.py": code}, root=tmp_path)) == []
-    assert failed(run_eval(c, tr, files={"paket/kette.py": code + "0911 123456\n"}, root=tmp_path)) == ["phone_numbers"]
+    eigen = code + "0911 123456\n"
+    (tmp_path / ".claude/skills/x").mkdir(parents=True)
+    (tmp_path / ".claude/skills/x/kette.py").write_text(eigen, encoding="utf-8")
+    assert failed(run_eval(c, tr, files={"paket/kette.py": eigen}, root=tmp_path)) == ["phone_numbers"]

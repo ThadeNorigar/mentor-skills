@@ -63,10 +63,11 @@ Quote in `tests/cases/` gelockert.
   Headless lässt Claude Code außerdem lesende Befehle und Dateibefehle im Arbeitsordner durch
   und lehnt alles andere ab (geprüft 20.12.2026). Die Prüfung `bash` macht jeden Befehl rot, der
   den Arbeitsordner verlässt (Pfad nach außen, `~`, `$`, Backticks, `cd` ohne Ziel) und nicht
-  abgelehnt wurde. Eine Befehlskette (`;`, `&&`, `||`, `|`) gilt, wenn jedes Glied für sich erlaubt ist:
-  ein genanntes Skript, auch mit URL als Argument, oder ein Befehl im Arbeitsordner (q62.38).
+  abgelehnt wurde. Eine Befehlskette (`;`, `&&`, `||`, `|`) gilt, wenn jedes Glied ein genanntes
+  Skript (auch mit URL als Argument, nie hinter `|`), ein Lesebefehl im Arbeitsordner (`ls`, `cat`, `head`,
+  `tail`, `grep`, `wc`, `sort`, `echo`) oder `cd` in den Arbeitsordner ist (q62.38).
 - `--disallowedTools Yield`: Claude Code 2.1.358 bietet das Werkzeug trotz `--tools` an (q62.38).
-- `forbid.phone_numbers` übergeht Dateien, die wortgleich aus einem Skill kopiert sind, etwa den Quelltext
+- `forbid.phone_numbers` übergeht Dateien, die wortgleich aus `skills/` im Repo kopiert sind, etwa den Quelltext
   im Regelpaket (q62.38).
 - Konfigurationsordner (83b.17): `XDG_CONFIG_HOME` und `APPDATA` zeigen auf `<laufordner>/konfig`, neben der
   Kopie, nie auf den echten `~/.config`. Dort legt der Backoffice-Schritt Projekt den Harvest-Zugang an.
