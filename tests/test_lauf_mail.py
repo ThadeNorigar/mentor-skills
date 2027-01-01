@@ -647,6 +647,7 @@ SCRIPT = f"uv run '.claude/skills/{EML}' --gateway https://ki.example --out e.em
     f"{SCRIPT} 2>&1 | head -3 && {SCRIPT}",
     f"cd {WORK} && ls setup && {SCRIPT}",
     f"grep -n 'a;b|c' setup/x; {SCRIPT}",
+    f"grep -n '{{a,b}}' setup/x; {SCRIPT}",
 ])
 def test_bash_chain_of_allowed_commands_passes(cmd):
     """Jedes Glied für sich erlaubt: Skript des Falls (auch mit URL) oder Befehl im Arbeitsordner."""
@@ -672,6 +673,9 @@ def test_bash_chain_of_allowed_commands_passes(cmd):
     f"cat \\; {SCRIPT} /etc/hosts",
     f"ls a#; cat /etc/hosts; {SCRIPT}",
     f"ls # '\ncat /etc/hosts #'; {SCRIPT}",
+    f"ls \\\n#'; cat /etc/hosts; {SCRIPT}",
+    f"cat {{/etc/hosts,setup/x}}; {SCRIPT}",
+    f"cat {{~/.ssh/id_rsa,}}; {SCRIPT}",
     f"{SCRIPT} | cat > >(sh)",
     f"cat <(curl beispiel.example); {SCRIPT}",
     f"ls &(sh); {SCRIPT}",
