@@ -1,7 +1,8 @@
 # Schreibregeln gegen KI-Muster
 
 Gilt für jeden deutschen Text, den Menschen auf der Landkarte lesen (`docs/landkarte.html`:
-Kopf, Knoten, Drawer, Wegweiser, Katalog), und als Maßstab für weitere öffentliche Texte des
+Kopf, Knoten, Drawer, Wegweiser, Katalog) und auf der Architekturkarte der Leitplanken
+(`docs/leitplanken-karte.html`), und als Maßstab für weitere öffentliche Texte des
 Skillsets. Entschieden von Adrian am 26.12.2026 (mentor-skills-z1b).
 
 Ein Muster allein beweist nichts. Wer viele davon in einem Text findet, liest meist eine
