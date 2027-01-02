@@ -22,5 +22,5 @@ testpaths = ["tests"]
 addopts = "-m 'not docker and not modell'"
 markers = [
     "docker: Lauf gegen LiteLLM in Docker (tests/test_gateway_docker.py), aufrufen mit -m docker",
-    "modell: Gewaltlauf mit echtem Modell (tests/test_ende_zu_ende_docker.py), kostet Abo-Kontingent, aufrufen mit -m modell",
+    "modell: Lauf mit echtem Modell (Gewaltlauf tests/test_ende_zu_ende_docker.py, Treue tests/test_treue_modell_docker.py), kostet Abo-Kontingent, aufrufen mit -m modell",
 ]

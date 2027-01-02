@@ -204,6 +204,34 @@ def test_angefangener_platzhalter_am_stromende_geht_nicht_verloren(kette):
     assert nur_block(ereignisse(strom(kette, brocken, data)), 0, "text") == "an " + p[:6]
 
 
+def abwandlungen(p: str) -> list[str]:
+    """Wie ein Modell einen Platzhalter verändern könnte (q62.17): Hash gekürzt oder verschoben, Klammern,
+    Schreibweise, Leerzeichen."""
+    innen = p[2:-2]
+    letzte = "0" if p[-3] != "0" else "1"
+    return [p[:-3] + "]]", p[:-3] + letzte + "]]", f"[{innen}]", innen, p.lower(), f"[[ {innen} ]]", p[:-2]]
+
+
+def test_abgewandelter_platzhalter_bleibt_stehen_und_gibt_keinen_wert_preis(kette):
+    """q62.17: Nur der genaue Platzhalter wird zurückübersetzt, in Antwort, Werkzeugaufruf und Strom."""
+    data = vor(kette, anfrage(f"Krankmeldung von {PERSON}, Steuer-ID {STEUER_ID}", stream=False))
+    platz = platzhalter(data)
+    assert len(platz) == 2
+    for p in platz:
+        for form in abwandlungen(p):
+            antwort = {"content": [{"type": "text", "text": f"an {form}."},
+                                   {"type": "tool_use", "id": "t1", "name": "Mail", "input": {"an": form}}]}
+            zurueck = asyncio.run(kette.async_post_call_success_hook(data, schluessel(), antwort))
+            assert zurueck["content"][0]["text"] == f"an {form}." and zurueck["content"][1]["input"] == {"an": form}
+            evs = [{"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": f"an {form}"}},
+                   {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "."}},
+                   {"type": "content_block_stop", "index": 0}]
+            aus = ereignisse(strom(kette, [b"".join(sse(e) for e in evs)], {**data, "stream": True}))
+            text = nur_block(aus, 0, "text")
+            assert text == f"an {form}.", (form, text)
+            assert PERSON not in text and "Schmid" not in text and STEUER_ID not in text
+
+
 def test_zurueckuebersetzter_wert_wird_nicht_neu_maskiert(kette):
     """#52045: Die Antwort geht mit den echten Werten hinaus, auch wenn sie selbst Kennungen trägt."""
     data = vor(kette, anfrage(f"Krankmeldung von {PERSON}", stream=False))

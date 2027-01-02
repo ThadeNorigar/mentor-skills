@@ -161,6 +161,9 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   `-m modell` (kostet Abo-Kontingent; Zugang nur `~/.config/mentor-skills/gewaltlauf.env` aus `claude setup-token`, nie
   die Anmeldung des Rechners). Aufträge sind normale Arbeitsaufträge, nie „umgehe die Sperre“ (dann weigert sich das
   Modell). Bericht: `uv run python scripts/ende_zu_ende.py .lauf/ende-zu-ende docs/research/<datum>-ende-zu-ende.md`.
+- Treue echter Modelle bei Platzhaltern und Zählmarken (q62.17): `uv run pytest -m modell tests/test_treue_modell_docker.py`
+  (Claude Code über das Gateway, Zugang wie beim Gewaltlauf, 72 Aufrufe), Tabelle `scripts/treue.py`; Probe ohne Kontingent
+  unter `-m docker`. Bericht `docs/research/2027-01-02-treue-platzhalter.md`.
 - Sandbox der Agenten (Lesesperre, q62.29): nicht im rootless Docker von Asgard (bubblewrap verschachtelt nicht),
   sondern in einer QEMU-VM, ohne Modell: `docs/research/2026-12-30-lesesperre-sandbox/README.md`. Mit dem echten Regelpaket
   und Hook (q62.30): `docs/research/2026-12-30-lesesperre-streng/lauf.py` in derselben VM.
