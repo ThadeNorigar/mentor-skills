@@ -107,6 +107,9 @@ Mit Testfällen aus `tests/test_pseudonym.py`. Einreichen wäre ein Beitrag, kei
 - **Treue eines echten Modells:** Ob Claude, GPT oder Mistral `[[PERSON_1a2b3c4d]]` immer genau
   wiedergeben, ist nicht gemessen (Attrappe). Ein abgewandelter Platzhalter bleibt beim Nutzer stehen,
   er gibt keinen Wert preis. Ein kurzer Lauf je Modell gehört zu q62.7. Sicherheit 80 %.
+  Nachtrag q62.17 (02.01.2027): Haiku, Sonnet und Opus 5.5 gaben in 72 von 72 Antworten Platzhalter und
+  Zählmarken genau wieder, in Text und Werkzeugaufruf; Bericht `docs/research/2027-01-02-treue-platzhalter.md`.
+  GPT und Mistral nicht gemessen.
 - Neustart des Gateways: neues Salz, neue Platzhalter. Alte Denkblöcke im Verlauf tragen dann
   Platzhalter, die niemand mehr auflöst (bleiben pseudonym).
 - Ein Denkblock mit echtem Wert im Verlauf würde ersetzt, und der Anbieter lehnte die Signatur ab
