@@ -42,10 +42,12 @@ def bewerte(ausgabe: str, erwartet: list[str], genau=()) -> str:
 
 def bewerte_beleg(beleg: dict) -> tuple[str, list[str]]:
     """Ergebnis und Reste eines Belegs aus dem Messlauf (tests/test_treue_modell_docker.py): Ausgabe bei der
-    Person, erwartete Werte, Marken, die das Gateway hinausgeschickt hat. Ohne Ausgabe ein Fehler."""
+    Person, Behandlung, erwartete Werte, Marken, die das Gateway hinausgeschickt hat. Ohne Ausgabe ein Fehler."""
     if not beleg["ausgabe"]:
         return "fehler", []
-    genau = beleg["hinaus"]["marken"]
+    # Nur Zählmarken (Anonymisieren) kommen genau so bei der Person an; beim Pseudonymisieren ist ein stehen
+    # gebliebener Platzhalter ein Rest, denn das Gateway hätte ihn zurückübersetzt.
+    genau = beleg["hinaus"]["marken"] if beleg["behandlung"] == "anonymisieren" else []
     return bewerte(beleg["ausgabe"], beleg["erwartet"], genau), reste(beleg["ausgabe"], beleg["erwartet"], genau)
 
 

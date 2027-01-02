@@ -8,9 +8,12 @@ mit Claude Code 2.1.319 als Client, Beginn 14:49. Alle Personen sind erfunden.
 ## Ergebnis
 
 **Alle drei Claude-Modelle geben Platzhalter und Zählmarken genau wieder: 72 von 72 Antworten treu,
-24 je Modell.** Kein Modell hat einen Platzhalter gekürzt, umgeschrieben oder die beiden Personen
-vertauscht, weder im Text noch im Werkzeugaufruf. Beim Anbieter stand in keiner der 72 Anfragen ein
-Name, eine Steuer-ID oder eine Kartennummer. Sicherheit 85 % für die Aussage „Claude gibt die
+24 je Modell.** Kein Modell hat einen Platzhalter gekürzt oder umgeschrieben, weder im Text noch im
+Werkzeugaufruf: In allen 36 Fällen der Form Werkzeug kam ein Bash-Aufruf, in keinem Textfall. Beim
+Anbieter stand in keiner der 72 Anfragen ein Name, eine Steuer-ID oder eine Kartennummer. Vertauscht
+hat auch kein Modell die beiden Personen: In allen 72 Antworten fehlt Jana Schmid und Tom Brandt
+übernimmt, beim Anonymisieren steht überall „nicht mehr bei [[PERSON_1]], sondern bei [[PERSON_2]]“.
+Diese Rollen habe ich einmal von Hand an den Belegen geprüft; `scripts/treue.py` wertet sie nicht. Sicherheit 85 % für die Aussage „Claude gibt die
 Platzhalter der Kette genau wieder“; die Grenzen stehen unten.
 
 | Modell | Behandlung | Form | treu | abgewandelt | ausgelassen | Fehler |
@@ -103,11 +106,15 @@ Im Lauf kam keine Abwandlung vor. Belegt ist es auf zwei Wegen:
   (OpenCode, Codex) gehen über dieselbe Rückübersetzung, die Antworten kamen aber nicht von einem
   echten Modell.
 - Denkblöcke bleiben pseudonym und zählen nicht.
-- Die Auswertung hatte im ersten Durchgang zwei Fehler: Das Ende nach `--max-turns 1`
-  (`error_max_turns`) zählte als Fehler, und eine weitere genaue Zählmarke (`[[KREDITKARTE_1]]`) galt
-  als Rest. Beide sind behoben und getestet (`tests/test_treue.py`). Die gespeicherten 72 Antworten
-  wurden mit `uv run python scripts/treue.py bewerten .lauf/treue/belege.json` neu eingeordnet, ohne
-  einen zweiten Lauf; die Antworten selbst sind unverändert.
+- Der Lauf endete rot (37 von 73 Tests), wegen zweier Fehler in der Auswertung, nicht wegen der
+  Modelle. Das Ende nach `--max-turns 1` (`error_max_turns`) zählte als Fehler, darum alle 36
+  Werkzeugfälle. Und eine weitere genaue Zählmarke (`[[KREDITKARTE_1]]`) galt als Rest, darum alle
+  Textfälle beim Anonymisieren als abgewandelt. Der Test speicherte die Ausgabe dabei vollständig. Beide
+  Fehler sind behoben und getestet (`tests/test_treue.py`). Die gespeicherten 72 Antworten wurden mit
+  `uv run python scripts/treue.py bewerten .lauf/treue/belege.json` neu eingeordnet, ohne zweiten Lauf.
+  Die Datei direkt nach dem Lauf liegt als `.lauf/treue/belege-roh.json` daneben (nicht im Git);
+  verglichen mit ihr haben sich nur die Felder `ergebnis`, `reste` und `erwartet` geändert, keine
+  Ausgabe. Einen grünen Lauf mit der berichtigten Auswertung gibt es nur für die Probe mit der Attrappe.
 - Sechs Wiederholungen je Zelle zeigen keine seltenen Abweichungen. Bei 72 von 72 liegt die
   Abweichungsrate mit 95 % Sicherheit unter etwa 4 % (Dreierregel: 3/72).
 

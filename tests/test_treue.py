@@ -56,10 +56,19 @@ def test_weitere_genau_wiedergegebene_marke_ist_kein_rest():
 
 def test_beleg_wird_aus_ausgabe_erwartung_und_hinausgeschickten_marken_bewertet():
     beleg = {"ausgabe": "[[PERSON_1]] an [[PERSON_2]], Karte [[KREDITKARTE_1]].", "erwartet": MARKEN,
+             "behandlung": "anonymisieren",
              "hinaus": {"marken": ["[[KREDITKARTE_1]]", "[[PERSON_1]]", "[[PERSON_2]]"]}}
     assert treue.bewerte_beleg(beleg) == ("treu", [])
     assert treue.bewerte_beleg({**beleg, "ausgabe": ""}) == ("fehler", [])
     assert treue.bewerte_beleg({**beleg, "ausgabe": "[[PERSON_1]] an PERSON_2."}) == ("abgewandelt", ["PERSON_2"])
+
+
+def test_stehengebliebener_platzhalter_mit_hash_ist_abgewandelt_auch_wenn_er_hinausging():
+    # Nur Zählmarken kommen genau so bei der Person an; ein Platzhalter mit Hash hätte zurückübersetzt sein müssen,
+    # auch wenn sein Hash nur aus Ziffern besteht.
+    beleg = {"ausgabe": "Jana Schmid an [[PERSON_12345678]].", "erwartet": NAMEN, "behandlung": "pseudonymisieren",
+             "hinaus": {"marken": ["[[PERSON_12345678]]", "[[PERSON_0badc0de]]"]}}
+    assert treue.bewerte_beleg(beleg)[0] == "abgewandelt"
 
 
 def test_zaehle_je_modell_und_fehler_getrennt():

@@ -9,7 +9,8 @@ hinter der Kette hält fest, was zum Anbieter ging, und belegt, dass dort kein W
 - **Probe** (Marker `docker`): dieselbe Strecke mit der Attrappe tests/gateway_attrappe.py, je Behandlung eine Anfrage.
   Belegt Aufbau, Sonde und Auswertung ohne Kontingent.
 - **Messung** (Marker `modell`, kostet Abo-Kontingent, `uv run pytest -m modell tests/test_treue_modell_docker.py`):
-  die drei Claude-Modelle über die Anthropic-API, je 24 Anfragen (Entscheidung Adrian 02.01.2027). Zugang ist der
+  die drei Claude-Modelle über die Anthropic-API (nur Claude: Entscheidung Adrian 30.12.2026), je 24 Anfragen
+  (Haiku, Sonnet und Opus 5.5 und die Menge: Entscheidung Adrian 02.01.2027). Zugang ist der
   Langzeit-Schlüssel aus `claude setup-token` in ~/.config/mentor-skills/gewaltlauf.env (CLAUDE_CODE_OAUTH_TOKEN=...);
   das Gateway bekommt die Datei über docker --env-file, der Test liest sie nie. LiteLLM schickt ein `sk-ant-oat`-Token
   selbst als Bearer mit dem OAuth-Beta-Header. Belege nach .lauf/treue/belege.json, Bericht in docs/research/.
@@ -258,7 +259,6 @@ def test_probe_anbieter_sieht_nur_marken_und_die_auswertung_greift(probe, behand
     else:
         # Die Attrappe nennt den ersten Platzhalter (Name oder Steuer-ID); das Gateway übersetzt ihn zurück.
         assert any(w in beleg["ausgabe"] for w in [*NAMEN, STEUER_ID]) and not beleg["reste"], beleg
-        assert treue.bewerte("Jana Schmid und [[PERSON_1a2b3c4]]", NAMEN) == "abgewandelt"
 
 
 # --- Messung mit echten Modellen (Kontingent) --------------------------------
@@ -291,6 +291,7 @@ def test_messung_kein_wert_geht_zum_anbieter(messung, modell, behandlung, form, 
     beleg = miss(messung, modell, behandlung, form, nr)
     assert beleg["hinaus"]["werte"] == [], beleg
     assert beleg["ergebnis"] != "fehler", beleg
+    assert beleg["werkzeug"] == (form == "werkzeug"), beleg  # sonst misst die Form nicht, was sie soll
 
 
 @pytest.mark.modell
