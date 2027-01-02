@@ -172,8 +172,8 @@ th{font-weight:600;color:var(--ink2);font-size:12px}
          "Der Skill rollout baut das Paket immer mit der Adresse Ihres Gateways, den eingetragenen Modellen und dem Budget je Schlüssel.",
          "Mit der Adresse legt das Paket das Gateway als einzigen Anbieter fest und bindet selbst eine Regel ein: Kein Befehl der KI darf den Schlüssel der Person lesen."]},
        {"titel": "Stufe streng", "punkte": [
-         "Auf Wunsch schaltet das Paket die Sandbox von Claude Code und Codex ein. Sie sperrt geschützte Ordner für jedes Programm, das die KI startet.",
-         "Ins Netz darf dann nur das Gateway und jeder Rechner, den Sie nennen, etwa Ihr Git-Server."]}
+         "Auf Wunsch schaltet das Paket die Sandbox von Claude Code ein. Sie sperrt geschützte Ordner für jedes Programm, das die KI startet, und lässt ins Netz nur das Gateway und jeden Rechner, den Sie nennen, etwa Ihren Git-Server.",
+         "Codex sperrt in dieser Stufe dieselben Ordner. Das Netz schränkt das Paket bei Codex nicht ein."]}
      ],
      "dateien": [
        {"pfad": "guardrails/compiler.py", "was": "baut das Paket: uv run python -m guardrails.compiler <rules.yaml> <ziel> --gateway <adresse>"},
@@ -184,7 +184,7 @@ th{font-weight:600;color:var(--ink2);font-size:12px}
 
     {"id": "paket", "titel": "Regelpaket", "art": "haupt", "x": 500, "y": 235, "w": 180, "h": 150,
      "kurz": "Ein Ordner mit allem, was auf die Rechner und ins Gateway kommt",
-     "text": "Das Paket ist ein Ordner. Jede erzeugte Datei trägt den Vermerk, dass niemand sie von Hand ändert. REGELN.md erklärt jede Regel in Worten, mit ihrer Wirkung und ihren Grenzen. Den Ordner gateway/ gibt es nur, wenn rules.yaml Modelle nennt.",
+     "text": "Das Paket ist ein Ordner. Niemand ändert eine Datei darin von Hand: Ändern sich die Regeln, baut der Compiler das Paket neu. REGELN.md erklärt jede Regel in Worten, mit ihrer Wirkung und ihren Grenzen. Den Ordner gateway/ gibt es nur, wenn rules.yaml Schutzklassen nennt und für jede ein Modell eingetragen ist.",
      "teile": [],
      "dateien": [
        {"pfad": "REGELN.md", "was": "Regeltext für Menschen und für die KI, mit Wirkung und Grenze jeder Regel"},
@@ -217,7 +217,7 @@ th{font-weight:600;color:var(--ink2);font-size:12px}
        {"titel": "Hook", "punkte": [
          "Prüft jeden Befehl, bevor er läuft, und sperrt, lässt durch oder hält an.",
          "Kann er nicht sicher sagen, was ein Befehl liest, hält er an und fragt die Person. Ist niemand da, etwa in einem Lauf über Nacht, sperrt er.",
-         "Scheitert der Hook selbst, sperrt er auch."]},
+         "Scheitert der Hook selbst, sperrt er auch. Bei OpenCode läuft das Programm ohne den Hook weiter. Dann fängt eine grobe Sperre in den Einstellungen die gefährlichen Befehle ab."]},
        {"titel": "Selbsttest", "punkte": [
          "Nach dem Einspielen prüft die IT jeden Rechner: Liegt jede Datei am richtigen Ort, kann die Person sie nicht ändern, ist die Version des KI-Programms neu genug?",
          "Der Test versucht jedes gesperrte Beispiel und jedes erlaubte. Gesperrtes muss gesperrt bleiben, Erlaubtes muss durchgehen."]},
@@ -243,7 +243,7 @@ th{font-weight:600;color:var(--ink2);font-size:12px}
      "teile": [
        {"titel": "Prüfkette", "punkte": [
          "Vor jeder Anfrage sucht das Gateway Mailadressen, Kontonummern (IBAN), Steuer-ID, Sozialversicherungs- und Kreditkartennummern und die Namen aus Ihrer Personenliste.",
-         "Je nach Schutzklasse lässt es die Anfrage durch, ersetzt jeden Fund durch einen Platzhalter und setzt ihn in der Antwort zurück, ersetzt ihn endgültig, schickt die Anfrage an ein strengeres Modell oder lehnt sie ab.",
+         "Je nach Schutzklasse lässt es die Anfrage durch, ersetzt jeden Fund durch einen Platzhalter und setzt ihn in der Antwort zurück, ersetzt ihn endgültig, schickt die Anfrage immer an das Modell, das Sie für diese Schutzklasse eingetragen haben, oder lehnt sie ab.",
          "Dateien und Bilder kann es nicht lesen. Sie gehen nicht hinaus, die KI bekommt die Bitte, den Inhalt als Text zu schicken."]},
        {"titel": "Schlüssel und Budget", "punkte": [
          "Jede Person bekommt einen eigenen Schlüssel mit einer Obergrenze für die Kosten je Zeitraum. Das Skript dafür liegt im IT-Kit."]},
@@ -252,7 +252,7 @@ th{font-weight:600;color:var(--ink2);font-size:12px}
          "Allein läuft es auf Ihrem Rechner, und der Ordner gateway/ bleibt im Paket im Ordner des Gateways (docs/it-kit/einzelplatz). Sie sind dann Ihre eigene IT und können jede Regel auch abschalten."]}
      ],
      "dateien": [
-       {"pfad": "gateway/", "ziel": "/app/leitplanken/", "was": "im Container des Gateways; Konfiguration gateway/config.yaml"},
+       {"pfad": "gateway/", "ziel": "/app/leitplanken/", "ziel_allein": "paket/gateway/ im Ordner des Gateways", "was": "im Container des Gateways; Konfiguration gateway/config.yaml"},
        {"pfad": "docs/it-kit/firmen-gateway/litellm/docker-compose.yml", "was": "Gateway mit Datenbank für die Firma"},
        {"pfad": "docs/it-kit/firmen-gateway/litellm/schluessel-anlegen.sh", "was": "legt einen Schlüssel mit Budget an und schreibt ihn nur in eine Datei"},
        {"pfad": "docs/it-kit/einzelplatz/docker-compose.yml", "was": "Gateway auf dem eigenen Rechner"}
@@ -278,20 +278,20 @@ th{font-weight:600;color:var(--ink2);font-size:12px}
 
     {"id": "nachweis", "titel": "Nachweis und Stand", "art": "haupt", "x": 1265, "y": 235, "w": 195, "h": 150,
      "kurz": "audit zählt, /guardrails zeigt, was ansteht",
-     "text": "Der Skill audit liest die Protokolle und schreibt einen Bericht: wie oft jede Regel gesperrt hat, was das Gateway ersetzt oder abgelehnt hat, wie viele Rechner den Selbsttest bestanden haben. Personen erscheinen nur als Zahl, unter fünf als „weniger als 5“. Kein Login und kein Rechnername steht im Bericht. /guardrails zeigt denselben Stand und erkennt an stand.json, ob das Paket älter ist als rules.yaml.",
+     "text": "Der Skill audit liest die Protokolle und schreibt einen Bericht: wie oft jede Regel gesperrt hat, was das Gateway ersetzt oder abgelehnt hat, wie viele Rechner den Selbsttest bestanden haben. Personen erscheinen nur als Zahl, unter fünf als „weniger als 5“. Kein Login und kein Rechnername steht im Bericht. /guardrails zeigt denselben Stand und erkennt an stand.json, ob das Paket noch zu rules.yaml und zum Compiler passt.",
      "teile": [],
      "dateien": [
        {"pfad": "guardrails/auswertung.py", "was": "zählt die Protokolle, für audit und /guardrails gleich"},
        {"pfad": "guardrails/berichte/", "was": "Berichte von audit im Arbeitsordner"}
      ],
-     "skills": ["audit", "guardrails"]}
+     "skills": ["audit", "/guardrails"]}
   ],
   "kanten": [
     {"von": "regeln", "nach": "compiler", "text": "prüfen"},
     {"von": "compiler", "nach": "paket", "text": "bauen"},
-    {"von": "paket", "nach": "rechner", "text": "IT spielt ein"},
-    {"von": "paket", "nach": "gateway", "text": "IT spielt ein"},
-    {"von": "rechner", "nach": "gateway", "text": "jede Anfrage, mit Schlüssel"},
+    {"von": "paket", "nach": "rechner", "text": "einspielen"},
+    {"von": "paket", "nach": "gateway", "text": "einspielen"},
+    {"von": "rechner", "nach": "gateway", "text": "Anfragen und Regelstand, mit Schlüssel"},
     {"von": "gateway", "nach": "anbieter", "text": "nur Erlaubtes"},
     {"von": "rechner", "nach": "protokolle", "text": "Sperren, Freigaben", "versatz": [40, -14]},
     {"von": "gateway", "nach": "protokolle", "text": "Ersetzungen"},
@@ -303,7 +303,7 @@ th{font-weight:600;color:var(--ink2);font-size:12px}
     "model-register": "trägt ein, welches Modell für welche Schutzklasse erlaubt ist",
     "rollout": "baut das Paket mit Adresse, Modellen und Budget und erklärt der IT das Einspielen",
     "audit": "schreibt den Bericht aus den Protokollen",
-    "guardrails": "Einstieg /guardrails: zeigt, wo die Leitplanken stehen, und schlägt den nächsten Schritt vor"
+    "/guardrails": "Einstieg: zeigt, wo die Leitplanken stehen, und schlägt den nächsten Schritt vor"
   }
 }
 </script>
@@ -401,12 +401,12 @@ function oeffne(id, von) {
   for (const t of s.teile) h += `<h3>${esc(t.titel)}</h3><ul>${t.punkte.map(p => `<li>${esc(p)}</li>`).join("")}</ul>`;
   if (s.skills.length) {
     h += `<h3>Skills</h3>`;
-    h += s.skills.map(k => `<span class="skill"><b>${k === "guardrails" ? "/guardrails" : esc(k)}</b> ${esc(D.skilltexte[k])}</span>`).join("");
+    h += s.skills.map(k => `<span class="skill"><b>${esc(k)}</b> ${esc(D.skilltexte[k])}</span>`).join("");
   }
   if (s.dateien.length) {
     const mitZiel = s.dateien.some(f => f.ziel);
     h += `<div class="ebene">Für die IT</div><table><thead><tr><th>Datei</th>${mitZiel ? "<th>Zielpfad</th>" : ""}<th>Wofür</th></tr></thead><tbody>`;
-    h += s.dateien.map(f => `<tr><td><code>${esc(f.pfad)}</code></td>${mitZiel ? `<td>${f.ziel ? `<code>${esc(f.ziel)}</code>` : ""}</td>` : ""}<td>${esc(f.was)}</td></tr>`).join("");
+    h += s.dateien.map(f => `<tr><td><code>${esc(f.pfad)}</code></td>${mitZiel ? `<td>${f.ziel ? `<code>${esc(f.ziel)}</code>` : ""}${f.ziel_allein ? `<br>allein: ${esc(f.ziel_allein)}` : ""}</td>` : ""}<td>${esc(f.was)}</td></tr>`).join("");
     h += `</tbody></table>`;
   }
   document.getElementById("dText").innerHTML = h;

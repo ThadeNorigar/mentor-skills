@@ -54,13 +54,19 @@ def protokolle() -> set[str]:
 
 
 def guardrails_skills() -> set[str]:
-    return {p.parent.name for p in (ROOT / "skills" / "guardrails").glob("*/SKILL.md")}
+    """Skills unter skills/guardrails; den Einstieg guardrails nennt die Karte so, wie man ihn aufruft."""
+    namen = {p.parent.name for p in (ROOT / "skills" / "guardrails").glob("*/SKILL.md")}
+    return {"/guardrails" if n == "guardrails" else n for n in namen}
 
 
 def abweichungen(d: dict, paket: set[str]) -> list[str]:
     """Alles, worin die Karte vom Code abweicht; leer heißt: Die Karte stimmt."""
     fehler = []
     st = {s["id"]: s for s in d["stationen"]}
+
+    def dateien(sid: str) -> dict[str, dict]:
+        return {f["pfad"]: f for f in st.get(sid, {}).get("dateien", [])}
+
     if set(st) != STATIONEN:
         fehler.append(f"Stationen {sorted(set(st) ^ STATIONEN)}")
     for s in d["stationen"]:
@@ -69,7 +75,6 @@ def abweichungen(d: dict, paket: set[str]) -> list[str]:
                 fehler.append(f"{s['id']}: {k} fehlt")
         if not all(isinstance(s.get(k), int) for k in ("x", "y", "w", "h")):
             fehler.append(f"{s['id']}: Lage auf der Karte fehlt")
-    dateien = lambda sid: {f["pfad"]: f for f in st.get(sid, {}).get("dateien", [])}  # noqa: E731
     im_paket = set(dateien("paket"))
     fehler += [f"Paket: {p} fehlt auf der Karte" for p in sorted(paket - im_paket)]
     fehler += [f"Paket: {p} gibt es nicht" for p in sorted(im_paket - paket)]
@@ -80,6 +85,8 @@ def abweichungen(d: dict, paket: set[str]) -> list[str]:
         elif ziele[teil] != ort:
             fehler.append(f"Zielpfad von {teil}: {ziele[teil]} statt {ort}")
     fehler += [f"Zielpfad von {t} gibt es nicht" for t in sorted(set(ziele) - set(zielpfade()))]
+    if dateien("gateway").get("gateway/", {}).get("ziel_allein") != compiler.EINZELPLATZ_GATEWAY_ZIEL:
+        fehler.append("Zielpfad von gateway/ allein weicht von compiler.EINZELPLATZ_GATEWAY_ZIEL ab")
     if "~/" + compiler.SCHLUESSEL not in dateien("rechner"):
         fehler.append("Schlüssel der Person fehlt beim Rechner")
     geschrieben = set(dateien("protokolle"))
@@ -142,6 +149,13 @@ def test_fehlerfall_skill_fehlt_und_pfeil_ins_leere(paket):
     assert "Pfeil zu unbekannter Station drucker" in fehler
 
 
+def test_fehlerfall_einzelplatz_ziel_falsch(paket):
+    d = daten()
+    f = next(f for s in d["stationen"] if s["id"] == "gateway" for f in s["dateien"] if f["pfad"] == "gateway/")
+    f["ziel_allein"] = "irgendwo"
+    assert "Zielpfad von gateway/ allein weicht von compiler.EINZELPLATZ_GATEWAY_ZIEL ab" in abweichungen(d, paket)
+
+
 def test_fehlerfall_protokoll_fehlt(paket):
     d = _ohne(daten(), "protokolle", compiler.GATEWAY_PROTOKOLL)
     assert f"Protokoll {compiler.GATEWAY_PROTOKOLL} fehlt" in abweichungen(d, paket)
@@ -162,8 +176,8 @@ def test_karte_siezt_ausser_in_zitaten():
     assert re.findall(r"\b(?:du|dich|dir|dein\w*)\b", text, re.IGNORECASE) == []
 
 
-def test_jeder_kasten_hat_eine_zeichnung():
-    """Das Skript zeichnet jede Station und jeden Pfeil aus dem Datenblock; hart verdrahtete Kästen gibt es nicht."""
+def test_kaesten_kommen_nur_aus_dem_datenblock():
+    """Das Skript zeichnet Stationen und Pfeile aus dem Datenblock; im HTML steht kein hart verdrahteter Kasten."""
     text = KARTE.read_text(encoding="utf-8")
     skript = text.split('<script id="karte-skript">', 1)[1]
     assert "architektur-daten" in skript and "<rect" not in text.split('<script id="karte-skript">', 1)[0]
