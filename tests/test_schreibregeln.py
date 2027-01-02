@@ -1,5 +1,6 @@
 """Schreibregeln gegen KI-Muster (docs/schreibregeln.md, mentor-skills-z1b) über jeden sichtbaren
-Text der Landkarte: Kopf, Knoten, Drawer, Wegweiser, Katalog.
+Text der Landkarte (Kopf, Knoten, Drawer, Wegweiser, Katalog) und der Architekturkarte der Leitplanken
+(docs/leitplanken-karte.html, mentor-skills-q62.24).
 
 Jedes maschinell prüfbare Muster hat hier einen Ausdruck und ein Beispiel, das er finden muss;
 ein Ausdruck, der nie gegen einen bekannten Treffer lief, prüft nichts. Welche Muster es gibt,
@@ -15,6 +16,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 KARTE = ROOT / "docs" / "landkarte.html"
+LEITPLANKEN = ROOT / "docs" / "leitplanken-karte.html"
+KARTEN = {"landkarte": KARTE, "leitplanken": LEITPLANKEN}
 REGELN = ROOT / "docs" / "schreibregeln.md"
 
 I = re.IGNORECASE
@@ -64,12 +67,16 @@ DOPPELPUNKT_TITEL = (re.compile(r"^[^:]{1,40}:\s"), "Weiche: wofür gerade?")
 
 
 def eingebettet(text: str) -> str:
-    teil = text.split("<!-- landkarte:anfang -->", 1)[1].split("<!-- landkarte:ende -->", 1)[0]
+    """Der lesbare Teil: bei der Landkarte zwischen den Markern für Mentor, sonst der ganze body."""
+    if "<!-- landkarte:anfang -->" in text:
+        teil = text.split("<!-- landkarte:anfang -->", 1)[1].split("<!-- landkarte:ende -->", 1)[0]
+    else:
+        teil = text.split("<body>", 1)[1].split("</body>", 1)[0]
     return re.sub(r"<!--.*?-->", "", teil, flags=re.DOTALL)
 
 
 def skript(text: str) -> str:
-    js = text.split('<script id="landkarte-skript">', 1)[1].split("</script>", 1)[0]
+    js = re.split(r'<script id="(?:landkarte|karte)-skript">', text, maxsplit=1)[1].split("</script>", 1)[0]
     js = re.sub(r"/\*.*?\*/", "", js, flags=re.DOTALL)
     return "\n".join(z for z in js.splitlines() if not z.strip().startswith("//"))
 
@@ -82,18 +89,38 @@ def ohne_tags(s: str) -> str:
 BLOCK = re.compile(r"</?(?:p|li|ul|ol|h[1-6]|div|section|header|main|footer|aside|template|button|span class=\"kt\")\b[^>]*>")
 
 
+def daten(teil: str):
+    m = re.search(r'<script type="application/json" id="[a-z-]+">(.*?)</script>', teil, re.DOTALL)
+    assert m, "Datenblock der Karte fehlt"
+    return json.loads(m.group(1))
+
+
+def zeichenketten(wert) -> list[str]:
+    """Jede Zeichenkette im Datenblock, auch verschachtelt."""
+    if isinstance(wert, dict):
+        wert = list(wert.values())
+    if isinstance(wert, list):
+        return [t for v in wert for t in zeichenketten(v)]
+    return [wert] if isinstance(wert, str) else []
+
+
+def titelwerte(wert) -> list[str]:
+    """Jeder Wert eines Felds titel im Datenblock, auch verschachtelt."""
+    if isinstance(wert, dict):
+        return [*([wert["titel"]] if isinstance(wert.get("titel"), str) else []), *titelwerte(list(wert.values()))]
+    if isinstance(wert, list):
+        return [t for v in wert for t in titelwerte(v)]
+    return []
+
+
 def sichtbare_texte(text: str) -> list[str]:
-    """Jeder Text, den jemand auf der Karte lesen kann: HTML samt Vorlagen und Beschriftungen, die
-    Daten der Skills und die Zeichenketten des Skripts."""
+    """Jeder Text, den jemand auf der Karte lesen kann: HTML samt Vorlagen und Beschriftungen, der
+    Datenblock und die Zeichenketten des Skripts."""
     teil = eingebettet(text)
-    daten = json.loads(re.search(r'<script type="application/json" id="skills-data">(.*?)</script>', teil,
-                                 re.DOTALL).group(1))
     html = re.sub(r"<script.*?</script>", " ", teil, flags=re.DOTALL)
     texte = [ohne_tags(block) for block in BLOCK.split(html)]
     texte += [html_lib.unescape(a) for a in re.findall(r'(?:aria-label|placeholder|title|alt)="([^"]+)"', html)]
-    for gruppe in daten.values():
-        for eintrag in gruppe:
-            texte += [v for v in eintrag.values() if isinstance(v, str)]
+    texte += zeichenketten(daten(teil))
     js = skript(text)
     literale = re.findall(r"""("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`[^`]*`)""", js)
     texte += [ohne_tags(s[1:-1]) for s in literale if len(s) > 2]
@@ -104,8 +131,7 @@ def titel(text: str) -> list[str]:
     teil = eingebettet(text)
     html = re.sub(r"<script.*?</script>", " ", teil, flags=re.DOTALL)
     gefunden = [ohne_tags(h) for h in re.findall(r"<h[1-4][^>]*>(.*?)</h[1-4]>", html, re.DOTALL)]
-    daten = json.loads(re.search(r'id="skills-data">(.*?)</script>', teil, re.DOTALL).group(1))
-    gefunden += [e["titel"] for gruppe in daten.values() for e in gruppe]
+    gefunden += titelwerte(daten(teil))
     gefunden += re.findall(r'\b(?:titel|t|name):"([^"]+)"', skript(text))
     return gefunden
 
@@ -132,19 +158,37 @@ def test_sichtbare_texte_reichen_bis_in_drawer_und_wegweiser():
         assert probe in alles, probe
 
 
+def test_sichtbare_texte_der_leitplanken_karte():
+    """Kopf, verschachtelte Punkte im Datenblock, Dateien für die IT und Zeichenketten des Skripts."""
+    text = LEITPLANKEN.read_text(encoding="utf-8")
+    alles = "\n".join(sichtbare_texte(text))
+    for probe in ("Architekturkarte der Leitplanken", "Scheitert der Hook selbst, sperrt er auch.",
+                  "ruft vor jedem Werkzeug den Hook", "Mehr zeigen", "Für die IT"):
+        assert probe in alles, probe
+    assert "Stufe streng" in titel(text)
+
+
+def test_fehlerfall_verschachtelter_punkt_faellt_auf():
+    text = LEITPLANKEN.read_text(encoding="utf-8").replace(
+        "Scheitert der Hook selbst, sperrt er auch.", "Scheitert der Hook selbst, sperrt er auch. Zudem prüft er.", 1)
+    assert treffer(sichtbare_texte(text), MUSTER["satzanfang"][0])
+
+
 def test_fehlerfall_ein_eingeschleuster_satz_faellt_auf():
     text = KARTE.read_text(encoding="utf-8").replace(
         "<p class=\"kurz\">Diese drei Skills", "<p class=\"kurz\">Hier finden Sie drei Skills. Diese drei Skills", 1)
     assert treffer(sichtbare_texte(text), MUSTER["ankuendigung"][0])
 
 
+@pytest.mark.parametrize("karte", sorted(KARTEN))
 @pytest.mark.parametrize("name", sorted(MUSTER))
-def test_karte_frei_von_muster(name):
-    assert treffer(sichtbare_texte(KARTE.read_text(encoding="utf-8")), MUSTER[name][0]) == []
+def test_karte_frei_von_muster(name, karte):
+    assert treffer(sichtbare_texte(KARTEN[karte].read_text(encoding="utf-8")), MUSTER[name][0]) == []
 
 
-def test_keine_doppelpunkt_titel():
-    falsch = [t for t in titel(KARTE.read_text(encoding="utf-8")) if DOPPELPUNKT_TITEL[0].search(t)]
+@pytest.mark.parametrize("karte", sorted(KARTEN))
+def test_keine_doppelpunkt_titel(karte):
+    falsch = [t for t in titel(KARTEN[karte].read_text(encoding="utf-8")) if DOPPELPUNKT_TITEL[0].search(t)]
     assert falsch == []
 
 

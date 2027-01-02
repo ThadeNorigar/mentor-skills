@@ -56,6 +56,10 @@ mit wenig Zeit, die sich ohne bezahlten Coach selbst entwickeln wollen (Selbster
   `SessionStart`, Codex mit `onFailure = "continue"`, OpenCode Hook `context` und Oberflächen-Teil `opencode_tui.js`);
   verglichen wird `compiler.paket_kennung` aus `selbsttest.json` mit `model_info` im Gateway. Belege in
   `docs/research/2026-12-25-sessionstart-regelstand.md`.
+  Architekturkarte (q62.24): `docs/leitplanken-karte.html`, nur im Repo (Entscheidung Adrian 02.01.2027, nicht in Mentor).
+  Baut der Compiler eine neue Datei, einen neuen Zielpfad oder ein neues Protokoll, oder kommt ein Skill unter
+  `skills/guardrails/` dazu: Eintrag im Datenblock `architektur-daten`; `tests/test_leitplanken_karte.py` kompiliert die
+  Beispielfirma und meldet jede Abweichung.
 - `skills/backoffice/`: Backoffice für Inhaber kleiner Beratungen (Epic mentor-skills-83b, Spec
   `docs/specs/2026-12-16-backoffice.md`), Skills folgen ab 83b.6. Mail nur über `/mail`. Kopfdaten eines Vorgangs (Status, Versand,
   Follow-ups, Frist) schreibt nur `backoffice/vorgang.py` (83b.5, nur Standardbibliothek, Ausgabe JSON);
